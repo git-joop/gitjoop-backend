@@ -1,0 +1,156 @@
+package com.gitjoop.core.schema;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.gitjoop.core.delivery.Delivery;
+import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.repo.DetailScope;
+import com.gitjoop.core.repo.Release;
+import com.gitjoop.core.repo.ReleaseRepository;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.subscription.Subscriber;
+import com.gitjoop.core.subscription.SubscriberRepository;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingSnapshot;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
+import com.gitjoop.core.webhook.ProcessedWebhookEvent;
+import com.gitjoop.core.webhook.ProcessedWebhookEventRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.TestPropertySource;
+
+/**
+ * 수용 기준: Flyway V1이 적용되고 ddl-auto: validate가 통과한다 (postgres:18).
+ * 컨텍스트가 뜬 것 자체가 validate 통과를 뜻하고, 각 엔티티 저장·조회와 핵심 유일 제약을 함께 확인한다.
+ */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import(PostgresContainerConfiguration.class)
+@TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=validate")
+class SchemaMigrationTest {
+
+    private static final Instant NOW = Instant.parse("2026-11-24T20:00:00Z");
+    private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
+
+    @Autowired JdbcTemplate jdbc;
+    @Autowired DailyRunRepository runs;
+    @Autowired RepoRepository repos;
+    @Autowired TrendingSnapshotRepository snapshots;
+    @Autowired TrendingEntryRepository entries;
+    @Autowired RepoDetailSnapshotRepository details;
+    @Autowired ReleaseRepository releases;
+    @Autowired IntroductionRepository intros;
+    @Autowired SubscriberRepository subscribers;
+    @Autowired DeliveryRepository deliveries;
+    @Autowired ProcessedWebhookEventRepository webhookEvents;
+
+    @Test
+    void Flyway_V1이_적용된다() {
+        assertThat(jdbc.queryForList("select version from flyway_schema_history where success", String.class))
+                .containsExactly("1");
+        assertThat(jdbc.queryForList(
+                "select table_name from information_schema.tables where table_schema = 'public'", String.class))
+                .contains("daily_run", "trending_snapshot", "trending_entry", "repository", "repo_detail_snapshot",
+                        "release", "introduction", "subscriber", "delivery", "processed_webhook_event");
+    }
+
+    @Test
+    void 모든_엔티티를_저장하고_읽는다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.COLLECTING, NOW));
+        Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
+        TrendingSnapshot snapshot = snapshots.saveAndFlush(new TrendingSnapshot(run, true, 1, NOW));
+        entries.saveAndFlush(new TrendingEntry(snapshot, repo, 1, "A linter", "Rust", 45_200, 3_412));
+        RepoDetailSnapshot detail = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
+        detail.setReadme("# turbo-lint");
+        details.saveAndFlush(detail);
+        releases.saveAndFlush(new Release(repo, "v2.0.0", "v2.0.0", "notes", "https://github.com/acme/turbo-lint",
+                NOW, NOW));
+        Introduction intro = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
+        intro.setCostUsd(new BigDecimal("0.123456"));
+        intros.saveAndFlush(intro);
+        Subscriber subscriber = subscribers.saveAndFlush(new Subscriber("reader@example.com", "unsub-token", NOW));
+        deliveries.saveAndFlush(Delivery.forSubscriber(run, subscriber, NOW));
+        webhookEvents.saveAndFlush(new ProcessedWebhookEvent("msg_1", "email.bounced", NOW));
+
+        assertThat(runs.findByRunDate(DAY)).get().extracting(DailyRun::getStatus).isEqualTo(DailyRunStatus.COLLECTING);
+        assertThat(repos.findByFullName("acme/turbo-lint")).isPresent();
+        assertThat(entries.findBySnapshotOrderByRankAsc(snapshot)).hasSize(1);
+        assertThat(details.findByRepoAndRun(repo, run)).get().extracting(RepoDetailSnapshot::getReadme)
+                .isEqualTo("# turbo-lint");
+        assertThat(intros.findByRunAndRepo(run, repo)).get().satisfies(i -> {
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+            assertThat(i.getCostUsd()).isEqualByComparingTo("0.123456");
+        });
+        assertThat(deliveries.findByRun(run)).hasSize(1);
+        assertThat(webhookEvents.existsById("msg_1")).isTrue();
+    }
+
+    @Test
+    void 같은_날_daily_run은_하나뿐이다() {
+        runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.COLLECTING, NOW));
+        assertThatThrownBy(() -> runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.COLLECTING, NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void 같은_날_같은_구독자_발송_행은_하나뿐이다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SENDING, NOW));
+        Subscriber s = subscribers.saveAndFlush(new Subscriber("reader@example.com", "unsub-token", NOW));
+        deliveries.saveAndFlush(Delivery.forSubscriber(run, s, NOW));
+
+        assertThatThrownBy(() -> deliveries.saveAndFlush(Delivery.forSubscriber(run, s, NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void 미리보기_운영자_발송_행도_하루_하나뿐이다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SENDING, NOW));
+        deliveries.saveAndFlush(Delivery.forOperator(run, NOW));
+
+        assertThatThrownBy(() -> deliveries.saveAndFlush(Delivery.forOperator(run, NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void 구독자를_지우면_발송_행도_함께_지워진다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SENDING, NOW));
+        Subscriber s = subscribers.saveAndFlush(new Subscriber("reader@example.com", "unsub-token", NOW));
+        deliveries.saveAndFlush(Delivery.forSubscriber(run, s, NOW));
+
+        jdbc.update("delete from subscriber where id = ?", s.getId());
+
+        assertThat(jdbc.queryForObject("select count(*) from delivery", Integer.class)).isZero();
+    }
+
+    @Test
+    void 같은_날_같은_레포_소개_행은_하나뿐이다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
+        Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
+        intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
+
+        assertThatThrownBy(() -> intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.SHORT, NOW)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+}

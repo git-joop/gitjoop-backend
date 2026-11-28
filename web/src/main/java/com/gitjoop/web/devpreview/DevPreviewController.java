@@ -1,0 +1,165 @@
+package com.gitjoop.web.devpreview;
+
+import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.SubscribeForm;
+import com.gitjoop.core.view.ThemeView;
+import com.gitjoop.core.view.sample.SampleViews;
+import com.gitjoop.mail.render.MailTemplateRenderer;
+import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.HtmlUtils;
+
+/**
+ * 프론트엔드용 미리 보기 (05-tickets.md §3.1). {@code local} 프로필에서만 열린다.
+ *
+ * <p>{@code GET /_dev/preview/{템플릿 경로}?scenario={이름}}. 시나리오를 빼면 첫 번째 시나리오를 쓴다.
+ * 웹 템플릿은 실제 화면처럼 뷰로 렌더링하고(공통 모델 속성 포함), 메일 템플릿({@code .html}, {@code .txt})은
+ * {@link MailTemplateRenderer}로 렌더링한 결과를 그대로 돌려준다. 목록은 {@code GET /_dev/preview}.
+ */
+@Controller
+@Profile("local")
+public class DevPreviewController {
+
+    static final String PREFIX = "/_dev/preview";
+    private static final String DEFAULT = "default";
+
+    private final SampleViews samples;
+    private final SiteView site;
+    private final ThemeView theme;
+    private final MailTemplateRenderer mailRenderer;
+    private final Map<String, Entry> entries = new LinkedHashMap<>();
+
+    public DevPreviewController(SiteView site, ThemeView theme, MailTemplateRenderer mailRenderer) {
+        this.samples = new SampleViews(site.baseUrl());
+        this.site = site;
+        this.theme = theme;
+        this.mailRenderer = mailRenderer;
+        registerPages();
+        registerMails();
+    }
+
+    /** 템플릿 경로 → 시나리오 목록과 모델 만들기. */
+    private record Entry(List<String> scenarios, BiConsumer<String, Map<String, Object>> model) {}
+
+    private void add(String template, List<String> scenarios, BiConsumer<String, Map<String, Object>> model) {
+        entries.put(template, new Entry(scenarios, model));
+    }
+
+    private void registerPages() {
+        add("pages/home", List.of("latest", "none"), (s, m) -> {
+            m.put("form", SubscribeForm.blank());
+            m.put("digest", samples.home(s));
+        });
+        add("pages/subscribe", List.of("blank", "invalid-email", "consent-required"), (s, m) -> {
+            m.put("form", samples.form(s));
+            m.put("errors", samples.formErrors(s));
+        });
+        add("pages/subscribe-sent", List.of(DEFAULT), (s, m) -> {});
+        add("pages/verify", List.of(DEFAULT), (s, m) -> m.put("token", "sample-verify-token"));
+        add("pages/verify-done", List.of("preview-mode", "live"),
+                (s, m) -> m.put("previewMode", s.equals("preview-mode")));
+        add("pages/verify-expired", List.of(DEFAULT), (s, m) -> {});
+        add("pages/unsubscribe", List.of(DEFAULT), (s, m) -> m.put("token", "sample-unsubscribe-token"));
+        add("pages/unsubscribe-done", List.of(DEFAULT), (s, m) -> {});
+        add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", samples.archive(s)));
+        add("pages/archive-detail", List.of("full", "preview", "small"), (s, m) -> m.put("digest", samples.digest(s)));
+        add("pages/repo", List.of("with-intro", "no-intro"), (s, m) -> m.put("repo", samples.repo(s)));
+        add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
+        add("error/404", List.of(DEFAULT), (s, m) -> {});
+        add("error/500", List.of(DEFAULT), (s, m) -> {});
+    }
+
+    private void registerMails() {
+        List<String> digestScenarios = List.of("full", "preview", "small");
+        BiConsumer<String, Map<String, Object>> daily = (s, m) -> {
+            m.put("digest", samples.digest(s));
+            m.put("unsubscribeUrl", site.baseUrl() + "/unsubscribe?token=sample-unsubscribe-token");
+            m.put("site", site);
+            m.put("theme", theme);
+        };
+        add("mail/daily.html", digestScenarios, daily);
+        add("mail/daily.txt", digestScenarios, daily);
+        BiConsumer<String, Map<String, Object>> verify = (s, m) -> {
+            m.put("verifyUrl", site.baseUrl() + "/subscribe/verify?token=sample-verify-token");
+            m.put("site", site);
+            m.put("theme", theme);
+        };
+        add("mail/verify.html", List.of(DEFAULT), verify);
+        add("mail/verify.txt", List.of(DEFAULT), verify);
+        add("mail/operator-alert.txt",
+                Arrays.stream(AlertType.values()).map(SampleViews::scenarioName).toList(),
+                (s, m) -> {
+                    m.put("alert", samples.alert(s));
+                    m.put("site", site);
+                });
+    }
+
+    /** 미리 보기 주소 목록 (템플릿 × 시나리오). */
+    @GetMapping(PREFIX)
+    public ResponseEntity<String> index() {
+        StringBuilder html = new StringBuilder("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"UTF-8\">"
+                + "<title>미리 보기</title></head><body><h1>미리 보기</h1><ul>");
+        entries.forEach((template, entry) -> {
+            html.append("<li>").append(HtmlUtils.htmlEscape(template)).append(": ");
+            for (String scenario : entry.scenarios()) {
+                String url = PREFIX + "/" + template + "?scenario=" + scenario;
+                html.append("<a href=\"").append(HtmlUtils.htmlEscape(url)).append("\">")
+                        .append(HtmlUtils.htmlEscape(scenario)).append("</a> ");
+            }
+            html.append("</li>");
+        });
+        html.append("</ul></body></html>");
+        return ResponseEntity.ok().contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
+                .body(html.toString());
+    }
+
+    @GetMapping(PREFIX + "/**")
+    public Object preview(HttpServletRequest request,
+                          @RequestParam(name = "scenario", required = false) String scenario,
+                          Model model) {
+        String template = request.getRequestURI().substring(request.getContextPath().length() + PREFIX.length() + 1);
+        Entry entry = entries.get(template);
+        if (entry == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "미리 보기 템플릿이 없습니다: " + template);
+        }
+        String chosen = scenario == null ? entry.scenarios().getFirst() : scenario;
+        if (!entry.scenarios().contains(chosen)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    template + "에 '" + chosen + "' 시나리오가 없습니다. 가능한 값: " + entry.scenarios());
+        }
+        Map<String, Object> values = new HashMap<>();
+        entry.model().accept(chosen, values);
+
+        if (template.startsWith("mail/")) {
+            MediaType type = template.endsWith(".txt") ? MediaType.TEXT_PLAIN : MediaType.TEXT_HTML;
+            return ResponseEntity.ok()
+                    .contentType(new MediaType(type, StandardCharsets.UTF_8))
+                    .body(mailRenderer.render(template, values));
+        }
+        model.addAllAttributes(values);
+        return template;
+    }
+
+    /** 테스트용: 등록된 템플릿과 시나리오. */
+    Map<String, List<String>> scenarios() {
+        Map<String, List<String>> result = new LinkedHashMap<>();
+        entries.forEach((k, v) -> result.put(k, v.scenarios()));
+        return result;
+    }
+}

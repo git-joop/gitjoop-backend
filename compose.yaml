@@ -1,0 +1,15 @@
+# 로컬 개발용 DB. local 프로필로 bootRun하면 Boot가 이 파일로 컨테이너를 띄우고 접속 정보를 넘긴다.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: gitjoop
+      POSTGRES_USER: gitjoop
+      POSTGRES_PASSWORD: gitjoop
+    ports:
+      - "5432"
+    volumes:
+      - gitjoop-db:/var/lib/postgresql
+
+volumes:
+  gitjoop-db:
