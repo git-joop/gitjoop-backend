@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/*
+  공통 머리 (04-ui-design.md §7.0): 로고(홈) · 아카이브 · 구독하기.
+  쓰는 법: <header th:replace="~{fragments/header :: header}"></header>
+  모델: theme(logoText). 로고 점 색은 site.css의 .logo__dot(= var(--accent)).
+*/-->
+<body>
+<header class="site-header" th:fragment="header">
+    <div class="container site-header__inner">
+        <a class="logo" th:href="@{/}"><span class="logo__text" th:text="${theme.logoText}">깃줍</span><span class="logo__dot" aria-hidden="true"></span></a>
+        <nav class="site-nav" aria-label="주 메뉴">
+            <a class="site-nav__link" th:href="@{/archive}">아카이브</a>
+            <a class="button button--small" th:href="@{/subscribe}">구독하기</a>
+        </nav>
+    </div>
+</header>
+</body>
+</html>
