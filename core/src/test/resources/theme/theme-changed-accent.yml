@@ -1,0 +1,6 @@
+# 기본 theme.yml에서 accent만 바꾼 파일 (수용 기준: accent를 바꾸고 다시 시작하면 값이 바뀐다)
+colors:
+  light: { bg: "#ffffff", accent: "#ff0066" }
+  dark: { bg: "#000000", accent: "#ff66aa" }
+font: { web: "serif", mail: "serif" }
+logo: { text: "깃줍" }

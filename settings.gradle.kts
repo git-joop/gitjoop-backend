@@ -1,0 +1,8 @@
+plugins {
+    // JDK 25가 없으면 Gradle이 자동으로 받는다.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+rootProject.name = "gitjoop-backend"
+
+include("core", "mail", "batch", "web", "app")

@@ -1,0 +1,17 @@
+# 로컬 개발: bootRun --args='--spring.profiles.active=local'
+# 루트 compose.yaml(postgres:18)을 Boot Docker Compose 지원으로 함께 띄운다 (01-backend-setup.md §8).
+spring:
+  docker:
+    compose:
+      enabled: true
+      file: compose.yaml
+      lifecycle-management: start-only
+  thymeleaf:
+    cache: false
+
+gitjoop:
+  public-base-url: http://localhost:8080
+  mail:
+    preview-mode: true
+    operator-address: operator@localhost.test
+    from-address: "깃줍 <hello@localhost.test>"

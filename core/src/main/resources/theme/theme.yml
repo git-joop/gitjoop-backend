@@ -1,0 +1,39 @@
+# 깃줍 테마 (DEC-19). 색·글꼴·로고 값은 여기에만 둔다.
+# 지금 값은 BE-001의 자리 표시용이며, FE-001이 04-ui-design.md §6에 맞춰 채운다.
+# 키 구조(colors.light/dark, font.web/mail, logo.text)는 core의 ThemeLoader가 읽는다.
+colors:
+  light:
+    bg: "#ffffff"
+    surface: "#ffffff"
+    text: "#1a1a1a"
+    text-muted: "#666666"
+    border: "#e5e5e5"
+    accent: "#2f6fed"
+    up: "#d93025"
+    down: "#1a73e8"
+    badge-top10-text: "#ffffff"
+    badge-top10-bg: "#1a1a1a"
+    badge-new-text: "#ffffff"
+    badge-new-bg: "#2f6fed"
+    badge-reentry-text: "#1a1a1a"
+    badge-reentry-bg: "#ffd666"
+  dark:
+    bg: "#121212"
+    surface: "#1e1e1e"
+    text: "#eeeeee"
+    text-muted: "#aaaaaa"
+    border: "#333333"
+    accent: "#6f9bff"
+    up: "#ff6b60"
+    down: "#6fa8ff"
+    badge-top10-text: "#121212"
+    badge-top10-bg: "#eeeeee"
+    badge-new-text: "#121212"
+    badge-new-bg: "#6f9bff"
+    badge-reentry-text: "#121212"
+    badge-reentry-bg: "#ffd666"
+font:
+  web: "system-ui, sans-serif"
+  mail: "-apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+logo:
+  text: "깃줍"

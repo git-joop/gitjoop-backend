@@ -1,0 +1,92 @@
+package com.gitjoop.core.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.view.SiteView;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.context.ConfigurationPropertiesAutoConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
+
+/** 수용 기준: 필수 설정값(public-base-url, 운영자 주소, 보내는 주소)이 빠지면 앱이 시작되지 않는다. */
+class GitjoopPropertiesTest {
+
+    private final ApplicationContextRunner runner = new ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(
+                    ConfigurationPropertiesAutoConfiguration.class, ValidationAutoConfiguration.class))
+            .withUserConfiguration(CoreConfiguration.class);
+
+    @Test
+    void 필수_값이_모두_있으면_시작되고_기본값이_채워진다() {
+        runner.withPropertyValues(TestGitjoopProperties.REQUIRED).run(context -> {
+            assertThat(context).hasNotFailed();
+            GitjoopProperties p = context.getBean(GitjoopProperties.class);
+            assertThat(p.publicBaseUrl()).isEqualTo("https://gitjoop.test");
+            assertThat(p.mail().previewMode()).isTrue();
+            assertThat(p.schedule().collectAt()).isEqualTo(LocalTime.of(5, 0));
+            assertThat(p.schedule().analyzeDeadline()).isEqualTo(LocalTime.of(7, 50));
+            assertThat(p.schedule().sendAt()).isEqualTo(LocalTime.of(8, 0));
+            assertThat(p.llm().model()).isEqualTo("claude-opus-5-5");
+            assertThat(p.llm().effort()).isEqualTo("low");
+            assertThat(p.llm().dailyCostLimitUsd()).isEqualByComparingTo(BigDecimal.valueOf(5));
+            assertThat(p.subscription().verificationTtl()).isEqualTo(Duration.ofHours(24));
+            assertThat(p.subscription().dailyVerificationMailLimit()).isEqualTo(3);
+            assertThat(p.bounce().softBounceDeleteThreshold()).isEqualTo(3);
+            assertThat(p.site().name()).isEqualTo("깃줍");
+
+            assertThat(context.getBean(SiteView.class))
+                    .isEqualTo(new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc."));
+            assertThat(context.getBean(Clock.class).getZone()).isEqualTo(ZoneId.of("Asia/Seoul"));
+        });
+    }
+
+    static Stream<Arguments> 빠진_필수_값() {
+        return Stream.of(
+                Arguments.of("publicBaseUrl", TestGitjoopProperties.PUBLIC_BASE_URL),
+                Arguments.of("operatorAddress", TestGitjoopProperties.OPERATOR_ADDRESS),
+                Arguments.of("fromAddress", TestGitjoopProperties.FROM_ADDRESS));
+    }
+
+    @ParameterizedTest(name = "{0} 없음")
+    @MethodSource("빠진_필수_값")
+    void 필수_값이_빠지면_시작되지_않는다(String field, String missing) {
+        String[] others = Arrays.stream(TestGitjoopProperties.REQUIRED).filter(v -> !v.equals(missing))
+                .toArray(String[]::new);
+        runner.withPropertyValues(others).run(context -> {
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining(field + "': rejected value [null]");
+        });
+    }
+
+    @Test
+    void 빈_문자열도_빠진_것으로_본다() {
+        // application.yml은 환경 변수가 없으면 빈 문자열을 넣는다: ${GITJOOP_PUBLIC_BASE_URL:}
+        runner.withPropertyValues(TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
+                "gitjoop.public-base-url=").run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void 운영자_주소가_이메일_형식이_아니면_시작되지_않는다() {
+        runner.withPropertyValues(TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.FROM_ADDRESS,
+                "gitjoop.mail.operator-address=not-an-email").run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
+    void 기준_주소_끝의_슬래시는_뗀다() {
+        runner.withPropertyValues(TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
+                "gitjoop.public-base-url=https://gitjoop.test/").run(context ->
+                assertThat(context.getBean(GitjoopProperties.class).publicBaseUrl()).isEqualTo("https://gitjoop.test"));
+    }
+}

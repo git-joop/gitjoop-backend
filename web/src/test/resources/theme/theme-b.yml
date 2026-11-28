@@ -1,0 +1,5 @@
+colors:
+  light: { bg: "#ffffff", accent: "#ee5500" }
+  dark: { bg: "#000000", accent: "#ee5500" }
+font: { web: "serif", mail: "serif" }
+logo: { text: "깃줍" }
