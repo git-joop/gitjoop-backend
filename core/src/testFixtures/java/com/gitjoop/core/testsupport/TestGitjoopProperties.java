@@ -10,5 +10,13 @@ public final class TestGitjoopProperties {
     /** 필수 값 3개. */
     public static final String[] REQUIRED = {PUBLIC_BASE_URL, OPERATOR_ADDRESS, FROM_ADDRESS};
 
+    /**
+     * 가짜 비밀값 (05-tickets.md §3.2). local이 아닌 프로필로 앱 전체를 띄우는 테스트는 {@link #REQUIRED}와 함께 넘긴다.
+     * 비밀값을 검증하는 구현 티켓(BE-004·005·009)은 자기 키를 여기에 더한다.
+     */
+    public static final String RESEND_API_KEY = "gitjoop.secrets.resend-api-key=test-resend-key";
+
+    public static final String[] SECRETS = {RESEND_API_KEY};
+
     private TestGitjoopProperties() {}
 }
