@@ -256,4 +256,63 @@ class ArchiveQueryServiceTest {
     void 레포_이름은_대소문자를_구분하지_않는다() {
         assertThat(service.repoPage("O", "A")).get().extracting(RepoPageView::fullName).isEqualTo("o/a");
     }
+
+    /** owner가 이름의 대소문자만 바꿔 레포 행이 2개가 된 경우: 결과가 정해진다. */
+    @Test
+    void 대소문자만_다른_레포가_여럿이면_같은_이름_다음은_나중에_만든_행() {
+        Repo upper = repo("A", null);
+        DailyRun d27 = run(27, DailyRunStatus.SENT, false);
+        intro(d27, upper, 1, IntroVolume.FULL, true, true, 10, 46_000);
+        em.flush();
+        em.clear();
+
+        assertThat(service.repoPage("o", "a")).get().extracting(RepoPageView::fullName).as("똑같은 이름").isEqualTo("o/a");
+        assertThat(service.repoPage("o", "A")).get().extracting(RepoPageView::fullName).as("똑같은 이름").isEqualTo("o/A");
+        assertThat(service.repoPage("O", "A")).get().extracting(RepoPageView::fullName).as("나중에 만든 행").isEqualTo("o/A");
+    }
+
+    /** 수용 기준: W10은 가장 최근 공개된 날(이 레포가 Trending에 있었던 SENT 날)의 총 스타를 쓴다. */
+    @Test
+    void 총_스타는_소개_없이_Trending에만_있던_공개일의_값도_쓴다() {
+        // 11/27 정식 발송: A는 Trending 20위에 있지만 소개 행 없음(탑10 밖, 새 레포 아님)
+        DailyRun d27 = run(27, DailyRunStatus.SENT, false);
+        em.persist(new TrendingEntry(snapshots.get(d27.getRunDate()), a, 20, "desc", "Java", 47_000, 30));
+        // 11/28 진행 중: A가 Trending에 있지만 공개 안 됨 → 쓰지 않음
+        run(28, DailyRunStatus.ANALYZING, null);
+        em.persist(new TrendingEntry(snapshots.get(nov(28)), a, 5, "desc", "Java", 99_000, 900));
+        em.flush();
+        em.clear();
+
+        RepoPageView page = service.repoPage("o", "a").orElseThrow();
+        assertThat(page.totalStars()).isEqualTo("47.0k");
+        assertThat(page.history()).extracting(IntroHistoryView::date).as("이력은 소개 행만")
+                .containsExactly(nov(25), nov(24), nov(20));
+    }
+
+    @Test
+    void 총_스타는_공개된_날의_Trending에_없으면_없음() {
+        // E는 공개된 날에 소개됐지만 그날 Trending 행이 없음(비정상 데이터)
+        Repo e = repo("e", null);
+        DailyRun d27 = run(27, DailyRunStatus.SENT, false);
+        Introduction i = new Introduction(d27, e, 3, IntroVolume.SHORT, NOW);
+        i.setTop10(true);
+        em.persist(i);
+        em.flush();
+        em.clear();
+
+        assertThat(service.repoPage("o", "e")).get().extracting(RepoPageView::totalStars).isNull();
+    }
+
+    @Test
+    void 미리보기_문구는_Trending_1위가_실리지_않은_날에도_1위_이름을_쓴다() {
+        // 11/27: Trending 1위 Z는 소개 행이 없고(비정상), 2위 A만 hook과 함께 실림
+        Repo z = repo("z", null);
+        DailyRun d27 = run(27, DailyRunStatus.SENT, false);
+        em.persist(new TrendingEntry(snapshots.get(d27.getRunDate()), z, 1, "desc", "Java", 10, 1));
+        intro(d27, a, 2, IntroVolume.FULL, true, false, 10, 46_000);
+        em.flush();
+        em.clear();
+
+        assertThat(service.digest(nov(27))).get().extracting(DigestView::preheader).isEqualTo("오늘의 1위: o/z");
+    }
 }

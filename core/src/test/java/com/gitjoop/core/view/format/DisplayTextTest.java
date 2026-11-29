@@ -52,6 +52,9 @@ class DisplayTextTest {
         assertThat(DisplayText.totalStars(9_999)).isEqualTo("9,999");
         assertThat(DisplayText.totalStars(10_000)).isEqualTo("10.0k");
         assertThat(DisplayText.totalStars(12_400)).isEqualTo("12.4k");
+        // 100만 이상도 k로 쓴다(04-ui-design.md §5.3 확정, gitjoop-docs#38)
+        assertThat(DisplayText.totalStars(1_000_000)).isEqualTo("1000.0k");
+        assertThat(DisplayText.totalStars(1_234_567)).isEqualTo("1234.5k");
     }
 
     @Test
@@ -63,6 +66,9 @@ class DisplayTextTest {
         assertThat(DisplayText.ageLabel(kst(2026, 10, 25), DAY)).isEqualTo("1개월 차");
         assertThat(DisplayText.ageLabel(kst(2025, 11, 25), DAY)).isEqualTo("1년 차");
         assertThat(DisplayText.ageLabel(kst(2026, 11, 25), DAY)).isEqualTo("생긴 지 1일");
+        // 당일과 다음 날 모두 1일, d=31부터 1개월 차 (04-ui-design.md §5.3 확정, gitjoop-docs#38)
+        assertThat(DisplayText.ageLabel(kst(2026, 11, 24), DAY)).isEqualTo("생긴 지 1일");
+        assertThat(DisplayText.ageLabel(kst(2026, 11, 23), DAY)).isEqualTo("생긴 지 2일");
         assertThat(DisplayText.ageLabel(null, DAY)).isNull();
     }
 
@@ -108,6 +114,8 @@ class DisplayTextTest {
         assertThat(DisplayText.evidenceText("[\"release:v2.0.0\", \"readme\", \"changelog\"]", dates))
                 .isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트, CHANGELOG 업데이트");
         assertThat(DisplayText.evidenceText("[\"release:v9\"]", dates)).isEqualTo("v9 릴리스");
+        assertThat(DisplayText.evidenceText("[\"release:v2.0.0\",\"readme\",\"unknown\"]", dates))
+                .as("수용 기준: 모르는 ID는 건너뜀").isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트");
         assertThat(DisplayText.evidenceText("[\"unknown\"]", dates)).isNull();
         assertThat(DisplayText.evidenceText("[]", dates)).isNull();
         assertThat(DisplayText.evidenceText("not json", dates)).isNull();

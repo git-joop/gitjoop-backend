@@ -34,14 +34,24 @@ public class DigestAssembler {
         this.baseUrl = site.baseUrl();
     }
 
+    /** Trending 1위 이름을 따로 모를 때. 실린 레포 중 1위({@code rank == 1})가 있으면 그 레포를 1위로 본다. */
     public DigestView assemble(LocalDate date, boolean preview, List<DigestRow> rows) {
+        return assemble(date, preview, rows, null);
+    }
+
+    /**
+     * @param trendingFirstFullName 그날 Trending 1위 레포 이름(owner/name). 모르면 null.
+     *     미리보기 문구는 Trending 1위가 hook과 함께 실렸으면 그 hook, 아니면 {@code 오늘의 1위: owner/name}이다
+     *     (02-architecture.md §6.3). 1위가 실리지 않은 날(정상 흐름에서는 없음)에도 다른 레포의 hook을 쓰지 않는다.
+     */
+    public DigestView assemble(LocalDate date, boolean preview, List<DigestRow> rows, String trendingFirstFullName) {
         List<DigestRow> sorted = rows.stream().sorted(Comparator.comparingInt(DigestRow::rank)).toList();
 
         List<RepoCardView> top10 = new ArrayList<>();
         List<RepoCardView> newRepos = new ArrayList<>();
         List<RepoCardView> unanalyzed = new ArrayList<>();
         List<RepoCardView> staying = new ArrayList<>();
-        RepoCardView first = null;
+        RepoCardView first = null; // 실린 레포 중 rank == 1
 
         for (DigestRow row : sorted) {
             CardKind kind = kindOf(row);
@@ -60,14 +70,14 @@ public class DigestAssembler {
             } else {
                 unanalyzed.add(card);
             }
-            if (first == null) {
-                first = card; // 순위순이므로 Trending 1위(없으면 가장 높은 순위)
+            if (first == null && row.rank() == 1) {
+                first = card;
             }
         }
 
         int newCount = newRepos.size() + unanalyzed.size();
         int total = top10.size() + newCount + staying.size();
-        String preheader = first == null ? null : DisplayText.preheader(first.hook(), first.fullName());
+        String preheader = preheader(first, trendingFirstFullName);
 
         return new DigestView(
                 date,
@@ -87,8 +97,19 @@ public class DigestAssembler {
                 pageUrl(date));
     }
 
+    private static String preheader(RepoCardView first, String trendingFirstFullName) {
+        if (first != null) {
+            return DisplayText.preheader(first.hook(), first.fullName());
+        }
+        return trendingFirstFullName == null ? null : DisplayText.preheader(null, trendingFirstFullName);
+    }
+
     /**
      * 카드 종류. 탑10 밖 새 레포가 짧은 소개면 UNANALYZED, 탑10 밖 기존 레포는 null(싣지 않음).
+     *
+     * <p>변화 소개는 탑10 안의 기존 레포만 받는다(planning/02 §4.1). 탑10 밖 새 레포가 CHANGE인 경우는
+     * 정상 흐름에서 생기지 않지만, 생기면 카드가 아니라 ③의 한 줄(UNANALYZED)로 싣는다. 변화 카드는
+     * 이전 소개를 전제로 하므로 새 레포 섹션에 맞지 않고, 행을 버리면 개수·이력이 어긋나기 때문이다.
      */
     static CardKind kindOf(DigestRow row) {
         if (!row.top10() && !row.newRepo()) {

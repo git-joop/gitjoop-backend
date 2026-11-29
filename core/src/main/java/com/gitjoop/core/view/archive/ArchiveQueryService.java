@@ -88,11 +88,19 @@ public class ArchiveQueryService {
     /**
      * W10: 레포 상세. 공개된 날의 소개 이력(최신순)과 가장 최근 공개 전체 소개를 담는다.
      * 레포를 모르거나 공개된 소개가 없으면 빈 값(404). 이름은 대소문자를 구분하지 않는다(GitHub와 같게).
+     *
+     * <p>{@code uk_repository_full_name}은 대소문자를 구분하므로 대소문자만 다른 레포 행이 여러 개일 수 있다
+     * (owner가 이름의 대소문자만 바꾼 경우). 이때 결과가 정해지도록 경로와 똑같은 이름 → 나중에 만든 행(바뀐 뒤의 이름)
+     * 순으로 고른다.
      */
     public Optional<RepoPageView> repoPage(String owner, String name) {
-        Optional<Repo> found = em.createQuery("select r from Repo r where lower(r.fullName) = lower(:fullName)",
-                        Repo.class)
-                .setParameter("fullName", owner + "/" + name)
+        String fullName = owner + "/" + name;
+        Optional<Repo> found = em.createQuery(
+                        "select r from Repo r where lower(r.fullName) = lower(:fullName)"
+                                + " order by case when r.fullName = :fullName then 0 else 1 end,"
+                                + " r.id desc", Repo.class)
+                .setParameter("fullName", fullName)
+                .setMaxResults(1)
                 .getResultStream()
                 .findFirst();
         if (found.isEmpty()) {
@@ -119,10 +127,9 @@ public class ArchiveQueryService {
                 })
                 .toList();
 
-        // 가장 최근 수집 값 = 가장 최근 공개된 날의 Trending 값. 나이는 오늘(KST) 기준.
-        DigestRow latestRow = rowOf(intros.getFirst(), repo);
-        String totalStars = latestRow == null || latestRow.totalStars() == null
-                ? null : DisplayText.totalStars(latestRow.totalStars());
+        // 가장 최근 수집 값 = 이 레포가 Trending에 있었던 공개된 날 중 가장 최근 날의 값(소개 행이 없던 날 포함).
+        // 나이는 오늘(KST) 기준 (02-architecture.md §6.3).
+        String totalStars = latestPublicTotalStars(repo).map(DisplayText::totalStars).orElse(null);
         String ageLabel = DisplayText.ageLabel(repo.getGithubCreatedAt(), LocalDate.now(clock));
 
         RepoCardView latestIntro = null;
@@ -139,6 +146,18 @@ public class ArchiveQueryService {
 
         return Optional.of(new RepoPageView(repo.getFullName(), "https://github.com/" + repo.getFullName(),
                 totalStars, ageLabel, latestIntro, latestIntroDateLabel, history));
+    }
+
+    /** 공개된 날({@code status = SENT})의 Trending 행 중 가장 최근 날의 총 스타. */
+    private Optional<Integer> latestPublicTotalStars(Repo repo) {
+        return em.createQuery("select e.totalStars from TrendingEntry e join e.snapshot s join s.run r"
+                        + " where e.repo = :repo and r.status = :status order by r.runDate desc, e.id desc",
+                        Integer.class)
+                .setParameter("repo", repo)
+                .setParameter("status", PUBLIC)
+                .setMaxResults(1)
+                .getResultStream()
+                .findFirst();
     }
 
     private DigestRow rowOf(Introduction intro, Repo repo) {

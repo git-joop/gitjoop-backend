@@ -167,7 +167,7 @@ public final class DisplayText {
         return "[" + siteName + "] " + shortDateLabel(date) + " 오늘 주운 레포 " + totalCount + "개";
     }
 
-    /** 1위의 hook이 있으면 hook, 없으면 "오늘의 1위: owner/name". */
+    /** Trending 1위의 hook이 있으면 hook, 없으면 "오늘의 1위: owner/name". */
     public static String preheader(String firstHook, String firstFullName) {
         return isBlank(firstHook) ? "오늘의 1위: " + firstFullName : firstHook;
     }

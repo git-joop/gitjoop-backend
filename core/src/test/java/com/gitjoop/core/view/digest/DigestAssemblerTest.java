@@ -116,6 +116,31 @@ class DigestAssemblerTest {
     }
 
     @Test
+    void 미리보기_문구는_Trending_1위_기준이다_1위가_없으면_다른_레포의_hook을_쓰지_않는다() {
+        List<DigestRow> noFirst = List.of(
+                row("second", 2, true, true, false, IntroVolume.FULL),
+                row("third", 3, true, true, false, IntroVolume.FULL));
+
+        assertThat(assembler.assemble(DAY, false, noFirst, "o/first").preheader())
+                .isEqualTo("오늘의 1위: o/first");
+        assertThat(assembler.assemble(DAY, false, noFirst).preheader())
+                .as("1위 이름을 모르면 문구 없음").isNull();
+
+        // 1위가 실렸으면 넘긴 이름보다 실린 1위의 hook이 앞선다
+        assertThat(assembler.assemble(DAY, false, mixedDay(), "o/top-new-full-1").preheader())
+                .isEqualTo("top-new-full-1 hook");
+    }
+
+    @Test
+    void 탑10_밖_새_레포의_변화_소개는_분석_못_한_한_줄이다() {
+        DigestView d = assembler.assemble(DAY, false, List.of(
+                row("out-new-change-15", 15, false, true, false, IntroVolume.CHANGE)));
+        assertThat(d.unanalyzed()).extracting(RepoCardView::kind).containsExactly(CardKind.UNANALYZED);
+        assertThat(d.newRepos()).isEmpty();
+        assertThat(d.top10()).isEmpty();
+    }
+
+    @Test
     void 카드는_종류에_맞는_필드만_채운다() {
         DigestView d = assembler.assemble(DAY, false, mixedDay());
 
