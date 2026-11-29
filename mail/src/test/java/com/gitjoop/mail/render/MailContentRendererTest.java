@@ -20,7 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
-/** 메일 3종의 제목·모델. 템플릿이 자리 표시 상태여도 렌더링된다. */
+/** 메일 3종의 제목·모델·본문. 본문은 실제 템플릿(FE-004) 문구로 확인한다. */
 class MailContentRendererTest {
 
     private final SampleViews samples = new SampleViews(BASE_URL);
@@ -51,8 +51,11 @@ class MailContentRendererTest {
         RenderedMail mail = contents.daily(digest, BASE_URL + "/unsubscribe?token=t");
 
         assertThat(mail.subject()).isEqualTo(digest.subject());
-        assertThat(mail.html()).contains("mail/daily.html");
-        assertThat(mail.text()).contains("mail/daily.txt");
+        // 실제 템플릿(FE-004) 문구: 숨은 preheader, 날짜, 수신 거부 링크
+        assertThat(mail.html()).contains(digest.preheader(), digest.dateLabel(),
+                "href=\"" + BASE_URL + "/unsubscribe?token=t\"", "수신 거부");
+        assertThat(mail.text()).contains("깃줍 · " + digest.dateLabel(),
+                "수신 거부: " + BASE_URL + "/unsubscribe?token=t");
     }
 
     @Test
@@ -60,8 +63,10 @@ class MailContentRendererTest {
         RenderedMail mail = contents.verification(BASE_URL + "/subscribe/verify?token=v");
 
         assertThat(mail.subject()).isEqualTo("[깃줍] 구독 인증을 완료해 주세요");
-        assertThat(mail.html()).contains("mail/verify.html");
-        assertThat(mail.text()).contains("mail/verify.txt");
+        // 실제 템플릿(FE-004) 문구와 인증 주소
+        assertThat(mail.html()).contains("href=\"" + BASE_URL + "/subscribe/verify?token=v\"", "구독 확인");
+        assertThat(mail.text()).contains("깃줍 구독 인증", "\"구독 확인\" 버튼",
+                BASE_URL + "/subscribe/verify?token=v", "24시간");
     }
 
     @Test

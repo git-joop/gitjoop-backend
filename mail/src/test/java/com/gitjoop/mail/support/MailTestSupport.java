@@ -9,7 +9,7 @@ import java.util.Map;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
-/** mail 단위 테스트 공용 값. 템플릿은 실제 파일(자리 표시 상태 포함)을 쓴다. */
+/** mail 단위 테스트 공용 값. 템플릿은 실제 파일(FE-004)을 쓴다. */
 public final class MailTestSupport {
 
     public static final String BASE_URL = "https://gitjoop.test";
