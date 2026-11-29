@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * 매일 메일 1통을 조립해 보낸다 (F-007, F-009, F-031). 발송 루프와 발송 기록은 부르는 쪽(BE-013)이 맡는다.
+ * 정기 메일 1통을 조립해 보낸다 (F-007, F-009, F-031). 발송 루프와 발송 기록은 부르는 쪽(BE-013)이 맡는다.
  *
  * <ul>
  *   <li>본문 수신 거부 링크: {@code {base}/unsubscribe?token={수신 거부 토큰}}</li>
@@ -61,18 +61,18 @@ public class DailyMailService {
      * 구독자 1명에게 보낸다.
      *
      * @throws MailSendException 렌더링·발송 중 어떤 {@link RuntimeException}이 나도 이것으로 감싼다.
-     *         다시 보내지 않는다 (F-006, 01-backend-setup.md §5.2 매일 메일 API의 실패 계약)
+     *         다시 보내지 않는다 (F-006, 01-backend-setup.md §5.2 정기 메일 API의 실패 계약)
      */
     public MailSendResult sendToSubscriber(DigestView digest, String email, String unsubscribeToken) {
         return wrapFailures(() -> sender.send(composeForSubscriber(digest, email, unsubscribeToken)),
-                "매일 메일을 보내지 못했습니다.");
+                "정기 메일을 보내지 못했습니다.");
     }
 
     /**
      * 미리보기 메일을 운영자 주소 1개로 보낸다 (F-007).
      *
      * @throws MailSendException 렌더링·미리보기 토큰 생성·조회·발송 중 어떤 {@link RuntimeException}이 나도
-     *         이것으로 감싼다 (01-backend-setup.md §5.2 매일 메일 API의 실패 계약)
+     *         이것으로 감싼다 (01-backend-setup.md §5.2 정기 메일 API의 실패 계약)
      */
     public MailSendResult sendPreview(DigestView digest) {
         return wrapFailures(() -> sender.send(composePreview(digest)), "미리보기 메일을 보내지 못했습니다.");

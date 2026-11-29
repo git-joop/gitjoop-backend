@@ -27,7 +27,7 @@ class OneClickUnsubscribeAcceptanceTest extends UnsubscribeAcceptanceSupport {
     private static final LocalDate DAY2 = LocalDate.of(2026, 11, 26);
 
     @Test
-    @DisplayName("F-009: 구독자에게 보낸 모든 매일 메일에 원클릭 구독 취소 헤더가 있고, 주소의 토큰은 그 구독자의 것이다")
+    @DisplayName("F-009: 구독자에게 보낸 모든 정기 메일에 원클릭 구독 취소 헤더가 있고, 주소의 토큰은 그 구독자의 것이다")
     void everyDailyMailHasOneClickHeaders() throws Exception {
         data.activeSubscriber("a@example.com");
         data.activeSubscriber("b@example.com");

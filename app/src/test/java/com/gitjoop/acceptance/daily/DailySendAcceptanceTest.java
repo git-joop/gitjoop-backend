@@ -15,8 +15,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * TE-006: 하루 배치 전체(05:00 수집 → 08:00 발송)와 매일 메일 발송.
- * F-014 Trending 수집, F-006 매일 메일 발송, F-031 메일 제목과 미리보기 문구, F-017 폐기(첫 성공 수집한 날도 발송, gitjoop-docs#41).
+ * TE-006: 하루 배치 전체(05:00 수집 → 08:00 발송)와 정기 메일 발송.
+ * F-014 Trending 수집, F-006 정기 메일 발송, F-031 메일 제목과 미리보기 문구, F-017 폐기(첫 성공 수집한 날도 발송, gitjoop-docs#41).
  */
 class DailySendAcceptanceTest extends DailyAcceptanceTest {
 

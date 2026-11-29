@@ -13,7 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * 일시 반송은 같은 날 다시 보내지 않고, 3일 연속 일시 반송이면 삭제한다. 그 사이에 한 번이라도 발송에 성공하면 연속 횟수를
  * 0으로 되돌린다 (planning/02 §3, TE-003).
  *
- * <p>매일 메일을 실제로 발송한 뒤, 그 메시지 ID로 서명한 가짜 Resend 웹훅(Svix 방식)을 {@code POST /webhooks/resend}에
+ * <p>정기 메일을 실제로 발송한 뒤, 그 메시지 ID로 서명한 가짜 Resend 웹훅(Svix 방식)을 {@code POST /webhooks/resend}에
  * 보낸다. 분류·"날"(발송 행의 {@code run_date})·응답 코드는 01-backend-setup.md §5.2 "반송 처리 구현 세부".
  * "발송에 성공"은 {@code email.delivered}(전달됨) 이벤트로 본다(01-backend-setup.md §5.2 표).
  */
@@ -28,7 +28,7 @@ class BounceWebhookAcceptanceTest extends UnsubscribeAcceptanceSupport {
     private static final LocalDate D4 = LocalDate.of(2026, 11, 28);
     private static final LocalDate D5 = LocalDate.of(2026, 11, 29);
 
-    /** 그날 매일 메일을 보내고 READER가 받은 메일을 돌려준다. */
+    /** 그날 정기 메일을 보내고 READER가 받은 메일을 돌려준다. */
     private SentMail sendAndGetReaderMail(LocalDate date) {
         sendDailyMail(date);
         return dailyMails(READER).getLast();

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 /**
- * TE-008: 매일 메일 내용·헤더 (F-008, F-009, F-031, DEC-2, planning/02 §4.1·§4.2, gitjoop-docs#41).
+ * TE-008: 정기 메일 내용·헤더 (F-008, F-009, F-031, DEC-2, planning/02 §4.1·§4.2, gitjoop-docs#41).
  *
  * <p>하루 데이터를 준비해 실제 메일 준비·발송 단계로 구독자 1명에게 보내고, {@code RecordingMailSender}에 모인
  * 메일(HTML·텍스트·헤더)을 확인한다. 테마(DEC-19)는 {@link ThemeAccentAcceptanceTest}.

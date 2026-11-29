@@ -38,7 +38,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * 수용 기준(MockRestServiceServer):
- * 매일 메일 요청에 HTML·텍스트 본문, 제목(digest.subject), List-Unsubscribe, List-Unsubscribe-Post가 들어간다.
+ * 정기 메일 요청에 HTML·텍스트 본문, 제목(digest.subject), List-Unsubscribe, List-Unsubscribe-Post가 들어간다.
  * 운영자 알림·인증 메일이 설정의 운영자 주소·보내는 주소로 나간다. 템플릿은 실제 파일(FE-004)을 쓴다.
  */
 class ResendMailSenderTest {

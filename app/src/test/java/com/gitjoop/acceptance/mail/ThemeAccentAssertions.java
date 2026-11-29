@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * DEC-19 확인 공용: 웹 첫 화면과 매일 메일에서 {@code accent}를 쓰는 요소가 기대한 색인지 본다
+ * DEC-19 확인 공용: 웹 첫 화면과 정기 메일에서 {@code accent}를 쓰는 요소가 기대한 색인지 본다
  * (03-frontend-stack.md §3 수용 기준).
  *
  * <ul>
@@ -73,7 +73,7 @@ final class ThemeAccentAssertions {
         assertThat(css).contains("var(--accent)");
     }
 
-    /** 매일 메일의 accent 요소가 {@code accent}로 칠해지고, {@code notAccent}는 어디에도 없다. */
+    /** 정기 메일의 accent 요소가 {@code accent}로 칠해지고, {@code notAccent}는 어디에도 없다. */
     static void assertMailUsesAccent(OutgoingMail mail, String accent, String notAccent) {
         String html = mail.html();
         assertThat(html).as("로고 점").containsPattern("<span style=\"color:" + Pattern.quote(accent) + ";\">•</span>");

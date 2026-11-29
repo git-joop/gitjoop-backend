@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * 수신 거부·반송 인수 테스트(TE-003) 공용 도우미.
  *
  * <ul>
- *   <li><b>매일 메일 발송</b>: 그날 성공 스냅샷과 탑10 전체 소개를 {@code TestData}로 만들고, 앱의 메일 준비
+ *   <li><b>정기 메일 발송</b>: 그날 성공 스냅샷과 탑10 전체 소개를 {@code TestData}로 만들고, 앱의 메일 준비
  *       ({@link PrepareStep})·발송({@link SendStep}) 단계를 그대로 돌린다. 미리보기 모드는 설정 기본값이 켜짐이라
  *       준비 단계 전에 그 실행의 {@code daily_run.preview}를 {@code false}로 고정한다(준비 단계는 이미 정해진 값을
  *       바꾸지 않음). 보낸 메일과 메시지 ID는 {@code RecordingMailSender}에서 읽는다.</li>
@@ -57,9 +57,9 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
     @Autowired private PrepareStep prepareStep;
     @Autowired private SendStep sendStep;
 
-    // ── 매일 메일 ─────────────────────────────────────────────────
+    // ── 정기 메일 ─────────────────────────────────────────────────
 
-    /** 그날 매일 메일을 실제 발송(미리보기 아님)하고, 그날 실행 ID를 돌려준다. 시계는 그날 08:00으로 옮긴다. */
+    /** 그날 정기 메일을 실제 발송(미리보기 아님)하고, 그날 실행 ID를 돌려준다. 시계는 그날 08:00으로 옮긴다. */
     long sendDailyMail(LocalDate date) {
         clock.set(date, SEND_TIME);
         List<TrendingItem> items = TrendingFixtures.items(10);
@@ -78,26 +78,26 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
         return sendStep.run(runId);
     }
 
-    /** 이 주소로 보낸 매일 메일 (보낸 순서). 인증 메일은 빼고, 수신 거부 링크가 있는 메일만. */
+    /** 이 주소로 보낸 정기 메일 (보낸 순서). 인증 메일은 빼고, 수신 거부 링크가 있는 메일만. */
     List<SentMail> dailyMails(String email) {
         return mailSender.sentTo(email).stream()
                 .filter(m -> m.mail().text().contains(UNSUBSCRIBE_URL_PREFIX))
                 .toList();
     }
 
-    /** 이 주소가 그날 받은 매일 메일 1통. */
+    /** 이 주소가 그날 받은 정기 메일 1통. */
     SentMail onlyDailyMail(String email) {
         List<SentMail> mails = dailyMails(email);
-        assertThat(mails).as("%s가 받은 매일 메일", email).hasSize(1);
+        assertThat(mails).as("%s가 받은 정기 메일", email).hasSize(1);
         return mails.getFirst();
     }
 
-    /** 매일 메일 텍스트 본문의 수신 거부 링크 토큰. HTML 본문에도 같은 링크가 있어야 한다. */
+    /** 정기 메일 텍스트 본문의 수신 거부 링크 토큰. HTML 본문에도 같은 링크가 있어야 한다. */
     static String unsubscribeTokenOf(SentMail sent) {
         Matcher m = UNSUBSCRIBE_URL.matcher(sent.mail().text());
-        assertThat(m.find()).as("매일 메일 텍스트 본문에 수신 거부 링크가 있다").isTrue();
+        assertThat(m.find()).as("정기 메일 텍스트 본문에 수신 거부 링크가 있다").isTrue();
         String token = m.group(1);
-        assertThat(sent.mail().html()).as("매일 메일 HTML 본문에도 같은 수신 거부 링크가 있다")
+        assertThat(sent.mail().html()).as("정기 메일 HTML 본문에도 같은 수신 거부 링크가 있다")
                 .contains(UNSUBSCRIBE_URL_PREFIX + token);
         return token;
     }

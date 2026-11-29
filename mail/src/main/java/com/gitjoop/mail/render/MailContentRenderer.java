@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * 메일 3종의 제목·본문을 만든다. 템플릿 이름·모델·제목은 02-architecture.md §6.4.
  *
  * <ul>
- *   <li>매일 메일: {@code mail/daily.html}·{@code .txt}, 모델 {@code digest}, {@code unsubscribeUrl}, {@code site},
+ *   <li>정기 메일: {@code mail/daily.html}·{@code .txt}, 모델 {@code digest}, {@code unsubscribeUrl}, {@code site},
  *       {@code theme}. 제목은 {@code digest.subject}. preheader는 {@code digest.preheader}로 템플릿에 넘어가고,
  *       숨은 preheader 요소는 템플릿(FE-004)이 출력한다.</li>
  *   <li>인증 메일: {@code mail/verify.html}·{@code .txt}, 모델 {@code verifyUrl}, {@code site}, {@code theme}.

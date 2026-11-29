@@ -23,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * TE-008 공용: 하루 데이터(스냅샷 + 소개 10개 + 활성 구독자)를 준비하고, 실제 메일 준비·발송 단계(BE-013)로
- * 매일 메일을 만들어 {@code RecordingMailSender}에서 꺼낸다. 메일은 실제 템플릿(FE-004·FE-005)과
+ * 정기 메일을 만들어 {@code RecordingMailSender}에서 꺼낸다. 메일은 실제 템플릿(FE-004·FE-005)과
  * 실제 {@code theme.yml}로 렌더링된다.
  *
  * <p>렌더링된 HTML은 app 테스트 클래스패스에 HTML 파서가 없어 정규식으로 읽는다. 메일 템플릿은 속성 순서가
@@ -109,7 +109,7 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
         jdbc.update("update daily_run set preview = false where id = ?", runId);
     }
 
-    /** 준비·발송 단계를 돌리고 구독자에게 간 매일 메일 1통을 돌려준다. */
+    /** 준비·발송 단계를 돌리고 구독자에게 간 정기 메일 1통을 돌려준다. */
     OutgoingMail sendDailyMail() {
         prepareStep.run(runId);
         SendStep.Result result = sendStep.run(runId);

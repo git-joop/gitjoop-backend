@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * 가짜 매일 메일 서비스. 보낸 받는 사람을 순서대로 기록하고, 보내기 직전에 테스트 동작(예외, 수신 거부, 인증)을 끼운다.
+ * 가짜 정기 메일 서비스. 보낸 받는 사람을 순서대로 기록하고, 보내기 직전에 테스트 동작(예외, 수신 거부, 인증)을 끼운다.
  * 운영자 미리보기는 {@link #OPERATOR}로 기록한다.
  */
 class FakeDailyMailService extends DailyMailService {
