@@ -2,11 +2,12 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--/*
   순위와 순위 변화 (04-ui-design.md §5.2). 문구는 서버 값(rankLabel, rankChange)을 그대로 쓰고, 색은 trend로 고른다.
+  rankChange가 null(직전 순위 없음)이면 변화 표기를 출력하지 않는다.
   색 없이도 기호·숫자로 읽힌다(원칙 5).
   쓰는 법:
     <span th:replace="~{fragments/rank :: rank(${card})}"></span>          "3위 ▲3"
     <span th:replace="~{fragments/rank :: rank-change(${card})}"></span>   "▲3" 만
-  클래스: rank-change--up / --down / --same / --new / --reentry
+  클래스: rank-change--up / --down / --same (trend UP·DOWN·SAME, §8.3)
 */-->
 <body>
 <span class="rank" th:fragment="rank(card)"><span class="rank__label num" th:text="${card.rankLabel}">3위</span>

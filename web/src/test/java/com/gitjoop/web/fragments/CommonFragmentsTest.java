@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-001 공통 조각(head, header, footer, badge, rank, subscribe-form)이 04-ui-design.md대로 나온다. */
+/** FE-001·FE-005 공통 조각(head, header, footer, rank, subscribe-form)이 04-ui-design.md대로 나온다. */
 @WebSliceTest
 class CommonFragmentsTest {
 
@@ -76,25 +76,46 @@ class CommonFragmentsTest {
     }
 
     @Test
-    void 배지는_서버_순서대로_글자와_code별_클래스로_나온다() throws Exception {
-        String html = page("");
-        // SampleViews full: 탑10+신규 배지 카드가 있다 (탑10 → 신규/재등장 순서)
-        assertThat(html).containsPattern("<span class=\"badge badge--top10\">탑10</span>\\s*"
-                + "<span class=\"badge badge--new\">신규</span></span>");
-        assertThat(html).contains("<span class=\"badge badge--reentry\">재등장</span>");
-        assertThat(html).doesNotContainPattern("class=\"badge badge--(?!top10\"|new\"|reentry\")");
+    void 유형_배지_조각과_스타일이_없다() throws Exception {
+        // FE-005: 유형 배지(탑10·신규·재등장)는 지웠다 (04-ui-design.md §4.2, §6)
+        assertThat(WebAssets.FRAGMENTS.resolve("badge.html")).doesNotExist();
+        assertThat(WebAssets.siteCssWithoutComments()).doesNotContain(".badge", "badge-");
+        assertThat(page("")).doesNotContain("badge");
+    }
+
+    /** 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값. BE-016이 지워도 웹 조각이 깨지지 않아야 한다. */
+    static final Pattern DELETED_FIELDS = Pattern.compile("\\b(badges?|releaseLabel|changeSummary|countSummary|top10Count"
+            + "|newCount|stayingCount|newRepos|unanalyzed|staying|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
+
+    @Test
+    void 웹_조각과_site_css에_삭제된_필드_이름이_없다() {
+        for (var path : WebAssets.templates()) {
+            if (path.startsWith(WebAssets.FRAGMENTS)) {
+                assertThat(WebAssets.read(path)).as(path.toString()).doesNotContainPattern(DELETED_FIELDS);
+            }
+        }
+        assertThat(WebAssets.siteCss()).doesNotContainPattern(DELETED_FIELDS).doesNotContain("badge")
+                .doesNotContain("rank-change--new").doesNotContain("rank-change--reentry");
     }
 
     @Test
-    void 순위_변화는_서버_문구를_쓰고_trend별_클래스가_붙는다() throws Exception {
+    void 순위_변화는_서버_문구를_쓰고_UP_DOWN_SAME_클래스만_붙는다() throws Exception {
         String html = page("");
-        List<String> up = texts(html, "rank-change num rank-change--up");
-        List<String> down = texts(html, "rank-change num rank-change--down");
-        List<String> neu = texts(html, "rank-change num rank-change--new");
-        assertThat(up).isNotEmpty().allMatch(t -> t.startsWith("▲"));
-        assertThat(down).allMatch(t -> t.startsWith("▼"));
-        assertThat(neu).isNotEmpty().allMatch(t -> t.equals("첫 등장"));
-        assertThat(texts(html, "rank__label num")).isNotEmpty().allMatch(t -> t.endsWith("위"));
+        assertThat(texts(html, "rank-change num rank-change--up")).containsExactly("▲2");
+        assertThat(texts(html, "rank-change num rank-change--down")).containsExactly("▼1");
+        assertThat(texts(html, "rank-change num rank-change--same")).containsExactly("–");
+        assertThat(html).doesNotContainPattern("rank-change--(?!up\"|down\"|same\")");
+        assertThat(texts(html, "rank__label num")).containsExactly("1위", "2위", "3위", "4위");
+    }
+
+    @Test
+    void rankChange가_null이면_변화_표기가_없다() throws Exception {
+        // 04-ui-design.md §5.2: 직전 순위가 없으면 표시하지 않음. 빈 span·괄호·기호도 없다.
+        Matcher m = Pattern.compile("(?s)<article class=\"card\" id=\"owner--repo-4\">(.*?)</article>").matcher(page(""));
+        assertThat(m.find()).isTrue();
+        String card = m.group(1);
+        assertThat(card).contains("<span class=\"rank__label num\">4위</span>")
+                .doesNotContain("rank-change", "▲", "▼", "–", "()");
     }
 
     @Test

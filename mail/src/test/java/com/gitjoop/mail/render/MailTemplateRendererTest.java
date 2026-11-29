@@ -21,7 +21,7 @@ class MailTemplateRendererTest {
         String html = renderer.render("probe/digest.html", Map.of("digest", digest, "theme", theme));
 
         assertThat(html).contains("<p id=\"hook\">" + digest.top10().getFirst().hook() + "</p>");
-        assertThat(html).contains("<p id=\"badge\">신규</p>");
+        assertThat(html).contains("<p id=\"rank\">" + digest.top10().get(2).rankLabel() + "</p>");
         assertThat(html).contains("<p id=\"accent\">#2f6fed</p>");
     }
 

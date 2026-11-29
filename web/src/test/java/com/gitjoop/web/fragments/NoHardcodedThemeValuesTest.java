@@ -139,7 +139,8 @@ class NoHardcodedThemeValuesTest {
         assertThat(theme.dark().keySet()).isEqualTo(theme.light().keySet());
         // 04-ui-design.md §6 토큰
         assertThat(theme.light()).containsKeys("bg", "surface", "text", "text-muted", "border", "accent", "up", "down",
-                "badge-top10-text", "badge-top10-bg", "badge-new-text", "badge-new-bg",
-                "badge-reentry-text", "badge-reentry-bg", "error", "preview-text", "preview-bg");
+                "on-accent", "error", "preview-text", "preview-bg");
+        // FE-005: 유형 배지 토큰은 지웠다
+        assertThat(theme.light().keySet()).noneMatch(k -> k.startsWith("badge-"));
     }
 }

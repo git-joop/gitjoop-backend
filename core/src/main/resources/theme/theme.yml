@@ -9,10 +9,9 @@
 #   accent                 브랜드 포인트(로고 점), 링크, 주 버튼 배경
 #   on-accent              주 버튼(accent 배경) 위 글자
 #   up, down               순위 오름, 내림
-#   badge-{top10,new,reentry}-{text,bg}   유형 배지 3종
 #   error                  폼 오류 문구·오류 입력 테두리
 #   preview-{text,bg}      미리보기 메일 띠 (메일)
-# 명암비: 글자·링크는 배경(bg, surface)과 4.5:1 이상. 배지·버튼·띠는 각자의 글자/배경 쌍이 4.5:1 이상.
+# 명암비: 글자·링크는 배경(bg, surface)과 4.5:1 이상. 버튼·띠는 각자의 글자/배경 쌍이 4.5:1 이상.
 # web의 ThemeContrastTest가 이 기준을 검사한다.
 colors:
   light:
@@ -25,12 +24,6 @@ colors:
     on-accent: "#ffffff"
     up: "#c42b1c"
     down: "#1d4ed8"
-    badge-top10-text: "#ffffff"
-    badge-top10-bg: "#1f1d1a"
-    badge-new-text: "#7a2e0b"
-    badge-new-bg: "#fde9cf"
-    badge-reentry-text: "#1e3a8a"
-    badge-reentry-bg: "#dde8fd"
     error: "#b42318"
     preview-text: "#6b3a07"
     preview-bg: "#fdf0c4"
@@ -44,12 +37,6 @@ colors:
     on-accent: "#1a1206"
     up: "#ff8075"
     down: "#80aeff"
-    badge-top10-text: "#161412"
-    badge-top10-bg: "#f2eee8"
-    badge-new-text: "#ffd9a8"
-    badge-new-bg: "#4a2a0a"
-    badge-reentry-text: "#cadcff"
-    badge-reentry-bg: "#1f3054"
     error: "#ff8f85"
     preview-text: "#fde68a"
     preview-bg: "#3d2e08"
