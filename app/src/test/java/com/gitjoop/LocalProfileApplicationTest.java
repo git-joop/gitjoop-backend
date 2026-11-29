@@ -1,9 +1,15 @@
 package com.gitjoop;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.batch.analyze.AnalyzeStep;
+import com.gitjoop.batch.analyze.LlmAnalyzeStep;
+import com.gitjoop.batch.analyze.LlmClient;
+import com.gitjoop.batch.analyze.LocalLlmClient;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +31,15 @@ import org.springframework.test.web.servlet.MockMvc;
 class LocalProfileApplicationTest {
 
     @Autowired MockMvc mvc;
+    @Autowired LlmClient llmClient;
+    @Autowired AnalyzeStep analyzeStep;
+
+    /** BE-005: local은 ANTHROPIC_API_KEY 없이 뜨고 가짜 LlmClient를 쓴다 (Claude API 요청 0건). */
+    @Test
+    void local에서는_ANTHROPIC_API_KEY_없이_가짜_LlmClient가_쓰인다() {
+        assertThat(llmClient).isInstanceOf(LocalLlmClient.class);
+        assertThat(analyzeStep).isInstanceOf(LlmAnalyzeStep.class);
+    }
 
     @ParameterizedTest
     @CsvSource({

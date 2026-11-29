@@ -1,0 +1,765 @@
+package com.gitjoop.batch.analyze;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.batch.detail.DetailHistory;
+import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.port.OperatorAlertPort;
+import com.gitjoop.core.repo.DetailScope;
+import com.gitjoop.core.repo.Release;
+import com.gitjoop.core.repo.ReleaseRepository;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingSnapshot;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
+import com.gitjoop.core.view.AlertType;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import jakarta.persistence.EntityManager;
+
+/**
+ * BE-005 수용 기준: AI 분석 단계. 실제 postgres:18(Flyway V1), 기록하는 가짜 LLM, 바꿀 수 있는 Clock으로 확인한다.
+ * 동시 호출 수를 1로 두어 비용 한도·마감 순서를 결정적으로 만든다. 동시 호출 경로는 {@link #step(int)}로 따로 만든 단계로 본다.
+ */
+@SpringBootTest(classes = LlmAnalyzeStepTest.App.class, properties = {
+        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
+        "gitjoop.analyze.concurrency=1"})
+@Import(PostgresContainerConfiguration.class)
+class LlmAnalyzeStepTest {
+
+    static final ZoneId KST = CoreConfiguration.ZONE;
+    static final LocalDate DAY1 = LocalDate.of(2026, 11, 24);
+    static final LocalDate DAY2 = LocalDate.of(2026, 11, 25);
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @AutoConfigurationPackage(basePackages = "com.gitjoop.core")
+    @Import({CoreConfiguration.class, DetailHistory.class, LlmAnalyzeStep.class})
+    static class App {
+
+        @Bean
+        ScriptedLlmClient scriptedLlmClient() {
+            return new ScriptedLlmClient();
+        }
+
+        @Bean
+        RecordingAlerts recordingAlerts() {
+            return new RecordingAlerts();
+        }
+
+        @Bean
+        @Primary
+        MutableClock testClock() {
+            return new MutableClock();
+        }
+    }
+
+    static class RecordingAlerts implements OperatorAlertPort {
+        record Sent(AlertType type, LocalDate date, String message) {}
+
+        final List<Sent> sent = new CopyOnWriteArrayList<>();
+        volatile int attempts;
+        volatile boolean failNext;
+
+        @Override
+        public void sendAlert(AlertType type, LocalDate date, String message) {
+            attempts++;
+            if (failNext) {
+                failNext = false;
+                throw new IllegalStateException("보내기 실패");
+            }
+            sent.add(new Sent(type, date, message));
+        }
+    }
+
+    static class MutableClock extends Clock {
+        volatile Instant now = Instant.parse("2026-11-23T21:00:00Z");
+
+        @Override
+        public ZoneId getZone() {
+            return KST;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        void set(LocalDate date, int hour, int minute) {
+            now = ZonedDateTime.of(date.atTime(hour, minute), KST).toInstant();
+        }
+    }
+
+    @Autowired LlmAnalyzeStep step;
+    @Autowired ScriptedLlmClient llm;
+    @Autowired RecordingAlerts alerts;
+    @Autowired MutableClock clock;
+    @Autowired DailyRunRepository runs;
+    @Autowired RepoRepository repos;
+    @Autowired IntroductionRepository introductions;
+    @Autowired TrendingSnapshotRepository snapshots;
+    @Autowired TrendingEntryRepository entries;
+    @Autowired RepoDetailSnapshotRepository details;
+    @Autowired ReleaseRepository releases;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired DetailHistory history;
+    @Autowired GitjoopProperties properties;
+    @Autowired EntityManager em;
+    @Autowired PlatformTransactionManager transactionManager;
+
+    /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
+    LlmAnalyzeStep step(int concurrency) {
+        return step(concurrency, true);
+    }
+
+    /** 마감 끄기 설정({@code gitjoop.analyze.deadline-enabled})을 정한 단계. */
+    LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled) {
+        return new LlmAnalyzeStep(llm, history, alerts, properties, em, transactionManager, clock, concurrency,
+                deadlineEnabled);
+    }
+
+    @BeforeEach
+    void cleanUp() {
+        jdbc.execute("truncate table introduction, release, repo_detail_snapshot, trending_entry, trending_snapshot,"
+                + " delivery, daily_run, repository restart identity cascade");
+        llm.reset();
+        alerts.sent.clear();
+        alerts.attempts = 0;
+        alerts.failNext = false;
+    }
+
+    // ── 도우미 ──────────────────────────────────────────────
+
+    /** 그날 수집(05:00)·상세 수집(06:00)이 끝난 run. 시계는 06:30. */
+    DailyRun run(LocalDate date) {
+        clock.set(date, 5, 0);
+        DailyRun run = runs.save(new DailyRun(date, DailyRunStatus.ANALYZING, clock.instant()));
+        snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
+        clock.set(date, 6, 30);
+        return run;
+    }
+
+    Repo repo(String fullName) {
+        String[] parts = fullName.split("/");
+        return repos.findByFullName(fullName).orElseGet(() -> {
+            Repo repo = new Repo(parts[0], parts[1], DAY1, clock.instant());
+            repo.setGithubCreatedAt(Instant.parse("2026-11-18T03:00:00Z"));
+            return repos.save(repo);
+        });
+    }
+
+    /** 오늘 목록 항목 + 성공한 상세 수집(06:00) + 대기 중인 전체 소개 행. */
+    Introduction pending(DailyRun run, String fullName, int rank, Integer previousRank,
+                         Consumer<RepoDetailSnapshot> detail) {
+        Repo repo = repo(fullName);
+        TrendingSnapshot snapshot = snapshots.findByRun(run).orElseThrow();
+        entries.save(new TrendingEntry(snapshot, repo, rank, fullName + " 설명", "Rust", 50_000 + rank, 1_000 + rank));
+        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true,
+                ZonedDateTime.of(run.getRunDate().atTime(6, 0), KST).toInstant());
+        d.setReadme("# " + fullName + "\nREADME 본문");
+        detail.accept(d);
+        details.save(d);
+        Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, clock.instant());
+        intro.setTop10(true);
+        intro.setPreviousRank(previousRank);
+        intro.setTop10StreakDays(previousRank == null ? 1 : 2);
+        return introductions.save(intro);
+    }
+
+    Introduction pending(DailyRun run, String fullName, int rank) {
+        return pending(run, fullName, rank, null, d -> {});
+    }
+
+    void release(String fullName, String tag, String publishedAt) {
+        releases.save(new Release(repo(fullName), tag, tag, tag + " 릴리스 노트", null, Instant.parse(publishedAt),
+                clock.instant()));
+    }
+
+    Introduction reload(Introduction intro) {
+        return introductions.findById(intro.getId()).orElseThrow();
+    }
+
+    static LlmResponse costing(long inputTokens) {
+        return new LlmResponse(ScriptedLlmClient.VALID, LlmResponse.StopReason.END_TURN, inputTokens, 0);
+    }
+
+    // ── 입력 (planning/03 §4.4) ────────────────────────────
+
+    @Test
+    void 직전_상세_수집이_없으면_바뀐_부분_없이_최근_릴리스_3개가_들어가고_첫날은_순위_변화가_없다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/cat", 3);
+        release("octo/cat", "v4.0.0", "2026-11-20T00:00:00Z");
+        release("octo/cat", "v3.0.0", "2026-11-10T00:00:00Z");
+        release("octo/cat", "v2.0.0", "2026-10-01T00:00:00Z");
+        release("octo/cat", "v1.0.0", "2026-09-01T00:00:00Z");
+
+        step.run(run.getId());
+
+        LlmRequest request = llm.requestFor("octo/cat");
+        assertThat(request.userPrompt())
+                .contains("- 오늘 순위: 3위", "- 직전 순위: 없음 (순위 변화 없음)", "- 설명: octo/cat 설명", "- 주 언어: Rust",
+                        "- 오늘 받은 스타: 1,003", "- 총 스타: 50,003", "- GitHub 생성일: 2026-11-18 (오늘 기준 6일 전)",
+                        "## README\n# octo/cat\nREADME 본문",
+                        "최근 정식 릴리스 최대 3개", "### v4.0.0", "### v3.0.0", "### v2.0.0", "v4.0.0 릴리스 노트",
+                        "- release:v4.0.0\n- release:v3.0.0\n- release:v2.0.0\n")
+                .doesNotContain("v1.0.0", "README 바뀐 부분", "CHANGELOG", "- readme", "▲", "▼");
+        // 연속 탑10 일수는 planning/03 §4.4에서 빠졌다 (gitjoop-docs 86ca320)
+        assertThat(request.userPrompt()).doesNotContain("연속", "탑10 일수");
+        assertReasonRequestedWithoutChangeSummary(request);
+    }
+
+    @Test
+    void 직전_상세_수집이_있으면_바뀐_부분_추가분_새_릴리스가_들어간다() {
+        DailyRun day1 = run(DAY1);
+        pending(day1, "octo/cat", 5);
+        DailyRun day2 = run(DAY2);
+        pending(day2, "octo/cat", 2, 5, d -> {
+            d.setReadmeDiff("--- README (직전)\n+++ README (오늘)\n+새 기능 설명");
+            d.setChangelogAdded("## 2.0.0\n- 새 기능");
+        });
+        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");            // 직전 상세 수집 전
+        release("octo/cat", "v2.0.0", "2026-11-24T12:00:00Z");            // 직전(11/24 06:00) 이후 ~ 오늘 06:00
+
+        step.run(day2.getId());
+
+        LlmRequest request = llm.requestFor("octo/cat");
+        assertThat(request.userPrompt())
+                .contains("- 직전 순위: 5위 (순위 변화: ▲3)",
+                        "## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)\n--- README (직전)",
+                        "+새 기능 설명", "## CHANGELOG 추가분 (직전 상세 수집 이후)\n## 2.0.0\n- 새 기능",
+                        "직전 상세 수집 이후 나온 새 정식 릴리스", "### v2.0.0",
+                        "- release:v2.0.0\n- readme\n- changelog\n")
+                .doesNotContain("v1.0.0");
+        assertReasonRequestedWithoutChangeSummary(request);
+    }
+
+    @Test
+    void 어제도_소개한_레포도_같은_전체_소개_형식으로_요청되고_changeSummary를_저장하지_않는다() {
+        DailyRun day1 = run(DAY1);
+        Introduction yesterday = pending(day1, "octo/cat", 1);
+        step.run(day1.getId());
+        assertThat(reload(yesterday).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+
+        DailyRun day2 = run(DAY2);
+        Introduction today = pending(day2, "octo/cat", 1, 1, d -> {});
+        Introduction fresh = pending(day2, "octo/dog", 2);
+        step.run(day2.getId());
+
+        List<LlmRequest> day2Requests = llm.requests.subList(1, 3);
+        assertThat(day2Requests).allSatisfy(r -> {
+            assertThat(r.systemPrompt()).isEqualTo(AnalysisPrompt.SYSTEM_PROMPT);
+            assertThat(r.jsonSchema()).isEqualTo(AnalysisPrompt.JSON_SCHEMA);
+            assertReasonRequestedWithoutChangeSummary(r);
+        });
+        assertThat(llm.requestFor("octo/cat").userPrompt()).contains("- 직전 순위: 1위 (순위 변화: 변화 없음)");
+        for (Introduction intro : List.of(reload(today), reload(fresh))) {
+            assertThat(intro.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(intro.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+            assertThat(intro.getChangeSummary()).isNull();
+        }
+    }
+
+    static void assertReasonRequestedWithoutChangeSummary(LlmRequest request) {
+        assertThat(request.jsonSchema()).contains("\"reason\"")
+                .contains("\"required\": [\"hook\", \"oneLiner\", \"easyExplanation\", \"reason\", \"evidenceIds\", \"detail\"]");
+        assertThat(request.systemPrompt()).contains("- reason:");
+        assertThat(request.systemPrompt() + request.jsonSchema() + request.userPrompt())
+                .doesNotContainIgnoringCase("changeSummary").doesNotContain("change_summary");
+    }
+
+    // ── 저장 ───────────────────────────────────────────────
+
+    @Test
+    void 응답을_전체_소개로_저장하고_근거_ID는_세_형식과_입력에_준_릴리스_태그만_남긴다() {
+        DailyRun day1 = run(DAY1);
+        pending(day1, "octo/cat", 4);
+        DailyRun day2 = run(DAY2);
+        Introduction intro = pending(day2, "octo/cat", 2, 4, d -> d.setReadmeDiff("+바뀜"));
+        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");
+        release("octo/cat", "v2.0.0", "2026-11-24T12:00:00Z");
+        llm.on("octo/cat", r -> new LlmResponse("""
+                {"hook":"v2.0 하나로 2계단 올랐어요","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"v2.0에서 새 기능이 생겼어요.",
+                 "evidenceIds":["release:v2.0.0","readme","changelog","release:v1.0.0","release:v9.9.9","issue:1","readme"],
+                 "detail":"자세히"}""", LlmResponse.StopReason.END_TURN, 2_000, 1_000));
+
+        step.run(day2.getId());
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getShortReason()).isNull();
+        assertThat(saved.getHook()).isEqualTo("v2.0 하나로 2계단 올랐어요");
+        assertThat(saved.getOneLiner()).isEqualTo("한 줄");
+        assertThat(saved.getEasyExplanation()).isEqualTo("쉽게");
+        assertThat(saved.getReason()).isEqualTo("v2.0에서 새 기능이 생겼어요.");
+        assertThat(saved.getDetail()).isEqualTo("자세히");
+        // changelog: 추가분을 넣지 않았음 / v1.0.0: 입력에 주지 않은 태그 / 그 밖의 형식은 버림
+        assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v2.0.0\",\"readme\"]");
+        assertThat(saved.getEvidenceText()).isNull();
+        assertThat(saved.getInputTokens()).isEqualTo(2_000);
+        assertThat(saved.getOutputTokens()).isEqualTo(1_000);
+        // 2000 × $4/M + 1000 × $20/M = 0.008 + 0.02
+        assertThat(saved.getCostUsd()).isEqualByComparingTo("0.028");
+        assertThat(saved.getAnalyzedAt()).isNotNull();
+        assertThat(saved.getChangeSummary()).isNull();
+    }
+
+    @Test
+    void 근거가_없으면_reason은_null로_저장된다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt()).contains("(없음 — 근거가 없으므로 reason은 null");
+        assertThat(reload(intro).getReason()).isNull();
+        assertThat(reload(intro).getEvidenceIds()).isEqualTo("[]");
+    }
+
+    @Test
+    void 걸러서_근거가_0개면_AI가_준_reason도_null로_저장된다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");
+        // 직전 기록이 없어 readme·changelog는 허용되지 않고, v9.9.9는 입력에 준 태그가 아니다
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok("""
+                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"README가 크게 바뀌었어요.",
+                 "evidenceIds":["readme","changelog","release:v9.9.9"],"detail":"자세히"}"""));
+
+        step.run(run.getId());
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getEvidenceIds()).isEqualTo("[]");
+        assertThat(saved.getReason()).isNull();
+        assertThat(saved.getHook()).isEqualTo("제목");
+    }
+
+    // ── 실패 (F-024) ───────────────────────────────────────
+
+    @Test
+    void 오류_JSON_아님_refusal_max_tokens는_다시_요청하지_않고_짧은_소개로_저장된다() {
+        DailyRun run = run(DAY1);
+        Introduction error = pending(run, "fail/error", 1);
+        Introduction notJson = pending(run, "fail/text", 2);
+        Introduction refusal = pending(run, "fail/refusal", 3);
+        Introduction maxTokens = pending(run, "fail/max", 4);
+        Introduction emptyObject = pending(run, "fail/empty", 5);
+        Introduction ok = pending(run, "good/repo", 6);
+        llm.on("fail/error", r -> { throw new LlmClientException("500"); });
+        llm.on("fail/text", r -> ScriptedLlmClient.ok("죄송하지만 JSON이 아니에요"));
+        llm.on("fail/refusal", r -> new LlmResponse("", LlmResponse.StopReason.REFUSAL, 100, 0));
+        llm.on("fail/max", r -> new LlmResponse("{\"hook\":\"잘", LlmResponse.StopReason.MAX_TOKENS, 100, 16_000));
+        llm.on("fail/empty", r -> ScriptedLlmClient.ok("{}"));
+
+        step.run(run.getId());
+
+        for (String name : List.of("fail/error", "fail/text", "fail/refusal", "fail/max", "fail/empty", "good/repo")) {
+            assertThat(llm.requestsFor(name)).as(name).isEqualTo(1);
+        }
+        for (Introduction intro : List.of(error, notJson, refusal, maxTokens, emptyObject)) {
+            Introduction saved = reload(intro);
+            assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+            assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+            assertThat(saved.getHook()).isNull();
+        }
+        assertThat(reload(error).getCostUsd()).isNull();
+        assertThat(reload(maxTokens).getOutputTokens()).isEqualTo(16_000); // 응답이 왔으면 비용은 남긴다
+        assertThat(reload(ok).getVolume()).isEqualTo(IntroVolume.FULL);
+
+        // 재실행: 짧은 소개로 바뀐 레포는 다시 부르지 않는다 (02-architecture.md §2.4)
+        step.run(run.getId());
+        assertThat(llm.requests).hasSize(6);
+    }
+
+    // ── 비용 한도 (F-032) ──────────────────────────────────
+
+    @Test
+    void 누적_비용이_한도를_넘은_뒤의_레포는_호출되지_않고_운영자_알림은_그날_1번만() {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros = new java.util.ArrayList<>();
+        for (int rank = 1; rank <= 6; rank++) {
+            intros.add(pending(run, "octo/r" + rank, rank));
+        }
+        // 호출 1번에 입력 50만 토큰 × $4/M = $2. 3번 뒤 누적 $6 > $5
+        llm.defaultBehavior = r -> costing(500_000);
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(3);
+        List<Introduction> saved = intros.stream().map(this::reload).toList();
+        assertThat(saved).filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.DONE).hasSize(3);
+        assertThat(saved).filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.COST_LIMIT).hasSize(3)
+                .allSatisfy(i -> {
+                    assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+                    assertThat(i.getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
+                });
+        assertThat(alerts.sent).hasSize(1);
+        assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
+        assertThat(alerts.sent.getFirst().date()).isEqualTo(DAY1);
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+
+        // 같은 날 다시 불려 대기 행이 또 있어도(재시작 등) 호출하지 않고, 알림도 다시 보내지 않는다
+        Introduction late = pending(run, "octo/late", 7);
+        step.run(run.getId());
+        assertThat(llm.requests).hasSize(3);
+        assertThat(reload(late).getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
+        assertThat(alerts.sent).hasSize(1);
+    }
+
+    @Test
+    void 마지막_레포_호출로_한도를_넘어_남은_레포가_없어도_알림은_1번() {
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        Introduction b = pending(run, "octo/b", 2);
+        llm.on("octo/a", r -> costing(500_000));   // $2
+        llm.on("octo/b", r -> costing(1_000_000)); // $4 → 누적 $6, 뒤에 레포 없음
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(List.of(reload(a), reload(b)))
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
+        assertThat(alerts.sent).hasSize(1);
+        assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
+        assertThat(alerts.sent.getFirst().date()).isEqualTo(DAY1);
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+
+        // 같은 날 다시 불려도(대기 행 없음) 다시 보내지 않는다
+        step.run(run.getId());
+        assertThat(alerts.sent).hasSize(1);
+    }
+
+    @Test
+    void 알림_보내기가_실패해도_다시_보내지_않는다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/a", 1);
+        llm.on("octo/a", r -> costing(1_500_000)); // $6
+        alerts.failNext = true;
+
+        step.run(run.getId());
+        step.run(run.getId());
+
+        assertThat(alerts.attempts).isEqualTo(1);
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+    }
+
+    @Test
+    void 한도와_같은_누적_비용은_넘은_것이_아니다() {
+        DailyRun run = run(DAY1);
+        Introduction first = pending(run, "octo/a", 1);
+        Introduction second = pending(run, "octo/b", 2);
+        llm.on("octo/a", r -> costing(1_250_000)); // 정확히 $5
+        llm.on("octo/b", r -> costing(0));         // 누적은 $5 그대로 (단계 끝 확인도 넘지 않음)
+
+        step.run(run.getId());
+
+        assertThat(reload(first).getCostUsd()).isEqualByComparingTo(BigDecimal.valueOf(5));
+        assertThat(reload(second).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(alerts.sent).isEmpty();
+    }
+
+    // ── 07:50 마감 (F-025) ─────────────────────────────────
+
+    @Test
+    void 실행_중_07시50분을_넘기면_끝나지_않은_레포가_짧은_소개가_되고_새_호출이_없다() {
+        DailyRun run = run(DAY1);
+        Introduction r1 = pending(run, "octo/r1", 1);
+        Introduction r2 = pending(run, "octo/r2", 2);
+        Introduction r3 = pending(run, "octo/r3", 3);
+        Introduction r4 = pending(run, "octo/r4", 4);
+        // r2의 응답이 오기 직전에 07:50이 지난다
+        llm.on("octo/r2", r -> {
+            clock.set(DAY1, 7, 50);
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        });
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(reload(r1).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        for (Introduction intro : List.of(r2, r3, r4)) {
+            Introduction saved = reload(intro);
+            assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(saved.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+            assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+            assertThat(saved.getHook()).isNull();
+        }
+    }
+
+    @Test
+    @Timeout(20)
+    void 응답을_기다리는_중에_07시50분이_지나면_그_호출을_취소한다() {
+        DailyRun run = run(DAY1);
+        Introduction slow = pending(run, "octo/slow", 1);
+        Introduction next = pending(run, "octo/next", 2);
+        llm.on("octo/slow", r -> {
+            clock.set(DAY1, 7, 51);
+            ScriptedLlmClient.sleep(Duration.ofSeconds(60)); // 마감 감시가 인터럽트로 깨운다
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        });
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(reload(slow).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+        assertThat(reload(next).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+    }
+
+    @Test
+    void 마감_07시50분_이후에_처음_불리면_호출_없이_대기_행이_모두_짧은_소개가_된다() {
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        Introduction b = pending(run, "octo/b", 2);
+        Introduction failedDetail = pending(run, "octo/c", 3);
+        failedDetail.setVolume(IntroVolume.SHORT);
+        failedDetail.setShortReason(ShortReason.DETAIL_FAILED);
+        failedDetail.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);
+        introductions.save(failedDetail);
+        clock.set(DAY1, 7, 55);
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(i.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+        });
+        assertThat(reload(failedDetail).getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED); // 건드리지 않음
+    }
+
+    @Test
+    void 마감_끄기_설정이면_07시50분_이후에도_호출되어_전체_소개가_된다() {
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        Introduction b = pending(run, "octo/b", 2);
+        clock.set(DAY1, 9, 0);
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, false).run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+            assertThat(i.getShortReason()).isNull();
+        });
+    }
+
+    @Test
+    void 마감_끄기_설정이면_실행_중_07시50분을_넘겨도_취소하지_않는다() {
+        DailyRun run = run(DAY1);
+        Introduction r1 = pending(run, "octo/r1", 1);
+        Introduction r2 = pending(run, "octo/r2", 2);
+        Introduction r3 = pending(run, "octo/r3", 3);
+        llm.on("octo/r1", r -> {
+            clock.set(DAY1, 7, 51);
+            ScriptedLlmClient.sleep(Duration.ofMillis(200)); // 감시가 돌았다면 이 사이에 취소됐을 것
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        });
+
+        step(1, false).run(run.getId());
+
+        assertThat(llm.requests).hasSize(3);
+        assertThat(List.of(reload(r1), reload(r2), reload(r3)))
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
+    }
+
+    // ── local 가짜 (05-tickets.md §3.2) ───────────────────
+
+    @Test
+    void local_가짜_응답으로_분석한_레포는_전체_소개로_저장된다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+        release("octo/cat", "v1.0.0", "2026-01-15T00:00:00Z");
+        LocalLlmClient local = new LocalLlmClient();
+        llm.defaultBehavior = local::complete;
+
+        step.run(run.getId());
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getHook()).isNotBlank();
+        assertThat(saved.getReason()).isNotBlank();
+        assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v1.0.0\"]");
+        assertThat(saved.getInputTokens()).isZero();
+        assertThat(saved.getOutputTokens()).isZero();
+        assertThat(saved.getCostUsd()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    // ── 동시 호출 ───────────────────────────────────────────
+
+    @Test
+    @Timeout(30)
+    void 기본_동시_호출_수_4로_동시에_부르고_모두_전체_소개로_저장된다() {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros = new java.util.ArrayList<>();
+        for (int rank = 1; rank <= 8; rank++) {
+            intros.add(pending(run, "octo/r" + rank, rank));
+        }
+        // 처음 4개 호출은 4개가 동시에 들어와야 통과하는 장벽에서 만난다 (동시 호출이 4보다 적으면 시간 초과 → 실패)
+        CyclicBarrier together = new CyclicBarrier(LlmAnalyzeStep.DEFAULT_CONCURRENCY);
+        AtomicInteger calls = new AtomicInteger();
+        AtomicInteger inFlight = new AtomicInteger();
+        AtomicInteger maxInFlight = new AtomicInteger();
+        llm.defaultBehavior = r -> {
+            maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
+            try {
+                if (calls.incrementAndGet() <= LlmAnalyzeStep.DEFAULT_CONCURRENCY) {
+                    together.await(10, TimeUnit.SECONDS);
+                }
+                return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+            } catch (Exception e) {
+                throw new LlmClientException("동시에 4개가 들어오지 않음", e);
+            } finally {
+                inFlight.decrementAndGet();
+            }
+        };
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY).run(run.getId());
+
+        assertThat(llm.requests).hasSize(8);
+        assertThat(maxInFlight.get()).isEqualTo(LlmAnalyzeStep.DEFAULT_CONCURRENCY);
+        assertThat(intros.stream().map(this::reload).toList()).allSatisfy(i -> {
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+        });
+    }
+
+    // ── 중단 (앱 종료 등, 02-architecture.md §2.3 재시작) ───
+
+    @Test
+    @Timeout(30)
+    void 단계를_부른_스레드가_인터럽트되면_남은_행은_대기로_두고_재실행_때_이어서_한다() throws Exception {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros = new java.util.ArrayList<>();
+        for (int rank = 1; rank <= 6; rank++) {
+            intros.add(pending(run, "octo/r" + rank, rank));
+        }
+        // r1: 인터럽트와 거의 같이 응답이 도착 → 평소처럼 저장(비용도 남김). 나머지: 인터럽트로 취소되는 긴 호출
+        llm.on("octo/r1", r -> {
+            ScriptedLlmClient.sleep(Duration.ofSeconds(60), true);
+            return costing(1_000);
+        });
+        llm.defaultBehavior = r -> {
+            ScriptedLlmClient.sleep(Duration.ofSeconds(60));
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        };
+        AtomicReference<Throwable> thrown = new AtomicReference<>();
+        AtomicReference<Boolean> interruptFlag = new AtomicReference<>();
+        Thread caller = Thread.ofPlatform().start(() -> {
+            try {
+                step(4).run(run.getId());
+            } catch (Throwable t) {
+                thrown.set(t);
+            }
+            interruptFlag.set(Thread.currentThread().isInterrupted());
+        });
+        while (llm.requests.size() < 4) {
+            Thread.sleep(10);
+        }
+
+        caller.interrupt(); // 예: 앱 종료 때 스케줄러 스레드풀의 shutdownNow
+        caller.join(TimeUnit.SECONDS.toMillis(20));
+
+        assertThat(caller.isAlive()).isFalse();
+        assertThat(thrown.get()).isInstanceOf(CancellationException.class);
+        assertThat(interruptFlag.get()).isTrue();
+        Thread.sleep(200); // 단계가 끝난 뒤 새 호출이 없는지
+        assertThat(llm.requests).hasSize(4);
+        Introduction r1 = reload(intros.getFirst());
+        assertThat(r1.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(r1.getCostUsd()).isEqualByComparingTo("0.004");
+        assertThat(intros.subList(1, 6).stream().map(this::reload).toList()).allSatisfy(i -> {
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getShortReason()).isNull();
+        });
+
+        // 재시작: 같은 단계를 다시 부르면 남은 5개만 부른다
+        llm.reset();
+        step.run(run.getId());
+        assertThat(llm.requests).hasSize(5);
+        assertThat(intros.stream().map(this::reload).toList())
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
+    }
+
+    @Test
+    @Timeout(30)
+    void 마감_정리_뒤에_늦게_온_응답도_토큰과_비용은_남긴다() throws Exception {
+        DailyRun run = run(DAY1);
+        Introduction late = pending(run, "octo/late", 1);
+        CountDownLatch release = new CountDownLatch(1);
+        llm.on("octo/late", r -> {
+            clock.set(DAY1, 7, 51);
+            ScriptedLlmClient.awaitIgnoringInterrupts(release); // 취소 인터럽트를 무시하는 호출
+            return costing(10_000);
+        });
+        LlmAnalyzeStep shortGrace = step(1);
+        shortGrace.cancelGrace = Duration.ofMillis(100);
+
+        shortGrace.run(run.getId());
+        assertThat(reload(late).getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertThat(reload(late).getCostUsd()).isNull();
+
+        release.countDown(); // 정리가 끝난 뒤 응답 도착
+        while (reload(late).getCostUsd() == null) {
+            Thread.sleep(20);
+        }
+        Introduction saved = reload(late);
+        assertThat(saved.getCostUsd()).isEqualByComparingTo("0.04"); // 10000 × $4/M
+        assertThat(saved.getInputTokens()).isEqualTo(10_000);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getHook()).isNull();
+    }
+}
