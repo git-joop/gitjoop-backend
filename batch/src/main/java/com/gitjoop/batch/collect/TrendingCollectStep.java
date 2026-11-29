@@ -27,7 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>실패면 {@code success = false}와 실패 이유만 있는 스냅샷을 남긴다. 항목·레포 행은 만들지 않는다.</li>
  *   <li>같은 run에 스냅샷이 이미 있으면 다시 받지 않고 그 결과를 돌려준다(재실행 멱등, F-006).</li>
  * </ul>
- * {@code daily_run} 상태 전이(COLLECT_FAILED, BASELINE 등)와 운영자 알림은 스케줄러(BE-012)가 이 결과로 한다.
+ * {@code daily_run} 상태 전이(COLLECT_FAILED 등)와 운영자 알림은 스케줄러(BE-012)가 이 결과로 한다.
  */
 @Component
 public class TrendingCollectStep implements CollectStep {

@@ -7,7 +7,6 @@ import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
@@ -19,13 +18,13 @@ import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +33,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
-/** BE-003 수용 기준을 실제 DB(postgres:18, Flyway V1)로 확인한다. */
+/** BE-003·BE-015 수용 기준을 실제 DB(postgres:18, Flyway)로 확인한다. */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({PostgresContainerConfiguration.class, DefaultSelectStep.class})
@@ -54,115 +53,138 @@ class DefaultSelectStepTest {
     @Autowired TrendingEntryRepository entries;
     @Autowired IntroductionRepository introductions;
     @Autowired EntityManager em;
-    @Autowired Clock clock;
 
     final Map<String, Repo> repoByName = new LinkedHashMap<>();
 
     @Test
-    void 서비스의_첫_성공_수집이면_기준선이고_소개_행이_0개다() {
-        DailyRun today = collect(TODAY, true, "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k");
-
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.BASELINE);
-        assertThat(introductionsOf(today)).isEmpty();
-    }
-
-    @Test
-    void 이전에_실패한_수집만_있으면_여전히_첫_성공_수집이다() {
-        collect(D3, false, "a", "b");
-        DailyRun today = collect(TODAY, true, "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k");
-
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.BASELINE);
-        assertThat(introductionsOf(today)).isEmpty();
-    }
-
-    @Test
-    void 탑10_신규_진입_재등장을_표시하고_소개_행을_만든다() {
-        // D1: old, reentry 등장 / D2: old만 / 오늘: 1~10위(old 1위, fresh 3위, reentry 5위 …) + 탑10 밖 신규(late) + 탑10 밖 기존(stay)
-        collect(D1, true, "old", "reentry", "stay");
-        collect(D2, true, "old", "stay", "x2", "x4", "x6", "x7", "x8", "x9", "x10", "x11");
-        DailyRun today = collect(TODAY, true,
-                "old", "x2", "fresh", "x4", "reentry", "x6", "x7", "x8", "x9", "x10", "late", "stay");
+    void 오늘_목록이_25개면_1위부터_10위까지_10개가_FULL이고_trending_entry는_25개다() {
+        collect(D3, true, names("r", 25));
+        DailyRun today = collect(TODAY, true, names("r", 25));
 
         assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
 
         Map<String, Introduction> intros = introductionsOf(today);
-        assertThat(intros).containsOnlyKeys("old", "x2", "fresh", "x4", "reentry", "x6", "x7", "x8", "x9", "x10",
-                "late");
-        assertThat(intros.get("fresh")).satisfies(i -> {
-            assertThat(i.getRank()).isEqualTo(3);
-            assertThat(i.isTop10()).isTrue();
-            assertThat(i.isNewEntry()).isTrue();
-            assertThat(i.isReentry()).isFalse();
-            assertThat(i.getPreviousRank()).isNull();
+        assertThat(intros).containsOnlyKeys(names("r", 10));
+        assertThat(intros.values()).allSatisfy(i -> {
             assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
             assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
-        });
-        assertThat(intros.get("reentry")).satisfies(i -> {
+            assertThat(i.getShortReason()).isNull();
             assertThat(i.isTop10()).isTrue();
-            assertThat(i.isReentry()).isTrue();
-            assertThat(i.isNewEntry()).isFalse();
-            assertThat(i.getPrevAppearanceStart()).isEqualTo(D1);
-            assertThat(i.getPrevAppearanceEnd()).isEqualTo(D1);
-            assertThat(i.getPrevBestRank()).isEqualTo(2);
         });
-        assertThat(intros.get("late")).satisfies(i -> {
-            assertThat(i.isTop10()).isFalse();
-            assertThat(i.isNewEntry()).isTrue();
-            assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
-        });
-        assertThat(intros.get("old")).satisfies(i -> {
-            assertThat(i.isTop10()).isTrue();
-            assertThat(i.isNewEntry()).isFalse();
-            assertThat(i.isReentry()).isFalse();
-            assertThat(i.getPreviousRank()).isEqualTo(1);
-            assertThat(i.getTop10StreakDays()).isEqualTo(3);
+        assertThat(intros.values()).extracting(Introduction::getRank)
+                .containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        // 11위 아래도 기록은 모두 남는다 (DEC-25 ②)
+        TrendingSnapshot snapshot = snapshots.findByRun(today).orElseThrow();
+        assertThat(entries.findBySnapshotOrderByRankAsc(snapshot)).hasSize(25);
+    }
+
+    @Test
+    void 어제_전체_소개한_레포가_오늘도_탑10이면_다시_FULL이다() {
+        DailyRun yesterday = collect(D3, true, names("r", 12));
+        step.run(yesterday.getId());
+        em.flush();
+        assertThat(introductionsOf(yesterday).get("r1").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        // 지난 규칙에서 쓰던 "마지막 전체 소개 날짜"가 있어도 읽지 않는다
+        repoByName.get("r1").setLastFullIntroDate(D3);
+        DailyRun today = collect(TODAY, true, names("r", 12));
+
+        step.run(today.getId());
+
+        Introduction r1 = introductionsOf(today).get("r1");
+        assertThat(r1.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(r1.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(r1.getPreviousRank()).isEqualTo(1);
+        assertThat(r1.isAlreadyIntroduced()).isFalse();
+    }
+
+    @Test
+    void 서비스의_첫_성공_수집한_날에도_소개_행이_10개_생긴다() {
+        DailyRun today = collect(TODAY, true, names("r", 25));
+
+        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+
+        assertFirstDay(introductionsOf(today));
+    }
+
+    @Test
+    void 이전에_실패한_수집만_있었던_날도_첫_성공_수집한_날과_같다() {
+        collect(D2, false, "r1", "r2");
+        collect(D3, false, "r3");
+        DailyRun today = collect(TODAY, true, names("r", 25));
+
+        step.run(today.getId());
+
+        assertFirstDay(introductionsOf(today));
+    }
+
+    private static void assertFirstDay(Map<String, Introduction> intros) {
+        assertThat(intros).hasSize(10);
+        assertThat(intros.values()).allSatisfy(i -> {
+            assertThat(i.getPreviousRank()).isNull();
             assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
         });
     }
 
     @Test
-    void 실패한_날의_스냅샷은_비교에_쓰지_않는다() {
-        // D2 성공: a 1위. D3 실패: a 없이 b만(실패 스냅샷에 남은 항목). 오늘: a, b.
-        // 직전 수집 = D2 → a는 재등장이 아니라 계속 있던 레포, b는 실패 스냅샷에만 있었으므로 신규 진입.
-        // 실제 수집은 실패하면 trending_entry를 만들지 않는다(§2.5). 여기서는 실패 스냅샷에 항목이 남아 있어도
-        // 비교에 쓰지 않는지 확인하려고 일부러 넣은 방어용 데이터다.
-        collect(D2, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-        collect(D3, false, "b");
-        DailyRun today = collect(TODAY, true, "a", "b", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+    void 직전_순위는_실패한_날을_건너뛰고_계산한다() {
+        // 날짜 순서: d0 성공, D1 실패, D2 성공, D3 실패, 오늘 성공. 직전 성공 수집은 D2다.
+        // a = §4.2 (성공 5위 → 실패 → 성공 12위 → 오늘 2위): 직전 순위 12
+        // b = D2에 4위: 직전 순위 4 (실패한 D3에 있어도 쓰지 않음)
+        // c = d0에만 있음: 직전 순위 null (직전 성공 수집 D2에 없음)
+        // 실패 스냅샷(D1, D3)에 일부러 항목을 넣어 두어도 비교에 쓰지 않는다(실제 수집은 실패하면 항목을 만들지 않음, §2.5)
+        LocalDate d0 = D1.minusDays(1);
+        collect(d0, true, "x1", "x2", "x3", "c", "a", "x6", "x7", "x8", "x9", "x10");
+        collect(D1, false, "a", "b");
+        collect(D2, true, "x1", "x2", "x3", "b", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "a");
+        collect(D3, false, "b", "c");
+        DailyRun today = collect(TODAY, true, "x1", "a", "b", "c", "x5", "x6", "x7", "x8", "x9", "x10");
 
         step.run(today.getId());
 
         Map<String, Introduction> intros = introductionsOf(today);
-        assertThat(intros.get("a")).satisfies(i -> {
-            assertThat(i.isReentry()).isFalse();
-            assertThat(i.isNewEntry()).isFalse();
-            assertThat(i.getPreviousRank()).isEqualTo(1);
-            assertThat(i.getTop10StreakDays()).isEqualTo(2); // 실패한 D3는 건너뜀
-        });
-        assertThat(intros.get("b").isNewEntry()).isTrue();
+        assertThat(intros.get("a").getPreviousRank()).isEqualTo(12);
+        assertThat(intros.get("b").getPreviousRank()).isEqualTo(4);
+        assertThat(intros.get("c").getPreviousRank()).isNull();
+        assertThat(intros.get("x1").getPreviousRank()).isEqualTo(1);
     }
 
     @Test
-    void 이미_소개한_탑10은_짧은_소개로_계획한다() {
-        collect(D2, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-        collect(D3, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-        repoByName.get("a").setLastFullIntroDate(D2);
-        DailyRun today = collect(TODAY, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+    void 연속_탑10_일수는_계산하지_않아_0으로_남는다() {
+        // 지난 규칙이라면 r1은 3일 연속 탑10이었을 상황
+        collect(D1, true, names("r", 10));
+        collect(D2, true, names("r", 10));
+        DailyRun today = collect(TODAY, true, names("r", 10));
 
         step.run(today.getId());
 
-        Introduction a = introductionsOf(today).get("a");
-        assertThat(a.isAlreadyIntroduced()).isTrue();
-        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.SHORT);
-        assertThat(a.getVolume()).isEqualTo(IntroVolume.SHORT);
-        assertThat(a.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
-        assertThat(introductionsOf(today).get("y2").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(introductionsOf(today).values()).hasSize(10)
+                .allSatisfy(i -> assertThat(i.getTop10StreakDays()).isZero());
+    }
+
+    @Test
+    void 유형_재등장_칸은_false와_null로_저장한다() {
+        // 지난 규칙이라면 a는 재등장, fresh는 신규 진입이었을 상황
+        collect(D1, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+        collect(D2, true, "z1", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+        DailyRun today = collect(TODAY, true, "a", "fresh", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+
+        step.run(today.getId());
+
+        assertThat(introductionsOf(today).values()).hasSize(10).allSatisfy(i -> {
+            assertThat(i.isNewEntry()).isFalse();
+            assertThat(i.isReentry()).isFalse();
+            assertThat(i.isAlreadyIntroduced()).isFalse();
+            assertThat(i.getPrevAppearanceStart()).isNull();
+            assertThat(i.getPrevAppearanceEnd()).isNull();
+            assertThat(i.getPrevBestRank()).isNull();
+        });
     }
 
     @Test
     void 같은_날_다시_실행해도_소개_행이_늘지_않는다() {
-        collect(D3, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-        DailyRun today = collect(TODAY, true, "a", "new1", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10", "new2");
+        collect(D3, true, names("r", 25));
+        DailyRun today = collect(TODAY, true, names("r", 25));
 
         step.run(today.getId());
         em.flush();
@@ -171,14 +193,26 @@ class DefaultSelectStepTest {
         assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
         em.flush();
 
-        assertThat(first).isEqualTo(11);
+        assertThat(first).isEqualTo(10);
         assertThat(countIntroductions(today)).isEqualTo(first);
+    }
+
+    @Test
+    void 첫_성공_수집한_날도_같은_날_다시_실행하면_소개_행이_늘지_않는다() {
+        DailyRun today = collect(TODAY, true, names("r", 25));
+
+        step.run(today.getId());
+        em.flush();
+        step.run(today.getId());
+        em.flush();
+
+        assertThat(countIntroductions(today)).isEqualTo(10);
     }
 
     @Test
     void 직전_성공_수집_날짜_칸은_쓰지_않는다() {
         // previous_success_run_date는 CollectStep(BE-002)만 채운다(§2.3). 실제 직전 성공일(D3)과 다른 값을 넣어 두고
-        // 선별 뒤에도 그대로인지 본다. 기준선일 때도 같다.
+        // 선별 뒤에도 그대로인지 본다.
         collect(D3, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
         DailyRun today = collect(TODAY, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
         today.setPreviousSuccessRunDate(D1);
@@ -192,50 +226,14 @@ class DefaultSelectStepTest {
     }
 
     @Test
-    void 기준선이어도_직전_성공_수집_날짜_칸은_쓰지_않는다() {
+    void 첫_성공_수집한_날에도_직전_성공_수집_날짜_칸은_쓰지_않는다() {
         DailyRun today = collect(TODAY, true, "a", "b");
 
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.BASELINE);
+        step.run(today.getId());
         em.flush();
         em.clear();
 
         assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate()).isNull();
-    }
-
-    @Test
-    void 상한을_넘은_탑10은_짧은_소개와_CAP_EXCEEDED로_저장한다() {
-        // 실제 탑 범위(1~10위)로는 상한 15개를 넘길 수 없으므로 탑 범위를 20으로 넓힌 계산기로 저장 경로를 확인한다.
-        DefaultSelectStep wide = new DefaultSelectStep(runs, snapshots, entries, introductions, em, clock,
-                new SelectionCalculator(20, SelectionCalculator.FULL_INTRO_CAP));
-        String[] old = new String[16];
-        for (int i = 0; i < old.length; i++) {
-            old[i] = "r" + (i + 1);
-        }
-        collect(D3, true, old);
-        String[] todayNames = new String[18];
-        System.arraycopy(old, 0, todayNames, 0, old.length);
-        todayNames[16] = "n17";
-        todayNames[17] = "n18";
-        DailyRun today = collect(TODAY, true, todayNames);
-
-        assertThat(wide.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
-
-        Map<String, Introduction> intros = introductionsOf(today);
-        assertThat(intros).hasSize(18);
-        for (int i = 1; i <= 15; i++) {
-            Introduction intro = intros.get("r" + i);
-            assertThat(intro.getPlannedVolume()).as("r" + i).isEqualTo(IntroVolume.FULL);
-            assertThat(intro.getShortReason()).as("r" + i).isNull();
-        }
-        assertThat(intros.get("r16")).satisfies(i -> {
-            assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.SHORT);
-            assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
-            assertThat(i.getShortReason()).isEqualTo(ShortReason.CAP_EXCEEDED);
-            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
-        });
-        assertThat(intros.get("n17").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
-        assertThat(intros.get("n18").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
-        assertThat(intros.get("n18").getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
     }
 
     @Test
@@ -244,6 +242,11 @@ class DefaultSelectStepTest {
         DailyRun today = collect(TODAY, false, "a");
 
         assertThatThrownBy(() -> step.run(today.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    /** prefix1, prefix2, … prefixN */
+    private static String[] names(String prefix, int count) {
+        return IntStream.rangeClosed(1, count).mapToObj(i -> prefix + i).toArray(String[]::new);
     }
 
     /** 그날 수집을 저장한다. 이름 순서가 순위다. */

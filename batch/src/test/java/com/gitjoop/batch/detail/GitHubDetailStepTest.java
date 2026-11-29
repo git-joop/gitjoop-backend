@@ -16,6 +16,7 @@ import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -43,7 +44,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * BE-004 수용 기준: 상세 수집·변화 계산. 실제 postgres:18(Flyway V1), 메모리 가짜 GitHub, 바꿀 수 있는 Clock으로 확인한다.
+ * BE-004·BE-015 수용 기준: 상세 수집·변화 계산. 실제 postgres:18(Flyway V1), 메모리 가짜 GitHub, 바꿀 수 있는 Clock으로 확인한다.
  * GitHub HTTP 호출 자체는 {@link RestGitHubClientTest}가 MockRestServiceServer로 확인한다.
  */
 @SpringBootTest(classes = GitHubDetailStepTest.App.class, properties = {
@@ -101,6 +102,7 @@ class GitHubDetailStepTest {
     @Autowired RepoRepository repos;
     @Autowired IntroductionRepository introductions;
     @Autowired ReleaseRepository releases;
+    @Autowired RepoDetailSnapshotRepository snapshots;
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate tx;
 
@@ -133,14 +135,6 @@ class GitHubDetailStepTest {
 
     Introduction intro(DailyRun run, String fullName, IntroVolume planned) {
         return intro(run, fullName, planned, i -> {});
-    }
-
-    /** 이미 소개한 탑10 (사유 없는 짧은 소개). */
-    Introduction alreadyIntroduced(DailyRun run, String fullName) {
-        return intro(run, fullName, IntroVolume.SHORT, i -> {
-            i.setTop10(true);
-            i.setAlreadyIntroduced(true);
-        });
     }
 
     Introduction reload(Introduction intro) {
@@ -189,60 +183,61 @@ class GitHubDetailStepTest {
     }
 
     @Test
-    void 직전_상세_수집_이후_릴리스가_있는_짧은_소개_대상은_변화_소개가_된다() {
-        gitHub.repo("octo/cat").releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
-        gitHub.repo("octo/dog").releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
+    void 어제_상세_수집한_레포도_오늘_범위_FULL로_모두_받고_변화가_계산되며_분량은_FULL_그대로다() {
+        FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
+        cat.readme = "# 고양이\n설치\n옛 설명";
+        cat.changelog = "# Changelog\n## 1.0.0\n- 처음";
+        cat.releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
         DailyRun day1 = runOn(DAY1);
         intro(day1, "octo/cat", IntroVolume.FULL);
-        intro(day1, "octo/dog", IntroVolume.FULL);
         step.run(day1.getId());
 
-        // DAY1 06:00 이후에 cat만 새 릴리스. 아직 발행 전(draft)·pre-release는 새 릴리스가 아니다
-        gitHub.repo("octo/cat").releases.add(0, release("v1.1.0", "2026-11-24T12:00:00Z"));
-        gitHub.repo("octo/dog").releases.addAll(0, List.of(draft("v2.0.0"), prerelease("v2.0.0-rc1", "2026-11-24T12:00:00Z")));
+        // DAY1 06:00 이후 새 릴리스 1개. draft·pre-release는 새 릴리스가 아니다
+        cat.readme = "# 고양이\n설치\n새 설명";
+        cat.changelog = "# Changelog\n## 1.1.0\n- 빨라짐\n## 1.0.0\n- 처음";
+        cat.releases.addAll(0, List.of(draft("v2.0.0"), prerelease("v2.0.0-rc1", "2026-11-24T12:00:00Z"),
+                release("v1.1.0", "2026-11-24T12:00:00Z")));
         DailyRun day2 = runOn(DAY2);
-        Introduction cat = alreadyIntroduced(day2, "octo/cat");
-        Introduction dog = alreadyIntroduced(day2, "octo/dog");
+        Introduction intro = intro(day2, "octo/cat", IntroVolume.FULL, i -> i.setTop10(true));
         gitHub.calls.clear();
 
         step.run(day2.getId());
 
-        assertThat(reload(cat).getVolume()).isEqualTo(IntroVolume.CHANGE);
-        assertThat(reload(cat).getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
-        assertThat(reload(cat).getShortReason()).isNull();
-        assertThat(passedTags("octo/cat", day2)).containsExactly("v1.1.0");
-        assertThat(snapshot("octo/cat", day2).getScope()).isEqualTo(DetailScope.FULL);
-
-        assertThat(reload(dog).getVolume()).isEqualTo(IntroVolume.SHORT);
-        assertThat(reload(dog).getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
-        assertThat(passedTags("octo/dog", day2)).isEmpty();
-        RepoDetailSnapshot dogSnapshot = snapshot("octo/dog", day2);
-        assertThat(dogSnapshot.getScope()).isEqualTo(DetailScope.RELEASES_ONLY);
-        assertThat(dogSnapshot.isSuccess()).isTrue();
-        assertThat(dogSnapshot.getLatestReleaseTag()).isEqualTo("v1.0.0");
-        // 짧은 소개로 남는 대상은 릴리스만 확인한다
         assertThat(gitHub.calls).containsExactlyInAnyOrder(
-                "releases octo/cat", "repo octo/cat", "readme octo/cat", "changelog octo/cat",
-                "releases octo/dog");
+                "releases octo/cat", "repo octo/cat", "readme octo/cat", "changelog octo/cat");
+        RepoDetailSnapshot snapshot = snapshot("octo/cat", day2);
+        assertThat(snapshot.getScope()).isEqualTo(DetailScope.FULL);
+        assertThat(snapshot.isSuccess()).isTrue();
+        assertThat(snapshot.getReadmeDiff()).contains("-옛 설명", "+새 설명");
+        assertThat(snapshot.getChangelogAdded()).isEqualTo("## 1.1.0\n- 빨라짐");
+        assertThat(passedTags("octo/cat", day2)).containsExactly("v1.1.0");
+        Introduction reloaded = reload(intro);
+        assertThat(reloaded.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(reloaded.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(reloaded.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+        assertThat(reloaded.getShortReason()).isNull();
     }
 
     @Test
-    void 직전_상세_수집_기록이_없거나_상한_초과인_짧은_소개는_올리지_않는다() {
-        gitHub.repo("octo/new").releases.add(release("v1.0.0", "2026-11-23T00:00:00Z"));
-        gitHub.repo("octo/cap").releases.add(release("v1.0.0", "2026-11-23T00:00:00Z"));
+    void 짧은_소개로_계획된_소개_행도_범위_FULL로_수집하고_분량은_바꾸지_않는다() {
+        // 지금 규칙은 SHORT를 계획하지 않지만, 상세 수집은 분량과 상관없이 소개 행 전부를 FULL로 수집한다(§2.5)
+        gitHub.repo("octo/dog").releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
         DailyRun day1 = runOn(DAY1);
-        intro(day1, "octo/cap", IntroVolume.FULL);
+        intro(day1, "octo/dog", IntroVolume.FULL);
         step.run(day1.getId());
-        gitHub.repo("octo/cap").releases.add(0, release("v1.1.0", "2026-11-24T12:00:00Z"));
+        gitHub.repo("octo/dog").releases.add(0, release("v1.1.0", "2026-11-24T12:00:00Z"));
 
         DailyRun day2 = runOn(DAY2);
-        Introduction noRecord = alreadyIntroduced(day2, "octo/new");
-        Introduction capped = intro(day2, "octo/cap", IntroVolume.SHORT, i -> i.setShortReason(ShortReason.CAP_EXCEEDED));
+        Introduction dog = intro(day2, "octo/dog", IntroVolume.SHORT);
+        gitHub.calls.clear();
         step.run(day2.getId());
 
-        assertThat(reload(noRecord).getVolume()).isEqualTo(IntroVolume.SHORT);
-        assertThat(reload(capped).getVolume()).isEqualTo(IntroVolume.SHORT);
-        assertThat(reload(capped).getShortReason()).isEqualTo(ShortReason.CAP_EXCEEDED);
+        assertThat(gitHub.calls).containsExactlyInAnyOrder(
+                "releases octo/dog", "repo octo/dog", "readme octo/dog", "changelog octo/dog");
+        assertThat(snapshot("octo/dog", day2).getScope()).isEqualTo(DetailScope.FULL);
+        assertThat(snapshot("octo/dog", day2).getReadme()).isNotNull();
+        assertThat(reload(dog).getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(reload(dog).getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
     }
 
     // ── README·CHANGELOG 변화 ──────────────────────────────
@@ -259,7 +254,7 @@ class GitHubDetailStepTest {
         cat.readme = "# 고양이\n설치\n새 설명";
         cat.changelog = "# Changelog\n## 1.1.0\n- 빨라짐\n## 1.0.0\n- 처음";
         DailyRun day2 = runOn(DAY2);
-        Introduction intro = intro(day2, "octo/cat", IntroVolume.FULL, i -> i.setReentry(true));
+        Introduction intro = intro(day2, "octo/cat", IntroVolume.FULL);
         step.run(day2.getId());
 
         RepoDetailSnapshot snapshot = snapshot("octo/cat", day2);
@@ -296,20 +291,20 @@ class GitHubDetailStepTest {
     }
 
     @Test
-    void 릴리스만_확인한_날은_건너뛰고_README를_받은_직전_수집과_비교한다() {
+    void 이전에_남은_릴리스만_확인한_기록은_건너뛰고_README를_받은_직전_수집과_비교한다() {
+        // BE-015 이후로는 RELEASES_ONLY 기록이 생기지 않지만, 이미 있는 기록은 비교 기준에서 건너뛴다(§2.5)
         FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
         cat.readme = "옛 README";
         DailyRun day1 = runOn(DAY1);
         intro(day1, "octo/cat", IntroVolume.FULL);
         step.run(day1.getId());
         DailyRun day2 = runOn(DAY2);
-        alreadyIntroduced(day2, "octo/cat");
-        step.run(day2.getId());
-        assertThat(snapshot("octo/cat", day2).getReadme()).isNull();
+        tx.executeWithoutResult(s -> snapshots.save(new RepoDetailSnapshot(repo("octo/cat"),
+                runs.findById(day2.getId()).orElseThrow(), DetailScope.RELEASES_ONLY, true, clock.instant())));
 
         cat.readme = "새 README";
         DailyRun day3 = runOn(DAY2.plusDays(1));
-        intro(day3, "octo/cat", IntroVolume.FULL, i -> i.setReentry(true));
+        intro(day3, "octo/cat", IntroVolume.FULL);
         step.run(day3.getId());
 
         assertThat(snapshot("octo/cat", day3).getReadmeDiff()).contains("-옛 README", "+새 README");

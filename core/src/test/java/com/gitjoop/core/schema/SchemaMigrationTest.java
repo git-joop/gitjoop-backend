@@ -67,8 +67,11 @@ class SchemaMigrationTest {
 
     @Test
     void Flyway_V1이_적용된다() {
-        assertThat(jdbc.queryForList("select version from flyway_schema_history where success", String.class))
-                .containsExactly("1");
+        // 뒤 티켓의 마이그레이션(V{티켓}_{순번})이 더해지므로 V1이 처음이고 실패한 것이 없는지만 본다
+        assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank",
+                String.class)).startsWith("1");
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success",
+                Integer.class)).isZero();
         assertThat(jdbc.queryForList(
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class))
                 .contains("daily_run", "trending_snapshot", "trending_entry", "repository", "repo_detail_snapshot",
@@ -152,5 +155,43 @@ class SchemaMigrationTest {
 
         assertThatThrownBy(() -> intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.SHORT, NOW)))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void V15_1_적용_뒤에는_BASELINE_상태와_CAP_EXCEEDED_사유가_DB_제약에_없다() {
+        assertThat(jdbc.queryForList("select version from flyway_schema_history where success", String.class))
+                .contains("15.1");
+        String status = constraint("ck_daily_run_status");
+        String shortReason = constraint("ck_introduction_short_reason");
+
+        assertThat(status).doesNotContain("BASELINE")
+                .contains("COLLECTING", "COLLECT_FAILED", "MISSED", "SELECTING", "FETCHING_DETAIL", "ANALYZING",
+                        "READY", "SENDING", "SENT", "SEND_MISSED");
+        assertThat(shortReason).doesNotContain("CAP_EXCEEDED")
+                .contains("DETAIL_FAILED", "AI_FAILED", "DEADLINE_PASSED", "COST_LIMIT");
+    }
+
+    @Test
+    void V15_1_적용_뒤에_BASELINE_상태는_저장할_수_없다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
+
+        assertThatThrownBy(() -> jdbc.update("update daily_run set status = 'BASELINE' where id = ?", run.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void V15_1_적용_뒤에_CAP_EXCEEDED_사유는_저장할_수_없다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
+        Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
+        Introduction intro = intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
+
+        assertThatThrownBy(() -> jdbc.update("update introduction set short_reason = 'CAP_EXCEEDED' where id = ?",
+                intro.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private String constraint(String name) {
+        return jdbc.queryForObject("select pg_get_constraintdef(oid) from pg_constraint where conname = ?",
+                String.class, name);
     }
 }
