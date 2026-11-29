@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/* FE-001 테스트용: 공통 조각을 화면처럼 조립한 페이지. 실제 화면(pages/*)도 이 모양으로 조각을 쓴다. */-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section" id="cards">
+            <article class="card" th:each="card : ${cards}" th:id="${card.anchorId}">
+                <span th:replace="~{fragments/badge :: badges(${card.badges})}"></span>
+                <span th:replace="~{fragments/rank :: rank(${card})}"></span>
+                <a th:href="${card.githubUrl}" th:text="${card.fullName}">owner/name</a>
+            </article>
+        </section>
+        <section class="section" id="form">
+            <form th:replace="~{fragments/subscribe-form :: subscribe-form(${compact})}"></form>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

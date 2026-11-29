@@ -1,0 +1,70 @@
+package com.gitjoop.web.fragments;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.gitjoop.web.WebSliceTest;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** FE-001 수용 기준: 외부 CDN 요청이 없다(글꼴 포함). 글꼴·CSS는 앱이 직접 제공한다. */
+@WebSliceTest
+class NoExternalRequestTest {
+
+    /** 브라우저가 자동으로 불러오는 외부 주소: url(http..), @import, src/href="http..", //cdn 형태. */
+    static final Pattern EXTERNAL_LOAD = Pattern.compile(
+            "url\\(\\s*['\"]?(https?:)?//|@import|<(link|script|img|iframe|source)[^>]*\\s(src|href)=\"(https?:)?//",
+            Pattern.CASE_INSENSITIVE);
+
+    @Autowired MockMvc mvc;
+
+    static Stream<Path> templates() {
+        return WebAssets.templates().stream();
+    }
+
+    @Test
+    void site_css가_외부_주소를_불러오지_않는다() {
+        assertThat(EXTERNAL_LOAD.matcher(WebAssets.siteCssWithoutComments()).find()).isFalse();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("templates")
+    void 템플릿이_외부_주소를_불러오지_않는다(Path template) {
+        String html = WebAssets.templateWithoutComments(template);
+        assertThat(EXTERNAL_LOAD.matcher(html).find()).isFalse();
+        assertThat(html).doesNotContain("<script");
+    }
+
+    @Test
+    void 렌더링된_페이지가_불러오는_자원은_모두_앱_안의_주소다() throws Exception {
+        String html = mvc.perform(get(FragmentProbeController.PATH)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        List<String> loaded = Pattern.compile("<(link|script|img|iframe|source)\\b[^>]*\\s(href|src)=\"([^\"]*)\"")
+                .matcher(html).results().map(r -> r.group(3)).toList();
+        assertThat(loaded).isNotEmpty().allSatisfy(u -> assertThat(u).matches("/[^/].*|data:.*"));
+        assertThat(html).doesNotContain("<script");
+        String style = html.substring(html.indexOf("<style>"), html.indexOf("</style>"));
+        assertThat(EXTERNAL_LOAD.matcher(style).find()).isFalse();
+        assertThat(style).contains("url(\"/fonts/web-regular.woff2\")");
+    }
+
+    @Test
+    void 글꼴과_CSS를_앱이_직접_제공한다() throws Exception {
+        mvc.perform(get("/site.css")).andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/css"));
+        for (String font : List.of("/fonts/web-regular.woff2", "/fonts/web-bold.woff2")) {
+            byte[] body = mvc.perform(get(font)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsByteArray();
+            assertThat(new String(body, 0, 4)).as(font + "는 WOFF2 파일").isEqualTo("wOF2");
+        }
+    }
+}

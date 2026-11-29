@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/*
+  공통 꼬리 (04-ui-design.md §7.0, §8.3): 서비스 소개 한 줄 · 구독하기 · 개인정보 처리방침(모든 화면, F-030) · 수신 거부 안내.
+  쓰는 법: <footer th:replace="~{fragments/footer :: footer}"></footer>
+  모델: site(name).
+*/-->
+<body>
+<footer class="site-footer" th:fragment="footer">
+    <div class="container">
+        <p class="site-footer__about"><strong th:text="${site.name}">깃줍</strong> · GitHub Trending에서 주운 레포를 아침 8시에 한국어 메일로 보내 드려요.</p>
+        <nav class="site-footer__links" aria-label="꼬리말 메뉴">
+            <a th:href="@{/subscribe}">구독하기</a>
+            <span aria-hidden="true">·</span>
+            <a th:href="@{/privacy}">개인정보 처리방침</a>
+        </nav>
+        <p class="site-footer__note">수신 거부는 받으신 메일의 링크에서 할 수 있어요.</p>
+    </div>
+</footer>
+</body>
+</html>
