@@ -3,6 +3,7 @@ package com.gitjoop.web;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.theme.ThemeConfiguration;
+import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -21,6 +22,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Retention(RetentionPolicy.RUNTIME)
 @WebMvcTest
 @MockitoBean(types = SubscriptionService.class)
+@MockitoBean(types = ArchiveQueryService.class)
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @TestPropertySource(properties = {
         "gitjoop.public-base-url=https://gitjoop.test",
