@@ -209,6 +209,40 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
     }
 
     @Test
+    @DisplayName("DEC-11 발송 중단(§2.3): 발송 단계가 일반 예외로 끝나면 다시 보내지 않고 바로 SENT(중단) + 운영자 알림 1통")
+    void sendStepFailureFinishesAsInterrupted() {
+        givenNormalDay();
+        data.activeSubscriber("alice@example.com");
+        data.activeSubscriber("bob@example.com");
+        AtomicInteger sendCalls = new AtomicInteger();
+        SendStep broken = runId -> {
+            sendCalls.incrementAndGet();
+            throw new IllegalStateException("발송 단계 깨짐");
+        };
+        DailyBatchRunner app = runner(false, broken);
+
+        tickAt(app, LocalTime.of(5, 0));
+        tickAt(app, LocalTime.of(8, 0));
+
+        assertThat(status(today())).isEqualTo("SENT");
+        assertThat(runRow(today())).containsEntry("send_interrupted", true);
+        assertThat(runRow(today()).get("sent_at")).isNotNull();
+
+        // 같은 날 tick·재시작·관리용 명령으로도 발송 단계를 다시 부르지 않는다
+        tickAt(app, LocalTime.of(8, 1));
+        app.recoverInterruptedSend();
+        tickAt(app, LocalTime.of(8, 5));
+        app.runDay(today());
+
+        assertThat(sendCalls).hasValue(1);
+        assertThat(dailyMails()).isEmpty();
+        assertThat(alertMails()).singleElement().satisfies(m -> {
+            assertThat(m.mail().to()).isEqualTo(OPERATOR);
+            assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 발송 중단 11/25");
+        });
+    }
+
+    @Test
     @DisplayName("DEC-11 발송 중 재시작: 어제 발송 중에 멈춘 앱을 다음 날 시작해도 어제 행을 중단으로 끝내고 알림 1통, 오늘은 정상 발송")
     void yesterdaysSendingRowIsFinishedOnNextDayStart() {
         givenNormalDay();

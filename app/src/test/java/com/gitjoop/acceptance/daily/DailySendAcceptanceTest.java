@@ -6,6 +6,7 @@ import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -63,11 +64,12 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
     // ── F-006 ────────────────────────────────────────────────
 
     @Test
-    @DisplayName("F-006: 미리보기를 끈 날 08:00에 활성 구독자마다 1통 발송을 시작하고, 08:00 전에는 보내지 않는다")
+    @DisplayName("F-006: 미리보기를 끈 날 08:00에 활성 구독자마다 1통 발송을 시작하고, 08:00 전에는 보내지 않으며, 인증 대기 구독자에게는 보내지 않는다")
     void sendsOneMailPerActiveSubscriberAtEight() {
         givenNormalDay();
         data.activeSubscriber("alice@example.com");
         data.activeSubscriber("bob@example.com");
+        data.pendingSubscriber("pending@example.com", "pending-hash", Duration.ofHours(24));
         DailyBatchRunner app = runner(false);
 
         tickAt(app, FIVE);
@@ -81,7 +83,12 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         assertThat(dailyMailsTo("alice@example.com")).hasSize(1);
         assertThat(dailyMailsTo("bob@example.com")).hasSize(1);
         assertThat(dailyMailsTo(OPERATOR)).isEmpty();
+        assertThat(dailyMailsTo("pending@example.com")).isEmpty();
         assertThat(dailyMails()).hasSize(2);
+        assertThat(count("select count(*) from delivery")).isEqualTo(2);
+        assertThat(count("""
+                select count(*) from delivery d join subscriber s on s.id = d.subscriber_id
+                where s.email = 'pending@example.com'""")).isZero();
         Map<String, Object> run = runRow(today());
         assertThat(run.get("ready_at")).isNotNull();
         assertThat(run.get("send_started_at")).isNotNull();
