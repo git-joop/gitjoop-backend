@@ -1,8 +1,9 @@
 package com.gitjoop.batch.select;
 
-import com.gitjoop.batch.select.SelectionCalculator.PastSnapshot;
-import com.gitjoop.batch.select.SelectionCalculator.Selection;
-import com.gitjoop.batch.select.SelectionCalculator.TodayEntry;
+import com.gitjoop.batch.select.SelectionFacts.PastSnapshot;
+import com.gitjoop.batch.select.SelectionFacts.RepoFacts;
+import com.gitjoop.batch.select.SelectionFacts.TodayEntry;
+import com.gitjoop.batch.select.SelectionRule.Pick;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Repo;
@@ -26,16 +27,16 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 2단계 선별 (02-architecture.md §2.3, §4.2). 오늘 성공 스냅샷을 직전·과거 성공 스냅샷과 비교해 소개 행을 만든다.
+ * 2단계 선별 (02-architecture.md §2.3, §2.6, §4.2). 사실 계산({@link SelectionFacts}) → 선별 규칙({@link SelectionRule})
+ * → 소개 행 저장. 이 클래스는 누구를 어떤 분량으로 소개할지 판단하지 않고 규칙 결과를 그대로 저장한다.
  *
  * <ul>
  *   <li>과거 = {@code run_date < 오늘}인 성공 스냅샷만. 실패한 날은 비교에 쓰지 않는다 (F-015).</li>
- *   <li>과거 성공 스냅샷이 없으면 서비스의 첫 성공 수집이므로 {@link Result#BASELINE} (F-017).</li>
+ *   <li>과거 성공 스냅샷이 없는 첫 성공 수집한 날도 같은 흐름이다. 직전 순위는 모두 {@code null}, 연속 탑10 일수는 1.</li>
  *   <li>한 트랜잭션에서 소개 행을 모두 만든다. 그날 소개 행이 이미 있으면 아무것도 하지 않는다(재실행 멱등).</li>
  *   <li>상태 전이({@code daily_run.status})는 스케줄러(BE-012)가 결과를 보고 한다.</li>
  *   <li>{@code daily_run.previous_success_run_date}는 수집 단계(BE-002)가 채우는 칸이라 쓰지 않는다 (§2.3).</li>
@@ -52,25 +53,16 @@ public class DefaultSelectStep implements SelectStep {
     private final IntroductionRepository introductions;
     private final EntityManager em;
     private final Clock clock;
-    private final SelectionCalculator calculator;
+    private final SelectionRule rule = new SelectionRule();
 
-    @Autowired
     public DefaultSelectStep(DailyRunRepository runs, TrendingSnapshotRepository snapshots,
             TrendingEntryRepository entries, IntroductionRepository introductions, EntityManager em, Clock clock) {
-        this(runs, snapshots, entries, introductions, em, clock, new SelectionCalculator());
-    }
-
-    /** 테스트용: 탑 범위를 넓힌 계산기로 상한(CAP_EXCEEDED) 저장 경로를 확인한다. */
-    DefaultSelectStep(DailyRunRepository runs, TrendingSnapshotRepository snapshots,
-            TrendingEntryRepository entries, IntroductionRepository introductions, EntityManager em, Clock clock,
-            SelectionCalculator calculator) {
         this.runs = runs;
         this.snapshots = snapshots;
         this.entries = entries;
         this.introductions = introductions;
         this.em = em;
         this.clock = clock;
-        this.calculator = calculator;
     }
 
     @Override
@@ -84,12 +76,6 @@ public class DefaultSelectStep implements SelectStep {
                         "오늘 성공 스냅샷이 없어 선별할 수 없다: " + run.getRunDate()));
         LocalDate today = run.getRunDate();
 
-        List<LocalDate> pastDates = successDatesBefore(today);
-        if (pastDates.isEmpty()) {
-            log.info("{} 첫 성공 수집: 기준선, 소개 행 없음", today);
-            return Result.BASELINE;
-        }
-
         if (hasIntroductions(run)) {
             log.info("{} 소개 행이 이미 있어 선별을 건너뜀", today);
             return Result.SELECTED;
@@ -100,18 +86,21 @@ public class DefaultSelectStep implements SelectStep {
                 .map(TrendingEntry::getRepo)
                 .collect(Collectors.toMap(Repo::getId, Function.identity()));
         List<TodayEntry> todayList = todayEntries.stream()
-                .map(e -> new TodayEntry(e.getRepo().getId(), e.getRank(), e.getRepo().getLastFullIntroDate()))
+                .map(e -> new TodayEntry(e.getRepo().getId(), e.getRank()))
                 .toList();
+        List<LocalDate> pastDates = successDatesBefore(today);
 
-        List<Selection> selections = calculator.select(todayList, pastSnapshots(today, pastDates, repoById.keySet()));
+        List<RepoFacts> facts = SelectionFacts.compute(todayList, pastSnapshots(today, pastDates, repoById.keySet()));
+        List<Pick> picks = rule.apply(facts);
 
         Instant now = clock.instant();
-        List<Introduction> rows = new ArrayList<>(selections.size());
-        for (Selection s : selections) {
-            rows.add(toIntroduction(run, repoById.get(s.repoId()), s, now));
+        List<Introduction> rows = new ArrayList<>(picks.size());
+        for (Pick pick : picks) {
+            rows.add(toIntroduction(run, repoById.get(pick.facts().repoId()), pick, now));
         }
         introductions.saveAll(rows);
-        log.info("{} 선별 완료: 소개 {}개 (직전 성공 수집 {})", today, rows.size(), pastDates.getFirst());
+        log.info("{} 선별 완료: 오늘 목록 {}개 중 소개 {}개 (직전 성공 수집 {})", today, facts.size(), rows.size(),
+                pastDates.isEmpty() ? "없음" : pastDates.getFirst());
         return Result.SELECTED;
     }
 
@@ -151,18 +140,16 @@ public class DefaultSelectStep implements SelectStep {
                 .toList();
     }
 
-    private static Introduction toIntroduction(DailyRun run, Repo repo, Selection s, Instant now) {
-        Introduction intro = new Introduction(run, repo, s.rank(), s.plannedVolume(), now);
-        intro.setPreviousRank(s.previousRank());
-        intro.setTop10(s.top10());
-        intro.setNewEntry(s.newEntry());
-        intro.setReentry(s.reentry());
-        intro.setTop10StreakDays(s.top10StreakDays());
-        intro.setAlreadyIntroduced(s.alreadyIntroduced());
-        intro.setPrevAppearanceStart(s.prevAppearanceStart());
-        intro.setPrevAppearanceEnd(s.prevAppearanceEnd());
-        intro.setPrevBestRank(s.prevBestRank());
-        intro.setShortReason(s.shortReason());
+    /**
+     * 규칙 결과를 소개 행으로. 유형·재등장 칸({@code is_new_entry}, {@code is_reentry}, {@code already_introduced},
+     * {@code prev_appearance_start/end}, {@code prev_best_rank})은 BE-016이 지울 때까지 기본값({@code false}/{@code null})이다.
+     */
+    private static Introduction toIntroduction(DailyRun run, Repo repo, Pick pick, Instant now) {
+        RepoFacts f = pick.facts();
+        Introduction intro = new Introduction(run, repo, f.rank(), pick.plannedVolume(), now);
+        intro.setPreviousRank(f.previousRank());
+        intro.setTop10(SelectionRule.isTop10(f.rank()));
+        intro.setTop10StreakDays(f.top10StreakDays());
         return intro;
     }
 }

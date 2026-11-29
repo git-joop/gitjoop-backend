@@ -8,7 +8,6 @@ public enum DailyRunStatus {
     COLLECTING,
     COLLECT_FAILED,
     MISSED,
-    BASELINE,
     SELECTING,
     FETCHING_DETAIL,
     ANALYZING,
