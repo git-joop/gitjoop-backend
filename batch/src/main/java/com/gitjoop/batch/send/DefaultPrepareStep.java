@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  *       준비가 다시 불려도(§2.3: 준비 뒤 {@code READY} 전에 멈춘 경우) 처음 고정한 값이 그날 대상이다.</li>
  *   <li>{@link DigestService}로 제목·미리보기 문구를 만들어 {@code daily_run}에 저장(BE-006). preview를 먼저 고정해야 한다.</li>
  * </ol>
- * {@code repository.last_full_intro_date}는 갱신하지 않는다(gitjoop-docs#41). 상태 전이는 스케줄러(BE-012)가 한다.
+ * 상태 전이는 스케줄러(BE-012)가 한다.
  */
 @Service
 public class DefaultPrepareStep implements PrepareStep {

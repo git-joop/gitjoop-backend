@@ -3,6 +3,7 @@ package com.gitjoop.batch.send;
 /**
  * 6단계 발송 (02-architecture.md §2.3, §2.4). 구현은 BE-013. 한 사람에게 최대 1번.
  * {@code daily_run.status}는 바꾸지 않고 결과만 돌려준다({@code SENT} 전이는 BE-012).
+ * 스레드가 인터럽트되면 남은 "대기" 행을 두고 {@link java.util.concurrent.CancellationException}을 던진다(§2.3).
  */
 public interface SendStep {
 

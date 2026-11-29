@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -231,6 +232,31 @@ class SendStepTest {
     }
 
     // ── 행마다 모든 예외를 잡음 ─────────────────────────────────────────────────
+
+    @Test
+    void 발송_중_인터럽트되면_남은_대기_행을_두고_CancellationException을_던진다() {
+        active("a@example.com");
+        active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            if (to.equals("a@example.com")) {
+                Thread.currentThread().interrupt(); // a를 보내는 동안 앱 종료
+            }
+        });
+
+        try {
+            assertThatThrownBy(() -> sendStep.run(run.getId())).isInstanceOf(CancellationException.class);
+        } finally {
+            Thread.interrupted(); // 다음 테스트에 인터럽트 표시를 남기지 않는다
+        }
+
+        assertThat(mail.sent()).containsExactly("a@example.com");
+        assertThat(statusByEmail(run)).isEqualTo(Map.of(
+                "a@example.com", DeliveryStatus.SENT,
+                "b@example.com", DeliveryStatus.PENDING,
+                "c@example.com", DeliveryStatus.PENDING));
+    }
 
     @Test
     void 메일_서비스가_RuntimeException을_던져도_그_행만_실패이고_나머지는_발송된다() {

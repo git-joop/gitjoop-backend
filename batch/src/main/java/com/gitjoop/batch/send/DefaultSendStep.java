@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       "보내는 중"·"실패"·"보냄" 행은 다시 보내지 않는다. 수신 거부로 구독자 행이 지워지면 발송 행도
  *       DB {@code on delete cascade}로 지워지므로 남은 발송에서 빠진다.</li>
  *   <li>행마다 <b>어떤 예외</b>가 나도 그 행만 "실패"로 두고 다음 행으로 넘어간다(01-backend-setup.md §5.2).</li>
+ *   <li><b>중단</b>: 스레드가 인터럽트되면(앱 종료 등) 다음 행으로 넘어가지 않고 남은 "대기" 행을 그대로 둔 채
+ *       {@link CancellationException}을 던진다(§2.3 단계 도중 중단).</li>
  * </ol>
  * 로그·실패 사유에는 이메일 주소를 남기지 않는다(§4.3). {@code daily_run.status}는 바꾸지 않는다(BE-012).
  */
@@ -79,6 +82,11 @@ public class DefaultSendStep implements SendStep {
         int failed = 0;
         int skipped = 0;
         for (Long deliveryId : pending) {
+            if (Thread.currentThread().isInterrupted()) {
+                log.warn("{} 발송 중단(인터럽트): 보냄 {}, 실패 {}, 빠짐 {}, 남은 대기 행은 그대로 둔다", run.getRunDate(), sent,
+                        failed, skipped);
+                throw new CancellationException("발송 단계가 인터럽트되어 중단됨: " + run.getRunDate());
+            }
             Recipient recipient;
             try {
                 recipient = tx.execute(status -> claim(deliveryId));

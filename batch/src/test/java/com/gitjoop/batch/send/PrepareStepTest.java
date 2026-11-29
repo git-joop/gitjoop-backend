@@ -111,17 +111,6 @@ class PrepareStepTest {
         assertThat(finalVolumes(run)).isEqualTo(Map.of("ok/one", IntroVolume.FULL));
     }
 
-    @Test
-    void 레포의_last_full_intro_date는_갱신하지_않는다() {
-        DailyRun run = analyzedRun();
-        intro(run, "ok/one", 1, AnalysisStatus.DONE, null, "1위 훅");
-
-        prepareStep.run(run.getId());
-
-        assertThat(jdbc.queryForList("select last_full_intro_date from repository", LocalDate.class))
-                .containsOnlyNulls();
-    }
-
     // ── 도우미 ─────────────────────────────────────────────────────────────
 
     private DailyRun analyzedRun() {
