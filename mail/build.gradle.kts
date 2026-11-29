@@ -2,4 +2,9 @@
 dependencies {
     api(project(":core"))
     api("org.springframework.boot:spring-boot-starter-thymeleaf")
+    // Resend HTTP API 호출 (01-backend-setup.md §5.2)
+    implementation("org.springframework.boot:spring-boot-starter-restclient")
+    implementation("org.springframework.boot:spring-boot-starter-jackson")
+
+    testImplementation(testFixtures(project(":core")))
 }

@@ -35,6 +35,8 @@ class RequiredPropertiesStartupTest {
                 "--spring.datasource.username=" + POSTGRES.getUsername(),
                 "--spring.datasource.password=" + POSTGRES.getPassword()));
         Arrays.stream(gitjoop).map(p -> "--" + p).forEach(args::add);
+        // 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 가짜 비밀값을 함께 넣는다 (05-tickets.md §3.2)
+        Arrays.stream(TestGitjoopProperties.SECRETS).map(p -> "--" + p).forEach(args::add);
         return args.toArray(String[]::new);
     }
 

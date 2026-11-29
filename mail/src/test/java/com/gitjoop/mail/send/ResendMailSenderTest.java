@@ -1,0 +1,185 @@
+package com.gitjoop.mail.send;
+
+import static com.gitjoop.mail.support.MailTestSupport.BASE_URL;
+import static com.gitjoop.mail.support.MailTestSupport.FROM;
+import static com.gitjoop.mail.support.MailTestSupport.OPERATOR;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import com.gitjoop.core.subscription.SubscriberRepository;
+import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.sample.SampleViews;
+import com.gitjoop.mail.render.MailContentRenderer;
+import com.gitjoop.mail.render.RenderedMail;
+import com.gitjoop.mail.support.MailTestSupport;
+import com.gitjoop.core.port.MailDeliveryException;
+import java.time.LocalDate;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+/**
+ * 수용 기준(MockRestServiceServer):
+ * 매일 메일 요청에 HTML·텍스트 본문, 제목(digest.subject), List-Unsubscribe, List-Unsubscribe-Post가 들어간다.
+ * 운영자 알림·인증 메일이 설정의 운영자 주소·보내는 주소로 나간다. 템플릿은 실제 파일(FE-004)을 쓴다.
+ */
+class ResendMailSenderTest {
+
+    private static final String RESEND = "https://api.resend.test";
+    private static final String KEY = "re_test_key";
+    private static final String OK = "{\"id\":\"msg-1\"}";
+
+    private final MailContentRenderer contents = MailTestSupport.contents();
+    private final DigestView digest = new SampleViews(BASE_URL).digestFull();
+    private MockRestServiceServer server;
+    private ResendMailSender sender;
+    private DailyMailService daily;
+
+    @BeforeEach
+    void setUp() {
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        sender = new ResendMailSender(builder, KEY, RESEND);
+        SubscriberRepository subscribers = mock(SubscriberRepository.class);
+        when(subscribers.findByUnsubscribeToken(anyString())).thenReturn(Optional.empty());
+        daily = new DailyMailService(contents, sender, MailTestSupport.properties(), subscribers);
+    }
+
+    @Test
+    void 매일_메일_요청에_본문_제목_수신_거부_헤더가_들어간다() {
+        RenderedMail expected = contents.daily(digest, BASE_URL + "/unsubscribe?token=tok-123");
+        assertThat(expected.html()).isNotBlank();
+        assertThat(expected.text()).isNotBlank();
+
+        server.expect(requestTo(RESEND + "/emails"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + KEY))
+                .andExpect(jsonPath("$.from").value(FROM))
+                .andExpect(jsonPath("$.to[0]").value("reader@example.com"))
+                .andExpect(jsonPath("$.subject").value(digest.subject()))
+                .andExpect(jsonPath("$.html").value(expected.html()))
+                .andExpect(jsonPath("$.text").value(expected.text()))
+                .andExpect(jsonPath("$.headers['List-Unsubscribe']")
+                        .value("<" + BASE_URL + "/unsubscribe/one-click?token=tok-123>"))
+                .andExpect(jsonPath("$.headers['List-Unsubscribe-Post']").value("List-Unsubscribe=One-Click"))
+                .andRespond(withSuccess(OK, MediaType.APPLICATION_JSON));
+
+        MailSendResult result = daily.sendToSubscriber(digest, "reader@example.com", "tok-123");
+
+        assertThat(result.messageId()).isEqualTo("msg-1");
+        server.verify();
+    }
+
+    @Test
+    void 미리보기_메일은_운영자_주소로_가고_미리보기_토큰을_쓴다() {
+        DigestView preview = new SampleViews(BASE_URL).digestPreview();
+        server.expect(requestTo(RESEND + "/emails"))
+                .andExpect(jsonPath("$.to[0]").value(OPERATOR))
+                .andExpect(jsonPath("$.subject").value(preview.subject()))
+                .andExpect(jsonPath("$.headers['List-Unsubscribe']")
+                        .value(startsWith("<" + BASE_URL + "/unsubscribe/one-click?token=preview-")))
+                .andExpect(jsonPath("$.headers['List-Unsubscribe-Post']").value("List-Unsubscribe=One-Click"))
+                .andRespond(withSuccess(OK, MediaType.APPLICATION_JSON));
+
+        daily.sendPreview(preview);
+
+        server.verify();
+    }
+
+    @Test
+    void 운영자_알림은_운영자_주소로_보내는_주소에서_텍스트로_나간다() {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andExpect(jsonPath("$.from").value(FROM))
+                .andExpect(jsonPath("$.to[0]").value(OPERATOR))
+                .andExpect(jsonPath("$.subject").value("[깃줍 운영] 수집 실패 11/25"))
+                .andExpect(jsonPath("$.text").isNotEmpty())
+                .andExpect(jsonPath("$.html").doesNotExist())
+                .andRespond(withSuccess(OK, MediaType.APPLICATION_JSON));
+
+        new OperatorAlertMailSender(contents, sender, MailTestSupport.properties())
+                .sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 11, 25), "Trending 목록이 9개뿐입니다.");
+
+        server.verify();
+    }
+
+    @Test
+    void 인증_메일은_신청한_주소로_보내는_주소에서_나간다() {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andExpect(jsonPath("$.from").value(FROM))
+                .andExpect(jsonPath("$.to[0]").value("new@example.com"))
+                .andExpect(jsonPath("$.subject").value("[깃줍] 구독 인증을 완료해 주세요"))
+                .andExpect(jsonPath("$.html").isNotEmpty())
+                .andExpect(jsonPath("$.text").isNotEmpty())
+                .andRespond(withSuccess(OK, MediaType.APPLICATION_JSON));
+
+        new VerificationMailSender(contents, sender, MailTestSupport.properties())
+                .sendVerificationMail("new@example.com", BASE_URL + "/subscribe/verify?token=v-1");
+
+        server.verify();
+    }
+
+    @Test
+    void Resend가_실패하면_다시_요청하지_않고_예외를_던진다() {
+        server.expect(requestTo(RESEND + "/emails")).andRespond(withServerError());
+
+        assertThatThrownBy(() -> daily.sendToSubscriber(digest, "reader@example.com", "tok-123"))
+                .isInstanceOf(MailSendException.class);
+        server.verify(); // 요청은 1번뿐
+    }
+
+    @Test
+    void 포트는_발송_실패를_MailDeliveryException으로_알린다() {
+        server.expect(requestTo(RESEND + "/emails")).andRespond(withServerError());
+
+        assertThatThrownBy(() -> new OperatorAlertMailSender(contents, sender, MailTestSupport.properties())
+                .sendAlert(AlertType.SEND_MISSED, LocalDate.of(2026, 11, 25), "발송을 시작하지 못했습니다."))
+                .isInstanceOf(MailDeliveryException.class);
+    }
+
+    @Test
+    void 응답에_메시지_ID가_없으면_실패다() {
+        server.expect(requestTo(RESEND + "/emails")).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> daily.sendToSubscriber(digest, "reader@example.com", "tok-123"))
+                .isInstanceOf(MailSendException.class);
+    }
+
+    @Test
+    void 실패_메시지에는_응답_본문을_넣지_않는다() {
+        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"message\":\"Invalid `to` field: reader@example.com\"}"));
+
+        assertThatThrownBy(() -> sender.send(new OutgoingMail(FROM, "reader@example.com", "s", null, "t", null)))
+                .isInstanceOf(MailSendException.class)
+                .hasMessageContaining("HTTP 422")
+                .hasMessageNotContaining("reader@example.com");
+    }
+
+    @Test
+    void API_키가_비어_있으면_만들어지지_않는다() {
+        for (String blank : new String[] {null, "", "  "}) {
+            assertThatThrownBy(() -> new ResendMailSender(RestClient.builder(), blank, RESEND))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("RESEND_API_KEY");
+        }
+    }
+}
