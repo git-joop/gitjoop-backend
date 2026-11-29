@@ -1,5 +1,21 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W12 찾을 수 없음 (error/404)</title></head>
-<body><h1>W12 찾을 수 없음 (error/404)</h1></body>
+<!--/*
+  W12 찾을 수 없음 (04-ui-design.md §7.4). 404·그 밖의 4xx(02-architecture.md §6.1). 모델: site, theme, meta.
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section">
+            <h1>주울 게 없는 곳이에요</h1>
+            <p>주소를 다시 확인해 주세요. <span class="muted num">(404)</span></p>
+            <p><a class="button" th:href="@{/archive}">아카이브로</a></p>
+            <p><a th:href="@{/}">홈으로</a></p>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>

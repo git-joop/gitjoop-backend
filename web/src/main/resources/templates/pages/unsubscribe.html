@@ -1,5 +1,27 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W6 수신 거부 확인 (pages/unsubscribe)</title></head>
-<body><h1>W6 수신 거부 확인 (pages/unsubscribe)</h1></body>
+<!--/*
+  W6 수신 거부 확인 (04-ui-design.md §7.4, S4-2, F-008). 경로 GET /unsubscribe?token= (구독자 있음).
+  모델: token, site, theme, meta(noindex). 링크를 여는 것만으로는 처리하지 않는다.
+  버튼 하나짜리 폼(POST /unsubscribe, 토큰은 숨은 필드). 버튼은 눈에 띄게 유도하지 않는 중립 모양(.button--neutral).
+  이메일 주소는 표시하지 않는다. 자바스크립트 없음.
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section">
+            <h1>메일을 그만 받으시겠어요?</h1>
+            <p>버튼을 누르면 이메일 주소가 바로 삭제되고, 다음 메일부터 보내지 않아요.</p>
+            <form method="post" th:action="@{/unsubscribe}">
+                <input type="hidden" name="token" th:value="${token}">
+                <button class="button button--neutral" type="submit">수신 거부</button>
+            </form>
+            <p><a th:href="@{/archive}">계속 받을래요</a></p>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>
