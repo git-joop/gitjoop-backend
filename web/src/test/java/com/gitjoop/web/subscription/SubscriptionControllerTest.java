@@ -36,7 +36,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -48,7 +47,8 @@ class SubscriptionControllerTest {
     static final String TOKEN = "tok-abc_123";
 
     @Autowired MockMvc mvc;
-    @MockitoBean SubscriptionService subscriptions;
+    /** {@link WebSliceTest}가 목 빈으로 둔다 (gitjoop-docs#59). 테스트마다 초기화된다. */
+    @Autowired SubscriptionService subscriptions;
 
     // ── GET /subscribe (W2) ──────────────────────────────────────────
 
