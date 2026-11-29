@@ -17,7 +17,7 @@
         </section>
 
         <th:block th:if="${digest != null}">
-            <section th:replace="~{pages/archive-detail :: digest-section(${digest}, false)}"></section>
+            <section th:replace="~{pages/archive-detail :: digest(${digest})}"></section>
             <p class="section"><a th:href="@{/archive}">지난 메일 모아 보기 →</a></p>
         </th:block>
 

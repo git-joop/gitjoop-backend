@@ -301,6 +301,18 @@ class ArchivePagesTest {
         assertThat(html).doesNotContain("noindex", "name=\"robots\"");
     }
 
+    // ── digest 조각 자리 (gitjoop-docs#63) ───────────────────
+
+    @Test
+    void digest_조각은_archive_detail의_digest_조각이고_W9는_h1_W1은_h2로_날짜를_쓴다() throws Exception {
+        assertThat(read("archive-detail")).contains("th:fragment=\"digest(digest)\"");
+        assertThat(read("home")).contains("~{pages/archive-detail :: digest(${digest})}");
+        String date = samples.digestFull().dateLabel();
+        assertThat(render("archive-detail", "full")).contains("<h1 class=\"num\">" + date + "</h1>");
+        String home = render("home", "latest");
+        assertThat(home).contains("<h2 class=\"num\">" + date + "</h2>").doesNotContain("<h1 class=\"num\">" + date);
+    }
+
     // ── 도우미 ────────────────────────────────────────────
 
     static int count(String text, String part) {

@@ -4,8 +4,8 @@
   W9 아카이브 날짜별 상세 (04-ui-design.md §7.6, F-012). 경로 GET /archive/{yyyy-MM-dd}, 모델: digest, site, theme, meta.
 
   이 파일에는 W1(pages/home)도 쓰는 digest 조각이 함께 있다 (FE-002 "digest 조각(W1·W9 공용)", gitjoop-docs#63).
-    digest-section(digest, standalone) : 머리말(날짜, 오늘 주운 레포 N개) → "오늘의 탑10" 섹션 하나(top10 순위순).
-                                         standalone = true(W9)이면 날짜가 <h1>, false(W1)이면 <h2>.
+    digest(digest)                     : 머리말(날짜, 오늘 주운 레포 N개) → "오늘의 탑10" 섹션 하나(top10 순위순).
+                                         부르는 쪽이 th:with="digestStandalone=true"(W9)이면 날짜가 <h1>, 없으면(W1) <h2>.
     full-card(card)                    : 전체 소개 카드 (kind == FULL). id = anchorId, "이 레포의 지난 소개 →".
     short-line(card)                   : 짧은 소개 한 줄 (그 밖). id = anchorId. 순위 · 순위 변화 · 이름(GitHub) · ★ 오늘 · 총 (§4.4).
     intro-body(card)                   : 카드의 소개 글(hook 아래 칸 제외): oneLiner, 쉽게 말하면, 왜 주목받나요? + 근거, 자세한 분석(접힘).
@@ -22,7 +22,9 @@
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="page">
     <div class="container">
-        <section th:replace="~{pages/archive-detail :: digest-section(${digest}, true)}"></section>
+        <th:block th:with="digestStandalone=true">
+            <section th:replace="~{pages/archive-detail :: digest(${digest})}"></section>
+        </th:block>
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
@@ -30,10 +32,10 @@
 <!--/* ── 조각 정의 (이 아래는 화면에 출력되지 않는다) ── */-->
 <th:block th:remove="all">
 
-<section class="digest" th:fragment="digest-section(digest, standalone)">
+<section class="digest" th:fragment="digest(digest)">
     <div class="section">
-        <h1 th:if="${standalone}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
-        <h2 th:unless="${standalone}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
+        <h1 th:if="${digestStandalone == true}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
+        <h2 th:unless="${digestStandalone == true}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
         <p class="muted num" th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</p>
     </div>
     <section class="section" th:if="${!#lists.isEmpty(digest.top10)}">
