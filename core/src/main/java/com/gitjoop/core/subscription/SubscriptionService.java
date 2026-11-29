@@ -1,7 +1,6 @@
 package com.gitjoop.core.subscription;
 
 import com.gitjoop.core.config.GitjoopProperties;
-import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.view.SubscribeError;
 import java.time.Clock;
@@ -13,10 +12,11 @@ import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -26,7 +26,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>시각은 주입된 {@link Clock}에서만 읽는다. "하루"는 그 Clock의 시간대(Asia/Seoul) 날짜다.</li>
  *   <li>인증 토큰은 해시만 저장하고, 원래 토큰은 인증 메일 주소에만 담는다. 행마다 토큰은 1개라서
  *       새로 발급하면 이전 토큰은 자동으로 무효가 된다 (F-004).</li>
- *   <li>인증 메일은 DB 변경을 커밋한 뒤 보낸다. 보내지 못해도 신청 결과는 같다 (F-002).</li>
+ *   <li>인증 메일은 DB 변경을 커밋한 뒤 {@link VerificationMailExecutor}로 비동기로 보낸다. 신청은 발송을
+ *       기다리지 않고, 발송에서 나는 모든 예외는 로그로만 남아 신청 결과에 영향이 없다 (F-002, 02-architecture.md §4.4).</li>
  *   <li>로그에는 이메일 대신 구독자 ID만 쓴다 (02-architecture.md §4.3).</li>
  * </ul>
  */
@@ -37,23 +38,23 @@ public class SubscriptionService {
 
     private final SubscriberRepository subscribers;
     private final VerificationMailPort verificationMail;
+    private final VerificationMailExecutor mailExecutor;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final String publicBaseUrl;
     private final Duration verificationTtl;
     private final int dailyVerificationMailLimit;
 
-    /**
-     * {@code VerificationMailPort} 구현은 mail 모듈(BE-008)이 만든다. 그 전에도 앱이 뜨도록
-     * 처음 메일을 보낼 때 찾는다({@link Lazy}).
-     */
+    /** {@code VerificationMailPort} 구현은 mail 모듈(BE-008)이 만든다. 빈이 없으면 앱이 시작되지 않는다. */
     public SubscriptionService(SubscriberRepository subscribers,
-                               @Lazy VerificationMailPort verificationMail,
+                               VerificationMailPort verificationMail,
+                               VerificationMailExecutor mailExecutor,
                                PlatformTransactionManager transactionManager,
                                Clock clock,
                                GitjoopProperties properties) {
         this.subscribers = subscribers;
         this.verificationMail = verificationMail;
+        this.mailExecutor = mailExecutor;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
         this.publicBaseUrl = properties.publicBaseUrl();
@@ -89,7 +90,7 @@ public class SubscriptionService {
         }
 
         Optional<OutgoingMail> outgoing = prepareWithRetry(normalized.get());
-        outgoing.ifPresent(this::send);
+        outgoing.ifPresent(this::dispatchAfterCommit);
         return SubscribeResult.accepted();
     }
 
@@ -140,13 +141,43 @@ public class SubscriptionService {
         return token;
     }
 
+    /**
+     * 인증 메일 발송을 실행기에 맡긴다. 바깥 트랜잭션 안에서 불렸으면 그 트랜잭션이 커밋된 뒤에 맡긴다.
+     * 실행기가 작업을 받지 못해도(예외) 신청 결과는 바꾸지 않는다.
+     */
+    private void dispatchAfterCommit(OutgoingMail mail) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    dispatch(mail);
+                }
+            });
+        } else {
+            dispatch(mail);
+        }
+    }
+
+    private void dispatch(OutgoingMail mail) {
+        try {
+            mailExecutor.execute(() -> send(mail));
+        } catch (Exception e) {
+            log.warn("인증 메일 발송 작업을 맡기지 못함: subscriberId={}, error={}",
+                    mail.subscriberId(), e.getClass().getName());
+        }
+    }
+
+    /**
+     * 실행기 스레드에서 인증 메일을 보낸다. 포트가 어떤 예외를 던져도 잡아서 구독자 ID만 로그로 남긴다
+     * (F-002, 02-architecture.md §4.3·§4.4). 예외 메시지·스택에는 주소가 들어 있을 수 있어 남기지 않는다.
+     * 다시 신청하면 새 메일을 보낸다.
+     */
     private void send(OutgoingMail mail) {
         String verifyUrl = publicBaseUrl + "/subscribe/verify?token=" + mail.token();
         try {
             verificationMail.sendVerificationMail(mail.email(), verifyUrl);
-        } catch (MailDeliveryException e) {
-            // 신청 결과는 바꾸지 않는다 (F-002). 다시 신청하면 새 메일을 보낸다.
-            log.warn("인증 메일 발송 실패: subscriberId={}", mail.subscriberId(), e);
+        } catch (Exception e) {
+            log.warn("인증 메일 발송 실패: subscriberId={}, error={}", mail.subscriberId(), e.getClass().getName());
         }
     }
 
