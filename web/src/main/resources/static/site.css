@@ -221,39 +221,7 @@ a:hover {
     color: var(--text);
 }
 
-/* ── 배지·순위 변화 (04 §5) ───────────────────────── */
-.badges {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    vertical-align: middle;
-}
-
-.badge {
-    display: inline-block;
-    padding: 0.0625rem 0.5rem;
-    border-radius: 0.25rem;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    line-height: 1.5;
-    white-space: nowrap;
-}
-
-.badge--top10 {
-    background: var(--badge-top10-bg);
-    color: var(--badge-top10-text);
-}
-
-.badge--new {
-    background: var(--badge-new-bg);
-    color: var(--badge-new-text);
-}
-
-.badge--reentry {
-    background: var(--badge-reentry-bg);
-    color: var(--badge-reentry-text);
-}
-
+/* ── 순위 변화 (04 §5.2) ───────────────────────── */
 .rank {
     display: inline-flex;
     align-items: baseline;
@@ -278,9 +246,8 @@ a:hover {
     color: var(--down);
 }
 
-.rank-change--new,
-.rank-change--reentry {
-    color: var(--accent);
+.rank-change--same {
+    color: var(--text-muted);
 }
 
 /* ── 카드·한 줄 (화면 티켓에서 쓰는 기본 틀) ───────── */

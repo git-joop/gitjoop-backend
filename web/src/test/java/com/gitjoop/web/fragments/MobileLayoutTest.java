@@ -77,7 +77,7 @@ class MobileLayoutTest {
         assertThat(AccentChangeTest.rule(".field__input")).contains("width: 100%;").contains("min-width: 0;");
         assertThat(AccentChangeTest.rule(".container")).contains("width: 100%;").contains("max-width:");
         // 여러 요소가 한 줄에 놓이는 곳은 줄바꿈을 허용한다
-        for (String selector : List.of(".site-header__inner", ".site-footer__links", ".badges", ".row")) {
+        for (String selector : List.of(".site-header__inner", ".site-footer__links", ".row")) {
             assertThat(AccentChangeTest.rule(selector)).as(selector).contains("flex-wrap: wrap;");
         }
     }

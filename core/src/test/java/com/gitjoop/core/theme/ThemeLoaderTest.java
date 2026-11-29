@@ -13,9 +13,7 @@ class ThemeLoaderTest {
 
     /** 04-ui-design.md §6 토큰 이름. */
     private static final String[] TOKENS = {
-            "bg", "surface", "text", "text-muted", "border", "accent", "up", "down",
-            "badge-top10-text", "badge-top10-bg", "badge-new-text", "badge-new-bg",
-            "badge-reentry-text", "badge-reentry-bg"};
+            "bg", "surface", "text", "text-muted", "border", "accent", "up", "down"};
 
     @Test
     void 기본_theme_yml을_읽는다() {
@@ -23,6 +21,9 @@ class ThemeLoaderTest {
 
         assertThat(theme.light()).containsKeys(TOKENS);
         assertThat(theme.dark()).containsKeys(TOKENS);
+        // FE-005: 유형 배지 토큰은 지웠다 (04-ui-design.md §6)
+        assertThat(theme.light().keySet()).noneMatch(k -> k.startsWith("badge-"));
+        assertThat(theme.dark().keySet()).noneMatch(k -> k.startsWith("badge-"));
         assertThat(theme.fontWeb()).isNotBlank();
         assertThat(theme.fontMail()).isNotBlank();
         assertThat(theme.logoText()).isEqualTo("깃줍");

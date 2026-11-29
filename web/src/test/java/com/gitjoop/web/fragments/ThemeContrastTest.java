@@ -24,14 +24,11 @@ class ThemeContrastTest {
     static final Map<String, List<String>> PAIRS = Map.ofEntries(
             Map.entry("text", List.of("bg", "surface")),
             Map.entry("text-muted", List.of("bg", "surface")),
-            Map.entry("accent", List.of("bg", "surface")),        // 링크, 순위 변화(첫 등장·다시 등장)
+            Map.entry("accent", List.of("bg", "surface")),        // 링크
             Map.entry("up", List.of("bg", "surface")),
             Map.entry("down", List.of("bg", "surface")),
             Map.entry("error", List.of("bg", "surface")),
             Map.entry("on-accent", List.of("accent")),            // 주 버튼
-            Map.entry("badge-top10-text", List.of("badge-top10-bg")),
-            Map.entry("badge-new-text", List.of("badge-new-bg")),
-            Map.entry("badge-reentry-text", List.of("badge-reentry-bg")),
             Map.entry("preview-text", List.of("preview-bg")));
 
     static Stream<Arguments> pairs() {
