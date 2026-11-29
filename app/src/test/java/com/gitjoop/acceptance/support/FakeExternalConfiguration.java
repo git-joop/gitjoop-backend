@@ -3,6 +3,7 @@ package com.gitjoop.acceptance.support;
 import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.detail.GitHubClient;
+import com.gitjoop.core.subscription.VerificationMailExecutor;
 import com.gitjoop.mail.send.MailSender;
 import java.util.List;
 import java.util.Set;
@@ -21,6 +22,9 @@ import org.springframework.context.annotation.Primary;
  *   <li>{@link TrendingClient}·{@link GitHubClient}·{@link LlmClient}·{@link MailSender}는 가짜만 남긴다.
  *       각 구현 티켓(BE-002·004·005·008)이 만든 실제 구현 빈은 정의 단계에서 지워, 만들어지지도 않는다
  *       (실제 구현 빈의 비밀값 검증·외부 호출이 일어나지 않는다).</li>
+ *   <li>인증 메일 실행기는 동기 실행기({@link VerificationMailExecutor#sync()})가 대신한다 ({@link Primary}).
+ *       {@code POST /subscribe} 응답이 온 뒤에는 인증 메일이 이미 {@link RecordingMailSender}에 기록되어 있다
+ *       (01-backend-setup.md §7, gitjoop-docs#62, TE-002).</li>
  * </ul>
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -59,6 +63,13 @@ public class FakeExternalConfiguration {
     @Primary
     RecordingMailSender recordingMailSender() {
         return new RecordingMailSender();
+    }
+
+    /** 인증 메일을 신청 요청 스레드에서 바로 보낸다. 시간 제한 대기 없이 결정적으로 확인하기 위함 (TE-002). */
+    @Bean
+    @Primary
+    VerificationMailExecutor syncVerificationMailExecutor() {
+        return VerificationMailExecutor.sync();
     }
 
     @Bean
