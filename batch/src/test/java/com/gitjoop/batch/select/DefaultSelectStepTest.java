@@ -7,6 +7,7 @@ import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
@@ -18,6 +19,7 @@ import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -52,6 +54,7 @@ class DefaultSelectStepTest {
     @Autowired TrendingEntryRepository entries;
     @Autowired IntroductionRepository introductions;
     @Autowired EntityManager em;
+    @Autowired Clock clock;
 
     final Map<String, Repo> repoByName = new LinkedHashMap<>();
 
@@ -115,13 +118,14 @@ class DefaultSelectStepTest {
             assertThat(i.getTop10StreakDays()).isEqualTo(3);
             assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
         });
-        assertThat(today.getPreviousSuccessRunDate()).isEqualTo(D2);
     }
 
     @Test
     void 실패한_날의_스냅샷은_비교에_쓰지_않는다() {
         // D2 성공: a 1위. D3 실패: a 없이 b만(실패 스냅샷에 남은 항목). 오늘: a, b.
         // 직전 수집 = D2 → a는 재등장이 아니라 계속 있던 레포, b는 실패 스냅샷에만 있었으므로 신규 진입.
+        // 실제 수집은 실패하면 trending_entry를 만들지 않는다(§2.5). 여기서는 실패 스냅샷에 항목이 남아 있어도
+        // 비교에 쓰지 않는지 확인하려고 일부러 넣은 방어용 데이터다.
         collect(D2, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
         collect(D3, false, "b");
         DailyRun today = collect(TODAY, true, "a", "b", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
@@ -136,7 +140,6 @@ class DefaultSelectStepTest {
             assertThat(i.getTop10StreakDays()).isEqualTo(2); // 실패한 D3는 건너뜀
         });
         assertThat(intros.get("b").isNewEntry()).isTrue();
-        assertThat(today.getPreviousSuccessRunDate()).isEqualTo(D2);
     }
 
     @Test
@@ -170,6 +173,69 @@ class DefaultSelectStepTest {
 
         assertThat(first).isEqualTo(11);
         assertThat(countIntroductions(today)).isEqualTo(first);
+    }
+
+    @Test
+    void 직전_성공_수집_날짜_칸은_쓰지_않는다() {
+        // previous_success_run_date는 CollectStep(BE-002)만 채운다(§2.3). 실제 직전 성공일(D3)과 다른 값을 넣어 두고
+        // 선별 뒤에도 그대로인지 본다. 기준선일 때도 같다.
+        collect(D3, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+        DailyRun today = collect(TODAY, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
+        today.setPreviousSuccessRunDate(D1);
+        em.flush();
+
+        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+        em.flush();
+        em.clear();
+
+        assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate()).isEqualTo(D1);
+    }
+
+    @Test
+    void 기준선이어도_직전_성공_수집_날짜_칸은_쓰지_않는다() {
+        DailyRun today = collect(TODAY, true, "a", "b");
+
+        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.BASELINE);
+        em.flush();
+        em.clear();
+
+        assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate()).isNull();
+    }
+
+    @Test
+    void 상한을_넘은_탑10은_짧은_소개와_CAP_EXCEEDED로_저장한다() {
+        // 실제 탑 범위(1~10위)로는 상한 15개를 넘길 수 없으므로 탑 범위를 20으로 넓힌 계산기로 저장 경로를 확인한다.
+        DefaultSelectStep wide = new DefaultSelectStep(runs, snapshots, entries, introductions, em, clock,
+                new SelectionCalculator(20, SelectionCalculator.FULL_INTRO_CAP));
+        String[] old = new String[16];
+        for (int i = 0; i < old.length; i++) {
+            old[i] = "r" + (i + 1);
+        }
+        collect(D3, true, old);
+        String[] todayNames = new String[18];
+        System.arraycopy(old, 0, todayNames, 0, old.length);
+        todayNames[16] = "n17";
+        todayNames[17] = "n18";
+        DailyRun today = collect(TODAY, true, todayNames);
+
+        assertThat(wide.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+
+        Map<String, Introduction> intros = introductionsOf(today);
+        assertThat(intros).hasSize(18);
+        for (int i = 1; i <= 15; i++) {
+            Introduction intro = intros.get("r" + i);
+            assertThat(intro.getPlannedVolume()).as("r" + i).isEqualTo(IntroVolume.FULL);
+            assertThat(intro.getShortReason()).as("r" + i).isNull();
+        }
+        assertThat(intros.get("r16")).satisfies(i -> {
+            assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(i.getShortReason()).isEqualTo(ShortReason.CAP_EXCEEDED);
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
+        });
+        assertThat(intros.get("n17").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(intros.get("n18").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(intros.get("n18").getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
     }
 
     @Test

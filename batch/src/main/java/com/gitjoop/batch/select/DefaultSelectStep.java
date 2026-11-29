@@ -26,6 +26,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>과거 성공 스냅샷이 없으면 서비스의 첫 성공 수집이므로 {@link Result#BASELINE} (F-017).</li>
  *   <li>한 트랜잭션에서 소개 행을 모두 만든다. 그날 소개 행이 이미 있으면 아무것도 하지 않는다(재실행 멱등).</li>
  *   <li>상태 전이({@code daily_run.status})는 스케줄러(BE-012)가 결과를 보고 한다.</li>
+ *   <li>{@code daily_run.previous_success_run_date}는 수집 단계(BE-002)가 채우는 칸이라 쓰지 않는다 (§2.3).</li>
  * </ul>
  */
 @Service
@@ -50,16 +52,25 @@ public class DefaultSelectStep implements SelectStep {
     private final IntroductionRepository introductions;
     private final EntityManager em;
     private final Clock clock;
-    private final SelectionCalculator calculator = new SelectionCalculator();
+    private final SelectionCalculator calculator;
 
+    @Autowired
     public DefaultSelectStep(DailyRunRepository runs, TrendingSnapshotRepository snapshots,
             TrendingEntryRepository entries, IntroductionRepository introductions, EntityManager em, Clock clock) {
+        this(runs, snapshots, entries, introductions, em, clock, new SelectionCalculator());
+    }
+
+    /** 테스트용: 탑 범위를 넓힌 계산기로 상한(CAP_EXCEEDED) 저장 경로를 확인한다. */
+    DefaultSelectStep(DailyRunRepository runs, TrendingSnapshotRepository snapshots,
+            TrendingEntryRepository entries, IntroductionRepository introductions, EntityManager em, Clock clock,
+            SelectionCalculator calculator) {
         this.runs = runs;
         this.snapshots = snapshots;
         this.entries = entries;
         this.introductions = introductions;
         this.em = em;
         this.clock = clock;
+        this.calculator = calculator;
     }
 
     @Override
@@ -78,7 +89,6 @@ public class DefaultSelectStep implements SelectStep {
             log.info("{} 첫 성공 수집: 기준선, 소개 행 없음", today);
             return Result.BASELINE;
         }
-        run.setPreviousSuccessRunDate(pastDates.getFirst());
 
         if (hasIntroductions(run)) {
             log.info("{} 소개 행이 이미 있어 선별을 건너뜀", today);
