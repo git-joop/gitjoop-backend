@@ -3,6 +3,7 @@ package com.gitjoop.web;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.theme.ThemeConfiguration;
+import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -20,11 +21,23 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @WebMvcTest
-@MockitoBean(types = SubscriptionService.class)
+@WebSliceTest.ControllerServiceMocks
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @TestPropertySource(properties = {
         "gitjoop.public-base-url=https://gitjoop.test",
         "gitjoop.mail.operator-address=operator@gitjoop.test",
         "gitjoop.mail.from-address=hello@gitjoop.test"})
 public @interface WebSliceTest {
+
+    /**
+     * 컨트롤러가 주입받는 서비스(core·mail)의 목 빈 목록. web 전체를 띄우는 테스트(예: 실제 포트의
+     * {@code archive.ErrorPageServerTest})도 이 애너테이션을 같이 쓰므로, 컨트롤러를 더하는 티켓은 여기에만 한 줄 더한다
+     * (gitjoop-docs#59).
+     */
+    @Target(ElementType.TYPE)
+    @Retention(RetentionPolicy.RUNTIME)
+    @MockitoBean(types = SubscriptionService.class)
+    @MockitoBean(types = ArchiveQueryService.class)
+    @interface ControllerServiceMocks {
+    }
 }
