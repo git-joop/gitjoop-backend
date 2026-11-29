@@ -1,5 +1,135 @@
 <!DOCTYPE html>
+<!--/*
+  매일 메일 HTML (FE-004, 04-ui-design.md §4, 03-frontend-stack.md §4).
+  모델: digest, unsubscribeUrl, site, theme (02-architecture.md §6.4).
+  - 표 레이아웃, 본문 폭 600px(좁은 화면에서는 100%), 인라인 스타일만. 스타일 블록·외부 CSS·이미지 없음.
+  - 색·글꼴은 theme 값만 쓴다(라이트 고정). 색 코드·글꼴 이름을 직접 쓰지 않는다 (DEC-19).
+  - 메일에는 easyExplanation·근거 문구·detail을 쓰지 않는다 (DEC-2).
+  - 카드 조각은 mail/fragments/cards.html. 조각은 여기서 정한 c(색 토큰 Map)·font를 그대로 쓴다.
+*/-->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>매일 메일 (mail/daily.html)</title></head>
-<body><h1>매일 메일 (mail/daily.html)</h1></body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title th:text="${digest.subject}">[깃줍] 11/25 오늘 주운 레포 12개</title>
+</head>
+<body th:with="c=${theme.light}, font=${theme.fontMail}"
+      th:style="|margin:0;padding:0;width:100%;background-color:${c['bg']};color:${c['text']};font-family:${font};|"><div
+      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${c['bg']};|"
+      th:text="${digest.preheader}">숨은 미리보기 문구</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       th:style="|width:100%;background-color:${c['bg']};|" th:attr="bgcolor=${c['bg']}">
+  <tr>
+    <td align="center" style="padding:16px 8px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+             th:style="|width:100%;max-width:600px;background-color:${c['bg']};font-family:${font};color:${c['text']};|">
+
+        <!--/* 미리보기 메일 띠 (DEC-4, F-007): digest.preview일 때만 */-->
+        <tr th:if="${digest.preview}">
+          <td th:style="|padding:10px 16px;background-color:${c['preview-bg'] ?: c['surface']};color:${c['preview-text'] ?: c['text']};font-family:${font};font-size:13px;line-height:1.6;text-align:center;border-radius:6px;|"
+              th:attr="bgcolor=${c['preview-bg'] ?: c['surface']}">미리보기 메일이에요 · 구독자에게는 발송되지 않았어요</td>
+        </tr>
+
+        <!--/* ① 머리말 */-->
+        <tr>
+          <td style="padding:20px 4px 16px 4px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr>
+                <td align="left" valign="middle"
+                    th:style="|font-family:${font};font-size:20px;line-height:1.4;font-weight:bold;color:${c['text']};|"><span
+                    th:text="${theme.logoText}">깃줍</span><span th:style="|color:${c['accent']};|">•</span></td>
+                <td align="right" valign="middle"
+                    th:style="|font-family:${font};font-size:13px;line-height:1.6;color:${c['text-muted']};font-variant-numeric:tabular-nums;white-space:nowrap;|"
+                    th:text="${digest.dateLabel}">11월 25일 (수)</td>
+              </tr>
+              <tr>
+                <td colspan="2"
+                    th:style="|padding-top:12px;font-family:${font};font-size:22px;line-height:1.5;font-weight:bold;color:${c['text']};|"
+                    th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 12개</td>
+              </tr>
+              <tr th:if="${digest.countSummary != null and !#strings.isEmpty(digest.countSummary)}">
+                <td colspan="2"
+                    th:style="|padding-top:2px;font-family:${font};font-size:13px;line-height:1.6;color:${c['text-muted']};font-variant-numeric:tabular-nums;|"
+                    th:text="${digest.countSummary}">탑10 6 · 새로 등장 4 · 계속 머무는 2</td>
+              </tr>
+              <tr>
+                <td colspan="2" align="right"
+                    th:style="|padding-top:4px;font-family:${font};font-size:13px;line-height:1.6;text-align:right;|"><a
+                    th:href="${unsubscribeUrl}" th:style="|color:${c['text-muted']};text-decoration:underline;|">수신 거부</a></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!--/* 레포가 하나도 없는 날 (정상 흐름에서는 보내지 않지만 비어 보이지 않게) */-->
+        <tr th:if="${digest.totalCount == 0}">
+          <td th:style="|padding:24px 16px;font-family:${font};font-size:15px;line-height:1.7;color:${c['text-muted']};text-align:center;|">오늘은 주울 게 없었어요</td>
+        </tr>
+
+        <!--/* ② 오늘의 탑10: FULL·CHANGE 카드, 탑10 안 새 레포의 SHORT 한 줄. 순위순 */-->
+        <tr th:if="${!#lists.isEmpty(digest.top10)}">
+          <td style="padding:8px 0 0 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr>
+                <td th:replace="~{mail/fragments/cards.html :: sectionTitle('오늘의 탑10')}">오늘의 탑10</td>
+              </tr>
+              <tr th:each="card : ${digest.top10}">
+                <td th:replace="~{mail/fragments/cards.html :: card(${card})}">카드</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!--/* ③ 새로 등장한 레포: FULL 카드 먼저, 분석 못 한 레포 한 줄은 소제목 아래에 */-->
+        <tr th:if="${!#lists.isEmpty(digest.newRepos) or !#lists.isEmpty(digest.unanalyzed)}">
+          <td style="padding:8px 0 0 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr>
+                <td th:replace="~{mail/fragments/cards.html :: sectionTitle('새로 등장한 레포')}">새로 등장한 레포</td>
+              </tr>
+              <tr th:each="card : ${digest.newRepos}">
+                <td th:replace="~{mail/fragments/cards.html :: card(${card})}">카드</td>
+              </tr>
+              <tr th:if="${!#lists.isEmpty(digest.unanalyzed)}">
+                <td th:style="|padding:16px 4px 4px 4px;font-family:${font};font-size:13px;line-height:1.6;color:${c['text-muted']};text-align:center;|">── 아직 분석하지 못한 레포 ──</td>
+              </tr>
+              <tr th:each="card : ${digest.unanalyzed}">
+                <td th:replace="~{mail/fragments/cards.html :: card(${card})}">한 줄</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!--/* ④ 계속 머무는 레포: SHORT 한 줄. 순위순 */-->
+        <tr th:if="${!#lists.isEmpty(digest.staying)}">
+          <td style="padding:8px 0 0 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr>
+                <td th:replace="~{mail/fragments/cards.html :: sectionTitle('계속 머무는 레포')}">계속 머무는 레포</td>
+              </tr>
+              <tr th:each="card : ${digest.staying}">
+                <td th:replace="~{mail/fragments/cards.html :: card(${card})}">한 줄</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!--/* ⑤ 꼬리말 */-->
+        <tr>
+          <td th:style="|padding:28px 4px 8px 4px;border-top:1px solid ${c['border']};font-family:${font};font-size:13px;line-height:1.7;color:${c['text-muted']};|">
+            <p style="margin:0 0 8px 0;"><a th:href="${digest.archiveUrl}"
+                th:style="|color:${c['accent']};text-decoration:none;font-weight:bold;|">지난 메일 모아 보기 →</a></p>
+            <p style="margin:0 0 8px 0;" th:text="|이 메일은 ${site.name}을 구독한 분께 보내요.|">이 메일은 깃줍을 구독한 분께 보내요.</p>
+            <p style="margin:0;"><a th:href="${unsubscribeUrl}"
+                th:style="|color:${c['text-muted']};text-decoration:underline;|">수신 거부</a></p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
 </html>

@@ -112,7 +112,7 @@ class DevPreviewControllerTest {
         mvc.perform(get("/_dev/preview/mail/daily.txt").param("scenario", "full"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
-                .andExpect(content().string(containsString("mail/daily.txt")));
+                .andExpect(content().string(containsString("오늘 주운 레포")));
     }
 
     @Test
