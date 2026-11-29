@@ -31,7 +31,7 @@
                    th:attr="bgcolor=${c['surface']}">
               <tr>
                 <td th:style="|padding:16px;font-family:${font};color:${c['text']};font-size:15px;line-height:1.7;|">
-                  <!--/* 순위·변화 / 연속 탑10 */-->
+                  <!--/* 순위·변화. 연속 탑10 일수는 쓰지 않는다 (04 §4.2) */-->
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
                       <td align="left" valign="middle"
@@ -39,9 +39,6 @@
                           style="font-weight:bold;" th:text="${card.rankLabel}">3위</span><th:block
                           th:if="${card.rankChange != null}">&nbsp;&nbsp;<span
                           th:style="|color:${trendColor};|" th:text="${card.rankChange}">▲4</span></th:block></td>
-                      <td th:if="${card.streakLabel != null}" align="right" valign="middle"
-                          th:style="|font-family:${font};font-size:13px;line-height:1.6;text-align:right;font-variant-numeric:tabular-nums;color:${c['text-muted']};|"
-                          th:text="${card.streakLabel}">2일 연속 탑10</td>
                     </tr>
                   </table>
 

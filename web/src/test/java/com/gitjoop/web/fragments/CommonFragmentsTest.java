@@ -85,7 +85,7 @@ class CommonFragmentsTest {
 
     /** 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값. BE-016이 지워도 웹 조각이 깨지지 않아야 한다. */
     static final Pattern DELETED_FIELDS = Pattern.compile("\\b(badges?|releaseLabel|changeSummary|countSummary|top10Count"
-            + "|newCount|stayingCount|newRepos|unanalyzed|staying|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
+            + "|newCount|stayingCount|newRepos|unanalyzed|staying|streakLabel|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
 
     @Test
     void 웹_조각과_site_css에_삭제된_필드_이름이_없다() {

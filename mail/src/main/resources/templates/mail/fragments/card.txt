@@ -1,5 +1,5 @@
 [# th:with="kind=${card.kind.name()}"][# th:if="${kind == 'FULL'}"]
-[[${card.rankLabel}]][# th:if="${card.rankChange != null}"] [[${card.rankChange}]][/][# th:if="${card.streakLabel != null}"] · [[${card.streakLabel}]][/]
+[[${card.rankLabel}]][# th:if="${card.rankChange != null}"] [[${card.rankChange}]][/]
 [# th:if="${card.hook != null}"][[${card.hook}]]
 [/][[${card.fullName}]] ↗ [[${card.githubUrl}]]
 ★ 오늘 [[${card.todayStars}]] · 총 [[${card.totalStars}]][# th:if="${card.ageLabel != null}"] · [[${card.ageLabel}]][/]

@@ -161,8 +161,7 @@ class MailTemplatesTest {
             for (TopTenDigest.Card card : digest.top10()) {
                 assertThat(out).contains(card.fullName(), card.rankLabel(), card.todayStars(), card.totalStars());
                 if (card.kind() == CardKind.FULL) {
-                    for (String s : new String[] {card.hook(), card.oneLiner(), card.reason(), card.ageLabel(),
-                            card.streakLabel()}) {
+                    for (String s : new String[] {card.hook(), card.oneLiner(), card.reason(), card.ageLabel()}) {
                         if (s != null) {
                             assertThat(out).contains(s);
                         }
@@ -418,9 +417,13 @@ class MailTemplatesTest {
 
         static final List<String> GONE = List.of("새로 등장한 레포", "계속 머무는 레포", "아직 분석하지 못한 레포");
 
-        /** 순위 행: HTML 보이는 글자에서 n위가 처음 나오는 곳. rankLabel 외에 "n위"가 나오는 글자는 fixture에 없다. */
+        /**
+         * 순위 행: n위가 처음 나오는 곳. rankLabel 외에 "n위"가 나오는 글자는 fixture에 없다. 텍스트에서 변화 표기가 없는
+         * 전체 소개 카드는 "n위"로 줄이 끝난다.
+         */
         static int rankAt(String out, TopTenDigest.Card card) {
-            int at = out.indexOf(card.rankLabel() + " ");
+            Matcher m = Pattern.compile("(?<![0-9])" + card.rankLabel() + "(?=[ \\n])").matcher(out);
+            int at = m.find() ? m.start() : -1;
             assertThat(at).as(card.rankLabel()).isNotNegative();
             return at;
         }
@@ -435,8 +438,8 @@ class MailTemplatesTest {
             for (String gone : GONE) {
                 assertThat(out).doesNotContain(gone);
             }
-            // 유형 배지 글자(탑10·신규·재등장)가 없다. "오늘의 탑10"·"n일 연속 탑10"·"오늘 처음 탑10" 밖의 '탑10'이 없다.
-            assertThat(out.replace("오늘의 탑10", "").replaceAll("(연속|처음) 탑10", ""))
+            // 유형 배지 글자(탑10·신규·재등장)도, 연속 탑10 문구도 없다. "오늘의 탑10" 밖의 '탑10'이 없다.
+            assertThat(out.replace("오늘의 탑10", ""))
                     .doesNotContain("탑10").doesNotContain("신규").doesNotContain("재등장");
             // 모든 소개 행이 섹션 안에 순위순으로 나온다
             int section = out.indexOf("오늘의 탑10");
@@ -495,11 +498,11 @@ class MailTemplatesTest {
                     .containsPattern("<span\\s+style=\"font-weight:bold;\">7위</span></td>")
                     .doesNotContain("()").doesNotContain("<span style=\"color:" + THEME.light().get("text-muted") + ";\"></span>");
             String flat = flatText(html);
-            assertThat(flat).contains("총 45.2k 4위 오늘 처음 탑10 이야기 제목 4")
+            assertThat(flat).contains("총 45.2k 4위 이야기 제목 4")
                     .contains("자세히 보기 → 7위 owner/repo-7 ★ 오늘 +410 · 총 1,251 8위");
 
             String text = daily(digest, "txt");
-            assertThat(text).contains("\n4위 · 오늘 처음 탑10\n")
+            assertThat(text).contains("\n4위\n")
                     .contains("\n7위 owner/repo-7 · ★ 오늘 +410 · 총 1,251\n")
                     .doesNotContain("()").doesNotContain("4위 ·  ").doesNotContain("7위  ");
         }
@@ -515,30 +518,27 @@ class MailTemplatesTest {
 
             String text = daily(digest, "txt");
             assertThat(text).contains("\n3위 ▲1 owner/repo-3 · ★ 오늘 +2,104 · 총 45.2k\n  https://github.com/owner/repo-3\n");
-            // 한 줄 레포의 연속 탑10 문구·나이·자세히 보기는 없다
+            // 한 줄 레포의 나이·자세히 보기는 없다 (연속 탑10 문구는 아래 테스트)
             for (String out : List.of(flat, text)) {
-                for (String streak : TopTenDigest.SHORT_STREAKS) {
-                    assertThat(out).doesNotContain(streak);
-                }
                 assertThat(out).doesNotContain("3년 차").doesNotContain(digest.top10().get(2).detailUrl());
             }
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
-        void 전체_소개_카드에는_연속_탑10_표시가_있다(String ext) {
-            TopTenDigest.Digest digest = TopTenDigest.sample();
-            String out = ext.equals("html") ? flatText(daily(digest, ext)) : daily(digest, ext);
-            String sep = ext.equals("html") ? " " : " · ";
-            assertThat(out).contains("1위 ▲2" + sep + "3일 연속 탑10", "2위 ▼1" + sep + "5일 연속 탑10",
-                    "4위" + (ext.equals("html") ? " " : " · ") + "오늘 처음 탑10", "10위 –" + sep + "8일 연속 탑10");
-            long fullCards = digest.top10().stream().filter(c -> c.kind() == CardKind.FULL).count();
-            assertThat(count(out, "연속 탑10") + count(out, "오늘 처음 탑10")).isEqualTo((int) fullCards);
+        void 전체_소개_카드와_짧은_소개_한_줄_어디에도_연속_탑10_문구가_없다(String ext) {
+            // BE-016 전의 SampleViews full에는 연속 탑10 값이 남아 있지만 템플릿이 그 칸을 읽지 않으므로 메일에 나오지 않는다.
+            // (04 §4.2·§4.4, gitjoop-docs#49. 지운 필드를 테스트에서도 부르지 않아 BE-016 뒤에도 컴파일된다.)
+            DigestView full = samples.digest("full");
+            for (String out : List.of(daily(full, ext), daily(TopTenDigest.sample(), ext))) {
+                String shown = ext.equals("html") ? flatText(out) : out;
+                assertThat(shown).doesNotContain("연속 탑10").doesNotContain("처음 탑10");
+            }
         }
 
         /** 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값. */
         static final Pattern DELETED_FIELDS = Pattern.compile("\\b(badges?|releaseLabel|changeSummary|countSummary"
-                + "|top10Count|newCount|stayingCount|newRepos|unanalyzed|staying|BadgeView"
+                + "|top10Count|newCount|stayingCount|newRepos|unanalyzed|staying|streakLabel|BadgeView"
                 + "|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
 
         @Test
