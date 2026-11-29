@@ -18,7 +18,11 @@ public final class TestGitjoopProperties {
     public static final String GITHUB_TOKEN = "gitjoop.secrets.github-token=test-github-token";
     public static final String ANTHROPIC_API_KEY = "gitjoop.secrets.anthropic-api-key=test-anthropic-key";
 
-    public static final String[] SECRETS = {RESEND_API_KEY, GITHUB_TOKEN, ANTHROPIC_API_KEY};
+    /** Resend 웹훅 비밀값({@code whsec_<base64>}, BE-009). 서명한 가짜 웹훅은 {@link #RESEND_WEBHOOK_SECRET_VALUE}로 만든다. */
+    public static final String RESEND_WEBHOOK_SECRET_VALUE = "whsec_Z2l0am9vcC10ZXN0LXdlYmhvb2stc2VjcmV0LTAx";
+    public static final String RESEND_WEBHOOK_SECRET = "gitjoop.secrets.resend-webhook-secret=" + RESEND_WEBHOOK_SECRET_VALUE;
+
+    public static final String[] SECRETS = {RESEND_API_KEY, GITHUB_TOKEN, ANTHROPIC_API_KEY, RESEND_WEBHOOK_SECRET};
 
     private TestGitjoopProperties() {}
 }

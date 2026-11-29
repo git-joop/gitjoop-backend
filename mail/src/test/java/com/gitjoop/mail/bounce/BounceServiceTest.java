@@ -1,0 +1,337 @@
+package com.gitjoop.mail.bounce;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.gitjoop.core.delivery.Delivery;
+import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.delivery.DeliveryStatus;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.subscription.Subscriber;
+import com.gitjoop.core.subscription.SubscriberRepository;
+import com.gitjoop.core.subscription.SubscriberStatus;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * BE-009 반송 처리 수용 기준을 실제 DB(postgres:18, Flyway)로 확인한다. 웹훅마다 커밋하므로 테스트 트랜잭션을 쓰지 않는다.
+ */
+@SpringBootTest(classes = BounceTestApplication.class, properties = {
+        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
+        TestGitjoopProperties.FROM_ADDRESS, TestGitjoopProperties.RESEND_WEBHOOK_SECRET,
+        "spring.jpa.hibernate.ddl-auto=validate"})
+@Import(PostgresContainerConfiguration.class)
+class BounceServiceTest {
+
+    static final LocalDate DAY1 = LocalDate.of(2026, 11, 24);
+    static final Instant NOW = BounceTestApplication.NOW;
+
+    @Autowired BounceService service;
+    @Autowired SubscriberRepository subscribers;
+    @Autowired DeliveryRepository deliveries;
+    @Autowired DailyRunRepository runs;
+    @Autowired JdbcTemplate jdbc;
+
+    private final AtomicInteger seq = new AtomicInteger();
+
+    @BeforeEach
+    void clean() {
+        jdbc.execute("truncate table delivery, subscriber, daily_run, processed_webhook_event restart identity cascade");
+    }
+
+    // ── 영구 반송·스팸 신고: 바로 삭제 ──────────────────────────────────────
+
+    @Test
+    void 영구_반송이면_그_구독자가_바로_삭제되고_발송_행도_지워진다() {
+        Subscriber a = active("a@example.com");
+        Subscriber b = active("b@example.com");
+        String messageId = sent(a, DAY1);
+        sent(b, DAY1);
+
+        WebhookResult result = service.handle(nextId(), bounced(messageId, "a@example.com", "Permanent"));
+
+        assertThat(result).isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(a.getId())).isEmpty();
+        assertThat(subscribers.findById(b.getId())).isPresent();
+        assertThat(deliveries.findAll()).extracting(d -> d.getSubscriber().getId()).containsExactly(b.getId());
+    }
+
+    @Test
+    void 스팸_신고면_그_구독자가_바로_삭제된다() {
+        Subscriber a = active("a@example.com");
+        String messageId = sent(a, DAY1);
+
+        assertThat(service.handle(nextId(), complained(messageId, "a@example.com"))).isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(a.getId())).isEmpty();
+    }
+
+    @Test
+    void 발송_행이_없는_메일의_영구_반송은_주소로_찾아_삭제한다() {
+        Subscriber pending = subscribers.save(new Subscriber("new@example.com", "tok-new", NOW));
+
+        // 인증 메일처럼 delivery에 없는 메시지 ID. 대소문자가 달라도 같은 주소
+        assertThat(service.handle(nextId(), bounced("verify-mail-id", " New@Example.com", "Permanent")))
+                .isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(pending.getId())).isEmpty();
+    }
+
+    @Test
+    void 모르는_주소의_영구_반송은_기록만_한다() {
+        Subscriber a = active("a@example.com");
+
+        assertThat(service.handle(nextId(), bounced("unknown", "x@example.com", "Permanent")))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(subscribers.findById(a.getId())).isPresent();
+        assertThat(processedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void 미리보기_운영자_발송의_이벤트는_분류와_상관없이_기록만_한다() {
+        // 운영자 주소가 구독자이기도 해도, 발송 행이 있으면(운영자 행) 주소로 찾지 않는다(01-backend-setup.md §5.2)
+        String operatorEmail = "operator@gitjoop.test";
+        Subscriber a = active(operatorEmail);
+        DailyRun run = runs.save(new DailyRun(DAY1, DailyRunStatus.SENT, NOW));
+        Delivery operator = Delivery.forOperator(run, NOW);
+        operator.setMessageId("preview-msg");
+        operator.setStatus(DeliveryStatus.SENT);
+        deliveries.save(operator);
+
+        assertThat(service.handle(nextId(), bounced("preview-msg", operatorEmail, "Permanent")))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), complained("preview-msg", operatorEmail)))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), bounced("preview-msg", operatorEmail, "Transient")))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), delivered("preview-msg"))).isEqualTo(WebhookResult.RECORDED);
+
+        Subscriber after = subscribers.findById(a.getId()).orElseThrow();
+        assertThat(after.getSoftBounceStreak()).isZero();
+        assertThat(after.getLastSoftBounceDate()).isNull();
+        assertThat(deliveries.count()).isEqualTo(1);
+        assertThat(processedCount()).isEqualTo(4);
+    }
+
+    // ── 일시 반송: 서로 다른 날 3번이면 삭제, 전달됨이면 0 ─────────────────────────
+
+    @Test
+    void 서로_다른_날의_일시_반송_3번이면_삭제된다() {
+        Subscriber a = active("a@example.com");
+
+        assertThat(service.handle(nextId(), transientBounce(sent(a, DAY1)))).isEqualTo(WebhookResult.SOFT_BOUNCE_COUNTED);
+        assertThat(streak(a)).isEqualTo(1);
+        assertThat(service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(1)))))
+                .isEqualTo(WebhookResult.SOFT_BOUNCE_COUNTED);
+        assertThat(streak(a)).isEqualTo(2);
+        // 발송하지 않은 날(DAY1+2)은 연속을 끊지 않는다: 깃줍이 보낸 날 기준
+        assertThat(service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(3)))))
+                .isEqualTo(WebhookResult.DELETED);
+
+        assertThat(subscribers.findById(a.getId())).isEmpty();
+    }
+
+    @Test
+    void 그_사이_전달됨이_오면_연속_횟수가_0이_된다() {
+        Subscriber a = active("a@example.com");
+        service.handle(nextId(), transientBounce(sent(a, DAY1)));
+        service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(1))));
+        assertThat(streak(a)).isEqualTo(2);
+
+        assertThat(service.handle(nextId(), delivered(sent(a, DAY1.plusDays(2))))).isEqualTo(WebhookResult.STREAK_RESET);
+        assertThat(streak(a)).isZero();
+
+        // 다시 1부터 센다: 3번째 일시 반송이 와도 연속은 1이라 삭제되지 않는다
+        service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(3))));
+        assertThat(streak(a)).isEqualTo(1);
+        service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(4))));
+        assertThat(streak(a)).isEqualTo(2);
+        assertThat(subscribers.findById(a.getId())).isPresent();
+    }
+
+    @Test
+    void 같은_날의_일시_반송은_이벤트가_달라도_한_번만_센다() {
+        Subscriber a = active("a@example.com");
+        String messageId = sent(a, DAY1);
+
+        service.handle(nextId(), transientBounce(messageId));
+        assertThat(service.handle(nextId(), transientBounce(messageId))).isEqualTo(WebhookResult.RECORDED);
+        service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(1))));
+
+        assertThat(streak(a)).isEqualTo(2);
+    }
+
+    @Test
+    void 늦게_도착한_지난_날의_이벤트는_연속을_바꾸지_않는다() {
+        Subscriber a = active("a@example.com");
+        String day1 = sent(a, DAY1);
+        String day2 = sent(a, DAY1.plusDays(1));
+        service.handle(nextId(), transientBounce(day2));
+
+        assertThat(service.handle(nextId(), transientBounce(day1))).isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), delivered(day1))).isEqualTo(WebhookResult.RECORDED);
+        assertThat(streak(a)).isEqualTo(1);
+    }
+
+    @Test
+    void 발송_행이_없는_일시_반송과_전달됨은_기록만_한다() {
+        Subscriber a = active("a@example.com");
+
+        assertThat(service.handle(nextId(), transientBounce("verify-mail-id"))).isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), delivered("verify-mail-id"))).isEqualTo(WebhookResult.RECORDED);
+        assertThat(streak(a)).isZero();
+    }
+
+    // ── 같은 이벤트 ID ───────────────────────────────────────────────────
+
+    @Test
+    void 같은_이벤트_ID가_두_번_와도_횟수는_1번만_늘어난다() {
+        Subscriber a = active("a@example.com");
+        String body = transientBounce(sent(a, DAY1));
+
+        assertThat(service.handle("msg_same", body)).isEqualTo(WebhookResult.SOFT_BOUNCE_COUNTED);
+        assertThat(service.handle("msg_same", body)).isEqualTo(WebhookResult.DUPLICATE);
+
+        assertThat(streak(a)).isEqualTo(1);
+        assertThat(processedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void 같은_이벤트_ID가_다른_날의_내용으로_와도_다시_처리하지_않는다() {
+        Subscriber a = active("a@example.com");
+        service.handle("msg_same", transientBounce(sent(a, DAY1)));
+
+        assertThat(service.handle("msg_same", transientBounce(sent(a, DAY1.plusDays(1)))))
+                .isEqualTo(WebhookResult.DUPLICATE);
+        assertThat(streak(a)).isEqualTo(1);
+    }
+
+    @Test
+    void 같은_이벤트_ID가_동시에_와도_횟수는_1번만_늘어난다() throws Exception {
+        Subscriber a = active("a@example.com");
+        String body = transientBounce(sent(a, DAY1));
+        int threads = 4;
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<WebhookResult>> results = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(threads)) {
+            for (int i = 0; i < threads; i++) {
+                Callable<WebhookResult> call = () -> {
+                    start.await();
+                    return service.handle("msg_race", body);
+                };
+                results.add(pool.submit(call));
+            }
+            start.countDown();
+            List<WebhookResult> outcomes = new ArrayList<>();
+            for (Future<WebhookResult> f : results) {
+                outcomes.add(f.get());
+            }
+            assertThat(outcomes).containsOnlyOnce(WebhookResult.SOFT_BOUNCE_COUNTED);
+            assertThat(outcomes).filteredOn(r -> r == WebhookResult.DUPLICATE).hasSize(threads - 1);
+        }
+        assertThat(streak(a)).isEqualTo(1);
+    }
+
+    // ── 그 외 ──────────────────────────────────────────────────────────
+
+    @Test
+    void 그_외_이벤트는_기록만_하고_원문과_주소는_저장하지_않는다() {
+        Subscriber a = active("a@example.com");
+        String messageId = sent(a, DAY1);
+
+        assertThat(service.handle("msg_sent", event("email.sent", messageId, "a@example.com", null)))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle("msg_undetermined", bounced(messageId, "a@example.com", "Undetermined")))
+                .isEqualTo(WebhookResult.RECORDED);
+
+        assertThat(streak(a)).isZero();
+        assertThat(jdbc.queryForList("select event_id || '|' || event_type from processed_webhook_event order by 1",
+                String.class)).containsExactly("msg_sent|email.sent", "msg_undetermined|email.bounced");
+        assertThat(jdbc.queryForObject("select count(*) from information_schema.columns"
+                + " where table_name = 'processed_webhook_event'", Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    void 본문을_읽을_수_없으면_아무것도_바꾸지_않는다() {
+        assertThatThrownBy(() -> service.handle("msg_bad", "not json"))
+                .isInstanceOf(InvalidWebhookPayloadException.class);
+        assertThatThrownBy(() -> service.handle("msg_bad", "{\"data\":{}}"))
+                .isInstanceOf(InvalidWebhookPayloadException.class);
+        assertThat(processedCount()).isZero();
+    }
+
+    // ── 준비 ───────────────────────────────────────────────────────────
+
+    private Subscriber active(String email) {
+        Subscriber s = new Subscriber(email, "tok-" + email, NOW);
+        s.setStatus(SubscriberStatus.ACTIVE);
+        s.setActivatedAt(NOW);
+        return subscribers.save(s);
+    }
+
+    /** 그날 그 구독자에게 보낸 발송 행을 만들고 메시지 ID를 돌려준다. */
+    private String sent(Subscriber subscriber, LocalDate day) {
+        DailyRun run = runs.findAll().stream().filter(r -> r.getRunDate().equals(day)).findFirst()
+                .orElseGet(() -> runs.save(new DailyRun(day, DailyRunStatus.SENT, NOW)));
+        Delivery d = Delivery.forSubscriber(run, subscriber, NOW);
+        String messageId = "re-" + day + "-" + subscriber.getId() + "-" + seq.incrementAndGet();
+        d.setMessageId(messageId);
+        d.setStatus(DeliveryStatus.SENT);
+        deliveries.save(d);
+        return messageId;
+    }
+
+    private int streak(Subscriber s) {
+        return subscribers.findById(s.getId()).orElseThrow().getSoftBounceStreak();
+    }
+
+    private int processedCount() {
+        return jdbc.queryForObject("select count(*) from processed_webhook_event", Integer.class);
+    }
+
+    private String nextId() {
+        return "msg_" + seq.incrementAndGet();
+    }
+
+    static String bounced(String messageId, String to, String bounceType) {
+        return event("email.bounced", messageId, to, bounceType);
+    }
+
+    static String transientBounce(String messageId) {
+        return bounced(messageId, "someone@example.com", "Transient");
+    }
+
+    static String complained(String messageId, String to) {
+        return event("email.complained", messageId, to, null);
+    }
+
+    static String delivered(String messageId) {
+        return event("email.delivered", messageId, "someone@example.com", null);
+    }
+
+    /** Resend 웹훅 본문 모양 (https://resend.com/docs/dashboard/webhooks/event-types). */
+    static String event(String type, String messageId, String to, String bounceType) {
+        String bounce = bounceType == null ? ""
+                : ",\"bounce\":{\"message\":\"x\",\"subType\":\"General\",\"type\":\"" + bounceType + "\"}";
+        String recipients = to == null ? "[]" : "[\"" + to + "\"]";
+        return "{\"type\":\"" + type + "\",\"created_at\":\"2026-11-30T00:00:00.000Z\",\"data\":{"
+                + "\"created_at\":\"2026-11-30T00:00:00.000Z\",\"email_id\":\"" + messageId + "\","
+                + "\"from\":\"hello@gitjoop.test\",\"to\":" + recipients + ",\"subject\":\"s\"" + bounce + "}}";
+    }
+}

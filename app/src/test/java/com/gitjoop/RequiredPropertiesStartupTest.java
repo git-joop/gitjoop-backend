@@ -105,6 +105,22 @@ class RequiredPropertiesStartupTest {
                 .hasMessageContaining("ANTHROPIC_API_KEY");
     }
 
+    /** BE-009: local이 아닌 프로필에서 웹훅 비밀값이 비면 서명 검증 빈이 만들어질 때 실패해 앱이 뜨지 않는다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void RESEND_WEBHOOK_SECRET이_비면_시작되지_않는다(String secret) {
+        String[] args = Stream.concat(
+                        Arrays.stream(requiredAndSecrets())
+                                .filter(p -> !p.equals(TestGitjoopProperties.RESEND_WEBHOOK_SECRET)),
+                        Stream.of("gitjoop.secrets.resend-webhook-secret=" + secret))
+                .toArray(String[]::new);
+
+        assertThatThrownBy(() -> app().run(args(args)).close())
+                .rootCause()
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("RESEND_WEBHOOK_SECRET");
+    }
+
     private static String kebab(String field) {
         return field.replaceAll("([A-Z])", "-$1").toLowerCase();
     }
