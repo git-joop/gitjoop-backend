@@ -1,5 +1,25 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W4a 구독 확인 (pages/verify)</title></head>
-<body><h1>W4a 구독 확인 (pages/verify)</h1></body>
+<!--/*
+  W4a 구독 확인 (04-ui-design.md §7.4, F-003). 경로 GET /subscribe/verify?token= (유효). 모델: token, site, theme, meta(noindex).
+  링크를 여는 것만으로는 확정하지 않는다. 버튼 하나짜리 폼(POST /subscribe/verify, 토큰은 숨은 필드)을 눌러야 W4로 간다.
+  자바스크립트 없음(03-frontend-stack.md §2).
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section">
+            <h1>구독을 확인해 주세요</h1>
+            <p>아래 버튼을 누르면 구독이 완료돼요.</p>
+            <form method="post" th:action="@{/subscribe/verify}">
+                <input type="hidden" name="token" th:value="${token}">
+                <button class="button" type="submit">구독 확인</button>
+            </form>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>

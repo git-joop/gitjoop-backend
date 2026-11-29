@@ -1,5 +1,21 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W3 신청 결과 안내 (pages/subscribe-sent)</title></head>
-<body><h1>W3 신청 결과 안내 (pages/subscribe-sent)</h1></body>
+<!--/*
+  W3 구독 신청 결과 안내 (04-ui-design.md §7.4, F-002, F-010, F-027). 경로 GET /subscribe/sent. 모델: site, theme, meta(noindex).
+  새 주소·인증 대기·이미 구독·발송 제한·차단된 주소 모두 이 화면 하나, 같은 문구다. 입력한 이메일 주소를 보여주지 않는다.
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section">
+            <h1>메일함을 확인해 주세요</h1>
+            <p>입력하신 주소로 인증 메일을 보냈어요. 24시간 안에 메일 속 링크를 눌러야 구독이 완료돼요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>
+            <a class="button" th:href="@{/archive}">아카이브 둘러보기</a>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>
