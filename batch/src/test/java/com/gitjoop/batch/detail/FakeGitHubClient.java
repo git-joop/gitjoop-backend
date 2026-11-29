@@ -16,6 +16,8 @@ class FakeGitHubClient implements GitHubClient {
         String changelog;
         List<GitHubRelease> releases = new ArrayList<>();
         boolean fail;
+        /** 이 레포 요청마다 먼저 부른다(받은 요청 이름). 인터럽트·예기치 못한 예외를 흉내 낼 때 쓴다. */
+        java.util.function.Consumer<String> onCall = what -> {};
     }
 
     final Map<String, RepoState> repos = new HashMap<>();
@@ -34,6 +36,7 @@ class FakeGitHubClient implements GitHubClient {
         String fullName = owner + "/" + name;
         calls.add(what + " " + fullName);
         RepoState state = repo(fullName);
+        state.onCall.accept(what);
         if (state.fail) {
             throw new GitHubClientException(fullName + " " + what + " 요청 실패: 500");
         }

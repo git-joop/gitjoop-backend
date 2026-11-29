@@ -21,10 +21,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -41,6 +43,16 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>GitHub 요청은 트랜잭션 밖에서 하고, 레포마다 결과(상세 수집 기록·릴리스·소개 행)를 한 트랜잭션으로 저장한다.
  * 다시 실행하면 그날 상세 수집 기록이 이미 있는 레포는 건너뛴다.
+ *
+ * <p>중단과 실패 격리 (02-architecture.md §2.3, BE-018):
+ * <ul>
+ *   <li>레포를 시작하기 전, 그리고 GitHub 오류를 실패로 기록하기 전에 인터럽트 표시를 본다. 켜져 있으면 그 레포와 남은
+ *       레포를 저장하지 않고 {@link CancellationException}을 던진다(표시는 그대로). 앱 종료 때 HTTP 클라이언트가
+ *       인터럽트를 {@link GitHubClientException}으로 바꿔 던지므로 GitHub 오류로 보면 안 된다.
+ *   <li>레포 하나에서 예기치 못한 {@link RuntimeException}이 나면 그 레포의 저장 트랜잭션은 버리고 새 트랜잭션으로
+ *       실패 기록(사유 {@code 예기치 못한 오류 (클래스 이름 사슬)})과 짧은 소개를 저장한 뒤 다음 레포로 간다.
+ *       실패 기록마저 실패하면 그 예외를 던진다(다음 tick에 다시).
+ * </ul>
  * {@code daily_run} 상태 전이는 스케줄러(BE-012)가 한다.
  */
 @Component
@@ -49,6 +61,7 @@ public class GitHubDetailStep implements DetailStep {
     private static final Logger log = LoggerFactory.getLogger(GitHubDetailStep.class);
 
     static final String README_MISSING = "README 없음";
+    static final String UNEXPECTED_PREFIX = "예기치 못한 오류 (";
 
     private final GitHubClient gitHub;
     private final DetailHistory history;
@@ -58,6 +71,7 @@ public class GitHubDetailStep implements DetailStep {
     private final RepoDetailSnapshotRepository snapshots;
     private final ReleaseRepository releases;
     private final TransactionTemplate tx;
+    private final TransactionTemplate newTx;
     private final Clock clock;
 
     public GitHubDetailStep(GitHubClient gitHub, DetailHistory history, DailyRunRepository runs,
@@ -72,6 +86,8 @@ public class GitHubDetailStep implements DetailStep {
         this.snapshots = snapshots;
         this.releases = releases;
         this.tx = new TransactionTemplate(transactionManager);
+        this.newTx = new TransactionTemplate(transactionManager);
+        this.newTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.clock = clock;
     }
 
@@ -79,8 +95,59 @@ public class GitHubDetailStep implements DetailStep {
     public void run(long runId) {
         List<Target> targets = Objects.requireNonNull(tx.execute(status -> targets(runId)));
         for (Target target : targets) {
-            process(target);
+            if (Thread.currentThread().isInterrupted()) {
+                throw cancelled(target, null);
+            }
+            try {
+                process(target);
+            } catch (CancellationException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw cancelled(target, e);
+                }
+                log.error("상세 수집 중 예기치 못한 오류 {}/{} (run {}), 이 레포만 실패로 둡니다",
+                        target.owner(), target.name(), target.runId(), e);
+                newTx.executeWithoutResult(status -> saveUnexpectedFailure(target, e));
+            }
         }
+    }
+
+    /** 인터럽트로 중단. 인터럽트 표시는 건드리지 않는다. */
+    private static CancellationException cancelled(Target target, Throwable cause) {
+        CancellationException e = new CancellationException("상세 수집 단계가 인터럽트되어 중단됨: " + target.runDate()
+                + " (" + target.owner() + "/" + target.name() + "부터 남음)");
+        if (cause != null) {
+            e.initCause(cause);
+        }
+        return e;
+    }
+
+    /** 예기치 못한 오류로 실패한 레포: 실패 기록과 짧은 소개만 저장한다 (02-architecture.md §2.3 항목 하나의 실패). */
+    private void saveUnexpectedFailure(Target target, RuntimeException e) {
+        DailyRun run = runs.getReferenceById(target.runId());
+        Repo repo = repos.findById(target.repoId()).orElseThrow();
+        Introduction intro = introductions.findById(target.introId()).orElseThrow();
+        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, false, clock.instant());
+        snapshot.setFailureReason(UNEXPECTED_PREFIX + describe(e) + ")");
+        snapshots.save(snapshot);
+        markDetailFailed(intro);
+    }
+
+    /**
+     * 예외 클래스 단순 이름을 원인 사슬 순서로 {@code A ← B}처럼 잇는다(메시지 없음, 순환 원인 방지).
+     * BE-021의 {@code LogSafe.describe}와 같은 형식이다. 그 도우미가 머지되면 그것으로 바꾼다.
+     */
+    static String describe(Throwable e) {
+        StringBuilder sb = new StringBuilder();
+        int depth = 0;
+        for (Throwable t = e; t != null && depth < 5; t = t.getCause() == t ? null : t.getCause(), depth++) {
+            if (!sb.isEmpty()) {
+                sb.append(" ← ");
+            }
+            sb.append(t.getClass().getSimpleName());
+        }
+        return sb.toString();
     }
 
     /** 그날 소개 행 중 아직 상세 수집 기록이 없는 것. */
@@ -123,6 +190,9 @@ public class GitHubDetailStep implements DetailStep {
             }
             return new Fetched(null, formal, toKeep, info, readme.get(), changelog.orElse(null), clock.instant());
         } catch (GitHubClientException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw cancelled(target, e);
+            }
             log.warn("상세 수집 실패 {}/{}: {}", owner, name, e.getMessage());
             return Fetched.failed(e.getMessage(), formal, null, null, clock.instant());
         }
@@ -166,7 +236,14 @@ public class GitHubDetailStep implements DetailStep {
             }
         }
 
-        if (!snapshot.isSuccess() && intro.getVolume() != IntroVolume.SHORT) {
+        if (!snapshot.isSuccess()) {
+            markDetailFailed(intro);
+        }
+    }
+
+    /** 상세 수집 실패 → 짧은 소개(사유 {@link ShortReason#DETAIL_FAILED}). 이미 짧은 소개면 그대로 둔다. */
+    private void markDetailFailed(Introduction intro) {
+        if (intro.getVolume() != IntroVolume.SHORT) {
             intro.setVolume(IntroVolume.SHORT);
             intro.setShortReason(ShortReason.DETAIL_FAILED);
             intro.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);

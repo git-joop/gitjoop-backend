@@ -1,6 +1,7 @@
 package com.gitjoop.batch.collect;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.batch.collect.CollectStep.Result;
 import com.gitjoop.core.repo.Repo;
@@ -20,9 +21,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,7 +37,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * BE-002 수용 기준: 저장한 HTML·네트워크 오류로 수집하고 DB에 남은 결과를 확인한다 (postgres:18 + Flyway V1).
+ * BE-002·BE-018 수용 기준: 저장한 HTML·네트워크 오류로 수집하고 DB에 남은 결과를 확인한다 (postgres:18 + Flyway V1).
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -83,6 +86,30 @@ class TrendingCollectStepTest {
     @BeforeEach
     void reset() {
         client.calls.set(0);
+    }
+
+    /** 인터럽트 테스트가 실패해도 다음 테스트에 인터럽트 표시가 남지 않게 한다. */
+    @AfterEach
+    void clearInterrupt() {
+        Thread.interrupted();
+    }
+
+    @Test
+    void Trending_요청_도중_인터럽트되면_중단하고_스냅샷을_만들지_않는다() {
+        // 앱 종료로 인터럽트되면 HTTP 클라이언트가 연결 오류처럼 바꿔 던지고 표시는 켜진 채다
+        client.response = () -> {
+            Thread.currentThread().interrupt();
+            throw new TrendingFetchException("Trending 요청 실패", new java.io.InterruptedIOException("interrupted"));
+        };
+        DailyRun run = run("2026-11-29");
+
+        assertThatThrownBy(() -> step.run(run.getId())).isInstanceOf(CancellationException.class);
+        assertThat(Thread.interrupted()).as("인터럽트 표시는 켜진 채").isTrue();
+
+        em.flush();
+        em.clear();
+        assertThat(snapshots.findByRun(runs.findById(run.getId()).orElseThrow())).isEmpty();
+        assertThat(snapshots.count()).isZero();
     }
 
     private DailyRun run(String date) {
