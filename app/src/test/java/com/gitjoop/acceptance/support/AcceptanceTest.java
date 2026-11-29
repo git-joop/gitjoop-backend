@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * <ul>
  *   <li>앱 전체({@code GitjoopApplication})를 기본 프로필로 띄운다. DB는 Testcontainers {@code postgres:18}이고 Flyway가 적용된다.
  *       모든 인수 테스트가 같은 설정이라 앱과 컨테이너는 한 번만 뜬다(Spring 테스트 컨텍스트 캐시).</li>
- *   <li>필수 설정값 {@link TestGitjoopProperties#REQUIRED}를 넘긴다 (05-tickets.md §3.2). 테스트용 비밀값 배열 {@code SECRETS}가
- *       생기면 그 배열을 만드는 BE 티켓이 {@link #gitjoopProperties}에 함께 넘기게 더한다.</li>
+ *   <li>필수 설정값 {@link TestGitjoopProperties#REQUIRED}와 테스트용 비밀값 {@link TestGitjoopProperties#SECRETS}를 넘긴다
+ *       (05-tickets.md §3.2).</li>
  *   <li>테스트마다 DB를 비우고, 시계를 {@link MutableClock#DEFAULT_START}로, 가짜 연동을 처음 상태로 되돌린다.</li>
  *   <li>외부 연동은 가짜({@link FakeTrendingClient}, {@link FakeGitHubClient}, {@link FakeLlmClient},
  *       {@link RecordingMailSender})만 쓴다. 테스트마다 외부 네트워크 요청이 0건인지 확인한다({@link NoExternalNetworkExtension}).</li>
@@ -51,7 +51,7 @@ public abstract class AcceptanceTest {
     @DynamicPropertySource
     static void gitjoopProperties(DynamicPropertyRegistry registry) {
         register(registry, TestGitjoopProperties.REQUIRED);
-        // SECRETS 배열이 생기면: register(registry, TestGitjoopProperties.SECRETS);
+        register(registry, TestGitjoopProperties.SECRETS);
     }
 
     private static void register(DynamicPropertyRegistry registry, String... properties) {

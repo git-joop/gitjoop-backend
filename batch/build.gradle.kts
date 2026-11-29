@@ -6,6 +6,11 @@ dependencies {
 
     // Trending 스크래핑 (01-backend-setup.md §4.1). Spring Boot BOM에 없어 버전을 적는다.
     implementation("org.jsoup:jsoup:1.21.2")
+    // detail: GitHub REST API는 RestClient로 직접 부른다 (01-backend-setup.md §4.2)
+    implementation("org.springframework.boot:spring-boot-starter-restclient")
+    implementation("org.springframework.boot:spring-boot-starter-jackson")
+    // detail: README 바뀐 부분·CHANGELOG 추가분 계산 (F-022)
+    implementation("io.github.java-diff-utils:java-diff-utils:4.15")
 
     testImplementation(testFixtures(project(":core")))
 }

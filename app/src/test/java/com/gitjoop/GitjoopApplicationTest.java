@@ -16,11 +16,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * 앱 전체 조립: application.yml(ddl-auto: validate) 그대로 postgres:18에 Flyway V1을 적용하고 뜬다.
- * 기본 프로필에서는 미리 보기 주소가 열리지 않는다.
+ * 기본 프로필에서는 미리 보기 주소가 열리지 않는다. 실제 외부 연동 빈이 만들어지므로 가짜 비밀값({@code SECRETS})도 넘긴다.
  */
 @SpringBootTest(properties = {
         TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
-        TestGitjoopProperties.RESEND_API_KEY}) // 비밀값은 SECRETS의 각 상수를 넣는다 (05-tickets.md §3.2)
+        TestGitjoopProperties.RESEND_API_KEY, TestGitjoopProperties.GITHUB_TOKEN}) // 비밀값은 SECRETS의 각 상수를 넣는다 (05-tickets.md §3.2)
 @AutoConfigureMockMvc
 @Import(PostgresContainerConfiguration.class)
 class GitjoopApplicationTest {

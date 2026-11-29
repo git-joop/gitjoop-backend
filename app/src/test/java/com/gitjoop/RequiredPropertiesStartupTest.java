@@ -8,6 +8,7 @@ import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,6 +22,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * 수용 기준: 필수 설정값(public-base-url, 운영자 주소, 보내는 주소)이 빠지면 앱이 시작되지 않는다.
+ * local이 아닌 프로필이라 실제 외부 연동 빈이 만들어지므로 가짜 비밀값({@code SECRETS})도 넘긴다 (05-tickets.md §3.2).
+ * 비밀값이 비면 그 값을 쓰는 실제 구현 빈이 만들어질 때 시작이 실패한다 (01-backend-setup.md §6.2).
  * DB는 살아 있게 두고(실패 원인이 DB가 아니도록) 실제 실행 클래스를 띄워 본다.
  */
 @Testcontainers
@@ -35,9 +38,16 @@ class RequiredPropertiesStartupTest {
                 "--spring.datasource.username=" + POSTGRES.getUsername(),
                 "--spring.datasource.password=" + POSTGRES.getPassword()));
         Arrays.stream(gitjoop).map(p -> "--" + p).forEach(args::add);
-        // 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 가짜 비밀값을 함께 넣는다 (05-tickets.md §3.2)
-        Arrays.stream(TestGitjoopProperties.SECRETS).map(p -> "--" + p).forEach(args::add);
         return args.toArray(String[]::new);
+    }
+
+    /**
+     * 필수 값 + 가짜 비밀값. 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 함께 넣는다 (05-tickets.md §3.2).
+     * 같은 키를 두 번 넘기면 값이 합쳐지므로, 비밀값 하나를 바꾸는 테스트는 이 배열에서 그 키를 빼고 넣는다.
+     */
+    private static String[] requiredAndSecrets() {
+        return Stream.concat(Arrays.stream(TestGitjoopProperties.REQUIRED), Arrays.stream(TestGitjoopProperties.SECRETS))
+                .toArray(String[]::new);
     }
 
     private static SpringApplicationBuilder app() {
@@ -46,7 +56,7 @@ class RequiredPropertiesStartupTest {
 
     @Test
     void 필수_값이_모두_있으면_뜬다() {
-        try (ConfigurableApplicationContext context = app().run(args(TestGitjoopProperties.REQUIRED))) {
+        try (ConfigurableApplicationContext context = app().run(args(requiredAndSecrets()))) {
             assertThat(context.isActive()).isTrue();
         }
     }
@@ -54,15 +64,29 @@ class RequiredPropertiesStartupTest {
     @ParameterizedTest
     @ValueSource(strings = {"publicBaseUrl", "mail.operatorAddress", "mail.fromAddress"})
     void 필수_값이_빠지면_시작되지_않는다(String field) {
-        String[] others = Arrays.stream(TestGitjoopProperties.REQUIRED)
+        String[] others = Arrays.stream(requiredAndSecrets())
                 .filter(p -> !p.startsWith("gitjoop." + kebab(field) + "="))
                 .toArray(String[]::new);
-        assertThat(others).hasSize(2);
+        assertThat(others).hasSize(requiredAndSecrets().length - 1);
 
         assertThatThrownBy(() -> app().run(args(others)).close())
                 .rootCause()
                 .isInstanceOf(BindValidationException.class)
                 .hasMessageContaining(field.substring(field.lastIndexOf('.') + 1) + "': rejected value [");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void GITHUB_TOKEN이_비면_시작되지_않는다(String token) {
+        String[] args = Stream.concat(
+                        Arrays.stream(requiredAndSecrets()).filter(p -> !p.equals(TestGitjoopProperties.GITHUB_TOKEN)),
+                        Stream.of("gitjoop.secrets.github-token=" + token))
+                .toArray(String[]::new);
+
+        assertThatThrownBy(() -> app().run(args(args)).close())
+                .rootCause()
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("GITHUB_TOKEN");
     }
 
     private static String kebab(String field) {
