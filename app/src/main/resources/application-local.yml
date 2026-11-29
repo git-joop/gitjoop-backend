@@ -15,6 +15,9 @@ gitjoop:
     preview-mode: true
     operator-address: operator@localhost.test
     from-address: "깃줍 <hello@localhost.test>"
+  # local은 스케줄러(tick·미인증 정리)를 끄고 하루 배치는 관리용 명령으로만 돌린다 (01-backend-setup.md §3, gitjoop-docs#60)
+  schedule:
+    enabled: false
   # 관리용 명령(--run-daily-batch)이 지난 날짜·07:50 이후에도 가짜 응답으로 전체 소개를 만들게 마감을 끈다 (01-backend-setup.md §5.1)
   analyze:
     deadline-enabled: false

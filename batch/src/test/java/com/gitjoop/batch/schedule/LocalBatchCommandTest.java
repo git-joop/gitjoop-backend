@@ -47,10 +47,9 @@ import org.springframework.test.context.DynamicPropertySource;
  * 가짜 응답의 전체 소개로 저장된다({@code DEADLINE_PASSED} 없음).
  *
  * <p>web을 뺀 실제 빈 전부(core·mail·batch)를 local 프로필로 띄우고, 설정은 {@code app}의 {@code application-local.yml}을
- * 그대로 읽는다(마감 끄기 한 줄 확인). 외부 연동은 BE-002·004·005·008의 local 가짜 빈이다. 스케줄러는 끈다.
+ * 그대로 읽는다(마감 끄기·스케줄러 끄기 두 줄 확인). 외부 연동은 BE-002·004·005·008의 local 가짜 빈이다.
  */
-@SpringBootTest(classes = LocalBatchCommandTest.LocalBatchApplication.class,
-        properties = "gitjoop.schedule.enabled=false")
+@SpringBootTest(classes = LocalBatchCommandTest.LocalBatchApplication.class)
 @ContextConfiguration(initializers = LocalBatchCommandTest.AppLocalYaml.class)
 @ActiveProfiles("local")
 @Import({PostgresContainerConfiguration.class, LocalBatchCommandTest.LateClock.class})
@@ -67,6 +66,7 @@ class LocalBatchCommandTest {
     }
 
     @Autowired LocalBatchCommand command;
+    @Autowired org.springframework.context.ApplicationContext context;
     @Autowired DailyRunRepository runs;
     @Autowired JdbcTemplate jdbc;
 
@@ -94,6 +94,14 @@ class LocalBatchCommandTest {
         try (var files = Files.list(outbox)) {
             assertThat(files.map(Path::toString)).anyMatch(name -> name.endsWith(".meta.txt")); // 미리보기 1통
         }
+    }
+
+    @Test
+    void local_프로필에서는_Scheduled_작업이_등록되지_않는다() {
+        assertThat(context.getBeansOfType(DailyBatchScheduler.class)).isEmpty();
+        assertThat(context.getBeansOfType(PendingSubscriptionCleanup.class)).isEmpty();
+        assertThat(context.getBeansOfType(org.springframework.scheduling.config.ScheduledTaskHolder.class).values())
+                .flatMap(org.springframework.scheduling.config.ScheduledTaskHolder::getScheduledTasks).isEmpty();
     }
 
     @Test

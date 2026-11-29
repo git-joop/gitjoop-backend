@@ -21,7 +21,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {
         TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
         TestGitjoopProperties.RESEND_API_KEY, TestGitjoopProperties.GITHUB_TOKEN,
-        TestGitjoopProperties.ANTHROPIC_API_KEY}) // 비밀값은 SECRETS의 각 상수를 넣는다 (05-tickets.md §3.2)
+        TestGitjoopProperties.ANTHROPIC_API_KEY,
+        "gitjoop.schedule.enabled=false"}) // 스케줄러를 끈다: 실제 시각 tick·외부 요청 없음 (gitjoop-docs#58) // 비밀값은 SECRETS의 각 상수를 넣는다 (05-tickets.md §3.2)
 @AutoConfigureMockMvc
 @Import(PostgresContainerConfiguration.class)
 class GitjoopApplicationTest {

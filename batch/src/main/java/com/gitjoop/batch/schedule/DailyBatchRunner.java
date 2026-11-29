@@ -48,7 +48,7 @@ import org.springframework.stereotype.Component;
  *       없으면 {@code MISSED} + {@code COLLECT_MISSED} 알림. 08:05 이후에 {@code COLLECTING}~{@code READY}이면
  *       {@code SEND_MISSED} + 알림.</li>
  *   <li>{@link #advanceToday()}: 오늘 행의 상태에 맞는 단계를 차례로 부른다. {@code READY}는 08:00~08:04에만 발송으로 넘어간다.</li>
- *   <li>{@link #recoverInterruptedSend()}: 앱 시작 때 오늘 행이 {@code SENDING}이면 발송 단계를 다시 부르지 않고
+ *   <li>{@link #recoverInterruptedSend()}: 앱 시작 때 {@code SENDING}인 행이 있으면(날짜와 상관없이) 발송 단계를 다시 부르지 않고
  *       {@code SENT} + {@code send_interrupted = true} + {@code SEND_INTERRUPTED} 알림.</li>
  *   <li>{@link #runDay(LocalDate)}: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다(local 관리용 명령).</li>
  * </ul>
@@ -149,13 +149,15 @@ public class DailyBatchRunner {
 
     // ── 앱 시작 ──────────────────────────────────────────────────────
 
-    /** 앱 시작 때 한 번 부른다. 오늘 행이 {@code SENDING}이면 발송 도중 중단으로 끝낸다(§2.2). */
+    /**
+     * 앱 시작 때 한 번 부른다. {@code SENDING}인 행은 날짜와 상관없이(어제 발송 중에 멈추고 다음 날 시작해도) 발송 도중 중단으로
+     * 끝낸다(§2.2, gitjoop-docs#60).
+     */
     public void recoverInterruptedSend() {
         Instant now = clock.instant();
-        LocalDate today = LocalDate.ofInstant(now, CoreConfiguration.ZONE);
-        transitions.find(today)
-                .filter(run -> run.getStatus() == SENDING)
-                .ifPresent(run -> finishInterrupted(run, now, "앱이 다시 시작될 때 발송 중이었습니다."));
+        for (DailyRun run : transitions.findAllByStatus(SENDING)) {
+            finishInterrupted(run, now, "앱이 다시 시작될 때 발송 중이었습니다.");
+        }
     }
 
     private void finishInterrupted(DailyRun run, Instant now, String why) {

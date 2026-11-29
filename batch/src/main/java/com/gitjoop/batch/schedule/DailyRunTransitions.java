@@ -7,6 +7,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Component;
@@ -42,6 +43,14 @@ public class DailyRunTransitions {
 
     public Optional<DailyRun> findById(long runId) {
         return tx.execute(status -> runs.findById(runId));
+    }
+
+    /** 상태가 {@code status}인 행 전부(날짜순). */
+    public List<DailyRun> findAllByStatus(DailyRunStatus status) {
+        return tx.execute(s -> em.createQuery(
+                        "select r from DailyRun r where r.status = :status order by r.runDate", DailyRun.class)
+                .setParameter("status", status)
+                .getResultList());
     }
 
     /** 그날 행을 {@code COLLECTING}으로 만든다({@code collect_started_at} = now). 이미 있으면 있는 행을 돌려준다. */

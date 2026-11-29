@@ -205,15 +205,15 @@ class DailyBatchRunnerTest {
     }
 
     @Test
-    void 수집_외_단계가_다른_예외를_던지면_상태를_그대로_두고_다음_tick에서_다시_부른다() {
-        steps.onNext("select", () -> { throw new IllegalStateException("일시 오류"); });
+    void DetailStep이_다른_예외를_던지면_상태가_그대로이고_알림_없이_다음_tick에_다시_불린다() {
+        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
         at("05:02");
         runner.tick();
-        assertThat(status()).isEqualTo(DailyRunStatus.SELECTING);
+        assertThat(status()).isEqualTo(DailyRunStatus.FETCHING_DETAIL);
         assertThat(steps.alerts).isEmpty();
 
         runner.tick();
-        assertThat(steps.steps()).containsExactly("collect", "select", "select", "detail", "analyze", "prepare");
+        assertThat(steps.steps()).containsExactly("collect", "select", "detail", "detail", "analyze", "prepare");
         assertThat(status()).isEqualTo(DailyRunStatus.READY);
     }
 
@@ -233,6 +233,22 @@ class DailyBatchRunnerTest {
         assertThat(done.getSentAt()).isEqualTo(clock.instant());
         assertThat(steps.calls).isEmpty();
         assertThat(steps.alertTypes).containsExactly(AlertType.SEND_INTERRUPTED);
+    }
+
+    @Test
+    void 어제_행이_SENDING인_채로_다음_날_앱을_시작해도_중단_처리한다() {
+        LocalDate yesterday = TODAY.minusDays(1);
+        DailyRun run = transitions.createCollecting(yesterday, clock.instant());
+        jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
+
+        at("03:00");
+        runner.recoverInterruptedSend();
+
+        DailyRun done = runs.findByRunDate(yesterday).orElseThrow();
+        assertThat(done.getStatus()).isEqualTo(DailyRunStatus.SENT);
+        assertThat(done.isSendInterrupted()).isTrue();
+        assertThat(steps.calls).isEmpty();
+        assertThat(steps.alerts).singleElement().asString().startsWith("SEND_INTERRUPTED " + yesterday);
     }
 
     @Test
@@ -299,6 +315,21 @@ class DailyBatchRunnerTest {
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.SEND_MISSED);
         assertThat(steps.steps()).containsExactly("collect", "select", "detail", "analyze");
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_MISSED);
+    }
+
+    @Test
+    void _08시05분에_COLLECTING이면_SEND_MISSED와_알림_1통() {
+        steps.onNext("collect", () -> { throw new CancellationException("앱 종료"); });
+        at("05:01");
+        runner.tick();
+        assertThat(status()).isEqualTo(DailyRunStatus.COLLECTING);
+
+        at("08:05");
+        runner.tick();
+        runner.tick();
+        assertThat(status()).isEqualTo(DailyRunStatus.SEND_MISSED);
+        assertThat(steps.steps()).containsExactly("collect");
         assertThat(steps.alertTypes).containsExactly(AlertType.SEND_MISSED);
     }
 
