@@ -89,6 +89,21 @@ class RequiredPropertiesStartupTest {
                 .hasMessageContaining("GITHUB_TOKEN");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void ANTHROPIC_API_KEY가_비면_시작되지_않는다(String key) {
+        String[] args = Stream.concat(
+                        Arrays.stream(requiredAndSecrets())
+                                .filter(p -> !p.equals(TestGitjoopProperties.ANTHROPIC_API_KEY)),
+                        Stream.of("gitjoop.secrets.anthropic-api-key=" + key))
+                .toArray(String[]::new);
+
+        assertThatThrownBy(() -> app().run(args(args)).close())
+                .rootCause()
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ANTHROPIC_API_KEY");
+    }
+
     private static String kebab(String field) {
         return field.replaceAll("([A-Z])", "-$1").toLowerCase();
     }

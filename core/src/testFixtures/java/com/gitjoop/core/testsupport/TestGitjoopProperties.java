@@ -16,8 +16,9 @@ public final class TestGitjoopProperties {
      */
     public static final String RESEND_API_KEY = "gitjoop.secrets.resend-api-key=test-resend-key";
     public static final String GITHUB_TOKEN = "gitjoop.secrets.github-token=test-github-token";
+    public static final String ANTHROPIC_API_KEY = "gitjoop.secrets.anthropic-api-key=test-anthropic-key";
 
-    public static final String[] SECRETS = {RESEND_API_KEY, GITHUB_TOKEN};
+    public static final String[] SECRETS = {RESEND_API_KEY, GITHUB_TOKEN, ANTHROPIC_API_KEY};
 
     private TestGitjoopProperties() {}
 }

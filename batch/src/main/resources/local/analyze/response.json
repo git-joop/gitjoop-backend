@@ -1,0 +1,8 @@
+{
+  "hook": "새 릴리스와 함께 오늘의 탑10에 올랐어요",
+  "oneLiner": "local 가짜 AI가 돌려준 한 줄 소개예요.",
+  "easyExplanation": "local 프로필에서는 Claude를 부르지 않고 이 고정 응답을 써요. 모든 레포가 같은 글을 받아요.",
+  "reason": "v1.0.0 정식 릴리스가 나왔어요.",
+  "evidenceIds": ["release:v1.0.0"],
+  "detail": "local 가짜 AI 응답이에요. 실제 분석은 local이 아닌 프로필에서 Claude가 만들어요.\n\n근거 ID는 그 레포 입력에 v1.0.0 릴리스가 있을 때만 저장돼요."
+}
