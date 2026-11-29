@@ -1,0 +1,77 @@
+package com.gitjoop.web.pages;
+
+import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.RankTrend;
+import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.SubscribeForm;
+import com.gitjoop.core.view.sample.SampleViews;
+import java.util.List;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+
+/**
+ * 테스트 전용: FE-002의 실제 화면 템플릿(pages/home, archive-list, archive-detail, repo)을
+ * 05-tickets.md §3.1 가짜 데이터(SampleViews)와 테스트용 {@code meta}로 렌더링한다.
+ * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
+ *
+ * <p>SampleViews에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개).
+ */
+@Controller
+class ArchivePageProbeController {
+
+    static final String PATH = "/_test/pages/";
+    static final String XSS = "<script>alert('x')</script><b>굵게</b>";
+
+    private final SampleViews samples;
+
+    ArchivePageProbeController(SiteView site) {
+        this.samples = new SampleViews(site.baseUrl());
+    }
+
+    @GetMapping(PATH + "{page}")
+    String page(@PathVariable String page, @RequestParam String scenario, Model model) {
+        model.addAttribute("meta", meta(page));
+        switch (page) {
+            case "home" -> {
+                model.addAttribute("form", SubscribeForm.blank());
+                model.addAttribute("digest", samples.home(scenario)); // GET W1은 errors를 넣지 않을 수 있다
+            }
+            case "archive-list" -> model.addAttribute("archive", samples.archive(scenario));
+            case "archive-detail" -> model.addAttribute("digest", digest(scenario));
+            case "repo" -> model.addAttribute("repo", samples.repo(scenario));
+            default -> throw new IllegalArgumentException(page);
+        }
+        return "pages/" + page;
+    }
+
+    /** 화면마다 다른 meta: 템플릿이 기본값이 아니라 모델 값을 출력하는지 본다. */
+    static PageMeta meta(String page) {
+        return new PageMeta("제목 " + page + " · 깃줍", "설명 " + page, false);
+    }
+
+    private DigestView digest(String scenario) {
+        return switch (scenario) {
+            case "xss" -> withTop10(samples.digestFull(), List.of(xssCard()));
+            case "no-rows" -> withTop10(samples.digestFull(), List.of());
+            default -> samples.digest(scenario);
+        };
+    }
+
+    private static DigestView withTop10(DigestView d, List<RepoCardView> top10) {
+        return new DigestView(d.date(), d.dateLabel(), d.shortDateLabel(), d.preview(), d.subject(), d.preheader(),
+                top10.size(), top10, d.archiveUrl(), d.pageUrl());
+    }
+
+    private static RepoCardView xssCard() {
+        return new RepoCardView(CardKind.FULL, "evil/repo", "https://github.com/evil/repo", "evil--repo",
+                "https://gitjoop.test/archive/2026-11-25#evil--repo", "/repos/evil/repo",
+                1, "1위", "▲1", RankTrend.UP, "+1", "1", "생긴 지 1일",
+                "hook " + XSS, "oneLiner " + XSS, "easy " + XSS, "reason " + XSS, "evidence " + XSS, "detail " + XSS);
+    }
+}

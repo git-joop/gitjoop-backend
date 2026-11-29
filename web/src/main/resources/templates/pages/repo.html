@@ -1,5 +1,48 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W10 레포 상세 (pages/repo)</title></head>
-<body><h1>W10 레포 상세 (pages/repo)</h1></body>
+<!--/*
+  W10 레포 상세 (04-ui-design.md §7.7, F-013, F-026). 경로 GET /repos/{owner}/{name}, 모델: repo, site, theme, meta.
+  머리: 이름 · GitHub에서 보기 · ★ 총 · 나이.
+  가장 최근 "전체 소개"(latestIntro): hook / oneLiner / 쉽게 말하면 / 왜 주목받나요? + 근거 / 자세한 분석(접힘).
+    소개 글은 W9 카드와 같은 조각(pages/archive-detail :: intro-body)을 쓴다. 없으면 빈 상태 문구.
+  소개 이력: 최신순, 날짜는 그날 W9의 이 레포 위치(url = /archive/{날짜}#{anchorId}) 링크 · 순위 · 소개 분량.
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section">
+            <h1 th:text="${repo.fullName}">owner/repo-name</h1>
+            <p><a class="button button--small" th:href="${repo.githubUrl}">GitHub에서 보기 ↗</a></p>
+            <p class="muted small num" th:if="${repo.totalStars != null}"
+               th:text="|★ 총 ${repo.totalStars}${repo.ageLabel != null ? ' · ' + repo.ageLabel : ''}|">★ 총 45.2k · 4년 차</p>
+        </section>
+
+        <section class="section" th:if="${repo.latestIntro != null}">
+            <h2 class="section__title num" th:text="|가장 최근 소개 · ${repo.latestIntroDateLabel}|">가장 최근 소개 · 11/20</h2>
+            <article class="card" th:id="${repo.latestIntro.anchorId}">
+                <h3 class="pre-line" th:if="${repo.latestIntro.hook != null}" th:text="${repo.latestIntro.hook}">hook</h3>
+                <th:block th:replace="~{pages/archive-detail :: intro-body(${repo.latestIntro})}"></th:block>
+            </article>
+        </section>
+
+        <section class="section" th:if="${repo.latestIntro == null}">
+            <p class="muted">아직 자세히 소개한 적이 없어요</p>
+        </section>
+
+        <section class="section">
+            <h2 class="section__title">소개 이력</h2>
+            <div class="row num" th:each="h : ${repo.history}">
+                <a th:href="${h.url}" th:text="${h.shortDateLabel}">11/25</a>
+                <span aria-hidden="true">·</span>
+                <span th:text="${h.rankLabel}">2위</span>
+                <span aria-hidden="true">·</span>
+                <span th:text="${h.volumeLabel}">전체 소개</span>
+            </div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>

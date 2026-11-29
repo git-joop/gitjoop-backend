@@ -1,5 +1,33 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W1 첫 화면 (pages/home)</title></head>
-<body><h1>W1 첫 화면 (pages/home)</h1></body>
+<!--/*
+  W1 첫 화면 (04-ui-design.md §7.2, F-029, DEC-20). 경로 GET /, 모델: form, digest(없으면 null), errors(없을 수 있음), site, theme, meta.
+  위: 소개 문구 + 구독 폼(짧은 폼, fragments/subscribe-form).
+  아래: 가장 최근 발송 메일의 내용(W9와 같은 digest 조각, pages/archive-detail) + "지난 메일 모아 보기 →".
+  발송된 메일이 없으면(digest == null) 서비스 소개와 빈 상태 문구.
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <section class="section">
+            <h1>어제와 뭐가 달라졌는지,<br>아침 8시에 한국어로 알려드려요.</h1>
+            <form th:replace="~{fragments/subscribe-form :: subscribe-form(true)}"></form>
+        </section>
+
+        <th:block th:if="${digest != null}">
+            <section th:replace="~{pages/archive-detail :: digest(${digest})}"></section>
+            <p class="section"><a th:href="@{/archive}">지난 메일 모아 보기 →</a></p>
+        </th:block>
+
+        <section class="section" th:if="${digest == null}">
+            <h2 class="section__title">매일 아침 주운 레포를 보내 드려요</h2>
+            <p>GitHub Trending 탑10을 매일 주워 와서, 무슨 레포인지와 왜 지금 주목받는지 한국어로 알려 드려요.</p>
+            <p class="muted">첫 메일이 나가면 여기에서 볼 수 있어요.</p>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>
