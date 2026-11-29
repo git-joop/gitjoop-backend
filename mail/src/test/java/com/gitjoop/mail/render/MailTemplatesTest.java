@@ -394,6 +394,18 @@ class MailTemplatesTest {
         }
 
         @Test
+        void accent를_바꾸면_인증_메일의_버튼_링크_로고_점_색이_바뀐다() {
+            Map<String, Object> before = Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#a00001"));
+            Map<String, Object> after = Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#b00002"));
+            String b = renderer.render("mail/verify.html", before);
+            String a = renderer.render("mail/verify.html", after);
+            int uses = count(b, "#a00001");
+            assertThat(uses).isGreaterThanOrEqualTo(3); // 로고 점, 버튼 배경(style·bgcolor), 주소 링크
+            assertThat(a).doesNotContain("#a00001");
+            assertThat(count(a, "#b00002")).isEqualTo(uses);
+        }
+
+        @Test
         void 실제_theme_yml로_렌더링된다() {
             ThemeView real = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
             String html = daily(samples.digestPreview(), "html", real);
