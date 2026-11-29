@@ -67,7 +67,7 @@ class SchemaMigrationTest {
 
     @Test
     void Flyway_V1이_적용된다() {
-        // 뒤 티켓의 마이그레이션(V{티켓}_{순번})이 더해지므로 V1이 처음이고 실패한 것이 없는지만 본다
+        // 뒤 티켓의 마이그레이션(V{yyyy}_{MM}_{dd}_{HHmm}, 05-tickets §3.2)이 더해지므로 V1이 처음이고 실패한 것이 없는지만 본다
         assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank",
                 String.class)).startsWith("1");
         assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success",
@@ -215,6 +215,25 @@ class SchemaMigrationTest {
         assertThatThrownBy(() -> jdbc.update("update introduction set " + column + " = 'CHANGE' where id = ?",
                 intro.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void BE_019_적용_뒤에는_외부_AI_글_칸이_text이고_레포_이름_함수_인덱스가_있다() {
+        assertThat(columnType("daily_run", "subject")).isEqualTo("text");
+        assertThat(columnType("daily_run", "preheader")).isEqualTo("text");
+        assertThat(columnType("release", "tag")).isEqualTo("text");
+        assertThat(columnType("release", "name")).isEqualTo("text");
+        assertThat(columnType("release", "html_url")).isEqualTo("text");
+        assertThat(columnType("repo_detail_snapshot", "latest_release_tag")).isEqualTo("text");
+
+        assertThat(jdbc.queryForObject("select indexdef from pg_indexes where schemaname = 'public'"
+                + " and tablename = 'repository' and indexname = 'ix_repository_full_name_lower'", String.class))
+                .contains("lower((full_name)::text)");
+    }
+
+    private String columnType(String table, String column) {
+        return jdbc.queryForObject("select data_type from information_schema.columns"
+                + " where table_schema = 'public' and table_name = ? and column_name = ?", String.class, table, column);
     }
 
     private java.util.List<String> columns(String table) {
