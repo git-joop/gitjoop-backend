@@ -25,7 +25,10 @@ import org.springframework.test.web.servlet.MockMvc;
  * 테스트에서는 Boot가 Docker Compose를 건너뛰므로 DB는 Testcontainers가 대신한다.
  * 시나리오 전체는 web 모듈의 DevPreviewControllerTest가 확인한다.
  */
-@SpringBootTest(properties = "gitjoop.schedule.enabled=false") // local은 원래 꺼져 있지만 앱 전체 테스트 규칙대로 명시 (gitjoop-docs#58)
+@SpringBootTest(properties = {
+        "gitjoop.schedule.enabled=false", // local은 원래 꺼져 있지만 앱 전체 테스트 규칙대로 명시 (gitjoop-docs#58)
+        // 개발자 셸에 RESEND_WEBHOOK_SECRET이 export돼 있어도 "비밀값 없음"을 확인하도록 명시적으로 비운다 (BE-009)
+        "gitjoop.secrets.resend-webhook-secret="})
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Import(PostgresContainerConfiguration.class)

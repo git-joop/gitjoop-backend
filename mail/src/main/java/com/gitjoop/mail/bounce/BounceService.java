@@ -39,7 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li><b>같은 이벤트 한 번만</b>: 이벤트 ID({@code svix-id})를 {@code processed_webhook_event}에 처리와 같은 트랜잭션으로
  *       저장한다. 이미 있으면 아무것도 하지 않는다. 동시에 같은 ID가 오면 기본 키 충돌로 한쪽이 되돌려지고 중복으로 본다.</li>
  *   <li><b>구독자 찾기</b>: {@code data.email_id}(Resend 메시지 ID)로 발송 행({@code delivery})을 찾아 그 구독자로 본다.
- *       영구 반송·스팸 신고는 발송 행이 없으면(인증 메일 등) {@code data.to}의 주소(소문자)로도 찾는다.</li>
+ *       영구 반송·스팸 신고는 발송 행이 없으면(인증 메일 등) {@code data.to}의 주소(소문자)로도 찾는다.
+ *       미리보기(운영자) 발송 행의 이벤트는 분류와 상관없이 기록만 한다(주소로 찾지 않음).</li>
  *   <li><b>"3일 연속"의 날</b>: 깃줍이 메일을 보낸 날, 즉 발송 행의 실행 날짜로 센다. 같은 날의 일시 반송은 한 번만 세고,
  *       발송 행이 없는 일시 반송·전달됨은 기록만 한다. 발송하지 않은 날은 연속을 끊지도 늘리지도 않는다.</li>
  *   <li><b>순서가 뒤바뀐 이벤트</b>: 마지막으로 센 일시 반송 날 이전 날의 일시 반송은 세지 않고, 그보다 이전 날의 전달됨은
@@ -123,8 +124,12 @@ public class BounceService {
     // ── 분류별 처리 ──────────────────────────────────────────────────
 
     private WebhookResult deleteNow(Event event) {
-        Optional<Long> subscriberId = sentDay(event).map(SentTo::subscriberId)
-                .or(() -> event.to().flatMap(subscribers::findByEmail).map(Subscriber::getId));
+        Optional<Delivery> row = findDelivery(event);
+        // 주소로 찾는 것은 발송 행이 없을 때(인증 메일 등)뿐이다. 미리보기(운영자) 발송 행이면 운영자 주소가
+        // 구독자이기도 해도 지우지 않고 기록만 한다.
+        Optional<Long> subscriberId = row.isPresent()
+                ? row.flatMap(this::sentTo).map(SentTo::subscriberId)
+                : event.to().flatMap(subscribers::findByEmail).map(Subscriber::getId);
         if (subscriberId.isEmpty()) {
             return WebhookResult.RECORDED;
         }
@@ -182,15 +187,23 @@ public class BounceService {
 
     // ── 조회 ────────────────────────────────────────────────────────
 
-    /** 메시지 ID로 찾은 구독자 발송 행의 (구독자 ID, 실행 날짜). 미리보기(운영자) 발송 행은 구독자가 없어 빈 값. */
+    /** 메시지 ID({@code data.email_id})로 찾은 발송 행. 미리보기(운영자) 발송 행도 포함한다. */
+    private Optional<Delivery> findDelivery(Event event) {
+        return event.messageId().flatMap(deliveries::findByMessageId);
+    }
+
+    /** 발송 행의 (구독자 ID, 실행 날짜). 미리보기(운영자) 발송 행은 구독자가 없어 빈 값. */
+    private Optional<SentTo> sentTo(Delivery delivery) {
+        SentTo sent = delivery.getSubscriber() == null
+                ? null
+                : new SentTo(delivery.getSubscriber().getId(), delivery.getRun().getRunDate());
+        entityManager.detach(delivery); // 구독자를 지울 때 영속성 컨텍스트에 남은 발송 행이 참조하지 않게
+        return Optional.ofNullable(sent);
+    }
+
+    /** 일시 반송·전달됨용: 구독자 발송 행일 때만 값이 있다(발송 행이 없거나 운영자 행이면 기록만). */
     private Optional<SentTo> sentDay(Event event) {
-        return event.messageId().flatMap(deliveries::findByMessageId)
-                .filter(d -> d.getSubscriber() != null)
-                .map(d -> {
-                    SentTo sent = new SentTo(d.getSubscriber().getId(), d.getRun().getRunDate());
-                    entityManager.detach(d); // 구독자를 지울 때 영속성 컨텍스트에 남은 발송 행이 참조하지 않게
-                    return sent;
-                });
+        return findDelivery(event).flatMap(this::sentTo);
     }
 
     private Optional<Subscriber> lock(Long subscriberId) {

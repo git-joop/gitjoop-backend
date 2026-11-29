@@ -104,17 +104,29 @@ class BounceServiceTest {
     }
 
     @Test
-    void 미리보기_운영자_발송의_반송은_구독자를_건드리지_않는다() {
-        Subscriber a = active("operator@gitjoop.test"); // 운영자 주소가 구독자이기도 해도 운영자 발송 행으로는 지우지 않음
+    void 미리보기_운영자_발송의_이벤트는_분류와_상관없이_기록만_한다() {
+        // 운영자 주소가 구독자이기도 해도, 발송 행이 있으면(운영자 행) 주소로 찾지 않는다(01-backend-setup.md §5.2)
+        String operatorEmail = "operator@gitjoop.test";
+        Subscriber a = active(operatorEmail);
         DailyRun run = runs.save(new DailyRun(DAY1, DailyRunStatus.SENT, NOW));
         Delivery operator = Delivery.forOperator(run, NOW);
         operator.setMessageId("preview-msg");
         operator.setStatus(DeliveryStatus.SENT);
         deliveries.save(operator);
 
-        assertThat(service.handle(nextId(), bounced("preview-msg", null, "Transient")))
+        assertThat(service.handle(nextId(), bounced("preview-msg", operatorEmail, "Permanent")))
                 .isEqualTo(WebhookResult.RECORDED);
-        assertThat(subscribers.findById(a.getId()).orElseThrow().getSoftBounceStreak()).isZero();
+        assertThat(service.handle(nextId(), complained("preview-msg", operatorEmail)))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), bounced("preview-msg", operatorEmail, "Transient")))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(), delivered("preview-msg"))).isEqualTo(WebhookResult.RECORDED);
+
+        Subscriber after = subscribers.findById(a.getId()).orElseThrow();
+        assertThat(after.getSoftBounceStreak()).isZero();
+        assertThat(after.getLastSoftBounceDate()).isNull();
+        assertThat(deliveries.count()).isEqualTo(1);
+        assertThat(processedCount()).isEqualTo(4);
     }
 
     // ── 일시 반송: 서로 다른 날 3번이면 삭제, 전달됨이면 0 ─────────────────────────

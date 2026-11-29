@@ -81,7 +81,7 @@ public class ResendWebhookVerifier {
         if (skew.compareTo(TOLERANCE) > 0) {
             return false;
         }
-        byte[] expected = sign(id + "." + timestamp.strip() + "." + body);
+        byte[] expected = sign(id + "." + timestamp + "." + body); // Svix는 헤더 원문으로 서명한다
         for (String part : signatureHeader.strip().split(" +")) {
             int comma = part.indexOf(',');
             if (comma < 0 || !part.substring(0, comma).equals("v1")) {
