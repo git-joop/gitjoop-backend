@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
  *       모든 인수 테스트가 같은 설정이라 앱과 컨테이너는 한 번만 뜬다(Spring 테스트 컨텍스트 캐시).</li>
  *   <li>필수 설정값 {@link TestGitjoopProperties#REQUIRED}와 테스트용 비밀값 {@link TestGitjoopProperties#SECRETS}를 넘긴다
  *       (05-tickets.md §3.2).</li>
+ *   <li>스케줄러를 끈다({@code gitjoop.schedule.enabled=false}). 하루 배치는 단계나 {@code DailyBatchRunner}를 직접 부른다.</li>
  *   <li>테스트마다 DB를 비우고, 시계를 {@link MutableClock#DEFAULT_START}로, 가짜 연동을 처음 상태로 되돌린다.</li>
  *   <li>외부 연동은 가짜({@link FakeTrendingClient}, {@link FakeGitHubClient}, {@link FakeLlmClient},
  *       {@link RecordingMailSender})만 쓴다. 테스트마다 외부 네트워크 요청이 0건인지 확인한다({@link NoExternalNetworkExtension}).</li>
@@ -32,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @Tag("acceptance")
 @ExtendWith(NoExternalNetworkExtension.class)
-@SpringBootTest
+@SpringBootTest(properties = "gitjoop.schedule.enabled=false") // tick·미인증 정리를 등록하지 않는다. 단계는 직접 부른다 (BE-012)
 @AutoConfigureMockMvc
 @Import({PostgresContainerConfiguration.class, FakeExternalConfiguration.class})
 public abstract class AcceptanceTest {

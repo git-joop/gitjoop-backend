@@ -36,7 +36,8 @@ class RequiredPropertiesStartupTest {
         List<String> args = new ArrayList<>(List.of(
                 "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                 "--spring.datasource.username=" + POSTGRES.getUsername(),
-                "--spring.datasource.password=" + POSTGRES.getPassword()));
+                "--spring.datasource.password=" + POSTGRES.getPassword(),
+                "--gitjoop.schedule.enabled=false")); // 스케줄러를 끈다: 실제 시각 tick·외부 요청 없음 (gitjoop-docs#58)
         Arrays.stream(gitjoop).map(p -> "--" + p).forEach(args::add);
         return args.toArray(String[]::new);
     }
