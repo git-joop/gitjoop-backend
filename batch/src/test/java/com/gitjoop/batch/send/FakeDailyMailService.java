@@ -17,6 +17,8 @@ class FakeDailyMailService extends DailyMailService {
     static final String OPERATOR = "(operator)";
 
     private final List<String> sent = Collections.synchronizedList(new ArrayList<>());
+    /** 성공·실패와 상관없이 메일 서비스를 부른 받는 사람(429 재시도 포함). */
+    private final List<String> attempts = Collections.synchronizedList(new ArrayList<>());
     private volatile Consumer<String> beforeSend = to -> {};
 
     FakeDailyMailService() {
@@ -34,6 +36,7 @@ class FakeDailyMailService extends DailyMailService {
     }
 
     private MailSendResult send(String to) {
+        attempts.add(to);
         beforeSend.accept(to);
         sent.add(to);
         return new MailSendResult("msg-" + sent.size());
@@ -43,12 +46,17 @@ class FakeDailyMailService extends DailyMailService {
         return List.copyOf(sent);
     }
 
+    List<String> attempts() {
+        return List.copyOf(attempts);
+    }
+
     void beforeSend(Consumer<String> action) {
         this.beforeSend = action;
     }
 
     void reset() {
         sent.clear();
+        attempts.clear();
         beforeSend = to -> {};
     }
 }

@@ -16,12 +16,16 @@ import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +54,7 @@ class SendStepTest {
     @Autowired SendStep sendStep;
     @Autowired PrepareStep prepareStep;
     @Autowired FakeDailyMailService mail;
+    @Autowired FakePauser pauser;
     @Autowired DailyRunRepository runs;
     @Autowired SubscriberRepository subscribers;
     @Autowired DeliveryRepository deliveries;
@@ -61,6 +66,7 @@ class SendStepTest {
         jdbc.execute("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
                 + " trending_snapshot, repository, subscriber, daily_run restart identity cascade");
         mail.reset();
+        pauser.reset();
     }
 
     // ── 대상: 미리보기면 운영자 1통, 아니면 활성 구독자 전원 ─────────────────────────
@@ -306,6 +312,8 @@ class SendStepTest {
                 "a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
         assertThat(deliveriesOf(run).stream().map(Delivery::getFailureReason))
                 .contains("정기 메일을 보내지 못했습니다. (MailSendException ← RuntimeException)");
+        // 429가 아닌 MailSendException은 다시 보내지 않는다 (BE-020)
+        assertThat(mail.attempts()).containsExactly("a@example.com", "b@example.com");
     }
 
     @Test
@@ -322,6 +330,161 @@ class SendStepTest {
         assertThat(mail.sent()).isEmpty();
         assertThat(deliveriesOf(run)).singleElement()
                 .satisfies(d -> assertThat(d.getStatus()).isEqualTo(DeliveryStatus.FAILED));
+    }
+
+    // ── BE-020: 429는 같은 자리에서 다시 보냄, 발송 속도 ─────────────────────────────
+
+    /** {@code to}에게 처음 {@code times}번은 429({@code retryAfter}, null이면 헤더 없음)로 답한다. */
+    private void rateLimit(String to, int times, Duration retryAfter) {
+        AtomicInteger left = new AtomicInteger(times);
+        mail.beforeSend(t -> {
+            if (t.equals(to) && left.getAndDecrement() > 0) {
+                throw new MailRateLimitedException("Resend 발송 요청이 실패했습니다: HTTP 429 rate_limit_exceeded",
+                        retryAfter, new RuntimeException("429"));
+            }
+        });
+    }
+
+    @Test
+    void 구독자가_429를_2번_받고_3번째에_성공하면_보냄이고_성공한_발송은_1번이며_Retry_After만큼_기다렸다() {
+        active("a@example.com");
+        DailyRun run = preparedRun(false);
+        rateLimit("a@example.com", 2, Duration.ofSeconds(3));
+
+        SendStep.Result result = sendStep.run(run.getId());
+
+        assertThat(result).isEqualTo(new SendStep.Result(1, 0, 0));
+        assertThat(mail.sent()).containsExactly("a@example.com");
+        assertThat(mail.attempts()).containsExactly("a@example.com", "a@example.com", "a@example.com");
+        assertThat(statusByEmail(run)).isEqualTo(Map.of("a@example.com", DeliveryStatus.SENT));
+        assertThat(pauser.pauses()).containsExactly(Duration.ofSeconds(3), Duration.ofSeconds(3));
+    }
+
+    @Test
+    void 구독자가_429를_4번_연속_받으면_그_행은_실패이고_다음_구독자_발송은_계속된다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        rateLimit("a@example.com", 4, Duration.ofSeconds(1));
+
+        SendStep.Result result = sendStep.run(run.getId());
+
+        assertThat(result).isEqualTo(new SendStep.Result(1, 1, 0));
+        assertThat(mail.attempts()).containsExactly(
+                "a@example.com", "a@example.com", "a@example.com", "a@example.com", "b@example.com");
+        assertThat(mail.sent()).containsExactly("b@example.com");
+        assertThat(statusByEmail(run)).isEqualTo(Map.of(
+                "a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
+        Delivery failed = deliveriesOf(run).stream()
+                .filter(d -> d.getStatus() == DeliveryStatus.FAILED).findFirst().orElseThrow();
+        assertThat(failed.getFailureReason())
+                .startsWith("정기 메일을 보내지 못했습니다. (MailRateLimitedException")
+                .doesNotContain("@");
+    }
+
+    @Test
+    void Retry_After가_60초면_10초만_기다린다() {
+        active("a@example.com");
+        DailyRun run = preparedRun(false);
+        rateLimit("a@example.com", 1, Duration.ofSeconds(60));
+
+        sendStep.run(run.getId());
+
+        assertThat(pauser.pauses()).containsExactly(Duration.ofSeconds(10));
+        assertThat(mail.sent()).containsExactly("a@example.com");
+    }
+
+    @Test
+    void Retry_After가_없으면_1초_기다린다() {
+        active("a@example.com");
+        DailyRun run = preparedRun(false);
+        rateLimit("a@example.com", 1, null);
+
+        sendStep.run(run.getId());
+
+        assertThat(pauser.pauses()).containsExactly(Duration.ofSeconds(1));
+        assertThat(mail.sent()).containsExactly("a@example.com");
+    }
+
+    @Test
+    void 미리보기_발송도_429면_같은_자리에서_다시_보낸다() {
+        DailyRun run = preparedRun(true);
+        rateLimit(OPERATOR, 1, Duration.ofSeconds(2));
+
+        assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(1, 0, 0));
+
+        assertThat(mail.sent()).containsExactly(OPERATOR);
+        assertThat(pauser.pauses()).containsExactly(Duration.ofSeconds(2));
+        assertThat(deliveriesOf(run)).singleElement()
+                .satisfies(d -> assertThat(d.getStatus()).isEqualTo(DeliveryStatus.SENT));
+    }
+
+    @Test
+    void 미리보기_발송이_429를_4번_받으면_실패이고_미리보기_고정_문구를_남긴다() {
+        DailyRun run = preparedRun(true);
+        rateLimit(OPERATOR, 4, null);
+
+        assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(0, 1, 0));
+
+        assertThat(mail.attempts()).hasSize(4);
+        assertThat(deliveriesOf(run)).singleElement().satisfies(d -> {
+            assertThat(d.getStatus()).isEqualTo(DeliveryStatus.FAILED);
+            assertThat(d.getFailureReason()).startsWith("미리보기 메일을 보내지 못했습니다. (MailRateLimitedException");
+        });
+    }
+
+    @Test
+    void 기다리는_중_인터럽트되면_그_행은_보내는_중으로_남고_남은_대기_행은_그대로다() {
+        active("a@example.com");
+        active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        rateLimit("a@example.com", 1, Duration.ofSeconds(3));
+        pauser.interruptNextPause();
+
+        try {
+            assertThatThrownBy(() -> sendStep.run(run.getId())).isInstanceOf(CancellationException.class);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue(); // 인터럽트 표시는 그대로 둔다
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertThat(mail.attempts()).containsExactly("a@example.com");
+        assertThat(mail.sent()).isEmpty();
+        assertThat(statusByEmail(run)).isEqualTo(Map.of(
+                "a@example.com", DeliveryStatus.SENDING,
+                "b@example.com", DeliveryStatus.PENDING,
+                "c@example.com", DeliveryStatus.PENDING));
+
+        sendStep.run(run.getId()); // 다시 불려도 "보내는 중" 행은 다시 보내지 않는다
+        assertThat(mail.sent()).containsExactly("b@example.com", "c@example.com");
+    }
+
+    @Test
+    void 초당_2통이면_연속한_두_호출_사이에_500ms_이상_기다린다() {
+        active("a@example.com");
+        active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        List<Long> callTimes = new ArrayList<>();
+        AtomicInteger aLeft = new AtomicInteger(1);
+        mail.beforeSend(to -> {
+            callTimes.add(pauser.nanoTime());
+            if (to.equals("b@example.com") && aLeft.getAndDecrement() > 0) {
+                // 429 재시도(Retry-After 0초)도 간격에 포함된다
+                throw new MailRateLimitedException("429", Duration.ZERO, null);
+            }
+        });
+
+        sendStep.run(run.getId());
+
+        assertThat(mail.sent()).containsExactly("a@example.com", "b@example.com", "c@example.com");
+        assertThat(callTimes).hasSize(4);
+        for (int i = 1; i < callTimes.size(); i++) {
+            assertThat(Duration.ofNanos(callTimes.get(i) - callTimes.get(i - 1)))
+                    .isGreaterThanOrEqualTo(Duration.ofMillis(500));
+        }
+        assertThat(pauser.pauses()).contains(Duration.ofMillis(500));
     }
 
     // ── 도우미 ─────────────────────────────────────────────────────────────

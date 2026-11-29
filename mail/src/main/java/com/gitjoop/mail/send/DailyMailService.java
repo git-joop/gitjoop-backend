@@ -35,6 +35,10 @@ public class DailyMailService {
     /** 미리보기 토큰 머리. 구독자 토큰과 섞이지 않게 하고, 로그·파일에서 알아보기 쉽게 한다. */
     static final String PREVIEW_TOKEN_PREFIX = "preview-";
     private static final int MAX_TOKEN_ATTEMPTS = 10;
+    /** 정기 메일 실패의 고정 문구. 발송 행 실패 사유(02-architecture.md §2.4)의 앞부분. */
+    public static final String DAILY_FAILURE = "정기 메일을 보내지 못했습니다.";
+    /** 미리보기 메일 실패의 고정 문구. */
+    public static final String PREVIEW_FAILURE = "미리보기 메일을 보내지 못했습니다.";
 
     private final MailContentRenderer contents;
     private final MailSender sender;
@@ -61,24 +65,29 @@ public class DailyMailService {
      * 구독자 1명에게 보낸다.
      *
      * @throws MailSendException 렌더링·발송 중 어떤 {@link RuntimeException}이 나도 이것으로 감싼다.
-     *         다시 보내지 않는다 (F-006, 01-backend-setup.md §5.2 정기 메일 API의 실패 계약)
+     *         다시 보내지 않는다 (F-006, 01-backend-setup.md §5.2 정기 메일 API의 실패 계약).
+     *         요청 수 초과면 {@link MailRateLimitedException}을 감싸지 않고 그대로 던진다(다시 보낼지는 부르는 쪽).
      */
     public MailSendResult sendToSubscriber(DigestView digest, String email, String unsubscribeToken) {
         return wrapFailures(() -> sender.send(composeForSubscriber(digest, email, unsubscribeToken)),
-                "정기 메일을 보내지 못했습니다.");
+                DAILY_FAILURE);
     }
 
     /**
      * 미리보기 메일을 운영자 주소 1개로 보낸다 (F-007).
      *
      * @throws MailSendException 렌더링·미리보기 토큰 생성·조회·발송 중 어떤 {@link RuntimeException}이 나도
-     *         이것으로 감싼다 (01-backend-setup.md §5.2 정기 메일 API의 실패 계약)
+     *         이것으로 감싼다 (01-backend-setup.md §5.2 정기 메일 API의 실패 계약).
+     *         요청 수 초과면 {@link MailRateLimitedException}을 그대로 던진다.
      */
     public MailSendResult sendPreview(DigestView digest) {
-        return wrapFailures(() -> sender.send(composePreview(digest)), "미리보기 메일을 보내지 못했습니다.");
+        return wrapFailures(() -> sender.send(composePreview(digest)), PREVIEW_FAILURE);
     }
 
-    /** 이미 {@link MailSendException}이면 그대로, 다른 {@link RuntimeException}은 감싸 던진다. */
+    /**
+     * 이미 {@link MailSendException}이면(하위 타입 {@link MailRateLimitedException} 포함) 그대로,
+     * 다른 {@link RuntimeException}은 감싸 던진다.
+     */
     private static MailSendResult wrapFailures(Supplier<MailSendResult> send, String message) {
         try {
             return send.get();
