@@ -27,7 +27,9 @@ public class MailSendConfiguration {
     @Profile("!local")
     public MailSender resendMailSender(ObjectProvider<RestClient.Builder> builders,
                                        GitjoopProperties gitjoop, MailSendProperties properties) {
-        RestClient.Builder builder = builders.getIfAvailable(RestClient::builder);
+        // 받은 빌더를 바꾸지 않도록 복제해 Resend 전용 타임아웃을 넣는다 (전역 spring.http.clients.* 대신)
+        RestClient.Builder builder = builders.getIfAvailable(RestClient::builder).clone()
+                .requestFactory(ResendMailSender.requestFactory());
         return new ResendMailSender(builder, gitjoop.secrets().resendApiKey(), properties.resendBaseUrl());
     }
 }

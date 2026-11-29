@@ -60,19 +60,33 @@ public class DailyMailService {
     /**
      * 구독자 1명에게 보낸다.
      *
-     * @throws MailSendException 보내지 못했을 때. 다시 보내지 않는다 (F-006)
+     * @throws MailSendException 렌더링·발송 중 어떤 {@link RuntimeException}이 나도 이것으로 감싼다.
+     *         다시 보내지 않는다 (F-006, 01-backend-setup.md §5.2 매일 메일 API의 실패 계약)
      */
     public MailSendResult sendToSubscriber(DigestView digest, String email, String unsubscribeToken) {
-        return sender.send(composeForSubscriber(digest, email, unsubscribeToken));
+        return wrapFailures(() -> sender.send(composeForSubscriber(digest, email, unsubscribeToken)),
+                "매일 메일을 보내지 못했습니다.");
     }
 
     /**
      * 미리보기 메일을 운영자 주소 1개로 보낸다 (F-007).
      *
-     * @throws MailSendException 보내지 못했을 때
+     * @throws MailSendException 렌더링·미리보기 토큰 생성·조회·발송 중 어떤 {@link RuntimeException}이 나도
+     *         이것으로 감싼다 (01-backend-setup.md §5.2 매일 메일 API의 실패 계약)
      */
     public MailSendResult sendPreview(DigestView digest) {
-        return sender.send(composePreview(digest));
+        return wrapFailures(() -> sender.send(composePreview(digest)), "미리보기 메일을 보내지 못했습니다.");
+    }
+
+    /** 이미 {@link MailSendException}이면 그대로, 다른 {@link RuntimeException}은 감싸 던진다. */
+    private static MailSendResult wrapFailures(Supplier<MailSendResult> send, String message) {
+        try {
+            return send.get();
+        } catch (MailSendException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new MailSendException(message, e);
+        }
     }
 
     public OutgoingMail composeForSubscriber(DigestView digest, String email, String unsubscribeToken) {

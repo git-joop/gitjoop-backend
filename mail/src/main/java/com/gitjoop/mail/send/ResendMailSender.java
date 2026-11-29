@@ -1,12 +1,17 @@
 package com.gitjoop.mail.send;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Resend HTTP API({@code POST /emails})로 보낸다 (01-backend-setup.md §5.2).
@@ -14,8 +19,17 @@ import org.springframework.web.client.RestClientException;
  *
  * <p>만들어질 때 {@code RESEND_API_KEY}를 검증한다. 이 빈은 local이 아닌 프로필에서 앱 시작 때 만들어지므로,
  * 키가 비어 있으면 앱이 시작되지 않는다 (01-backend-setup.md §6.2).
+ *
+ * <p>호출 타임아웃은 연결 {@value #CONNECT_TIMEOUT_SECONDS}초, 응답 {@value #READ_TIMEOUT_SECONDS}초다
+ * (02-architecture.md §5). 요청 팩토리는 {@link #requestFactory()}로 만들어 Resend 전용 빌더에만 넣는다
+ * (다른 외부 호출의 설정에 영향을 주지 않게).
  */
 public class ResendMailSender implements MailSender {
+
+    static final int CONNECT_TIMEOUT_SECONDS = 5;
+    static final int READ_TIMEOUT_SECONDS = 30;
+    public static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS);
+    public static final Duration READ_TIMEOUT = Duration.ofSeconds(READ_TIMEOUT_SECONDS);
 
     private final RestClient client;
 
@@ -52,12 +66,29 @@ public class ResendMailSender implements MailSender {
                     .retrieve()
                     .body(ResendResponse.class);
         } catch (RestClientException e) {
-            throw new MailSendException("Resend 발송 요청이 실패했습니다: " + e.getMessage(), e);
+            // 메시지에 응답 본문(수신 주소가 담길 수 있음)을 넣지 않는다: 로그에 이메일을 남기지 않음 (02-architecture.md §4.3)
+            throw new MailSendException("Resend 발송 요청이 실패했습니다: " + describe(e), e);
         }
         if (response == null || response.id() == null || response.id().isBlank()) {
             throw new MailSendException("Resend 응답에 메시지 ID가 없습니다.");
         }
         return new MailSendResult(response.id());
+    }
+
+    /** Resend 호출용 요청 팩토리: 연결 5초, 응답 30초 타임아웃. */
+    public static ClientHttpRequestFactory requestFactory() {
+        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(READ_TIMEOUT);
+        return factory;
+    }
+
+    /** 예외 설명: HTTP 오류는 상태 코드만, 그 밖에는 예외 종류만. */
+    static String describe(RestClientException e) {
+        if (e instanceof RestClientResponseException response) {
+            return "HTTP " + response.getStatusCode().value();
+        }
+        return e.getClass().getSimpleName();
     }
 
     /** Resend 응답 중 쓰는 값. */

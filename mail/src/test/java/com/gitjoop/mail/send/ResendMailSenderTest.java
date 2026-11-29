@@ -14,6 +14,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.gitjoop.core.subscription.SubscriberRepository;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -158,6 +160,18 @@ class ResendMailSenderTest {
 
         assertThatThrownBy(() -> daily.sendToSubscriber(digest, "reader@example.com", "tok-123"))
                 .isInstanceOf(MailSendException.class);
+    }
+
+    @Test
+    void 실패_메시지에는_응답_본문을_넣지_않는다() {
+        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"message\":\"Invalid `to` field: reader@example.com\"}"));
+
+        assertThatThrownBy(() -> sender.send(new OutgoingMail(FROM, "reader@example.com", "s", null, "t", null)))
+                .isInstanceOf(MailSendException.class)
+                .hasMessageContaining("HTTP 422")
+                .hasMessageNotContaining("reader@example.com");
     }
 
     @Test
