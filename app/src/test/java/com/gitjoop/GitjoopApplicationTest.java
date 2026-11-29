@@ -32,8 +32,11 @@ class GitjoopApplicationTest {
     @Test
     void Flyway_V1을_적용하고_validate를_통과해_뜬다() {
         assertThat(env.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
-        assertThat(jdbc.queryForList("select version from flyway_schema_history where success", String.class))
-                .containsExactly("1");
+        // 뒤 티켓의 마이그레이션(V{티켓}_{순번}, 05-tickets.md §3.2)이 더해지므로 V1부터 모두 성공했는지만 본다
+        assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank",
+                String.class)).startsWith("1");
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success",
+                Integer.class)).isZero();
     }
 
     @Test
