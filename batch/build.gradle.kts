@@ -4,5 +4,8 @@ dependencies {
     api(project(":core"))
     api(project(":mail"))
 
+    // Trending 스크래핑 (01-backend-setup.md §4.1). Spring Boot BOM에 없어 버전을 적는다.
+    implementation("org.jsoup:jsoup:1.21.2")
+
     testImplementation(testFixtures(project(":core")))
 }
