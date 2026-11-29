@@ -1,0 +1,186 @@
+package com.gitjoop.acceptance.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.acceptance.support.TrendingFixtures;
+import com.gitjoop.core.run.DailyRunStatus;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+/**
+ * 아카이브 화면 인수 테스트 (TE-007): F-011 날짜별 목록(DEC-12 미리보기 포함), F-012 날짜별 상세, 없는 날짜 404.
+ * 시계는 2026-11-25(수) 05:00 KST이고, 지난 날을 공개된 날로 만든다.
+ */
+class ArchiveAcceptanceTest extends WebAcceptanceSupport {
+
+    private static final LocalDate SEND_MISSED_DAY = LocalDate.of(2026, 11, 19);
+    private static final LocalDate MISSED_DAY = LocalDate.of(2026, 11, 20);
+    private static final LocalDate DAY_1 = LocalDate.of(2026, 11, 21);     // 공개 (토)
+    private static final LocalDate FAILED_DAY = LocalDate.of(2026, 11, 22); // 수집 실패
+    private static final LocalDate PREVIEW_DAY = LocalDate.of(2026, 11, 23); // 미리보기로 보낸 날 (월)
+    private static final LocalDate DAY_3 = LocalDate.of(2026, 11, 24);     // 공개 (화)
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 25);     // 진행 중 (READY)
+
+    private static final Pattern ARCHIVE_LINK = Pattern.compile("href=\"/archive/(\\d{4}-\\d{2}-\\d{2})\"");
+    private static final Pattern ANCHOR = Pattern.compile("id=\"(owner\\d+--repo\\d+)\"");
+
+    /** 공개된 날 3개(그중 하나는 미리보기)와 공개되지 않은 날 4개. */
+    private void prepareDays() {
+        data.successfulSnapshot(SEND_MISSED_DAY, DailyRunStatus.SEND_MISSED, TrendingFixtures.normal());
+        data.run(MISSED_DAY, DailyRunStatus.MISSED);
+        publishedDay(DAY_1, false);
+        data.failedSnapshot(FAILED_DAY, "HTTP 503");
+        publishedDay(PREVIEW_DAY, true, 4);
+        publishedDay(DAY_3, false);
+        var today = data.successfulSnapshot(TODAY, DailyRunStatus.READY, TrendingFixtures.normal());
+        fullIntro(today.runId(), repoOf(1), 1, TODAY);
+    }
+
+    // ── F-011 아카이브 날짜별 목록 ────────────────────────────────────
+
+    @Test
+    void F011_발송된_날이_최신_날짜순으로_보인다() throws Exception {
+        prepareDays();
+
+        Page page = open("/archive");
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.view()).isEqualTo("pages/archive-list");
+        assertThat(page.all(ARCHIVE_LINK)).containsExactly("2026-11-24", "2026-11-23", "2026-11-21");
+        String main = page.main();
+        assertThat(main).contains("11월 24일 (화)", "11월 23일 (월)", "11월 21일 (토)");
+        assertThat(main.indexOf("11월 24일 (화)")).isLessThan(main.indexOf("11월 23일 (월)"));
+        assertThat(main.indexOf("11월 23일 (월)")).isLessThan(main.indexOf("11월 21일 (토)"));
+        // 한 줄: 날짜 · 레포 수 · headline(1위 hook)
+        assertThat(main).contains("레포 10개", repoOf(1) + " hook " + DAY_3);
+    }
+
+    @Test
+    void F011_DEC12_미리보기로_보낸_날도_목록과_상세에_나온다() throws Exception {
+        prepareDays();
+
+        Page list = open("/archive");
+        Page detail = open("/archive/" + PREVIEW_DAY);
+
+        assertThat(list.all(ARCHIVE_LINK)).contains(PREVIEW_DAY.toString());
+        assertThat(list.main()).contains(repoOf(1) + " hook " + PREVIEW_DAY);
+        assertThat(detail.status()).isEqualTo(200);
+        assertThat(detail.view()).isEqualTo("pages/archive-detail");
+        assertThat(detail.main()).contains("11월 23일 (월)", repoOf(1) + " hook " + PREVIEW_DAY);
+        // 웹에는 미리보기 띠가 없고 미리보기 여부를 따로 표시하지 않는다 (04-ui-design.md §7.5)
+        assertThat(detail.html()).doesNotContain("미리보기 메일이에요");
+        assertThat(list.html()).doesNotContain("미리보기 메일이에요");
+    }
+
+    @Test
+    void F011_수집_실패_건너뛴_날_진행_중인_날은_목록과_상세에_나오지_않는다() throws Exception {
+        prepareDays();
+
+        Page list = open("/archive");
+
+        assertThat(list.all(ARCHIVE_LINK))
+                .doesNotContain(FAILED_DAY.toString(), MISSED_DAY.toString(), SEND_MISSED_DAY.toString(),
+                        TODAY.toString());
+        assertThat(list.main()).doesNotContain("11월 22일", "11월 20일", "11월 19일", "11월 25일");
+        for (LocalDate hidden : List.of(FAILED_DAY, MISSED_DAY, SEND_MISSED_DAY, TODAY)) {
+            Page detail = open("/archive/" + hidden);
+            assertThat(detail.status()).as("%s 상세", hidden).isEqualTo(404);
+            assertThat(detail.view()).isEqualTo("error/404");
+        }
+    }
+
+    @Test
+    void F011_발송된_날이_없으면_빈_상태_문구가_보인다() throws Exception {
+        data.failedSnapshot(FAILED_DAY, "HTTP 503");
+
+        Page page = open("/archive");
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.all(ARCHIVE_LINK)).isEmpty();
+        assertThat(page.main()).contains("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.");
+    }
+
+    // ── F-012 아카이브 날짜별 상세 ────────────────────────────────────
+
+    @Test
+    void F012_그날_탑10이_순위순_한_목록으로_모두_나온다() throws Exception {
+        prepareDays();
+
+        Page page = open("/archive/" + PREVIEW_DAY);
+
+        assertThat(page.status()).isEqualTo(200);
+        // 1~10위가 순위순으로 한 번씩 (전체 소개 카드와 짧은 소개 한 줄이 섞임). 11위 아래는 없다.
+        assertThat(page.all(ANCHOR)).containsExactlyElementsOf(
+                IntStream.rangeClosed(1, 10).mapToObj(WebAcceptanceSupport::anchorOf).toList());
+        assertThat(page.main()).contains("오늘 주운 레포 10개", "오늘의 탑10");
+        assertThat(page.html()).doesNotContain(repoOf(11));
+        // 섹션은 "오늘의 탑10" 하나 (#41로 새로 등장·계속 머무는 섹션 삭제)
+        assertThat(page.main()).doesNotContain("새로 등장한 레포", "계속 머무는 레포");
+        // 순위 문구
+        for (int rank = 1; rank <= 10; rank++) {
+            assertThat(page.block(anchorOf(rank), anchorOf(rank + 1))).contains(rank + "위");
+        }
+    }
+
+    @Test
+    void F012_전체_소개_카드에_웹_전용_필드가_보인다() throws Exception {
+        prepareDays();
+
+        Page page = open("/archive/" + DAY_3);
+        String card = page.block(anchorOf(2), anchorOf(3));
+
+        assertThat(card).contains(
+                repoOf(2) + " hook " + DAY_3,
+                repoOf(2) + " 한 줄 소개 " + DAY_3,
+                "https://github.com/" + repoOf(2),
+                "★ 오늘 +980 · 총 9,800",
+                // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 자세한 분석(접힘)
+                "쉽게 말하면", repoOf(2) + " 쉬운 설명 " + DAY_3,
+                "왜 주목받나요?", repoOf(2) + " 주목받는 이유 " + DAY_3,
+                "근거: README 업데이트, CHANGELOG 업데이트",
+                "<details", "자세한 분석 펼치기", repoOf(2) + " 자세한 분석 " + DAY_3,
+                "href=\"/repos/" + repoOf(2) + "\"");
+        assertThat(card).doesNotContain("<details class=\"intro-detail\" open");
+    }
+
+    @Test
+    void F012_짧은_소개는_같은_순위_자리에_한_줄로_나온다() throws Exception {
+        prepareDays();
+
+        Page page = open("/archive/" + PREVIEW_DAY);
+        String line = page.block(anchorOf(4), anchorOf(5));
+
+        assertThat(page.indexOfId(anchorOf(3))).isLessThan(page.indexOfId(anchorOf(4)));
+        assertThat(page.indexOfId(anchorOf(4))).isLessThan(page.indexOfId(anchorOf(5)));
+        assertThat(line).contains("4위", "href=\"https://github.com/" + repoOf(4) + "\"", "★ 오늘 +960 · 총 9,600");
+        assertThat(line).doesNotContain("쉽게 말하면", "왜 주목받나요?", "<details");
+    }
+
+    @Test
+    void F012_상세에_연속_탑10_문구가_없다() throws Exception {
+        prepareDays();
+        // 여러 날 연속으로 탑10에 있었던 레포들 (DAY_1, PREVIEW_DAY, DAY_3)
+
+        Page page = open("/archive/" + DAY_3);
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.html()).doesNotContain("연속 탑10", "오늘 처음 탑10", "일 연속");
+    }
+
+    // ── 404 ─────────────────────────────────────────────────────────
+
+    @Test
+    void 없는_날짜와_형식이_틀린_날짜는_404다() throws Exception {
+        prepareDays();
+
+        for (String date : List.of("2026-11-18", "2030-01-01", "2026-1-5", "20261124", "2026-02-30", "latest")) {
+            Page page = open("/archive/" + date);
+            assertThat(page.status()).as("/archive/%s", date).isEqualTo(404);
+            assertThat(page.view()).isEqualTo("error/404");
+            assertThat(page.main()).contains("주울 게 없는 곳이에요", "주소를 다시 확인해 주세요.");
+        }
+    }
+}
