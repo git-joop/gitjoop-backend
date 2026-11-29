@@ -85,8 +85,6 @@ class DefaultSelectStepTest {
         step.run(yesterday.getId());
         em.flush();
         assertThat(introductionsOf(yesterday).get("r1").getPlannedVolume()).isEqualTo(IntroVolume.FULL);
-        // 지난 규칙에서 쓰던 "마지막 전체 소개 날짜"가 있어도 읽지 않는다
-        repoByName.get("r1").setLastFullIntroDate(D3);
         DailyRun today = collect(TODAY, true, names("r", 12));
 
         step.run(today.getId());
@@ -95,7 +93,6 @@ class DefaultSelectStepTest {
         assertThat(r1.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(r1.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(r1.getPreviousRank()).isEqualTo(1);
-        assertThat(r1.isAlreadyIntroduced()).isFalse();
     }
 
     @Test
@@ -147,38 +144,6 @@ class DefaultSelectStepTest {
         assertThat(intros.get("b").getPreviousRank()).isEqualTo(4);
         assertThat(intros.get("c").getPreviousRank()).isNull();
         assertThat(intros.get("x1").getPreviousRank()).isEqualTo(1);
-    }
-
-    @Test
-    void 연속_탑10_일수는_계산하지_않아_0으로_남는다() {
-        // 지난 규칙이라면 r1은 3일 연속 탑10이었을 상황
-        collect(D1, true, names("r", 10));
-        collect(D2, true, names("r", 10));
-        DailyRun today = collect(TODAY, true, names("r", 10));
-
-        step.run(today.getId());
-
-        assertThat(introductionsOf(today).values()).hasSize(10)
-                .allSatisfy(i -> assertThat(i.getTop10StreakDays()).isZero());
-    }
-
-    @Test
-    void 유형_재등장_칸은_false와_null로_저장한다() {
-        // 지난 규칙이라면 a는 재등장, fresh는 신규 진입이었을 상황
-        collect(D1, true, "a", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-        collect(D2, true, "z1", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-        DailyRun today = collect(TODAY, true, "a", "fresh", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10");
-
-        step.run(today.getId());
-
-        assertThat(introductionsOf(today).values()).hasSize(10).allSatisfy(i -> {
-            assertThat(i.isNewEntry()).isFalse();
-            assertThat(i.isReentry()).isFalse();
-            assertThat(i.isAlreadyIntroduced()).isFalse();
-            assertThat(i.getPrevAppearanceStart()).isNull();
-            assertThat(i.getPrevAppearanceEnd()).isNull();
-            assertThat(i.getPrevBestRank()).isNull();
-        });
     }
 
     @Test

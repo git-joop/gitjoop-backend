@@ -209,7 +209,6 @@ class LlmAnalyzeStepTest {
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, clock.instant());
         intro.setTop10(true);
         intro.setPreviousRank(previousRank);
-        intro.setTop10StreakDays(previousRank == null ? 1 : 2);
         return introductions.save(intro);
     }
 
@@ -303,7 +302,6 @@ class LlmAnalyzeStepTest {
         for (Introduction intro : List.of(reload(today), reload(fresh))) {
             assertThat(intro.getVolume()).isEqualTo(IntroVolume.FULL);
             assertThat(intro.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-            assertThat(intro.getChangeSummary()).isNull();
         }
     }
 
@@ -349,7 +347,6 @@ class LlmAnalyzeStepTest {
         // 2000 × $4/M + 1000 × $20/M = 0.008 + 0.02
         assertThat(saved.getCostUsd()).isEqualByComparingTo("0.028");
         assertThat(saved.getAnalyzedAt()).isNotNull();
-        assertThat(saved.getChangeSummary()).isNull();
     }
 
     @Test
