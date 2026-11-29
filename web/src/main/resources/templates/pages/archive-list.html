@@ -1,5 +1,31 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>W8 아카이브 목록 (pages/archive-list)</title></head>
-<body><h1>W8 아카이브 목록 (pages/archive-list)</h1></body>
+<!--/*
+  W8 아카이브 날짜별 목록 (04-ui-design.md §7.5, F-011). 경로 GET /archive, 모델: archive(items 최신순), site, theme, meta.
+  날짜별 한 줄: 날짜(W9 링크) · 레포 수 · headline(= 메일 미리보기 문구, AI가 쓴 hook일 수 있어 th:text).
+  미리보기로 보낸 날도 따로 표시하지 않는다(DEC-12). 페이지 나눔 없음.
+*/-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="page">
+    <div class="container">
+        <h1>아카이브</h1>
+
+        <section class="section" th:if="${!#lists.isEmpty(archive.items)}">
+            <div class="row" th:each="item : ${archive.items}">
+                <a class="num" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a>
+                <span class="muted small num" th:text="|레포 ${item.totalCount}개|">레포 10개</span>
+                <span th:text="${item.headline}">4년 차 린터가 하루 만에 1위로 올라섰어요</span>
+            </div>
+        </section>
+
+        <section class="section" th:if="${#lists.isEmpty(archive.items)}">
+            <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
+            <a class="button" th:href="@{/subscribe}">구독하기</a>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
 </html>

@@ -89,7 +89,7 @@ class DevPreviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/archive-detail"))
                 .andExpect(model().attributeExists("site", "theme", "meta", "digest"))
-                .andExpect(content().string(containsString("W9 아카이브 날짜별 상세")))
+                .andExpect(content().string(containsString("오늘의 탑10")))
                 .andReturn();
 
         var model = result.getModelAndView().getModel();
