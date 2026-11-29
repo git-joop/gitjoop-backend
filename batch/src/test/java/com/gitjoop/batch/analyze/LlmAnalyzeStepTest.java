@@ -100,9 +100,16 @@ class LlmAnalyzeStepTest {
         record Sent(AlertType type, LocalDate date, String message) {}
 
         final List<Sent> sent = new CopyOnWriteArrayList<>();
+        volatile int attempts;
+        volatile boolean failNext;
 
         @Override
         public void sendAlert(AlertType type, LocalDate date, String message) {
+            attempts++;
+            if (failNext) {
+                failNext = false;
+                throw new IllegalStateException("보내기 실패");
+            }
             sent.add(new Sent(type, date, message));
         }
     }
@@ -149,7 +156,13 @@ class LlmAnalyzeStepTest {
 
     /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
     LlmAnalyzeStep step(int concurrency) {
-        return new LlmAnalyzeStep(llm, history, alerts, properties, em, transactionManager, clock, concurrency);
+        return step(concurrency, true);
+    }
+
+    /** 마감 끄기 설정({@code gitjoop.analyze.deadline-enabled})을 정한 단계. */
+    LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled) {
+        return new LlmAnalyzeStep(llm, history, alerts, properties, em, transactionManager, clock, concurrency,
+                deadlineEnabled);
     }
 
     @BeforeEach
@@ -158,6 +171,8 @@ class LlmAnalyzeStepTest {
                 + " delivery, daily_run, repository restart identity cascade");
         llm.reset();
         alerts.sent.clear();
+        alerts.attempts = 0;
+        alerts.failNext = false;
     }
 
     // ── 도우미 ──────────────────────────────────────────────
@@ -349,6 +364,25 @@ class LlmAnalyzeStepTest {
         assertThat(reload(intro).getEvidenceIds()).isEqualTo("[]");
     }
 
+    @Test
+    void 걸러서_근거가_0개면_AI가_준_reason도_null로_저장된다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");
+        // 직전 기록이 없어 readme·changelog는 허용되지 않고, v9.9.9는 입력에 준 태그가 아니다
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok("""
+                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"README가 크게 바뀌었어요.",
+                 "evidenceIds":["readme","changelog","release:v9.9.9"],"detail":"자세히"}"""));
+
+        step.run(run.getId());
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getEvidenceIds()).isEqualTo("[]");
+        assertThat(saved.getReason()).isNull();
+        assertThat(saved.getHook()).isEqualTo("제목");
+    }
+
     // ── 실패 (F-024) ───────────────────────────────────────
 
     @Test
@@ -423,11 +457,49 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
+    void 마지막_레포_호출로_한도를_넘어_남은_레포가_없어도_알림은_1번() {
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        Introduction b = pending(run, "octo/b", 2);
+        llm.on("octo/a", r -> costing(500_000));   // $2
+        llm.on("octo/b", r -> costing(1_000_000)); // $4 → 누적 $6, 뒤에 레포 없음
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(List.of(reload(a), reload(b)))
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
+        assertThat(alerts.sent).hasSize(1);
+        assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
+        assertThat(alerts.sent.getFirst().date()).isEqualTo(DAY1);
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+
+        // 같은 날 다시 불려도(대기 행 없음) 다시 보내지 않는다
+        step.run(run.getId());
+        assertThat(alerts.sent).hasSize(1);
+    }
+
+    @Test
+    void 알림_보내기가_실패해도_다시_보내지_않는다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/a", 1);
+        llm.on("octo/a", r -> costing(1_500_000)); // $6
+        alerts.failNext = true;
+
+        step.run(run.getId());
+        step.run(run.getId());
+
+        assertThat(alerts.attempts).isEqualTo(1);
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+    }
+
+    @Test
     void 한도와_같은_누적_비용은_넘은_것이_아니다() {
         DailyRun run = run(DAY1);
         Introduction first = pending(run, "octo/a", 1);
         Introduction second = pending(run, "octo/b", 2);
         llm.on("octo/a", r -> costing(1_250_000)); // 정확히 $5
+        llm.on("octo/b", r -> costing(0));         // 누적은 $5 그대로 (단계 끝 확인도 넘지 않음)
 
         step.run(run.getId());
 
@@ -503,6 +575,42 @@ class LlmAnalyzeStepTest {
             assertThat(i.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
         });
         assertThat(reload(failedDetail).getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED); // 건드리지 않음
+    }
+
+    @Test
+    void 마감_끄기_설정이면_07시50분_이후에도_호출되어_전체_소개가_된다() {
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        Introduction b = pending(run, "octo/b", 2);
+        clock.set(DAY1, 9, 0);
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, false).run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+            assertThat(i.getShortReason()).isNull();
+        });
+    }
+
+    @Test
+    void 마감_끄기_설정이면_실행_중_07시50분을_넘겨도_취소하지_않는다() {
+        DailyRun run = run(DAY1);
+        Introduction r1 = pending(run, "octo/r1", 1);
+        Introduction r2 = pending(run, "octo/r2", 2);
+        Introduction r3 = pending(run, "octo/r3", 3);
+        llm.on("octo/r1", r -> {
+            clock.set(DAY1, 7, 51);
+            ScriptedLlmClient.sleep(Duration.ofMillis(200)); // 감시가 돌았다면 이 사이에 취소됐을 것
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        });
+
+        step(1, false).run(run.getId());
+
+        assertThat(llm.requests).hasSize(3);
+        assertThat(List.of(reload(r1), reload(r2), reload(r3)))
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
     }
 
     // ── local 가짜 (05-tickets.md §3.2) ───────────────────

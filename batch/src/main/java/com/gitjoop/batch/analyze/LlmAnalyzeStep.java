@@ -50,13 +50,17 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       전체 소개 프롬프트·스키마 하나({@link AnalysisPrompt}). 다시 요청하지 않는다.
  *   <li><b>실패</b>(호출 오류, JSON으로 읽을 수 없음, {@code refusal}·{@code max_tokens}): 짧은 소개 + {@link ShortReason#AI_FAILED}.
  *       응답이 왔으면 토큰·비용은 저장한다(누적 비용에 들어감).
+ *   <li><b>근거</b>(DEC-13): {@code evidenceIds}는 그 레포 입력에서 허용한 값만 남기고, 걸러서 하나도 남지 않으면
+ *       {@code reason}도 {@code null}로 저장한다.
  *   <li><b>비용 한도</b>(F-032): 호출 직전에 그날 누적 비용(저장된 {@code cost_usd} 합 + 이번 실행에서 받은 비용)이
  *       한도를 넘었으면 부르지 않고 짧은 소개 + {@link ShortReason#COST_LIMIT}. 운영자 알림 {@code AI_COST_LIMIT}은
- *       {@code daily_run.ai_cost_limit_alerted_at}으로 그날 1통만 보낸다(먼저 기록·커밋한 뒤 보냄).
+ *       누적이 한도를 넘으면(남은 레포가 없어도) 보낸다. 호출 직전과 단계 끝에서 확인하고,
+ *       {@code daily_run.ai_cost_limit_alerted_at}으로 그날 1통만 보낸다(먼저 기록·커밋한 뒤 보냄, 실패해도 다시 보내지 않음).
  *   <li><b>07:50 마감</b>(F-025): 시각은 주입된 {@link Clock}에서만 읽는다. 마감 이후에 불리면 AI를 부르지 않고 대기 행을 모두
  *       짧은 소개 + {@link ShortReason#DEADLINE_PASSED}로 바꾼다. 실행 중 마감이 지나면 남은 작업을 취소(인터럽트)하고,
  *       마감 뒤에 도착한 응답도 버린다. 끝나지 않은 행은 모두 짧은 소개가 된다. 정리한 뒤에 늦게 온 응답도 토큰·비용은
- *       그 행에 남긴다(누적 비용에 들어감).
+ *       그 행에 남긴다(누적 비용에 들어감). {@code gitjoop.analyze.deadline-enabled=false}(기본 {@code true})이면 마감을 보지
+ *       않는다(감시를 돌리지 않고 {@code DEADLINE_PASSED}도 만들지 않음, local 관리 명령용).
  *   <li><b>중단</b>: 이 단계를 부른 스레드가 인터럽트되면(앱 종료 등) 진행 중인 호출을 취소하고, 남은 행은
  *       {@code PENDING}으로 둔 채 {@link CancellationException}을 던진다(인터럽트 표시는 되살림). 재시작해 이 단계를 다시
  *       부르면 남은 행부터 이어서 한다(§2.3). 이미 도착한 응답은 평소처럼 저장한다.
@@ -85,10 +89,12 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private final Clock clock;
     private final AnalysisPrompt prompt;
     private final int concurrency;
+    private final boolean deadlineEnabled;
 
     public LlmAnalyzeStep(LlmClient llm, DetailHistory history, OperatorAlertPort alerts, GitjoopProperties properties,
                           EntityManager em, PlatformTransactionManager transactionManager, Clock clock,
-                          @Value("${gitjoop.analyze.concurrency:" + DEFAULT_CONCURRENCY + "}") int concurrency) {
+                          @Value("${gitjoop.analyze.concurrency:" + DEFAULT_CONCURRENCY + "}") int concurrency,
+                          @Value("${gitjoop.analyze.deadline-enabled:true}") boolean deadlineEnabled) {
         this.llm = llm;
         this.history = history;
         this.alerts = alerts;
@@ -98,22 +104,33 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         this.clock = clock;
         this.prompt = new AnalysisPrompt(properties.llm().maxInputChars());
         this.concurrency = Math.max(1, concurrency);
+        this.deadlineEnabled = deadlineEnabled;
     }
 
     @Override
     public void run(long runId) {
-        Instant deadline = Objects.requireNonNull(tx.execute(status -> deadline(loadRun(runId))));
+        DailyRun loaded = Objects.requireNonNull(tx.execute(status -> loadRun(runId)));
+        Instant deadline = deadlineEnabled ? deadline(loaded) : null; // null: 마감을 보지 않음
         if (passed(deadline)) {
             int n = sweepPending(runId, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED);
             log.info("07:50 마감 이후라 AI를 부르지 않고 {}개를 짧은 소개로 바꿨습니다 (run {})", n, runId);
+            alertIfOverLimit(runId, spentInDb(runId));
             return;
         }
         List<Job> jobs = Objects.requireNonNull(tx.execute(status -> jobs(loadRun(runId))));
         if (jobs.isEmpty()) {
+            alertIfOverLimit(runId, spentInDb(runId));
             return;
         }
-        BigDecimal spentBefore = Objects.requireNonNull(tx.execute(status -> spent(runId)));
-        new Execution(runId, deadline, spentBefore, jobs).run();
+        BigDecimal spentBefore = spentInDb(runId);
+        Execution execution = new Execution(runId, deadline, spentBefore, jobs);
+        execution.run();
+        // 단계 끝: 마지막 레포로 한도를 넘어 남은 레포가 없어도 알린다 (F-032)
+        alertIfOverLimit(runId, execution.spent());
+    }
+
+    private BigDecimal spentInDb(long runId) {
+        return Objects.requireNonNull(tx.execute(status -> spent(runId)));
     }
 
     // ── 실행 1번 ───────────────────────────────────────────
@@ -187,9 +204,13 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             return aborted || cancelled || Thread.currentThread().isInterrupted();
         }
 
-        /** 작업자가 모두 끝났으면 true. 부른 스레드가 인터럽트되면 중단으로 표시하고 false. */
+        /** 작업자가 모두 끝났으면 true. 부른 스레드가 인터럽트되면 중단으로 표시하고 true. 마감을 보지 않으면 끝까지 기다린다. */
         private boolean awaitDone(CountDownLatch done) {
             try {
+                if (deadline == null) {
+                    done.await();
+                    return true;
+                }
                 return done.await(POLL_MILLIS, TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
                 aborted = true;
@@ -213,7 +234,8 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             try {
                 Gate gate = beforeCall(job);
                 if (gate == Gate.COST_LIMIT) {
-                    alertCostLimitOnce(); // 모니터 밖에서 보낸다 (메일이 느려도 다른 작업자의 저장을 막지 않게)
+                    // 모니터 밖에서 보낸다 (메일이 느려도 다른 작업자의 저장을 막지 않게)
+                    alertIfOverLimit(runId, spent());
                 }
                 if (gate != Gate.CALL) {
                     return;
@@ -236,9 +258,12 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             if (aborted) {
                 return Gate.SKIP;
             }
-            if (passed(deadline) || Thread.currentThread().isInterrupted()) {
+            if (passed(deadline) || (deadline != null && Thread.currentThread().isInterrupted())) {
                 toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
                 return Gate.SKIP;
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                return Gate.SKIP; // 마감을 보지 않을 때의 취소: 행은 그대로 둔다
             }
             if (spent.compareTo(properties.llm().dailyCostLimitUsd()) > 0) {
                 toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, null);
@@ -247,7 +272,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             return Gate.CALL;
         }
 
-        private synchronized BigDecimal spent() {
+        synchronized BigDecimal spent() {
             return spent;
         }
 
@@ -287,31 +312,38 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
             saveFull(job, output.get(), usage);
         }
+    }
 
-        private void alertCostLimitOnce() {
-            boolean first = Boolean.TRUE.equals(tx.execute(status -> {
-                DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
-                if (run.getAiCostLimitAlertedAt() != null) {
-                    return false;
-                }
-                run.setAiCostLimitAlertedAt(clock.instant());
-                run.setUpdatedAt(clock.instant());
-                return true;
-            }));
-            if (!first) {
-                return;
+    // ── 비용 한도 알림 ─────────────────────────────────────
+
+    /**
+     * 누적 비용이 한도를 넘었고 그날 아직 보내지 않았으면 운영자 알림을 1통 보낸다 (F-032).
+     * {@code ai_cost_limit_alerted_at}을 먼저 기록·커밋한 뒤 보내고, 보내기에 실패해도 다시 보내지 않는다.
+     */
+    private void alertIfOverLimit(long runId, BigDecimal spentNow) {
+        BigDecimal limit = properties.llm().dailyCostLimitUsd();
+        if (spentNow.compareTo(limit) <= 0) {
+            return;
+        }
+        DailyRun run = tx.execute(status -> {
+            DailyRun locked = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
+            if (locked.getAiCostLimitAlertedAt() != null) {
+                return null;
             }
-            DailyRun run = Objects.requireNonNull(tx.execute(status -> em.find(DailyRun.class, runId)));
-            BigDecimal spentNow = spent();
-            BigDecimal limit = properties.llm().dailyCostLimitUsd();
-            String message = "오늘 누적 AI 비용이 $" + spentNow.setScale(4, RoundingMode.HALF_UP).toPlainString()
-                    + "로 하루 한도 $" + limit.toPlainString()
-                    + "를 넘었어요. 남은 레포는 AI를 부르지 않고 짧은 소개로 저장해요.";
-            try {
-                alerts.sendAlert(AlertType.AI_COST_LIMIT, run.getRunDate(), message);
-            } catch (RuntimeException e) {
-                log.warn("AI 비용 한도 운영자 알림 실패 (run {}): {}", runId, e.toString());
-            }
+            locked.setAiCostLimitAlertedAt(clock.instant());
+            locked.setUpdatedAt(clock.instant());
+            return locked;
+        });
+        if (run == null) {
+            return;
+        }
+        String message = "오늘 누적 AI 비용이 $" + spentNow.setScale(4, RoundingMode.HALF_UP).toPlainString()
+                + "로 하루 한도 $" + limit.toPlainString()
+                + "를 넘었어요. 이후 레포는 AI를 부르지 않고 짧은 소개로 저장해요.";
+        try {
+            alerts.sendAlert(AlertType.AI_COST_LIMIT, run.getRunDate(), message);
+        } catch (RuntimeException e) {
+            log.warn("AI 비용 한도 운영자 알림 실패 (run {}): {}", runId, e.toString());
         }
     }
 
@@ -327,7 +359,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             intro.setHook(output.hook());
             intro.setOneLiner(output.oneLiner());
             intro.setEasyExplanation(output.easyExplanation());
-            intro.setReason(output.reason());
+            intro.setReason(evidence.isEmpty() ? null : output.reason()); // 근거가 없으면 이유도 없음 (DEC-13)
             intro.setEvidenceIds(AnalysisOutput.toJsonArray(evidence));
             intro.setDetail(output.detail());
             intro.setAnalysisStatus(AnalysisStatus.DONE);
@@ -414,8 +446,9 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 .toInstant();
     }
 
+    /** 마감이 지났으면 true. {@code deadline}이 null(마감 끄기)이면 늘 false. */
     private boolean passed(Instant deadline) {
-        return !clock.instant().isBefore(deadline);
+        return deadline != null && !clock.instant().isBefore(deadline);
     }
 
     /** 그날 누적 AI 비용 (02-architecture.md §4.2). */
