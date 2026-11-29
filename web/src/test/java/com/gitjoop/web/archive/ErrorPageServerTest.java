@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.gitjoop.core.config.CoreConfiguration;
-import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.theme.ThemeConfiguration;
 import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailTemplateRenderer;
+import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.WebTestApplication;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,11 +18,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * BE-011 수용 기준을 실제 서블릿 컨테이너(오류 디스패치 포함)로 확인한다: 없는 주소는 404 + {@code error/404} HTML,
- * 처리되지 않은 예외는 500 + {@code error/500} HTML. DB는 쓰지 않으므로 JPA·Flyway 자동 설정을 끄고 서비스는 목으로 둔다.
+ * 처리되지 않은 예외는 500 + {@code error/500} HTML. DB는 쓰지 않으므로 JPA·Flyway 자동 설정을 끄고,
+ * 서비스 목은 {@link WebSliceTest.ControllerServiceMocks} 한 곳의 목록을 같이 쓴다(컨트롤러를 더하는 티켓이 이 파일을 고치지 않게).
  */
 @SpringBootTest(classes = WebTestApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
@@ -35,7 +35,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
                 "gitjoop.mail.operator-address=operator@gitjoop.test",
                 "gitjoop.mail.from-address=hello@gitjoop.test"})
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
-@MockitoBean(types = {SubscriptionService.class, ArchiveQueryService.class})
+@WebSliceTest.ControllerServiceMocks
 class ErrorPageServerTest {
 
     @LocalServerPort int port;

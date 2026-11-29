@@ -11,12 +11,13 @@ import org.springframework.web.servlet.ModelAndView;
 
 /**
  * 오류 경로(서블릿 컨테이너의 오류 디스패치). Boot 기본 {@code BasicErrorController}를 대신해
- * Accept와 상관없이 HTML 오류 화면을 돌려준다 (02-architecture.md §6.1 "응답은 HTML", §6.2 W12, gitjoop-docs#19).
+ * Accept와 상관없이 HTML 오류 화면을 돌려준다 (02-architecture.md §6.1 "오류 응답", §6.2 W12, gitjoop-docs#19·#64).
  *
  * <ul>
  *   <li>어느 경로에도 맞지 않는 주소 등 404 → {@code error/404}(W12), 404.</li>
  *   <li>5xx(처리되지 않은 예외 포함) → {@code error/500}, 그 상태 코드.</li>
- *   <li>그 밖의 4xx(405 등) → 상태 코드는 그대로 두고 {@code error/404} 화면. 문서에 화면이 없어 고른 값이다.</li>
+ *   <li>그 밖의 4xx(405 등) → 상태 코드는 그대로 두고 {@code error/404} 화면(meta도 W12). 오류 경로를 직접 열면 404
+ *       (02-architecture.md §6.1 "오류 응답", gitjoop-docs#64).</li>
  * </ul>
  *
  * <p>{@code @Controller}라서 공통 모델 속성({@code site}, {@code theme}, 기본 {@code meta})도 함께 들어간다.
