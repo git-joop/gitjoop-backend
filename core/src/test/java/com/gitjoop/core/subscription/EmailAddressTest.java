@@ -25,9 +25,18 @@ class EmailAddressTest {
             " ", "reader", "reader@", "@example.com", "reader@example", "reader@@example.com",
             "re ader@example.com", "reader@exa mple.com", ".reader@example.com", "reader.@example.com",
             "rea..der@example.com", "reader@-example.com", "reader@example-.com", "reader@example..com",
-            "reader@example.com.", "리더@example.com"})
+            "reader@example.com.", "리더@example.com", "reader@예시.kr",
+            "\u212Aim@example.com", "reader@exampl\u212A.com", "r\u00e9sum\u00e9@example.com"})
     void 형식이_틀리면_빈_값이다(String raw) {
         assertThat(EmailAddress.normalize(raw)).isEmpty();
+    }
+
+    @org.junit.jupiter.api.Test
+    void 켈빈_기호는_소문자로_바꾸기_전에_걸러진다() {
+        // 소문자로 먼저 바꾸면 "kim@example.com"이 되어 통과하던 문제 (BE-014)
+        assertThat("\u212Aim@example.com".toLowerCase(java.util.Locale.ROOT)).isEqualTo("kim@example.com");
+        assertThat(EmailAddress.normalize("\u212Aim@example.com")).isEmpty();
+        assertThat(EmailAddress.normalize("Kim@example.com")).contains("kim@example.com");
     }
 
     @org.junit.jupiter.api.Test

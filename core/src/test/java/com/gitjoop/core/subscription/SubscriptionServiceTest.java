@@ -22,6 +22,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -31,7 +33,8 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * BE-007 수용 기준. 실제 postgres:18(Flyway V1)과 고정 Clock, 기록만 하는 가짜 인증 메일 포트로 확인한다.
+ * BE-007·BE-014 수용 기준. 실제 postgres:18(Flyway V1)과 고정 Clock, 기록만 하는 가짜 인증 메일 포트로 확인한다.
+ * 인증 메일 실행기는 동기 실행기로 바꿔 신청 직후 발송 결과를 본다 (비동기 기본 실행기는 {@link SubscriptionAsyncMailTest}).
  */
 @SpringBootTest(classes = CoreTestApplication.class, properties = {
         TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
@@ -51,6 +54,12 @@ class SubscriptionServiceTest {
         }
 
         @Bean
+        @Primary
+        VerificationMailExecutor syncVerificationMailExecutor() {
+            return VerificationMailExecutor.sync();
+        }
+
+        @Bean
         RecordingVerificationMail recordingVerificationMail() {
             return new RecordingVerificationMail();
         }
@@ -65,11 +74,12 @@ class SubscriptionServiceTest {
 
         final List<Sent> sent = new ArrayList<>();
         boolean fail;
+        RuntimeException failure = new MailDeliveryException("가짜 실패");
 
         @Override
         public void sendVerificationMail(String email, String verifyUrl) {
             if (fail) {
-                throw new MailDeliveryException("가짜 실패");
+                throw failure;
             }
             sent.add(new Sent(email, verifyUrl));
         }
@@ -93,6 +103,7 @@ class SubscriptionServiceTest {
         clock.set(START);
         mail.sent.clear();
         mail.fail = false;
+        mail.failure = new MailDeliveryException("가짜 실패");
     }
 
     private Subscriber stored(String email) {
@@ -132,6 +143,17 @@ class SubscriptionServiceTest {
             assertThat(service.subscribe(null, false).errors())
                     .containsExactlyInAnyOrder(SubscribeError.INVALID_EMAIL, SubscribeError.CONSENT_REQUIRED);
             assertThat(subscribers.count()).isZero();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"\u212Aim@example.com", "리더@example.com", "reader@예시.kr"})
+        void 켈빈_기호나_한글이_들어간_주소는_INVALID_EMAIL로_거절되고_저장되지_않는다(String email) {
+            SubscribeResult result = service.subscribe(email, true);
+
+            assertThat(result.errors()).containsExactly(SubscribeError.INVALID_EMAIL);
+            assertThat(subscribers.count()).isZero();
+            assertThat(subscribers.findByEmail("kim@example.com")).isEmpty();
+            assertThat(mail.sent).isEmpty();
         }
     }
 
@@ -214,6 +236,29 @@ class SubscriptionServiceTest {
             mail.fail = false;
             service.subscribe(EMAIL, true);
             assertThat(mail.sent).hasSize(1);
+        }
+
+        @Test
+        void 포트가_MailDeliveryException이_아닌_예외를_던져도_예외_없이_새_주소와_같은_결과다() {
+            mail.fail = true;
+            mail.failure = new IllegalStateException("예상하지 못한 실패");
+
+            SubscribeResult result = service.subscribe(EMAIL, true);
+
+            assertThat(result).isEqualTo(SubscribeResult.accepted());
+            assertThat(result.errors()).isEmpty();
+            assertThat(stored(EMAIL).getStatus()).isEqualTo(SubscriberStatus.PENDING);
+            assertThat(stored(EMAIL).getVerificationMailCount()).isEqualTo(1);
+        }
+
+        @Test
+        void 동기_실행기에서는_신청_직후_정규화된_주소와_인증_주소가_포트에_전달된다() {
+            service.subscribe("  Reader@Example.COM ", true);
+
+            assertThat(mail.sent).hasSize(1);
+            assertThat(mail.last().email()).isEqualTo("reader@example.com");
+            assertThat(mail.last().verifyUrl()).matches("https://gitjoop\\.test/subscribe/verify\\?token=[A-Za-z0-9_-]+");
+            assertThat(service.checkVerification(mail.last().token())).isEqualTo(VerificationCheck.VALID);
         }
     }
 
