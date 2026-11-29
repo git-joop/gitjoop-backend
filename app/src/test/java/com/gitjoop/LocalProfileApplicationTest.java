@@ -2,6 +2,7 @@ package com.gitjoop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.batch.analyze.AnalyzeStep;
@@ -33,12 +34,29 @@ class LocalProfileApplicationTest {
     @Autowired MockMvc mvc;
     @Autowired LlmClient llmClient;
     @Autowired AnalyzeStep analyzeStep;
+    @Autowired org.springframework.core.env.Environment env;
 
     /** BE-005: local은 ANTHROPIC_API_KEY 없이 뜨고 가짜 LlmClient를 쓴다 (Claude API 요청 0건). */
     @Test
     void local에서는_ANTHROPIC_API_KEY_없이_가짜_LlmClient가_쓰인다() {
         assertThat(llmClient).isInstanceOf(LocalLlmClient.class);
         assertThat(analyzeStep).isInstanceOf(LlmAnalyzeStep.class);
+    }
+
+    /**
+     * BE-009: local은 웹훅 비밀값 없이 뜨고(application-local.yml에 비밀값 없음), 이때 웹훅 요청은 서명과 상관없이 401이다
+     * (01-backend-setup.md §6.2).
+     */
+    @Test
+    void local에서_웹훅_비밀값이_없으면_웹훅_요청은_401이다() throws Exception {
+        assertThat(env.getProperty("gitjoop.secrets.resend-webhook-secret", "")).isBlank();
+        mvc.perform(post("/webhooks/resend")
+                        .header("svix-id", "msg_local")
+                        .header("svix-timestamp", String.valueOf(java.time.Instant.now().getEpochSecond()))
+                        .header("svix-signature", "v1,AAAA")
+                        .contentType("application/json")
+                        .content("{\"type\":\"email.complained\",\"data\":{}}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @ParameterizedTest

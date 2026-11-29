@@ -4,6 +4,8 @@ import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.theme.ThemeConfiguration;
 import com.gitjoop.core.view.archive.ArchiveQueryService;
+import com.gitjoop.mail.bounce.BounceService;
+import com.gitjoop.mail.bounce.ResendWebhookVerifier;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -38,6 +40,7 @@ public @interface WebSliceTest {
     @Retention(RetentionPolicy.RUNTIME)
     @MockitoBean(types = SubscriptionService.class)
     @MockitoBean(types = ArchiveQueryService.class)
+    @MockitoBean(types = {BounceService.class, ResendWebhookVerifier.class})
     @interface ControllerServiceMocks {
     }
 }
