@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * F-008 수신 거부: 메일의 수신 거부 링크를 누르면 수신 거부 페이지가 열린다. 버튼을 누르면 이메일 주소가 삭제되고,
  * 다음 발송부터 메일이 가지 않는다. 링크를 열기만 해서는(GET) 해지되지 않는다 (planning/02 §3, TE-003).
  *
- * <p>링크는 실제로 발송한 매일 메일 본문에서 꺼낸다. 화면 경로는 02-architecture.md §6.2(W6·W7).
+ * <p>링크는 실제로 발송한 정기 메일 본문에서 꺼낸다. 화면 경로는 02-architecture.md §6.2(W6·W7).
  */
 @DisplayName("F-008 수신 거부")
 class UnsubscribePageAcceptanceTest extends UnsubscribeAcceptanceSupport {

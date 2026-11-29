@@ -295,7 +295,7 @@ class SendStepTest {
         DailyRun run = preparedRun(false);
         mail.beforeSend(to -> {
             if (to.equals("a@example.com")) {
-                throw new MailSendException("매일 메일을 보내지 못했습니다.", new RuntimeException("x"));
+                throw new MailSendException("정기 메일을 보내지 못했습니다.", new RuntimeException("x"));
             }
         });
 
@@ -305,7 +305,7 @@ class SendStepTest {
         assertThat(statusByEmail(run)).isEqualTo(Map.of(
                 "a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
         assertThat(deliveriesOf(run).stream().map(Delivery::getFailureReason))
-                .contains("매일 메일을 보내지 못했습니다. (MailSendException ← RuntimeException)");
+                .contains("정기 메일을 보내지 못했습니다. (MailSendException ← RuntimeException)");
     }
 
     @Test

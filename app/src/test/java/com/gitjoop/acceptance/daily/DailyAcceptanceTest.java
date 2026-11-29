@@ -160,7 +160,7 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     // ── 확인 ─────────────────────────────────────────────────
 
-    /** 매일 메일(미리보기 포함). 운영자 알림은 빼고. */
+    /** 정기 메일(미리보기 포함). 운영자 알림은 빼고. */
     List<SentMail> dailyMails() {
         return mailSender.sent().stream().filter(m -> m.mail().subject().startsWith(SITE_SUBJECT_PREFIX)).toList();
     }

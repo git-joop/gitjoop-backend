@@ -28,7 +28,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * FE-004·FE-005 수용 기준: 매일 메일·인증 메일·운영자 알림 템플릿 (04-ui-design.md §4, 03-frontend-stack.md §4).
+ * FE-004·FE-005 수용 기준: 정기 메일·인증 메일·운영자 알림 템플릿 (04-ui-design.md §4, 03-frontend-stack.md §4).
  *
  * <p>FE-005: core의 DigestView·RepoCardView에서 "#41로 삭제" 필드는 쓰지 않는다(BE-016이 지움). 구조 검사는
  * §3 새 모양 record({@link TopTenDigest})로 하고, SampleViews는 남는 필드만 읽는다.

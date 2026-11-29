@@ -235,7 +235,7 @@ class SubscribePagesTest {
         }
         assertThat(text).contains(
                 "이메일 주소, 수집·이용 동의 일시",                         // 수집 항목
-                "깃줍 메일(인증 메일, 매일 메일) 발송",                      // 이용 목적
+                "깃줍 메일(인증 메일, 정기 메일) 발송",                      // 이용 목적
                 "수신 거부하면 바로 삭제해요", "24시간 안에 인증하지 않은 신청은 삭제해요", // 보관 기간
                 "메일 발송: Resend, Inc.",                                   // 처리 위탁 (site.mailProcessor)
                 "이전받는 자: Resend, Inc.", "이전되는 국가: 미국", "이전되는 항목: 이메일 주소", // 국외 이전
@@ -243,6 +243,7 @@ class SubscribePagesTest {
                 "제3자에게 제공하지 않아요.",                                  // 제3자 제공
                 "언제든 받으신 메일의 수신 거부 링크로 이메일 주소를 삭제할 수 있어요.", // 이용자 권리
                 SubscribePageProbeController.CONTACT);                       // 문의처 (site.contact)
+        assertThat(text).doesNotContain("매일" + " 메일");                       // 옛 용어가 없다 (BE-017, gitjoop-docs#78. 나눠 쓴 것은 git grep 0건 기준 때문)
     }
 
     @Test

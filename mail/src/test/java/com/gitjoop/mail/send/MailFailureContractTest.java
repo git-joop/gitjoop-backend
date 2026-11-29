@@ -175,6 +175,19 @@ class MailFailureContractTest {
     }
 
     @Test
+    void 정기_메일_실패_문구는_정기_메일을_보내지_못했습니다이다() {
+        // BE-017: delivery.failure_reason에 저장되는 고정 문구 (02-architecture.md §2.4)
+        DailyMailService service = daily(MailTestSupport.contents(), ILLEGAL_ARGUMENT);
+
+        assertThatThrownBy(() -> service.sendToSubscriber(digest, "r@example.com", "t"))
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasMessage("정기 메일을 보내지 못했습니다.");
+        assertThatThrownBy(() -> service.sendPreview(digest))
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasMessage("미리보기 메일을 보내지 못했습니다.");
+    }
+
+    @Test
     void MailSendException은_그대로_던진다() {
         MailSendException original = new MailSendException("Resend 실패");
         DailyMailService service = daily(MailTestSupport.contents(), mail -> {
