@@ -1,5 +1,59 @@
 <!DOCTYPE html>
+<!--/*
+  인증 메일 HTML (FE-004, 03-frontend-stack.md §4). 모델: verifyUrl, site, theme (02-architecture.md §6.4).
+  표 레이아웃 600px(좁은 화면 100%), 인라인 스타일만, 이미지 없음. 색·글꼴은 theme 값만 쓴다 (DEC-19).
+*/-->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>인증 메일 (mail/verify.html)</title></head>
-<body><h1>인증 메일 (mail/verify.html)</h1></body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title th:text="|[${site.name}] 구독 인증을 완료해 주세요|">[깃줍] 구독 인증을 완료해 주세요</title>
+</head>
+<body th:with="c=${theme.light}, font=${theme.fontMail}"
+      th:style="|margin:0;padding:0;width:100%;background-color:${c['bg']};color:${c['text']};font-family:${font};|"><div
+      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${c['bg']};|">링크를 열고 "구독 확인" 버튼을 누르면 구독이 완료돼요.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       th:style="|width:100%;background-color:${c['bg']};|" th:attr="bgcolor=${c['bg']}">
+  <tr>
+    <td align="center" style="padding:16px 8px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+             th:style="|width:100%;max-width:600px;background-color:${c['bg']};font-family:${font};color:${c['text']};|">
+        <tr>
+          <td th:style="|padding:20px 4px 16px 4px;font-family:${font};font-size:20px;line-height:1.4;font-weight:bold;color:${c['text']};|"><span
+              th:text="${theme.logoText}">깃줍</span><span th:style="|color:${c['accent']};|">•</span></td>
+        </tr>
+        <tr>
+          <td style="padding:0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                   th:style="|width:100%;background-color:${c['surface']};border:1px solid ${c['border']};border-radius:8px;|"
+                   th:attr="bgcolor=${c['surface']}">
+              <tr>
+                <td th:style="|padding:24px 20px;font-family:${font};font-size:15px;line-height:1.7;color:${c['text']};word-break:keep-all;overflow-wrap:break-word;|">
+                  <p th:style="|margin:0 0 12px 0;font-size:20px;line-height:1.5;font-weight:bold;color:${c['text']};|">구독 인증을 완료해 주세요</p>
+                  <p style="margin:0 0 20px 0;">구독을 신청해 주셔서 고마워요. 아래 버튼을 누르면 구독 확인 페이지가 열려요. 그 페이지에서 "구독 확인" 버튼을 누르면 구독이 완료돼요.</p>
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+                    <tr>
+                      <td th:style="|border-radius:6px;background-color:${c['accent']};|" th:attr="bgcolor=${c['accent']}"><a
+                          th:href="${verifyUrl}"
+                          th:style="|display:inline-block;padding:12px 24px;font-family:${font};font-size:15px;line-height:1.5;font-weight:bold;color:${c['on-accent'] ?: c['bg']};text-decoration:none;border-radius:6px;|">구독 확인하러 가기</a></td>
+                    </tr>
+                  </table>
+                  <p th:style="|margin:0 0 4px 0;font-size:13px;line-height:1.7;color:${c['text-muted']};|">버튼이 열리지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.</p>
+                  <p style="margin:0 0 20px 0;font-size:13px;line-height:1.7;word-break:break-all;"><a
+                      th:href="${verifyUrl}" th:style="|color:${c['accent']};text-decoration:underline;|"
+                      th:text="${verifyUrl}">https://example.com/subscribe/verify?token=...</a></p>
+                  <p th:style="|margin:0;font-size:13px;line-height:1.7;color:${c['text-muted']};|">링크는 24시간 동안만 쓸 수 있어요. 신청한 적이 없다면 이 메일은 무시해 주세요. 24시간이 지나면 신청 정보는 삭제돼요.</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
 </html>

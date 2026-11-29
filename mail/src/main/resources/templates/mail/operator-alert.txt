@@ -1,1 +1,8 @@
-운영자 알림 (mail/operator-alert.txt)
+[[${site.name}]] 운영 알림
+
+종류: [[${alert.typeLabel}]]
+날짜: [[${alert.date}]]
+
+[[${alert.message}]]
+
+이 메일은 운영자 주소로만 보내요.

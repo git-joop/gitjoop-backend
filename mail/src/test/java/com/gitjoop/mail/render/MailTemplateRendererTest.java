@@ -3,6 +3,7 @@ package com.gitjoop.mail.render;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.core.view.sample.SampleViews;
 import java.util.Map;
@@ -32,10 +33,18 @@ class MailTemplateRendererTest {
     }
 
     @Test
-    void 메일_자리_표시_템플릿이_모두_렌더링된다() {
-        for (String template : new String[] {"mail/daily.html", "mail/daily.txt", "mail/verify.html",
-                "mail/verify.txt", "mail/operator-alert.txt"}) {
-            assertThat(renderer.render(template, Map.of())).as(template).contains(template);
-        }
+    void 메일_템플릿이_모두_렌더링된다() {
+        SiteView site = new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc.");
+        Map<String, Object> daily = Map.of("digest", digest, "unsubscribeUrl", "https://gitjoop.test/unsubscribe?token=t",
+                "site", site, "theme", theme);
+        Map<String, Object> verify = Map.of("verifyUrl", "https://gitjoop.test/subscribe/verify?token=v",
+                "site", site, "theme", theme);
+        Map<String, Object> alert = Map.of("alert", new SampleViews("https://gitjoop.test").alert("collect-failed"),
+                "site", site);
+        assertThat(renderer.render("mail/daily.html", daily)).contains(digest.preheader());
+        assertThat(renderer.render("mail/daily.txt", daily)).contains(digest.dateLabel());
+        assertThat(renderer.render("mail/verify.html", verify)).contains("구독 인증");
+        assertThat(renderer.render("mail/verify.txt", verify)).contains("구독 인증");
+        assertThat(renderer.render("mail/operator-alert.txt", alert)).contains("수집 실패");
     }
 }

@@ -1,1 +1,24 @@
-매일 메일 (mail/daily.txt)
+[# th:if="${digest.preview}"][미리보기 메일이에요 · 구독자에게는 발송되지 않았어요]
+
+[/][[${site.name}]] · [[${digest.dateLabel}]]
+오늘 주운 레포 [[${digest.totalCount}]]개
+[# th:if="${digest.countSummary != null and !#strings.isEmpty(digest.countSummary)}"][[${digest.countSummary}]]
+[/]수신 거부: [[${unsubscribeUrl}]]
+[# th:if="${digest.totalCount == 0}"]
+오늘은 주울 게 없었어요
+[/][# th:if="${!#lists.isEmpty(digest.top10)}"]
+━━ 오늘의 탑10 ━━
+[# th:each="card : ${digest.top10}"][# th:insert="~{mail/fragments/card.txt}" /][/][/][# th:if="${!#lists.isEmpty(digest.newRepos) or !#lists.isEmpty(digest.unanalyzed)}"]
+
+━━ 새로 등장한 레포 ━━
+[# th:each="card : ${digest.newRepos}"][# th:insert="~{mail/fragments/card.txt}" /][/][# th:if="${!#lists.isEmpty(digest.unanalyzed)}"]
+── 아직 분석하지 못한 레포 ──
+[# th:each="card : ${digest.unanalyzed}"][# th:insert="~{mail/fragments/card.txt}" /][/][/][/][# th:if="${!#lists.isEmpty(digest.staying)}"]
+
+━━ 계속 머무는 레포 ━━
+[# th:each="card : ${digest.staying}"][# th:insert="~{mail/fragments/card.txt}" /][/][/]
+
+──────────
+지난 메일 모아 보기 → [[${digest.archiveUrl}]]
+이 메일은 [[${site.name}]]을 구독한 분께 보내요.
+수신 거부: [[${unsubscribeUrl}]]
