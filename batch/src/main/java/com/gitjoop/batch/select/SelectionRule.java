@@ -16,7 +16,7 @@ import java.util.List;
  */
 final class SelectionRule {
 
-    /** 탑10의 마지막 순위 (F-018). 사실 계산의 연속 탑10 일수도 이 값을 쓴다. */
+    /** 탑10의 마지막 순위 (F-018). {@code introduction.is_top10} 저장도 {@link #isTop10}을 부른다. */
     static final int TOP10_MAX_RANK = 10;
 
     /** 소개 대상 1개: 레포의 사실과 계획 분량. */

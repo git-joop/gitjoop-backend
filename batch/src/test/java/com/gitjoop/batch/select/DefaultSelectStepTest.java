@@ -95,7 +95,6 @@ class DefaultSelectStepTest {
         assertThat(r1.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(r1.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(r1.getPreviousRank()).isEqualTo(1);
-        assertThat(r1.getTop10StreakDays()).isEqualTo(2);
         assertThat(r1.isAlreadyIntroduced()).isFalse();
     }
 
@@ -123,39 +122,44 @@ class DefaultSelectStepTest {
         assertThat(intros).hasSize(10);
         assertThat(intros.values()).allSatisfy(i -> {
             assertThat(i.getPreviousRank()).isNull();
-            assertThat(i.getTop10StreakDays()).isEqualTo(1);
             assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
         });
     }
 
     @Test
-    void 직전_순위와_연속_탑10_일수는_실패한_날을_건너뛰고_계산한다() {
-        // 날짜 순서: d0 성공, D1 실패, D2 성공, D3 실패, 오늘 성공.
-        // a = §4.2 예 1 (성공 5위 → 실패 → 성공 12위 → 오늘 2위): 직전 순위 12, 연속 1
-        // b = §4.2 예 2 (성공 4위 → 실패 → 오늘 탑10): 직전 순위 4, 연속 2
+    void 직전_순위는_실패한_날을_건너뛰고_계산한다() {
+        // 날짜 순서: d0 성공, D1 실패, D2 성공, D3 실패, 오늘 성공. 직전 성공 수집은 D2다.
+        // a = §4.2 (성공 5위 → 실패 → 성공 12위 → 오늘 2위): 직전 순위 12
+        // b = D2에 4위: 직전 순위 4 (실패한 D3에 있어도 쓰지 않음)
+        // c = d0에만 있음: 직전 순위 null (직전 성공 수집 D2에 없음)
         // 실패 스냅샷(D1, D3)에 일부러 항목을 넣어 두어도 비교에 쓰지 않는다(실제 수집은 실패하면 항목을 만들지 않음, §2.5)
         LocalDate d0 = D1.minusDays(1);
-        collect(d0, true, "x1", "x2", "x3", "x4", "a", "x6", "x7", "x8", "x9", "x10");
+        collect(d0, true, "x1", "x2", "x3", "c", "a", "x6", "x7", "x8", "x9", "x10");
         collect(D1, false, "a", "b");
         collect(D2, true, "x1", "x2", "x3", "b", "x5", "x6", "x7", "x8", "x9", "x10", "x11", "a");
-        collect(D3, false, "b");
-        DailyRun today = collect(TODAY, true, "x1", "a", "b", "x4", "x5", "x6", "x7", "x8", "x9", "x10");
+        collect(D3, false, "b", "c");
+        DailyRun today = collect(TODAY, true, "x1", "a", "b", "c", "x5", "x6", "x7", "x8", "x9", "x10");
 
         step.run(today.getId());
 
         Map<String, Introduction> intros = introductionsOf(today);
-        assertThat(intros.get("a")).satisfies(i -> {
-            assertThat(i.getPreviousRank()).isEqualTo(12);
-            assertThat(i.getTop10StreakDays()).isEqualTo(1);
-        });
-        assertThat(intros.get("b")).satisfies(i -> {
-            assertThat(i.getPreviousRank()).isEqualTo(4);
-            assertThat(i.getTop10StreakDays()).isEqualTo(2);
-        });
-        assertThat(intros.get("x1")).satisfies(i -> {
-            assertThat(i.getPreviousRank()).isEqualTo(1);
-            assertThat(i.getTop10StreakDays()).isEqualTo(3); // d0, D2, 오늘 (실패한 D1·D3는 세지 않음)
-        });
+        assertThat(intros.get("a").getPreviousRank()).isEqualTo(12);
+        assertThat(intros.get("b").getPreviousRank()).isEqualTo(4);
+        assertThat(intros.get("c").getPreviousRank()).isNull();
+        assertThat(intros.get("x1").getPreviousRank()).isEqualTo(1);
+    }
+
+    @Test
+    void 연속_탑10_일수는_계산하지_않아_0으로_남는다() {
+        // 지난 규칙이라면 r1은 3일 연속 탑10이었을 상황
+        collect(D1, true, names("r", 10));
+        collect(D2, true, names("r", 10));
+        DailyRun today = collect(TODAY, true, names("r", 10));
+
+        step.run(today.getId());
+
+        assertThat(introductionsOf(today).values()).hasSize(10)
+                .allSatisfy(i -> assertThat(i.getTop10StreakDays()).isZero());
     }
 
     @Test

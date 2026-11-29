@@ -17,7 +17,7 @@ class SelectionRuleTest {
     final SelectionRule rule = new SelectionRule();
 
     static List<RepoFacts> ranks(int count) {
-        return IntStream.rangeClosed(1, count).mapToObj(r -> new RepoFacts(100 + r, r, null, 0)).toList();
+        return IntStream.rangeClosed(1, count).mapToObj(r -> new RepoFacts(100 + r, r, null)).toList();
     }
 
     @Test
@@ -30,8 +30,8 @@ class SelectionRuleTest {
 
     @Test
     void 이전_소개나_직전_순위와_상관없이_탑10이면_전체_소개다() {
-        // 어제도 탑10(직전 순위 있음, 연속 일수 5)이었던 레포도 다시 FULL (F-018, F-019)
-        List<Pick> picks = rule.apply(List.of(new RepoFacts(1, 1, 1, 5), new RepoFacts(2, 2, 30, 1)));
+        // 어제도 탑10(직전 순위 있음)이었던 레포도 다시 FULL (F-018, F-019)
+        List<Pick> picks = rule.apply(List.of(new RepoFacts(1, 1, 1), new RepoFacts(2, 2, 30)));
 
         assertThat(picks).extracting(Pick::plannedVolume).containsExactly(IntroVolume.FULL, IntroVolume.FULL);
     }

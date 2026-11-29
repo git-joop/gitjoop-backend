@@ -1,6 +1,5 @@
 package com.gitjoop.batch.select;
 
-import com.gitjoop.batch.select.SelectionFacts.PastSnapshot;
 import com.gitjoop.batch.select.SelectionFacts.RepoFacts;
 import com.gitjoop.batch.select.SelectionFacts.TodayEntry;
 import com.gitjoop.batch.select.SelectionRule.Pick;
@@ -19,9 +18,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -36,7 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <ul>
  *   <li>과거 = {@code run_date < 오늘}인 성공 스냅샷만. 실패한 날은 비교에 쓰지 않는다 (F-015).</li>
- *   <li>과거 성공 스냅샷이 없는 첫 성공 수집한 날도 같은 흐름이다. 직전 순위는 모두 {@code null}, 연속 탑10 일수는 1.</li>
+ *   <li>과거 성공 스냅샷이 없는 첫 성공 수집한 날도 같은 흐름이다. 직전 순위는 모두 {@code null}.</li>
+ *   <li>연속 탑10 일수는 계산하지 않는다. {@code introduction.top10_streak_days}는 BE-016이 지울 때까지 기본값 0이다.</li>
  *   <li>한 트랜잭션에서 소개 행을 모두 만든다. 그날 소개 행이 이미 있으면 아무것도 하지 않는다(재실행 멱등).</li>
  *   <li>상태 전이({@code daily_run.status})는 스케줄러(BE-012)가 결과를 보고 한다.</li>
  *   <li>{@code daily_run.previous_success_run_date}는 수집 단계(BE-002)가 채우는 칸이라 쓰지 않는다 (§2.3).</li>
@@ -88,9 +88,10 @@ public class DefaultSelectStep implements SelectStep {
         List<TodayEntry> todayList = todayEntries.stream()
                 .map(e -> new TodayEntry(e.getRepo().getId(), e.getRank()))
                 .toList();
-        List<LocalDate> pastDates = successDatesBefore(today);
+        Optional<LocalDate> previousDate = previousSuccessDate(today);
 
-        List<RepoFacts> facts = SelectionFacts.compute(todayList, pastSnapshots(today, pastDates, repoById.keySet()));
+        List<RepoFacts> facts = SelectionFacts.compute(todayList,
+                previousDate.map(d -> ranksOn(d, repoById.keySet())).orElse(Map.of()));
         List<Pick> picks = rule.apply(facts);
 
         Instant now = clock.instant();
@@ -100,17 +101,20 @@ public class DefaultSelectStep implements SelectStep {
         }
         introductions.saveAll(rows);
         log.info("{} 선별 완료: 오늘 목록 {}개 중 소개 {}개 (직전 성공 수집 {})", today, facts.size(), rows.size(),
-                pastDates.isEmpty() ? "없음" : pastDates.getFirst());
+                previousDate.map(LocalDate::toString).orElse("없음"));
         return Result.SELECTED;
     }
 
-    private List<LocalDate> successDatesBefore(LocalDate today) {
+    /** 직전 성공 스냅샷의 날짜 (02-architecture.md §4.2). 실패한 날은 건너뛴다. */
+    private Optional<LocalDate> previousSuccessDate(LocalDate today) {
         return em.createQuery("""
                         select s.run.runDate from TrendingSnapshot s
                         where s.success = true and s.run.runDate < :today
                         order by s.run.runDate desc""", LocalDate.class)
                 .setParameter("today", today)
-                .getResultList();
+                .setMaxResults(1)
+                .getResultStream()
+                .findFirst();
     }
 
     private boolean hasIntroductions(DailyRun run) {
@@ -119,37 +123,35 @@ public class DefaultSelectStep implements SelectStep {
                 .getSingleResult() > 0;
     }
 
-    /** 과거 성공 스냅샷(날짜 내림차순). 순위는 오늘 목록에 있는 레포만 읽는다. */
-    private List<PastSnapshot> pastSnapshots(LocalDate today, List<LocalDate> pastDates, Set<Long> repoIds) {
-        Map<LocalDate, Map<Long, Integer>> ranksByDate = new LinkedHashMap<>();
-        pastDates.forEach(d -> ranksByDate.put(d, new HashMap<>()));
-        if (!repoIds.isEmpty()) {
-            List<Object[]> rows = em.createQuery("""
-                            select s.run.runDate, e.repo.id, e.rank from TrendingEntry e join e.snapshot s
-                            where s.success = true and s.run.runDate < :today and e.repo.id in :repoIds""",
-                            Object[].class)
-                    .setParameter("today", today)
-                    .setParameter("repoIds", repoIds)
-                    .getResultList();
-            for (Object[] row : rows) {
-                ranksByDate.get((LocalDate) row[0]).put((Long) row[1], (Integer) row[2]);
-            }
+    /** 그날 성공 스냅샷의 레포 ID → 순위. 오늘 목록에 있는 레포만 읽는다. */
+    private Map<Long, Integer> ranksOn(LocalDate date, Set<Long> repoIds) {
+        Map<Long, Integer> ranks = new HashMap<>();
+        if (repoIds.isEmpty()) {
+            return ranks;
         }
-        return ranksByDate.entrySet().stream()
-                .map(e -> new PastSnapshot(e.getKey(), Map.copyOf(e.getValue())))
-                .toList();
+        List<Object[]> rows = em.createQuery("""
+                        select e.repo.id, e.rank from TrendingEntry e join e.snapshot s
+                        where s.success = true and s.run.runDate = :date and e.repo.id in :repoIds""",
+                        Object[].class)
+                .setParameter("date", date)
+                .setParameter("repoIds", repoIds)
+                .getResultList();
+        for (Object[] row : rows) {
+            ranks.put((Long) row[0], (Integer) row[1]);
+        }
+        return ranks;
     }
 
     /**
      * 규칙 결과를 소개 행으로. 유형·재등장 칸({@code is_new_entry}, {@code is_reentry}, {@code already_introduced},
-     * {@code prev_appearance_start/end}, {@code prev_best_rank})은 BE-016이 지울 때까지 기본값({@code false}/{@code null})이다.
+     * {@code prev_appearance_start/end}, {@code prev_best_rank})과 {@code top10_streak_days}는 BE-016이 지울 때까지
+     * 기본값({@code false}/{@code null}/0)이다.
      */
     private static Introduction toIntroduction(DailyRun run, Repo repo, Pick pick, Instant now) {
         RepoFacts f = pick.facts();
         Introduction intro = new Introduction(run, repo, f.rank(), pick.plannedVolume(), now);
         intro.setPreviousRank(f.previousRank());
         intro.setTop10(SelectionRule.isTop10(f.rank()));
-        intro.setTop10StreakDays(f.top10StreakDays());
         return intro;
     }
 }
