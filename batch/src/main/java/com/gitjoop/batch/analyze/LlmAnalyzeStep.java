@@ -25,11 +25,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.time.Duration;
+import java.util.Queue;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -53,7 +55,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       {@code daily_run.ai_cost_limit_alerted_at}으로 그날 1통만 보낸다(먼저 기록·커밋한 뒤 보냄).
  *   <li><b>07:50 마감</b>(F-025): 시각은 주입된 {@link Clock}에서만 읽는다. 마감 이후에 불리면 AI를 부르지 않고 대기 행을 모두
  *       짧은 소개 + {@link ShortReason#DEADLINE_PASSED}로 바꾼다. 실행 중 마감이 지나면 남은 작업을 취소(인터럽트)하고,
- *       마감 뒤에 도착한 응답도 버린다. 끝나지 않은 행은 모두 짧은 소개가 된다.
+ *       마감 뒤에 도착한 응답도 버린다. 끝나지 않은 행은 모두 짧은 소개가 된다. 정리한 뒤에 늦게 온 응답도 토큰·비용은
+ *       그 행에 남긴다(누적 비용에 들어감).
+ *   <li><b>중단</b>: 이 단계를 부른 스레드가 인터럽트되면(앱 종료 등) 진행 중인 호출을 취소하고, 남은 행은
+ *       {@code PENDING}으로 둔 채 {@link CancellationException}을 던진다(인터럽트 표시는 되살림). 재시작해 이 단계를 다시
+ *       부르면 남은 행부터 이어서 한다(§2.3). 이미 도착한 응답은 평소처럼 저장한다.
  * </ul>
  * {@code daily_run.status}는 바꾸지 않는다(스케줄러 BE-012). 이 단계는 LlmClient를 감싸지 않고 규칙을 직접 지킨다(§3).
  * {@code change_summary}·{@code IntroVolume.CHANGE}·유형 칸은 쓰지 않는다.
@@ -66,8 +72,8 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     static final int DEFAULT_CONCURRENCY = 4;
     /** 마감 확인 간격. 응답이 모두 오면 바로 깨어난다. */
     static final long POLL_MILLIS = 50;
-    /** 취소 뒤 작업이 정리되기를 기다리는 최대 시간. */
-    static final long CANCEL_GRACE_SECONDS = 10;
+    /** 취소 뒤 작업이 정리되기를 기다리는 최대 시간. 테스트만 바꾼다. */
+    Duration cancelGrace = Duration.ofSeconds(10);
     private static final BigDecimal MILLION = BigDecimal.valueOf(1_000_000);
 
     private final LlmClient llm;
@@ -118,6 +124,10 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         private final Instant deadline;
         private final List<Job> jobs;
         private BigDecimal spent;
+        /** 부른 스레드가 인터럽트됨: 남은 행은 PENDING으로 둔다. */
+        private volatile boolean aborted;
+        /** 07:50 마감으로 취소함. */
+        private volatile boolean cancelled;
 
         Execution(long runId, Instant deadline, BigDecimal spent, List<Job> jobs) {
             this.runId = runId;
@@ -136,7 +146,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                     executor.submit(() -> {
                         try {
                             Job job;
-                            while (!Thread.currentThread().isInterrupted() && (job = queue.poll()) != null) {
+                            while (!stopping() && (job = queue.poll()) != null) {
                                 analyzeSafely(job);
                             }
                         } finally {
@@ -144,20 +154,26 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                         }
                     });
                 }
-                boolean cancelled = false;
-                while (!await(done)) {
+                while (!awaitDone(done)) {
                     if (passed(deadline)) {
                         cancelled = true;
                         break;
                     }
                 }
-                if (cancelled) {
+                if (aborted) {
+                    log.warn("AI 분석 단계가 인터럽트되어 진행 중인 호출을 취소합니다. 남은 행은 대기로 둡니다 (run {})", runId);
+                    executor.shutdownNow();
+                } else if (cancelled) {
                     log.warn("07:50 마감이 지나 남은 AI 분석을 취소합니다 (run {})", runId);
                     executor.shutdownNow();
                 }
             } finally {
                 executor.shutdown();
                 awaitTermination(executor);
+            }
+            if (aborted) {
+                Thread.currentThread().interrupt();
+                throw new CancellationException("AI 분석 단계가 중단되었습니다. 남은 대기 행은 그대로 둡니다 (run " + runId + ")");
             }
             // 취소되었거나 처리 중 오류로 남은 대기 행
             if (passed(deadline)) {
@@ -167,9 +183,39 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
         }
 
+        private boolean stopping() {
+            return aborted || cancelled || Thread.currentThread().isInterrupted();
+        }
+
+        /** 작업자가 모두 끝났으면 true. 부른 스레드가 인터럽트되면 중단으로 표시하고 false. */
+        private boolean awaitDone(CountDownLatch done) {
+            try {
+                return done.await(POLL_MILLIS, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                aborted = true;
+                return true;
+            }
+        }
+
+        /** 작업자가 정리되기를 기다린다. 기다리는 중에 인터럽트되면 중단으로 표시하고 남은 작업을 취소한다. */
+        private void awaitTermination(ExecutorService executor) {
+            try {
+                if (!executor.awaitTermination(cancelGrace.toMillis(), TimeUnit.MILLISECONDS)) {
+                    log.warn("취소한 AI 분석 작업이 {} 안에 끝나지 않았습니다 (run {})", cancelGrace, runId);
+                }
+            } catch (InterruptedException e) {
+                aborted = true;
+                executor.shutdownNow();
+            }
+        }
+
         private void analyzeSafely(Job job) {
             try {
-                if (!beforeCall(job)) {
+                Gate gate = beforeCall(job);
+                if (gate == Gate.COST_LIMIT) {
+                    alertCostLimitOnce(); // 모니터 밖에서 보낸다 (메일이 느려도 다른 작업자의 저장을 막지 않게)
+                }
+                if (gate != Gate.CALL) {
                     return;
                 }
                 LlmResponse response;
@@ -185,23 +231,32 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
         }
 
-        /** 호출해도 되면 true. 마감·비용 한도면 짧은 소개로 저장하고 false. */
-        private synchronized boolean beforeCall(Job job) {
+        /** 호출해도 되면 CALL. 마감·비용 한도면 짧은 소개로 저장한다. 중단이면 행을 그대로 둔다. */
+        private synchronized Gate beforeCall(Job job) {
+            if (aborted) {
+                return Gate.SKIP;
+            }
             if (passed(deadline) || Thread.currentThread().isInterrupted()) {
                 toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
-                return false;
+                return Gate.SKIP;
             }
-            BigDecimal limit = properties.llm().dailyCostLimitUsd();
-            if (spent.compareTo(limit) > 0) {
+            if (spent.compareTo(properties.llm().dailyCostLimitUsd()) > 0) {
                 toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, null);
-                alertCostLimitOnce(spent, limit);
-                return false;
+                return Gate.COST_LIMIT;
             }
-            return true;
+            return Gate.CALL;
+        }
+
+        private synchronized BigDecimal spent() {
+            return spent;
         }
 
         private synchronized void afterFailure(Job job, RuntimeException e) {
             Thread.interrupted(); // 취소 인터럽트가 DB 저장을 방해하지 않게
+            if (aborted) {
+                log.info("AI 분석 중단으로 호출이 취소되어 대기로 둡니다: {}", job.fullName());
+                return;
+            }
             if (passed(deadline)) {
                 toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
                 return;
@@ -233,7 +288,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             saveFull(job, output.get(), usage);
         }
 
-        private void alertCostLimitOnce(BigDecimal spentNow, BigDecimal limit) {
+        private void alertCostLimitOnce() {
             boolean first = Boolean.TRUE.equals(tx.execute(status -> {
                 DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
                 if (run.getAiCostLimitAlertedAt() != null) {
@@ -247,6 +302,8 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 return;
             }
             DailyRun run = Objects.requireNonNull(tx.execute(status -> em.find(DailyRun.class, runId)));
+            BigDecimal spentNow = spent();
+            BigDecimal limit = properties.llm().dailyCostLimitUsd();
             String message = "오늘 누적 AI 비용이 $" + spentNow.setScale(4, RoundingMode.HALF_UP).toPlainString()
                     + "로 하루 한도 $" + limit.toPlainString()
                     + "를 넘었어요. 남은 레포는 AI를 부르지 않고 짧은 소개로 저장해요.";
@@ -263,7 +320,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private void saveFull(Job job, AnalysisOutput output, Usage usage) {
         List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
         tx.executeWithoutResult(status -> {
-            Introduction intro = pendingIntro(job.introId());
+            Introduction intro = pendingIntro(job.introId(), usage);
             if (intro == null) {
                 return;
             }
@@ -282,7 +339,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
 
     private void toShort(Job job, AnalysisStatus status, ShortReason reason, Usage usage) {
         tx.executeWithoutResult(s -> {
-            Introduction intro = pendingIntro(job.introId());
+            Introduction intro = pendingIntro(job.introId(), usage);
             if (intro == null) {
                 return;
             }
@@ -294,10 +351,24 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         });
     }
 
-    /** 아직 대기 중인 행만 잠가서 돌려준다. 다른 쪽(취소 정리 등)이 먼저 바꿨으면 null. */
-    private Introduction pendingIntro(long introId) {
+    /**
+     * 아직 대기 중인 행만 잠가서 돌려준다. 다른 쪽(마감 정리 등)이 먼저 바꿨으면 null.
+     * 그때 응답이 왔다면(늦게 온 응답) 비용이 아직 없는 행에 토큰·비용만 남긴다(누적 비용, F-032).
+     */
+    private Introduction pendingIntro(long introId, Usage usage) {
         Introduction intro = em.find(Introduction.class, introId, LockModeType.PESSIMISTIC_WRITE);
-        return intro != null && intro.getAnalysisStatus() == AnalysisStatus.PENDING ? intro : null;
+        if (intro == null) {
+            return null;
+        }
+        if (intro.getAnalysisStatus() == AnalysisStatus.PENDING) {
+            return intro;
+        }
+        if (usage != null && intro.getCostUsd() == null) {
+            applyUsage(intro, usage);
+            intro.setAnalyzedAt(clock.instant());
+            intro.setUpdatedAt(clock.instant());
+        }
+        return null;
     }
 
     private void markShort(Introduction intro, AnalysisStatus status, ShortReason reason) {
@@ -412,27 +483,10 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         return new Usage(response.inputTokens(), response.outputTokens(), cost);
     }
 
-    private static boolean await(CountDownLatch done) {
-        try {
-            return done.await(POLL_MILLIS, TimeUnit.MILLISECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return true;
-        }
-    }
-
-    private static void awaitTermination(ExecutorService executor) {
-        try {
-            if (!executor.awaitTermination(CANCEL_GRACE_SECONDS, TimeUnit.SECONDS)) {
-                log.warn("취소한 AI 분석 작업이 {}초 안에 끝나지 않았습니다", CANCEL_GRACE_SECONDS);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
     /** 레포 1개의 할 일. 입력은 트랜잭션 안에서 미리 만든다. */
     private record Job(long introId, String fullName, LlmRequest request, Set<String> allowedEvidenceIds) {}
+
+    private enum Gate { CALL, SKIP, COST_LIMIT }
 
     private record Usage(long inputTokens, long outputTokens, BigDecimal cost) {}
 }

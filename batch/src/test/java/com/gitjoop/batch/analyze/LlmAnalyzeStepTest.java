@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.batch.detail.DetailHistory;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -35,7 +36,13 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,10 +56,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import jakarta.persistence.EntityManager;
 
 /**
  * BE-005 수용 기준: AI 분석 단계. 실제 postgres:18(Flyway V1), 기록하는 가짜 LLM, 바꿀 수 있는 Clock으로 확인한다.
- * 동시 호출 수를 1로 두어 비용 한도·마감 순서를 결정적으로 만든다.
+ * 동시 호출 수를 1로 두어 비용 한도·마감 순서를 결정적으로 만든다. 동시 호출 경로는 {@link #step(int)}로 따로 만든 단계로 본다.
  */
 @SpringBootTest(classes = LlmAnalyzeStepTest.App.class, properties = {
         TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
@@ -133,6 +142,15 @@ class LlmAnalyzeStepTest {
     @Autowired RepoDetailSnapshotRepository details;
     @Autowired ReleaseRepository releases;
     @Autowired JdbcTemplate jdbc;
+    @Autowired DetailHistory history;
+    @Autowired GitjoopProperties properties;
+    @Autowired EntityManager em;
+    @Autowired PlatformTransactionManager transactionManager;
+
+    /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
+    LlmAnalyzeStep step(int concurrency) {
+        return new LlmAnalyzeStep(llm, history, alerts, properties, em, transactionManager, clock, concurrency);
+    }
 
     @BeforeEach
     void cleanUp() {
@@ -508,5 +526,132 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getInputTokens()).isZero();
         assertThat(saved.getOutputTokens()).isZero();
         assertThat(saved.getCostUsd()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    // ── 동시 호출 ───────────────────────────────────────────
+
+    @Test
+    @Timeout(30)
+    void 기본_동시_호출_수_4로_동시에_부르고_모두_전체_소개로_저장된다() {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros = new java.util.ArrayList<>();
+        for (int rank = 1; rank <= 8; rank++) {
+            intros.add(pending(run, "octo/r" + rank, rank));
+        }
+        // 처음 4개 호출은 4개가 동시에 들어와야 통과하는 장벽에서 만난다 (동시 호출이 4보다 적으면 시간 초과 → 실패)
+        CyclicBarrier together = new CyclicBarrier(LlmAnalyzeStep.DEFAULT_CONCURRENCY);
+        AtomicInteger calls = new AtomicInteger();
+        AtomicInteger inFlight = new AtomicInteger();
+        AtomicInteger maxInFlight = new AtomicInteger();
+        llm.defaultBehavior = r -> {
+            maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
+            try {
+                if (calls.incrementAndGet() <= LlmAnalyzeStep.DEFAULT_CONCURRENCY) {
+                    together.await(10, TimeUnit.SECONDS);
+                }
+                return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+            } catch (Exception e) {
+                throw new LlmClientException("동시에 4개가 들어오지 않음", e);
+            } finally {
+                inFlight.decrementAndGet();
+            }
+        };
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY).run(run.getId());
+
+        assertThat(llm.requests).hasSize(8);
+        assertThat(maxInFlight.get()).isEqualTo(LlmAnalyzeStep.DEFAULT_CONCURRENCY);
+        assertThat(intros.stream().map(this::reload).toList()).allSatisfy(i -> {
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+        });
+    }
+
+    // ── 중단 (앱 종료 등, 02-architecture.md §2.3 재시작) ───
+
+    @Test
+    @Timeout(30)
+    void 단계를_부른_스레드가_인터럽트되면_남은_행은_대기로_두고_재실행_때_이어서_한다() throws Exception {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros = new java.util.ArrayList<>();
+        for (int rank = 1; rank <= 6; rank++) {
+            intros.add(pending(run, "octo/r" + rank, rank));
+        }
+        // r1: 인터럽트와 거의 같이 응답이 도착 → 평소처럼 저장(비용도 남김). 나머지: 인터럽트로 취소되는 긴 호출
+        llm.on("octo/r1", r -> {
+            ScriptedLlmClient.sleep(Duration.ofSeconds(60), true);
+            return costing(1_000);
+        });
+        llm.defaultBehavior = r -> {
+            ScriptedLlmClient.sleep(Duration.ofSeconds(60));
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        };
+        AtomicReference<Throwable> thrown = new AtomicReference<>();
+        AtomicReference<Boolean> interruptFlag = new AtomicReference<>();
+        Thread caller = Thread.ofPlatform().start(() -> {
+            try {
+                step(4).run(run.getId());
+            } catch (Throwable t) {
+                thrown.set(t);
+            }
+            interruptFlag.set(Thread.currentThread().isInterrupted());
+        });
+        while (llm.requests.size() < 4) {
+            Thread.sleep(10);
+        }
+
+        caller.interrupt(); // 예: 앱 종료 때 스케줄러 스레드풀의 shutdownNow
+        caller.join(TimeUnit.SECONDS.toMillis(20));
+
+        assertThat(caller.isAlive()).isFalse();
+        assertThat(thrown.get()).isInstanceOf(CancellationException.class);
+        assertThat(interruptFlag.get()).isTrue();
+        Thread.sleep(200); // 단계가 끝난 뒤 새 호출이 없는지
+        assertThat(llm.requests).hasSize(4);
+        Introduction r1 = reload(intros.getFirst());
+        assertThat(r1.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(r1.getCostUsd()).isEqualByComparingTo("0.004");
+        assertThat(intros.subList(1, 6).stream().map(this::reload).toList()).allSatisfy(i -> {
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getShortReason()).isNull();
+        });
+
+        // 재시작: 같은 단계를 다시 부르면 남은 5개만 부른다
+        llm.reset();
+        step.run(run.getId());
+        assertThat(llm.requests).hasSize(5);
+        assertThat(intros.stream().map(this::reload).toList())
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
+    }
+
+    @Test
+    @Timeout(30)
+    void 마감_정리_뒤에_늦게_온_응답도_토큰과_비용은_남긴다() throws Exception {
+        DailyRun run = run(DAY1);
+        Introduction late = pending(run, "octo/late", 1);
+        CountDownLatch release = new CountDownLatch(1);
+        llm.on("octo/late", r -> {
+            clock.set(DAY1, 7, 51);
+            ScriptedLlmClient.awaitIgnoringInterrupts(release); // 취소 인터럽트를 무시하는 호출
+            return costing(10_000);
+        });
+        LlmAnalyzeStep shortGrace = step(1);
+        shortGrace.cancelGrace = Duration.ofMillis(100);
+
+        shortGrace.run(run.getId());
+        assertThat(reload(late).getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertThat(reload(late).getCostUsd()).isNull();
+
+        release.countDown(); // 정리가 끝난 뒤 응답 도착
+        while (reload(late).getCostUsd() == null) {
+            Thread.sleep(20);
+        }
+        Introduction saved = reload(late);
+        assertThat(saved.getCostUsd()).isEqualByComparingTo("0.04"); // 10000 × $4/M
+        assertThat(saved.getInputTokens()).isEqualTo(10_000);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getHook()).isNull();
     }
 }

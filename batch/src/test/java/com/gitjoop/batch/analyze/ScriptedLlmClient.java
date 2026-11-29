@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
@@ -52,11 +53,34 @@ class ScriptedLlmClient implements LlmClient {
     }
 
     static void sleep(Duration d) {
+        sleep(d, false);
+    }
+
+    /** 잠든다. 인터럽트되면 {@code returnOnInterrupt}이면 그냥 돌아오고(응답이 같이 도착한 경우), 아니면 호출 오류. */
+    static void sleep(Duration d, boolean returnOnInterrupt) {
         try {
             Thread.sleep(d);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new LlmClientException("취소됨", e);
+            if (!returnOnInterrupt) {
+                throw new LlmClientException("취소됨", e);
+            }
+        }
+    }
+
+    /** 인터럽트를 무시하고 기다린다(취소에 반응하지 않는 호출). 인터럽트 표시는 되살린다. */
+    static void awaitIgnoringInterrupts(CountDownLatch latch) {
+        boolean interrupted = false;
+        while (true) {
+            try {
+                latch.await();
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 }
