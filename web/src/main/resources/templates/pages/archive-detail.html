@@ -15,6 +15,7 @@
   - 05-tickets.md §3의 현재 필드만 쓴다. 유형 배지·섹션 ③④·변화 소개 카드·연속 탑10 표시는 없다(gitjoop-docs#41).
   - rankChange가 null이면 변화 표기를 숨긴다(fragments/rank). reason이 null이면 "왜 주목받나요?"와 근거를 모두 숨긴다(DEC-13).
   - 웹에는 미리보기 띠가 없다(digest.preview를 쓰지 않음, 04 §4.1).
+  - 카드 내부 모양(.intro-easy, .intro-reason의 왼쪽 강조선 ┃, .intro-detail)은 site.css "카드 내부" 규칙이 만든다(gitjoop-docs#66).
 */-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
@@ -72,11 +73,11 @@
         <h4>쉽게 말하면</h4>
         <p class="pre-line" th:text="${card.easyExplanation}">동료에게 리뷰를 부탁하듯 …</p>
     </div>
-    <blockquote class="intro-reason" th:if="${card.reason != null}">
+    <div class="intro-reason" th:if="${card.reason != null}">
         <h4>왜 주목받나요?</h4>
         <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
         <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
-    </blockquote>
+    </div>
     <details class="intro-detail" th:if="${card.detail != null}">
         <summary>자세한 분석 펼치기</summary>
         <p class="pre-line" th:text="${card.detail}">자세한 분석 …</p>

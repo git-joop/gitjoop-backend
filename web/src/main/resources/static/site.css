@@ -292,6 +292,46 @@ details > summary {
     color: var(--accent);
 }
 
+/* ── 카드 내부 (FE-002, 04 §7.6) ─────────────────────
+ * W9·W1의 전체 소개 카드와 W10 "가장 최근 소개"의 소개 글(pages/archive-detail :: intro-body).
+ * 위 규칙은 바꾸지 않고 새 규칙만 더한다 (gitjoop-docs#63·#66).
+ */
+.card > :last-child {
+    margin-bottom: 0;
+}
+
+.intro-easy,
+.intro-reason,
+.intro-detail {
+    margin: 0 0 0.75rem;
+}
+
+.intro-easy h4,
+.intro-reason h4 {
+    margin: 0 0 0.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+}
+
+.intro-easy > :last-child,
+.intro-reason > :last-child {
+    margin-bottom: 0;
+}
+
+/* reason 블록: 왼쪽 강조선 ┃ (04 §7.6). 근거 문구도 이 안에 있다. */
+.intro-reason {
+    padding: 0.25rem 0 0.25rem 0.75rem;
+    border-left: 3px solid var(--accent);
+}
+
+.intro-detail > summary {
+    padding: 0.25rem 0;
+}
+
+.intro-detail[open] > summary {
+    margin-bottom: 0.5rem;
+}
+
 /* ── 구독 폼 (W1·W2) ───────────────────────────────── */
 .subscribe-form {
     display: grid;
