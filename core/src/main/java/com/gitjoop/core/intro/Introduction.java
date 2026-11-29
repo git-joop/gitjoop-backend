@@ -5,7 +5,6 @@ import com.gitjoop.core.run.DailyRun;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDate;
 
 /**
  * 그날 소개한 레포 1개 = 소개 이력 (F-026). (run_id, repo_id) 유일.
@@ -34,27 +33,6 @@ public class Introduction {
 
     @Column(name = "is_top10", nullable = false)
     private boolean top10;
-
-    @Column(name = "is_new_entry", nullable = false)
-    private boolean newEntry;
-
-    @Column(name = "is_reentry", nullable = false)
-    private boolean reentry;
-
-    @Column(name = "top10_streak_days", nullable = false)
-    private int top10StreakDays;
-
-    @Column(name = "already_introduced", nullable = false)
-    private boolean alreadyIntroduced;
-
-    @Column(name = "prev_appearance_start")
-    private LocalDate prevAppearanceStart;
-
-    @Column(name = "prev_appearance_end")
-    private LocalDate prevAppearanceEnd;
-
-    @Column(name = "prev_best_rank")
-    private Integer prevBestRank;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "planned_volume", nullable = false)
@@ -96,9 +74,6 @@ public class Introduction {
 
     @Column(name = "detail")
     private String detail;
-
-    @Column(name = "change_summary")
-    private String changeSummary;
 
     @Column(name = "input_tokens")
     private Integer inputTokens;
@@ -174,62 +149,6 @@ public class Introduction {
 
     public void setTop10(boolean top10) {
         this.top10 = top10;
-    }
-
-    public boolean isNewEntry() {
-        return newEntry;
-    }
-
-    public void setNewEntry(boolean newEntry) {
-        this.newEntry = newEntry;
-    }
-
-    public boolean isReentry() {
-        return reentry;
-    }
-
-    public void setReentry(boolean reentry) {
-        this.reentry = reentry;
-    }
-
-    public int getTop10StreakDays() {
-        return top10StreakDays;
-    }
-
-    public void setTop10StreakDays(int top10StreakDays) {
-        this.top10StreakDays = top10StreakDays;
-    }
-
-    public boolean isAlreadyIntroduced() {
-        return alreadyIntroduced;
-    }
-
-    public void setAlreadyIntroduced(boolean alreadyIntroduced) {
-        this.alreadyIntroduced = alreadyIntroduced;
-    }
-
-    public LocalDate getPrevAppearanceStart() {
-        return prevAppearanceStart;
-    }
-
-    public void setPrevAppearanceStart(LocalDate prevAppearanceStart) {
-        this.prevAppearanceStart = prevAppearanceStart;
-    }
-
-    public LocalDate getPrevAppearanceEnd() {
-        return prevAppearanceEnd;
-    }
-
-    public void setPrevAppearanceEnd(LocalDate prevAppearanceEnd) {
-        this.prevAppearanceEnd = prevAppearanceEnd;
-    }
-
-    public Integer getPrevBestRank() {
-        return prevBestRank;
-    }
-
-    public void setPrevBestRank(Integer prevBestRank) {
-        this.prevBestRank = prevBestRank;
     }
 
     public IntroVolume getPlannedVolume() {
@@ -326,14 +245,6 @@ public class Introduction {
 
     public void setDetail(String detail) {
         this.detail = detail;
-    }
-
-    public String getChangeSummary() {
-        return changeSummary;
-    }
-
-    public void setChangeSummary(String changeSummary) {
-        this.changeSummary = changeSummary;
     }
 
     public Integer getInputTokens() {

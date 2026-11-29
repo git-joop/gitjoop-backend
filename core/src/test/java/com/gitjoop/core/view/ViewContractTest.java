@@ -1,6 +1,7 @@
 package com.gitjoop.core.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -26,19 +27,15 @@ class ViewContractTest {
                 Arguments.of(PageMeta.class, "String title, String description, boolean noindex"),
                 Arguments.of(DigestView.class, "LocalDate date, String dateLabel, String shortDateLabel, "
                         + "boolean preview, String subject, String preheader, int totalCount, "
-                        + "int top10Count, int newCount, int stayingCount, String countSummary, "
-                        + "List<RepoCardView> top10, List<RepoCardView> newRepos, List<RepoCardView> unanalyzed, "
-                        + "List<RepoCardView> staying, String archiveUrl, String pageUrl"),
-                Arguments.of(BadgeView.class, "String code, String label"),
+                        + "List<RepoCardView> top10, String archiveUrl, String pageUrl"),
                 Arguments.of(RepoCardView.class, "CardKind kind, String fullName, String githubUrl, String anchorId, "
                         + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
-                        + "RankTrend trend, List<BadgeView> badges, String todayStars, String totalStars, "
-                        + "String ageLabel, String streakLabel, String releaseLabel, String hook, String oneLiner, "
-                        + "String easyExplanation, String reason, String evidenceText, String detail, "
-                        + "String changeSummary"),
+                        + "RankTrend trend, String todayStars, String totalStars, String ageLabel, "
+                        + "String hook, String oneLiner, String easyExplanation, String reason, String evidenceText, "
+                        + "String detail"),
                 Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items"),
                 Arguments.of(ArchiveItemView.class, "LocalDate date, String dateLabel, String url, "
-                        + "String headline, int totalCount, String countSummary"),
+                        + "String headline, int totalCount"),
                 Arguments.of(RepoPageView.class, "String fullName, String githubUrl, String totalStars, "
                         + "String ageLabel, RepoCardView latestIntro, String latestIntroDateLabel, "
                         + "List<IntroHistoryView> history"),
@@ -60,11 +57,39 @@ class ViewContractTest {
 
     @Test
     void enum_값이_약속과_같다() {
-        assertThat(names(CardKind.values())).containsExactly("FULL", "CHANGE", "SHORT", "UNANALYZED");
-        assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME", "NEW", "REENTRY");
+        assertThat(names(CardKind.values())).containsExactly("FULL", "SHORT");
+        assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
         assertThat(names(AlertType.values())).containsExactly(
                 "COLLECT_FAILED", "COLLECT_MISSED", "SEND_MISSED", "SEND_INTERRUPTED", "AI_COST_LIMIT");
+    }
+
+    /** §3의 "…로 삭제" 주석에 적힌 record·필드가 남아 있지 않다 (BE-016). */
+    @Test
+    void 삭제한_record와_필드가_없다() {
+        assertThatThrownBy(() -> Class.forName("com.gitjoop.core.view.BadgeView"))
+                .isInstanceOf(ClassNotFoundException.class);
+        assertThat(componentNames(DigestView.class)).doesNotContain(
+                "top10Count", "newCount", "stayingCount", "countSummary", "newRepos", "unanalyzed", "staying");
+        assertThat(componentNames(RepoCardView.class)).doesNotContain(
+                "badges", "releaseLabel", "changeSummary", "streakLabel");
+        assertThat(componentNames(ArchiveItemView.class)).doesNotContain("countSummary");
+    }
+
+    /** 연속 탑10 제외: core 어디에도 streakLabel·top10StreakDays가 없다 (BE-016). */
+    @Test
+    void 연속_탑10_값이_core에_없다() {
+        assertThat(componentNames(com.gitjoop.core.view.digest.DigestRow.class)).doesNotContain("top10StreakDays");
+        assertThat(Arrays.stream(com.gitjoop.core.intro.Introduction.class.getDeclaredFields())
+                .map(java.lang.reflect.Field::getName)).doesNotContain("top10StreakDays");
+        assertThat(Arrays.stream(com.gitjoop.core.view.format.DisplayText.class.getDeclaredMethods())
+                .map(java.lang.reflect.Method::getName)).doesNotContain("streakLabel");
+        assertThat(Arrays.stream(com.gitjoop.core.intro.IntroVolume.values()).map(Enum::name))
+                .containsExactly("FULL", "SHORT");
+    }
+
+    private static java.util.List<String> componentNames(Class<? extends Record> type) {
+        return Arrays.stream(type.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName).toList();
     }
 
     private static String[] names(Enum<?>[] values) {

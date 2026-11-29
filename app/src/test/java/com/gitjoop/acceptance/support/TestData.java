@@ -94,7 +94,7 @@ public class TestData {
 
     /**
      * 오늘 기준 지난 성공 스냅샷을 여러 날 만든다. {@code daysAgo}일 전부터 어제까지 하루씩, 모두 같은 목록.
-     * (연속 탑10·재등장 판정용 이력)
+     * (직전 순위 계산용 이력)
      */
     public List<SnapshotRef> successfulSnapshotsUntilYesterday(int daysAgo, List<TrendingItem> items) {
         LocalDate today = clock.today();
@@ -131,7 +131,7 @@ public class TestData {
 
     /** AI 분석까지 끝난 전체 소개 (최종 분량 FULL, 글 칸이 모두 채워짐). 이미 소개한 레포 이력을 만들 때 쓴다. */
     public Introduction fullIntroduction(long runId, String fullName, int rank) {
-        Introduction intro = introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
+        return introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
             i.setFinalVolume(IntroVolume.FULL);
             i.setAnalysisStatus(com.gitjoop.core.intro.AnalysisStatus.DONE);
             i.setHook(fullName + " hook");
@@ -141,12 +141,6 @@ public class TestData {
             i.setDetail(fullName + " 자세한 설명");
             i.setAnalyzedAt(clock.instant());
         });
-        tx.executeWithoutResult(s -> {
-            DailyRun run = runs.findById(runId).orElseThrow();
-            Repo repo = repos.findByFullName(fullName).orElseThrow();
-            repo.setLastFullIntroDate(run.getRunDate());
-        });
-        return intro;
     }
 
     // ── 구독자 ────────────────────────────────────────────────

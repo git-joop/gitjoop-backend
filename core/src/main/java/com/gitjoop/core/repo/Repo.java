@@ -30,9 +30,6 @@ public class Repo {
     @Column(name = "github_created_at")
     private Instant githubCreatedAt;
 
-    @Column(name = "last_full_intro_date")
-    private LocalDate lastFullIntroDate;
-
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -89,14 +86,6 @@ public class Repo {
 
     public void setGithubCreatedAt(Instant githubCreatedAt) {
         this.githubCreatedAt = githubCreatedAt;
-    }
-
-    public LocalDate getLastFullIntroDate() {
-        return lastFullIntroDate;
-    }
-
-    public void setLastFullIntroDate(LocalDate lastFullIntroDate) {
-        this.lastFullIntroDate = lastFullIntroDate;
     }
 
     public Instant getCreatedAt() {

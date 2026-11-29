@@ -4,10 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.Repo;
-import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
@@ -97,14 +95,12 @@ class ArchiveQueryServiceTest {
     }
 
     private Introduction intro(DailyRun run, Repo repo, int rank, IntroVolume volume,
-                               boolean top10, boolean newEntry, int todayStars, int totalStars) {
+                               boolean top10, boolean noPreviousRank, int todayStars, int totalStars) {
         em.persist(new TrendingEntry(snapshots.get(run.getRunDate()), repo, rank, "desc", "Java",
                 totalStars, todayStars));
         Introduction i = new Introduction(run, repo, rank, volume, NOW);
         i.setTop10(top10);
-        i.setNewEntry(newEntry);
-        i.setPreviousRank(newEntry ? null : rank + 1);
-        i.setTop10StreakDays(top10 ? 2 : 0);
+        i.setPreviousRank(noPreviousRank ? null : rank + 1);
         i.setFinalVolume(volume);
         if (volume == IntroVolume.FULL) {
             i.setHook(repo.getName() + " hook " + run.getRunDate());
@@ -140,15 +136,11 @@ class ArchiveQueryServiceTest {
         em.persist(new Release(b, "v2.0.0", "v2.0.0", "notes", null, Instant.parse("2026-11-23T16:00:00Z"), NOW));
         intro(d24, a, 3, IntroVolume.SHORT, true, false, 50, 950);
 
-        // 11/25 정식 발송: A 변화 소개(새 릴리스), B·D 계속 머무는 레포. A는 final_volume 없이 현재 분량만
+        // 11/25 정식 발송: B 짧은 소개(1위), A 전체 소개, D 짧은 소개. A는 final_volume 없이 현재 분량만
         DailyRun d25 = run(25, DailyRunStatus.SENT, false);
         intro(d25, b, 1, IntroVolume.SHORT, true, false, 2000, 13_000);
-        Introduction a25 = intro(d25, a, 2, IntroVolume.CHANGE, true, false, 812, 45_200);
+        Introduction a25 = intro(d25, a, 2, IntroVolume.FULL, true, false, 812, 45_200);
         a25.setFinalVolume(null);
-        a25.setChangeSummary("이번 릴리스에서는 ...");
-        RepoDetailSnapshot detail = new RepoDetailSnapshot(a, d25, DetailScope.FULL, true, NOW);
-        detail.setLatestReleaseTag("v3.0.0");
-        em.persist(detail);
         intro(d25, d, 9, IntroVolume.SHORT, true, false, 410, 5678);
 
         // 11/26 진행 중: 공개 안 됨
@@ -186,7 +178,6 @@ class ArchiveQueryServiceTest {
         assertThat(item24.url()).isEqualTo("/archive/2026-11-24");
         assertThat(item24.headline()).isEqualTo("b hook 2026-11-24");
         assertThat(item24.totalCount()).isEqualTo(2);
-        assertThat(item24.countSummary()).isEqualTo("탑10 1 · 계속 머무는 1");
         assertThat(archive.items().getFirst().headline()).isEqualTo("오늘의 1위: o/b");
     }
 
@@ -205,15 +196,16 @@ class ArchiveQueryServiceTest {
         assertThat(b24.totalStars()).isEqualTo("12.4k");
         assertThat(b24.reason()).isEqualTo("v2.0이 나왔어요");
         assertThat(b24.evidenceText()).isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트");
-        assertThat(d24.staying()).extracting(RepoCardView::fullName).containsExactly("o/a");
+        assertThat(d24.top10()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a");
+        assertThat(d24.top10()).extracting(RepoCardView::kind).containsExactly(CardKind.FULL, CardKind.SHORT);
 
         DigestView d25 = service.digest(nov(25)).orElseThrow();
-        RepoCardView a25 = d25.top10().getFirst();
-        assertThat(a25.kind()).isEqualTo(CardKind.CHANGE);
-        assertThat(a25.releaseLabel()).isEqualTo("새 릴리스 v3.0.0");
-        assertThat(a25.changeSummary()).isEqualTo("이번 릴리스에서는 ...");
+        assertThat(d25.top10()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a", "o/d");
+        assertThat(d25.top10()).extracting(RepoCardView::kind)
+                .containsExactly(CardKind.SHORT, CardKind.FULL, CardKind.SHORT);
+        RepoCardView a25 = d25.top10().get(1);
+        assertThat(a25.hook()).as("final_volume이 없으면 현재 분량").isEqualTo("a hook 2026-11-25");
         assertThat(a25.ageLabel()).isEqualTo("4년 차");
-        assertThat(d25.staying()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/d");
     }
 
     @Test
@@ -226,15 +218,15 @@ class ArchiveQueryServiceTest {
         assertThat(page.ageLabel()).isEqualTo("4년 차");
         assertThat(page.history()).extracting(IntroHistoryView::date).containsExactly(nov(25), nov(24), nov(20));
         assertThat(page.history()).extracting(IntroHistoryView::volumeLabel)
-                .containsExactly("변화 소개", "짧은 소개", "전체 소개");
+                .containsExactly("전체 소개", "짧은 소개", "전체 소개");
         assertThat(page.history()).extracting(IntroHistoryView::rankLabel).containsExactly("2위", "3위", "1위");
         assertThat(page.history().getFirst().shortDateLabel()).isEqualTo("11/25");
         assertThat(page.history().getFirst().url()).isEqualTo("/archive/2026-11-25#o--a");
         assertThat(page.latestIntro()).isNotNull();
         assertThat(page.latestIntro().kind()).isEqualTo(CardKind.FULL);
-        assertThat(page.latestIntro().hook()).isEqualTo("a hook 2026-11-20");
-        assertThat(page.latestIntro().todayStars()).isEqualTo("+100");
-        assertThat(page.latestIntroDateLabel()).isEqualTo("11/20");
+        assertThat(page.latestIntro().hook()).isEqualTo("a hook 2026-11-25");
+        assertThat(page.latestIntro().todayStars()).isEqualTo("+812");
+        assertThat(page.latestIntroDateLabel()).isEqualTo("11/25");
     }
 
     @Test
