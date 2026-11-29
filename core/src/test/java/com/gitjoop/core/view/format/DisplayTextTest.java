@@ -3,7 +3,6 @@ package com.gitjoop.core.view.format;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.view.BadgeView;
 import com.gitjoop.core.view.RankTrend;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -22,24 +21,15 @@ class DisplayTextTest {
 
     @Test
     void 순위_변화_표기_5_2() {
-        assertThat(DisplayText.rankChange(5, 2, false, false))
-                .isEqualTo(new DisplayText.RankChange("▲3", RankTrend.UP));
-        assertThat(DisplayText.rankChange(3, 5, false, false))
-                .isEqualTo(new DisplayText.RankChange("▼2", RankTrend.DOWN));
-        assertThat(DisplayText.rankChange(4, 4, false, false))
-                .isEqualTo(new DisplayText.RankChange("–", RankTrend.SAME));
-        assertThat(DisplayText.rankChange(null, 3, true, false))
-                .isEqualTo(new DisplayText.RankChange("첫 등장", RankTrend.NEW));
-        assertThat(DisplayText.rankChange(null, 27, false, true))
-                .isEqualTo(new DisplayText.RankChange("다시 등장", RankTrend.REENTRY));
+        assertThat(DisplayText.rankChange(5, 2)).isEqualTo(new DisplayText.RankChange("▲3", RankTrend.UP));
+        assertThat(DisplayText.rankChange(3, 1)).isEqualTo(new DisplayText.RankChange("▲2", RankTrend.UP));
+        assertThat(DisplayText.rankChange(3, 5)).isEqualTo(new DisplayText.RankChange("▼2", RankTrend.DOWN));
+        assertThat(DisplayText.rankChange(4, 4)).isEqualTo(new DisplayText.RankChange("–", RankTrend.SAME));
     }
 
     @Test
-    void 배지는_탑10_다음_신규_또는_재등장_순서() {
-        assertThat(DisplayText.badges(true, true, false)).extracting(BadgeView::label).containsExactly("탑10", "신규");
-        assertThat(DisplayText.badges(true, false, true)).extracting(BadgeView::code).containsExactly("TOP10", "REENTRY");
-        assertThat(DisplayText.badges(false, false, true)).extracting(BadgeView::label).containsExactly("재등장");
-        assertThat(DisplayText.badges(true, false, false)).extracting(BadgeView::label).containsExactly("탑10");
+    void 직전_순위가_없으면_순위_변화를_표시하지_않는다() {
+        assertThat(DisplayText.rankChange(null, 3)).isNull();
     }
 
     @Test
@@ -73,13 +63,6 @@ class DisplayTextTest {
     }
 
     @Test
-    void 연속_탑10_표기_5_3() {
-        assertThat(DisplayText.streakLabel(true, 3)).isEqualTo("3일 연속 탑10");
-        assertThat(DisplayText.streakLabel(true, 1)).isEqualTo("오늘 처음 탑10");
-        assertThat(DisplayText.streakLabel(false, 0)).isNull();
-    }
-
-    @Test
     void 날짜_표기_5_3() {
         assertThat(DisplayText.dateLabel(DAY)).isEqualTo("11월 25일 (수)");
         assertThat(DisplayText.shortDateLabel(DAY)).isEqualTo("11/25");
@@ -89,19 +72,16 @@ class DisplayTextTest {
     @Test
     void 기타_표기() {
         assertThat(DisplayText.rankLabel(3)).isEqualTo("3위");
-        assertThat(DisplayText.releaseLabel("v2.1.0")).isEqualTo("새 릴리스 v2.1.0");
-        assertThat(DisplayText.releaseLabel(null)).isNull();
         assertThat(DisplayText.volumeLabel(IntroVolume.FULL)).isEqualTo("전체 소개");
-        assertThat(DisplayText.volumeLabel(IntroVolume.CHANGE)).isEqualTo("변화 소개");
         assertThat(DisplayText.volumeLabel(IntroVolume.SHORT)).isEqualTo("짧은 소개");
-        assertThat(DisplayText.countSummary(6, 4, 2)).isEqualTo("탑10 6 · 새로 등장 4 · 계속 머무는 2");
-        assertThat(DisplayText.countSummary(3, 0, 0)).isEqualTo("탑10 3");
+        assertThat(java.util.Arrays.stream(IntroVolume.values()).map(DisplayText::volumeLabel))
+                .as("W10 소개 이력의 volumeLabel은 둘뿐").containsExactly("전체 소개", "짧은 소개");
         assertThat(DisplayText.anchorId("owner", "repo-name")).isEqualTo("owner--repo-name");
     }
 
     @Test
     void 제목과_미리보기_문구() {
-        assertThat(DisplayText.subject("깃줍", DAY, 12)).isEqualTo("[깃줍] 11/25 오늘 주운 레포 12개");
+        assertThat(DisplayText.subject("깃줍", DAY, 10)).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
         assertThat(DisplayText.preheader("생긴 지 6일 된 신인이 단숨에 1위로", "a/b")).isEqualTo("생긴 지 6일 된 신인이 단숨에 1위로");
         assertThat(DisplayText.preheader(null, "owner/repo")).isEqualTo("오늘의 1위: owner/repo");
         assertThat(DisplayText.preheader(" ", "owner/repo")).isEqualTo("오늘의 1위: owner/repo");

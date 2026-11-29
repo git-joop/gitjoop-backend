@@ -4,13 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.view.AlertType;
-import com.gitjoop.core.view.BadgeView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SubscribeError;
-import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** 05-tickets.md §3.1 가짜 데이터 시나리오가 표의 조건을 지키는지. */
@@ -19,55 +16,45 @@ class SampleViewsTest {
     private final SampleViews samples = new SampleViews("https://gitjoop.test");
 
     @Test
-    void full은_4개_섹션과_카드_4종이_모두_있다() {
+    void full은_1위부터_10위까지_전체_소개_9개와_짧은_소개_한_줄_1개다() {
         DigestView d = samples.digest("full");
 
-        assertThat(d.top10()).isNotEmpty();
-        assertThat(d.newRepos()).isNotEmpty();
-        assertThat(d.unanalyzed()).isNotEmpty();
-        assertThat(d.staying()).isNotEmpty();
-        assertThat(allCards(d).map(RepoCardView::kind)).contains(CardKind.values());
+        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL).hasSize(9);
+        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.SHORT).singleElement()
+                .satisfies(c -> {
+                    assertThat(c.rank()).isBetween(2, 9); // 중간 순위
+                    assertThat(c.hook()).isNull();
+                    assertThat(c.reason()).isNull();
+                });
         assertThat(d.preview()).isFalse();
     }
 
     @Test
-    void full에는_탑10_신규_배지_카드_reason_없는_카드_탑10_안_새_레포_한_줄이_있다() {
+    void full에는_reason_없는_카드와_순위_변화_없는_카드가_있다() {
         DigestView d = samples.digestFull();
 
-        assertThat(d.top10()).anySatisfy(c -> assertThat(c.badges()).extracting(BadgeView::code)
-                .containsExactly("TOP10", "NEW"));
-        assertThat(allCards(d).filter(c -> c.kind() == CardKind.FULL)).anySatisfy(c -> {
-            assertThat(c.reason()).isNull();
-            assertThat(c.evidenceText()).isNull();
-        });
-        assertThat(d.top10()).anySatisfy(c -> {
-            assertThat(c.kind()).isEqualTo(CardKind.SHORT);
-            assertThat(c.badges()).extracting(BadgeView::code).contains("TOP10").containsAnyOf("NEW", "REENTRY");
-        });
+        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL && c.reason() == null).singleElement()
+                .satisfies(c -> {
+                    assertThat(c.evidenceText()).isNull();
+                    assertThat(c.hook()).isNotNull();
+                    assertThat(c.rankChange()).as("reason 없는 카드와 순위 변화 없는 카드는 다른 카드").isNotNull();
+                });
+        assertThat(d.top10()).filteredOn(c -> c.rankChange() == null).singleElement()
+                .satisfies(c -> assertThat(c.trend()).isNull());
+        assertThat(d.top10()).allSatisfy(c -> assertThat(c.trend() == null).isEqualTo(c.rankChange() == null));
     }
 
     @Test
     void 개수와_문구가_목록과_맞다() {
         DigestView d = samples.digestFull();
 
-        assertThat(d.top10Count()).isEqualTo(d.top10().size());
-        assertThat(d.newCount()).isEqualTo(d.newRepos().size() + d.unanalyzed().size());
-        assertThat(d.stayingCount()).isEqualTo(d.staying().size());
-        assertThat(d.totalCount()).isEqualTo(d.top10Count() + d.newCount() + d.stayingCount());
-        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 " + d.totalCount() + "개");
+        assertThat(d.totalCount()).isEqualTo(d.top10().size()).isEqualTo(10);
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
         assertThat(d.preheader()).isEqualTo(d.top10().getFirst().hook());
-        assertThat(d.countSummary()).isEqualTo("탑10 4 · 새로 등장 4 · 계속 머무는 2");
         assertThat(d.pageUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25");
         assertThat(d.top10().getFirst().detailUrl())
                 .isEqualTo("https://gitjoop.test/archive/2026-11-25#" + d.top10().getFirst().anchorId());
-    }
-
-    @Test
-    void 목록은_순위순이다() {
-        DigestView d = samples.digestFull();
-        for (List<RepoCardView> list : List.of(d.top10(), d.newRepos(), d.unanalyzed(), d.staying())) {
-            assertThat(list).extracting(RepoCardView::rank).isSorted();
-        }
     }
 
     @Test
@@ -80,13 +67,14 @@ class SampleViewsTest {
     }
 
     @Test
-    void small은_새로_등장과_계속_머무는_섹션이_비어_있다() {
+    void small은_전체_소개_3개와_짧은_소개_7개다() {
         DigestView d = samples.digest("small");
 
-        assertThat(d.newRepos()).isEmpty();
-        assertThat(d.unanalyzed()).isEmpty();
-        assertThat(d.staying()).isEmpty();
-        assertThat(d.countSummary()).isEqualTo("탑10 " + d.top10().size());
+        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL).hasSize(3);
+        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.SHORT).hasSize(7)
+                .allSatisfy(c -> assertThat(c.hook()).isNull());
+        assertThat(d.totalCount()).isEqualTo(10);
     }
 
     @Test
@@ -94,6 +82,8 @@ class SampleViewsTest {
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         assertThat(samples.home("none")).isNull();
         assertThat(samples.archive("list").items()).hasSize(5);
+        assertThat(samples.repo("with-intro").history()).extracting(h -> h.volumeLabel())
+                .containsOnly("전체 소개", "짧은 소개");
         assertThat(samples.archive("empty").items()).isEmpty();
         assertThat(samples.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);
         assertThat(samples.repo("no-intro").latestIntro()).isNull();
@@ -109,9 +99,5 @@ class SampleViewsTest {
     @Test
     void 없는_시나리오는_예외() {
         assertThatThrownBy(() -> samples.digest("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
-    }
-
-    private static Stream<RepoCardView> allCards(DigestView d) {
-        return Stream.of(d.top10(), d.newRepos(), d.unanalyzed(), d.staying()).flatMap(List::stream);
     }
 }

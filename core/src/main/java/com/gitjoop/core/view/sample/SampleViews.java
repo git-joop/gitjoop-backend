@@ -3,7 +3,6 @@ package com.gitjoop.core.view.sample;
 import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
-import com.gitjoop.core.view.BadgeView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.IntroHistoryView;
@@ -30,10 +29,6 @@ public final class SampleViews {
 
     public static final LocalDate DATE = LocalDate.of(2026, 11, 25);
 
-    private static final BadgeView TOP10 = new BadgeView("TOP10", "탑10");
-    private static final BadgeView NEW = new BadgeView("NEW", "신규");
-    private static final BadgeView REENTRY = new BadgeView("REENTRY", "재등장");
-
     private final String baseUrl;
 
     /** @param baseUrl 링크에 쓸 공개 기준 주소 (끝 "/" 없음) */
@@ -43,19 +38,22 @@ public final class SampleViews {
 
     // ── digest ────────────────────────────────────────────────
 
-    /** 4개 섹션과 카드 4종이 모두 있는 날. */
+    /**
+     * 1~10위 10개. 전체 소개 카드 9개와 짧은 소개 한 줄 1개(6위), {@code reason = null}인 카드 1개(3위),
+     * 직전 순위가 없어 {@code rankChange = null}인 카드 1개(8위)를 담는다.
+     */
     public DigestView digestFull() {
-        return digest(false, true);
+        return digest(false, fullDay());
     }
 
     /** {@link #digestFull()}과 같고 preview = true. */
     public DigestView digestPreview() {
-        return digest(true, true);
+        return digest(true, fullDay());
     }
 
-    /** ③·④가 빈 날. */
+    /** 짧은 소개가 많은 날: 전체 소개 3개(1·2·5위), 짧은 소개 7개 (비용 한도 같은 경우). */
     public DigestView digestSmall() {
-        return digest(false, false);
+        return digest(false, smallDay());
     }
 
     public DigestView digest(String scenario) {
@@ -76,9 +74,9 @@ public final class SampleViews {
         };
     }
 
-    private DigestView digest(boolean preview, boolean allSections) {
-        List<RepoCardView> top10 = List.of(
-                full(1, "▲2", RankTrend.UP, List.of(TOP10), "+3,412", "45.2k", "4년 차", "3일 연속 탑10",
+    private List<RepoCardView> fullDay() {
+        return List.of(
+                full(1, "▲2", RankTrend.UP, "+3,412", "45.2k", "4년 차",
                         "acme/turbo-lint",
                         "4년 차 린터가 하루 만에 1위로 올라섰어요",
                         "코드를 저장할 때마다 실수를 알려 주는 도구예요.",
@@ -86,118 +84,124 @@ public final class SampleViews {
                         "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
                         "v2.0.0 릴리스 (11/24), README 업데이트",
                         "v2.0에서는 검사 엔진을 새로 썼어요.\n설정 파일 없이도 바로 쓸 수 있어요."),
-                change(2, "▲1", RankTrend.UP, "+812", "45.2k", "4년 차", "5일 연속 탑10",
-                        "bigcorp/fast-db", "새 릴리스 v2.1.0",
-                        "이번 릴리스에서는 백업이 2배 빨라지고, 설정 파일 형식이 바뀌었어요."),
-                full(3, "첫 등장", RankTrend.NEW, List.of(TOP10, NEW), "+1,234", "5,678", "생긴 지 6일", "오늘 처음 탑10",
+                full(2, "▼1", RankTrend.DOWN, "+2,812", "88.1k", "5년 차",
+                        "bigcorp/fast-db",
+                        "백업이 2배 빨라진 데이터베이스",
+                        "작은 서버에서도 가볍게 도는 데이터베이스예요.",
+                        "공책 대신 서랍장에 정리하듯, 데이터를 빨리 찾게 나눠 담아요.",
+                        "v2.1.0에서 백업 속도가 2배 빨라졌어요.",
+                        "v2.1.0 릴리스 (11/24)",
+                        "설정 파일 형식이 바뀌어서 올리기 전에 안내를 읽어야 해요."),
+                full(3, "▲4", RankTrend.UP, "+1,234", "5,678", "생긴 지 6일",
                         "newbie/ai-review",
                         "생긴 지 6일 된 신인이 단숨에 3위로",
                         "터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.",
                         "동료에게 리뷰를 부탁하듯, 명령 한 줄로 AI가 바뀐 코드를 읽고 의견을 줘요.",
                         null, null,
                         "README에 따르면 사내에서 1년 동안 쓰던 도구를 공개했어요."),
-                shortLine(6, "다시 등장", RankTrend.REENTRY, List.of(TOP10, REENTRY), "+2,020", "12.4k", "2년 차", "오늘 처음 탑10",
-                        "old/comeback"));
-        List<RepoCardView> newRepos = allSections ? List.of(
-                full(14, "첫 등장", RankTrend.NEW, List.of(NEW), "+640", "1,250", "생긴 지 2일", null,
-                        "solo/tiny-ui",
-                        "이틀 만에 스타 1,250개를 모은 작은 UI 도구",
-                        "버튼과 입력창을 한 줄로 만드는 UI 모음이에요.",
-                        "레고 블록처럼 필요한 화면 조각을 골라 붙이면 돼요.",
-                        null, null,
-                        "의존성이 없어서 파일 하나만 넣으면 돼요."),
-                full(18, "다시 등장", RankTrend.REENTRY, List.of(REENTRY), "+415", "8,900", "3년 차", null,
-                        "team/back-again",
-                        "석 달 만에 다시 돌아온 문서 생성기",
+                full(4, "▲3", RankTrend.UP, "+1,120", "12.4k", "2년 차",
+                        "team/doc-gen",
+                        "코드 주석이 문서 사이트로",
                         "코드 주석으로 문서 사이트를 만들어 주는 도구예요.",
                         "메모만 잘 적어 두면 설명서가 저절로 만들어져요.",
                         "새 버전에서 한국어 검색을 지원하기 시작했어요.",
-                        "v3.0.0 릴리스 (11/23), CHANGELOG 추가",
-                        "지난번에는 8월에 일주일 동안 Trending에 있었고, 그때 최고 순위는 12위였어요."))
-                : List.of();
-        List<RepoCardView> unanalyzed = allSections ? List.of(
-                unanalyzed(27, List.of(NEW), "+430", "1,250", "someone/repo-x"),
-                unanalyzed(34, List.of(REENTRY), "+215", "12.4k", "someone/repo-y"))
-                : List.of();
-        List<RepoCardView> staying = allSections ? List.of(
-                shortLine(4, "▼1", RankTrend.DOWN, List.of(TOP10), "+2,104", "88.1k", "6년 차", "3일 연속 탑10",
-                        "classic/steady"),
-                shortLine(9, "–", RankTrend.SAME, List.of(TOP10), "+410", "3,321", "1년 차", "2일 연속 탑10",
-                        "classic/same-place"))
-                : List.of();
+                        "v3.0.0 릴리스 (11/23), CHANGELOG 업데이트",
+                        "검색 색인을 미리 만들어 두어서 큰 문서도 빨리 찾아요."),
+                full(5, "–", RankTrend.SAME, "+980", "3,321", "1년 차",
+                        "solo/tiny-ui",
+                        "파일 하나로 끝나는 UI 모음",
+                        "버튼과 입력창을 한 줄로 만드는 UI 모음이에요.",
+                        "레고 블록처럼 필요한 화면 조각을 골라 붙이면 돼요.",
+                        "README에 새 예제 20개가 생겼어요.",
+                        "README 업데이트",
+                        "의존성이 없어서 파일 하나만 넣으면 돼요."),
+                shortLine(6, "▲1", RankTrend.UP, "+2,104", "88.1k", "6년 차", "classic/steady"),
+                full(7, "▼4", RankTrend.DOWN, "+760", "20.0k", "3년 차",
+                        "web/fast-router",
+                        "주소만 바꿔도 화면이 바로 바뀌는 라우터",
+                        "웹 화면 사이를 오가는 길을 정해 주는 도구예요.",
+                        "지하철 노선도처럼 어느 주소에서 어느 화면으로 갈지 정해 둬요.",
+                        "v5.0이 나오면서 설정 코드가 절반으로 줄었어요.",
+                        "v5.0.0 릴리스 (11/22)",
+                        "예전 설정도 그대로 읽어서 옮기기 쉬워요."),
+                full(8, null, null, "+640", "1,250", "생긴 지 12일",
+                        "maker/pixel-art",
+                        "그림판처럼 쓰는 픽셀 아트 편집기",
+                        "브라우저에서 바로 쓰는 픽셀 아트 편집기예요.",
+                        "모눈종이에 한 칸씩 색을 칠하듯 그림을 그려요.",
+                        "애니메이션 내보내기가 새로 생겼어요.",
+                        "CHANGELOG 업데이트",
+                        "만든 그림을 GIF로 바로 저장할 수 있어요."),
+                full(9, "–", RankTrend.SAME, "+520", "9,999", "7개월 차",
+                        "data/csv-kit",
+                        "엑셀 없이 CSV를 다루는 명령어 모음",
+                        "터미널에서 CSV 파일을 거르고 합치는 도구예요.",
+                        "표 계산기를 열지 않고도 표를 자르고 붙일 수 있어요.",
+                        "큰 파일을 나눠 읽게 되면서 메모리를 덜 써요.",
+                        "README 업데이트",
+                        "1GB 넘는 파일도 한 번에 처리해요."),
+                full(10, "▼1", RankTrend.DOWN, "+410", "1000.0k", "9년 차",
+                        "giant/framework",
+                        "100만 스타 프레임워크의 새 버전",
+                        "웹 서비스를 만드는 데 쓰는 프레임워크예요.",
+                        "집을 지을 때 쓰는 뼈대처럼 기본 구조를 미리 갖춰 줘요.",
+                        "v10.0에서 처음 뜨는 속도가 두 배가 됐어요.",
+                        "v10.0.0 릴리스 (11/25)",
+                        "오래된 API 몇 개가 빠져서 안내를 보고 옮겨야 해요."));
+    }
 
-        int top10Count = top10.size();
-        int newCount = newRepos.size() + unanalyzed.size();
-        int stayingCount = staying.size();
-        int total = top10Count + newCount + stayingCount;
+    private List<RepoCardView> smallDay() {
+        List<RepoCardView> full = fullDay();
+        return List.of(
+                full.get(0),
+                full.get(1),
+                shortLine(3, "▲4", RankTrend.UP, "+1,234", "5,678", "생긴 지 6일", "newbie/ai-review"),
+                shortLine(4, "▲3", RankTrend.UP, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
+                full.get(4),
+                shortLine(6, "▲1", RankTrend.UP, "+2,104", "88.1k", "6년 차", "classic/steady"),
+                shortLine(7, "▼4", RankTrend.DOWN, "+760", "20.0k", "3년 차", "web/fast-router"),
+                shortLine(8, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"),
+                shortLine(9, "–", RankTrend.SAME, "+520", "9,999", "7개월 차", "data/csv-kit"),
+                shortLine(10, "▼1", RankTrend.DOWN, "+410", "1000.0k", "9년 차", "giant/framework"));
+    }
+
+    private DigestView digest(boolean preview, List<RepoCardView> top10) {
+        int total = top10.size();
         return new DigestView(
                 DATE, "11월 25일 (수)", "11/25", preview,
                 "[깃줍] 11/25 오늘 주운 레포 " + total + "개",
                 top10.getFirst().hook(),
-                total, top10Count, newCount, stayingCount,
-                countSummary(top10Count, newCount, stayingCount),
-                top10, newRepos, unanalyzed, staying,
+                total,
+                top10,
                 baseUrl + "/archive",
                 baseUrl + "/archive/" + DATE);
     }
 
-    private static String countSummary(int top10, int news, int staying) {
-        StringBuilder sb = new StringBuilder();
-        append(sb, "탑10", top10);
-        append(sb, "새로 등장", news);
-        append(sb, "계속 머무는", staying);
-        return sb.toString();
-    }
-
-    private static void append(StringBuilder sb, String label, int count) {
-        if (count == 0) {
-            return;
-        }
-        if (!sb.isEmpty()) {
-            sb.append(" · ");
-        }
-        sb.append(label).append(' ').append(count);
-    }
-
-    private RepoCardView full(int rank, String rankChange, RankTrend trend, List<BadgeView> badges,
-                              String todayStars, String totalStars, String age, String streak,
+    private RepoCardView full(int rank, String rankChange, RankTrend trend,
+                              String todayStars, String totalStars, String age,
                               String fullName, String hook, String oneLiner, String easy,
                               String reason, String evidence, String detail) {
-        return card(CardKind.FULL, rank, rankChange, trend, badges, todayStars, totalStars, age, streak, fullName,
-                null, hook, oneLiner, easy, reason, evidence, detail, null);
+        return card(CardKind.FULL, rank, rankChange, trend, todayStars, totalStars, age, fullName,
+                hook, oneLiner, easy, reason, evidence, detail);
     }
 
-    private RepoCardView change(int rank, String rankChange, RankTrend trend, String todayStars, String totalStars,
-                                String age, String streak, String fullName, String releaseLabel, String changeSummary) {
-        return card(CardKind.CHANGE, rank, rankChange, trend, List.of(TOP10), todayStars, totalStars, age, streak,
-                fullName, releaseLabel, null, null, null, null, null, null, changeSummary);
+    private RepoCardView shortLine(int rank, String rankChange, RankTrend trend,
+                                   String todayStars, String totalStars, String age, String fullName) {
+        return card(CardKind.SHORT, rank, rankChange, trend, todayStars, totalStars, age, fullName,
+                null, null, null, null, null, null);
     }
 
-    private RepoCardView shortLine(int rank, String rankChange, RankTrend trend, List<BadgeView> badges,
-                                   String todayStars, String totalStars, String age, String streak, String fullName) {
-        return card(CardKind.SHORT, rank, rankChange, trend, badges, todayStars, totalStars, age, streak, fullName,
-                null, null, null, null, null, null, null, null);
-    }
-
-    private RepoCardView unanalyzed(int rank, List<BadgeView> badges, String todayStars, String totalStars,
-                                    String fullName) {
-        boolean isNew = badges.contains(NEW);
-        return card(CardKind.UNANALYZED, rank, isNew ? "첫 등장" : "다시 등장", isNew ? RankTrend.NEW : RankTrend.REENTRY,
-                badges, todayStars, totalStars, null, null, fullName,
-                null, null, null, null, null, null, null, null);
-    }
-
-    private RepoCardView card(CardKind kind, int rank, String rankChange, RankTrend trend, List<BadgeView> badges,
-                              String todayStars, String totalStars, String age, String streak, String fullName,
-                              String releaseLabel, String hook, String oneLiner, String easy, String reason,
-                              String evidence, String detail, String changeSummary) {
+    private RepoCardView card(CardKind kind, int rank, String rankChange, RankTrend trend,
+                              String todayStars, String totalStars, String age, String fullName,
+                              String hook, String oneLiner, String easy, String reason,
+                              String evidence, String detail) {
         String anchorId = fullName.replace("/", "--");
         return new RepoCardView(
                 kind, fullName, "https://github.com/" + fullName, anchorId,
                 baseUrl + "/archive/" + DATE + "#" + anchorId,
                 "/repos/" + fullName,
-                rank, rank + "위", rankChange, trend, badges, todayStars, totalStars, age, streak,
-                releaseLabel, hook, oneLiner, easy, reason, evidence, detail, changeSummary);
+                rank, rank + "위", rankChange, trend, todayStars, totalStars, age,
+                hook, oneLiner, easy, reason, evidence, detail);
     }
 
     // ── archive (W8) ──────────────────────────────────────────
@@ -211,18 +215,15 @@ public final class SampleViews {
                 "브라우저를 조종하는 AI가 1위에",
                 "주말에도 꾸준한 데이터베이스",
                 "생긴 지 3일 된 신인의 질주"};
-        int[][] counts = {{4, 4, 2}, {5, 2, 3}, {6, 0, 4}, {3, 1, 0}, {7, 3, 3}};
         List<ArchiveItemView> items = new java.util.ArrayList<>();
         for (int i = 0; i < 5; i++) {
             LocalDate date = DATE.minusDays(i);
-            int[] c = counts[i];
             items.add(new ArchiveItemView(
                     date,
                     String.format(Locale.ROOT, "%d월 %d일 (%s)", date.getMonthValue(), date.getDayOfMonth(), weekdays[i]),
                     "/archive/" + date,
                     headlines[i],
-                    c[0] + c[1] + c[2],
-                    countSummary(c[0], c[1], c[2])));
+                    10));
         }
         return new ArchiveListView(List.copyOf(items));
     }
@@ -261,7 +262,7 @@ public final class SampleViews {
                 fullName, "https://github.com/" + fullName, "88.1k", "6년 차",
                 null, null,
                 List.of(
-                        history(DATE, "4위", "짧은 소개", anchorId),
+                        history(DATE, "6위", "짧은 소개", anchorId),
                         history(DATE.minusDays(1), "3위", "짧은 소개", anchorId)));
     }
 

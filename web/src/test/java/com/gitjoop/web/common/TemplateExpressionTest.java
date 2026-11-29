@@ -28,7 +28,7 @@ class TemplateExpressionTest {
                 new Context(Locale.KOREAN, Map.of("digest", digest, "theme", theme)));
 
         assertThat(html).contains("<p id=\"hook\">" + digest.top10().getFirst().hook() + "</p>");
-        assertThat(html).contains("<p id=\"kind\">CHANGE</p>");
+        assertThat(html).contains("<p id=\"kind\">SHORT</p>");
         assertThat(html).doesNotContain("숨겨져야 함");
         assertThat(html).contains("<p id=\"accent\">" + theme.light().get("accent") + "</p>");
     }

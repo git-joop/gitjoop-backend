@@ -2,7 +2,6 @@ package com.gitjoop.core.view.format;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.view.BadgeView;
 import com.gitjoop.core.view.RankTrend;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -11,7 +10,6 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -23,16 +21,12 @@ import java.util.StringJoiner;
  */
 public final class DisplayText {
 
-    public static final BadgeView BADGE_TOP10 = new BadgeView("TOP10", "탑10");
-    public static final BadgeView BADGE_NEW = new BadgeView("NEW", "신규");
-    public static final BadgeView BADGE_REENTRY = new BadgeView("REENTRY", "재등장");
-
     /** 순위 변화 표기와 색 고르기용 방향. */
     public record RankChange(String label, RankTrend trend) {}
 
     private DisplayText() {}
 
-    // ── 순위·배지 (§5.1, §5.2) ────────────────────────────────
+    // ── 순위 (§5.2) ────────────────────────────────
 
     /** "3위" */
     public static String rankLabel(int rank) {
@@ -40,36 +34,19 @@ public final class DisplayText {
     }
 
     /**
-     * 직전 수집 순위와 비교한 변화. 신규 진입은 "첫 등장", 재등장은 "다시 등장"이 순위 비교보다 먼저다.
-     * 새 레포가 아닌데 직전 순위가 없으면(정상 흐름에서는 없음) "–"로 둔다.
+     * 직전 수집 순위와 비교한 변화 (04-ui-design.md §5.2): 오름 "▲3", 내림 "▼2", 그대로 "–".
+     * 직전 순위가 없으면(직전 수집에 없던 레포, 첫 성공 수집한 날) 표시하지 않으므로 null을 돌려준다.
      */
-    public static RankChange rankChange(Integer previousRank, int rank, boolean newEntry, boolean reentry) {
-        if (newEntry) {
-            return new RankChange("첫 등장", RankTrend.NEW);
+    public static RankChange rankChange(Integer previousRank, int rank) {
+        if (previousRank == null) {
+            return null;
         }
-        if (reentry) {
-            return new RankChange("다시 등장", RankTrend.REENTRY);
-        }
-        if (previousRank == null || previousRank == rank) {
+        if (previousRank == rank) {
             return new RankChange("–", RankTrend.SAME);
         }
         return previousRank > rank
                 ? new RankChange("▲" + (previousRank - rank), RankTrend.UP)
                 : new RankChange("▼" + (rank - previousRank), RankTrend.DOWN);
-    }
-
-    /** 탑10 → 신규/재등장 순서. */
-    public static List<BadgeView> badges(boolean top10, boolean newEntry, boolean reentry) {
-        List<BadgeView> badges = new ArrayList<>(2);
-        if (top10) {
-            badges.add(BADGE_TOP10);
-        }
-        if (newEntry) {
-            badges.add(BADGE_NEW);
-        } else if (reentry) {
-            badges.add(BADGE_REENTRY);
-        }
-        return List.copyOf(badges);
     }
 
     // ── 숫자 (§5.3) ──────────────────────────────────────────
@@ -108,19 +85,6 @@ public final class DisplayText {
         return Math.max(1, period.getMonths()) + "개월 차";
     }
 
-    /** 연속 탑10: 탑10이 아니면 null, 1일 이하면 "오늘 처음 탑10", 그 밖에는 "n일 연속 탑10". */
-    public static String streakLabel(boolean top10, int streakDays) {
-        if (!top10) {
-            return null;
-        }
-        return streakDays <= 1 ? "오늘 처음 탑10" : streakDays + "일 연속 탑10";
-    }
-
-    /** "새 릴리스 v2.1.0". 태그를 모르면 null. */
-    public static String releaseLabel(String tag) {
-        return isBlank(tag) ? null : "새 릴리스 " + tag;
-    }
-
     // ── 날짜 (§5.3) ──────────────────────────────────────────
 
     /** "11월 25일 (수)" */
@@ -134,35 +98,19 @@ public final class DisplayText {
         return date.getMonthValue() + "/" + date.getDayOfMonth();
     }
 
-    // ── 소개 분량·섹션 ────────────────────────────────────────
+    // ── 소개 분량 ─────────────────────────────────────────────
 
-    /** "전체 소개" / "변화 소개" / "짧은 소개" */
+    /** "전체 소개" / "짧은 소개" (W10 소개 이력) */
     public static String volumeLabel(IntroVolume volume) {
         return switch (volume) {
             case FULL -> "전체 소개";
-            case CHANGE -> "변화 소개";
             case SHORT -> "짧은 소개";
         };
     }
 
-    /** "탑10 6 · 새로 등장 4 · 계속 머무는 2". 0인 섹션은 뺀다. */
-    public static String countSummary(int top10Count, int newCount, int stayingCount) {
-        StringJoiner joiner = new StringJoiner(" · ");
-        if (top10Count > 0) {
-            joiner.add("탑10 " + top10Count);
-        }
-        if (newCount > 0) {
-            joiner.add("새로 등장 " + newCount);
-        }
-        if (stayingCount > 0) {
-            joiner.add("계속 머무는 " + stayingCount);
-        }
-        return joiner.toString();
-    }
-
     // ── 제목·미리보기 문구 (F-031, DEC-22) ─────────────────────
 
-    /** "[깃줍] 11/25 오늘 주운 레포 12개" */
+    /** "[깃줍] 11/25 오늘 주운 레포 10개" */
     public static String subject(String siteName, LocalDate date, int totalCount) {
         return "[" + siteName + "] " + shortDateLabel(date) + " 오늘 주운 레포 " + totalCount + "개";
     }

@@ -6,7 +6,6 @@ import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.format.DisplayText;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -14,14 +13,9 @@ import org.springframework.stereotype.Component;
 /**
  * 하루치 소개 행 → {@link DigestView} (02-architecture.md §6.3, planning/02 §4.1). 메일과 웹이 같은 함수를 쓴다.
  *
- * <p>섹션 나누기 ("새 레포" = 신규 진입 또는 재등장, 각 목록은 순위순):
- * <ul>
- *   <li>② {@code top10}: 탑10의 전체·변화 소개, 그리고 탑10 안 새 레포의 짧은 소개 한 줄</li>
- *   <li>③ {@code newRepos}: 탑10 밖 새 레포의 전체 소개</li>
- *   <li>③ {@code unanalyzed}: 탑10 밖 새 레포 중 짧은 소개로 바뀐 것</li>
- *   <li>④ {@code staying}: 새 레포가 아닌 탑10의 짧은 소개</li>
- * </ul>
- * 탑10 밖이면서 새 레포도 아닌 행은 정상 흐름에서 생기지 않으므로 싣지 않는다.
+ * <p>그날 소개 행을 <b>순위순으로 모두</b> {@code top10}에 늘어놓기만 한다. 순위·이력으로 섹션을 나누거나 행을 빼지
+ * 않는다(선별은 {@code batch.select}의 규칙 한 곳, 02-architecture.md §2.6). 소개 행이 10개가 아닌 날에도 있는 행을
+ * 모두 싣는다. 카드 종류는 최종 분량을 그대로 따른다(전체 소개 → FULL, 짧은 소개 → SHORT).
  */
 @Component
 public class DigestAssembler {
@@ -45,39 +39,12 @@ public class DigestAssembler {
      *     (02-architecture.md §6.3). 1위가 실리지 않은 날(정상 흐름에서는 없음)에도 다른 레포의 hook을 쓰지 않는다.
      */
     public DigestView assemble(LocalDate date, boolean preview, List<DigestRow> rows, String trendingFirstFullName) {
-        List<DigestRow> sorted = rows.stream().sorted(Comparator.comparingInt(DigestRow::rank)).toList();
-
-        List<RepoCardView> top10 = new ArrayList<>();
-        List<RepoCardView> newRepos = new ArrayList<>();
-        List<RepoCardView> unanalyzed = new ArrayList<>();
-        List<RepoCardView> staying = new ArrayList<>();
-        RepoCardView first = null; // 실린 레포 중 rank == 1
-
-        for (DigestRow row : sorted) {
-            CardKind kind = kindOf(row);
-            if (kind == null) {
-                continue;
-            }
-            RepoCardView card = card(row, date, kind);
-            if (row.top10()) {
-                if (kind == CardKind.SHORT && !row.newRepo()) {
-                    staying.add(card);
-                } else {
-                    top10.add(card);
-                }
-            } else if (kind == CardKind.FULL) {
-                newRepos.add(card);
-            } else {
-                unanalyzed.add(card);
-            }
-            if (first == null && row.rank() == 1) {
-                first = card;
-            }
-        }
-
-        int newCount = newRepos.size() + unanalyzed.size();
-        int total = top10.size() + newCount + staying.size();
-        String preheader = preheader(first, trendingFirstFullName);
+        List<RepoCardView> top10 = rows.stream()
+                .sorted(Comparator.comparingInt(DigestRow::rank))
+                .map(row -> card(row, date, kindOf(row)))
+                .toList();
+        RepoCardView first = top10.stream().filter(c -> c.rank() == 1).findFirst().orElse(null);
+        int total = top10.size();
 
         return new DigestView(
                 date,
@@ -85,14 +52,9 @@ public class DigestAssembler {
                 DisplayText.shortDateLabel(date),
                 preview,
                 DisplayText.subject(siteName, date, total),
-                preheader,
+                preheader(first, trendingFirstFullName),
                 total,
-                top10.size(), newCount, staying.size(),
-                DisplayText.countSummary(top10.size(), newCount, staying.size()),
-                List.copyOf(top10),
-                List.copyOf(newRepos),
-                List.copyOf(unanalyzed),
-                List.copyOf(staying),
+                top10,
                 baseUrl + "/archive",
                 pageUrl(date));
     }
@@ -104,31 +66,19 @@ public class DigestAssembler {
         return trendingFirstFullName == null ? null : DisplayText.preheader(null, trendingFirstFullName);
     }
 
-    /**
-     * 카드 종류. 탑10 밖 새 레포가 짧은 소개면 UNANALYZED, 탑10 밖 기존 레포는 null(싣지 않음).
-     *
-     * <p>변화 소개는 탑10 안의 기존 레포만 받는다(planning/02 §4.1). 탑10 밖 새 레포가 CHANGE인 경우는
-     * 정상 흐름에서 생기지 않지만, 생기면 카드가 아니라 ③의 한 줄(UNANALYZED)로 싣는다. 변화 카드는
-     * 이전 소개를 전제로 하므로 새 레포 섹션에 맞지 않고, 행을 버리면 개수·이력이 어긋나기 때문이다.
-     */
+    /** 카드 종류 = 최종 분량. */
     static CardKind kindOf(DigestRow row) {
-        if (!row.top10() && !row.newRepo()) {
-            return null;
-        }
         return switch (row.volume()) {
             case FULL -> CardKind.FULL;
-            case CHANGE -> row.top10() ? CardKind.CHANGE : CardKind.UNANALYZED;
-            case SHORT -> row.top10() ? CardKind.SHORT : CardKind.UNANALYZED;
+            case SHORT -> CardKind.SHORT;
         };
     }
 
     /** 카드 1장. 종류에 맞지 않는 필드는 null로 비운다 (05-tickets.md §3 주석). */
     public RepoCardView card(DigestRow row, LocalDate date, CardKind kind) {
-        DisplayText.RankChange change = DisplayText.rankChange(
-                row.previousRank(), row.rank(), row.newEntry(), row.reentry());
+        DisplayText.RankChange change = DisplayText.rankChange(row.previousRank(), row.rank());
         String anchorId = DisplayText.anchorId(row.owner(), row.name());
         boolean full = kind == CardKind.FULL;
-        boolean changeCard = kind == CardKind.CHANGE;
         String reason = full ? blankToNull(row.reason()) : null;
 
         return new RepoCardView(
@@ -140,21 +90,17 @@ public class DigestAssembler {
                 "/repos/" + row.fullName(),
                 row.rank(),
                 DisplayText.rankLabel(row.rank()),
-                change.label(),
-                change.trend(),
-                DisplayText.badges(row.top10(), row.newEntry(), row.reentry()),
+                change == null ? null : change.label(),
+                change == null ? null : change.trend(),
                 row.todayStars() == null ? null : DisplayText.todayStars(row.todayStars()),
                 row.totalStars() == null ? null : DisplayText.totalStars(row.totalStars()),
                 DisplayText.ageLabel(row.githubCreatedAt(), date),
-                DisplayText.streakLabel(row.top10(), row.top10StreakDays()),
-                changeCard ? DisplayText.releaseLabel(row.releaseTag()) : null,
                 full ? blankToNull(row.hook()) : null,
                 full ? blankToNull(row.oneLiner()) : null,
                 full ? blankToNull(row.easyExplanation()) : null,
                 reason,
                 reason == null ? null : blankToNull(row.evidenceText()),
-                full ? blankToNull(row.detail()) : null,
-                changeCard ? blankToNull(row.changeSummary()) : null);
+                full ? blankToNull(row.detail()) : null);
     }
 
     private String pageUrl(LocalDate date) {

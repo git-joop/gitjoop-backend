@@ -190,6 +190,38 @@ class SchemaMigrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void V16_1_적용_뒤에는_쓰지_않는_선별_칸과_CHANGE_분량이_없다() {
+        assertThat(jdbc.queryForList("select version from flyway_schema_history where success", String.class))
+                .contains("16.1");
+        assertThat(columns("introduction")).doesNotContain("is_new_entry", "is_reentry", "already_introduced",
+                        "prev_appearance_start", "prev_appearance_end", "prev_best_rank", "top10_streak_days",
+                        "change_summary")
+                .contains("rank", "previous_rank", "planned_volume", "volume", "final_volume");
+        assertThat(columns("repository")).doesNotContain("last_full_intro_date").contains("first_seen_date");
+        for (String name : new String[] {"ck_introduction_planned_volume", "ck_introduction_volume",
+                "ck_introduction_final_volume"}) {
+            assertThat(constraint(name)).doesNotContain("CHANGE").contains("FULL", "SHORT");
+        }
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"planned_volume", "volume", "final_volume"})
+    void V16_1_적용_뒤에_CHANGE_분량은_저장할_수_없다(String column) {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
+        Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
+        Introduction intro = intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
+
+        assertThatThrownBy(() -> jdbc.update("update introduction set " + column + " = 'CHANGE' where id = ?",
+                intro.getId()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private java.util.List<String> columns(String table) {
+        return jdbc.queryForList("select column_name from information_schema.columns"
+                + " where table_schema = 'public' and table_name = ?", String.class, table);
+    }
+
     private String constraint(String name) {
         return jdbc.queryForObject("select pg_get_constraintdef(oid) from pg_constraint where conname = ?",
                 String.class, name);

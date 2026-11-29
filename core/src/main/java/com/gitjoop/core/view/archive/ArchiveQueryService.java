@@ -80,7 +80,7 @@ public class ArchiveQueryService {
                 .getResultList().stream()
                 .map(digests::build)
                 .map(d -> new ArchiveItemView(d.date(), d.dateLabel(), "/archive/" + d.date(),
-                        d.preheader(), d.totalCount(), d.countSummary()))
+                        d.preheader(), d.totalCount()))
                 .toList();
         return new ArchiveListView(items);
     }

@@ -130,8 +130,9 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
         assertThat(count("repository")).isEqualTo(10);
         assertThat(jdbc.queryForObject("select success from trending_snapshot where id = ?", Boolean.class,
                 failed.snapshotId())).isFalse();
-        assertThat(jdbc.queryForObject("select last_full_intro_date from repository where full_name = 'owner1/repo1'",
-                LocalDate.class)).isEqualTo(today.minusDays(3));
+        assertThat(jdbc.queryForObject("select i.final_volume from introduction i join daily_run r on r.id = i.run_id"
+                + " join repository p on p.id = i.repo_id where p.full_name = 'owner1/repo1' and r.run_date = ?",
+                String.class, today.minusDays(3))).isEqualTo("FULL");
         assertThat(jdbc.queryForList("select analysis_status from introduction order by rank", String.class))
                 .containsExactly("DONE", "NOT_REQUIRED");
         assertThat(jdbc.queryForList("select status from subscriber order by email", String.class))

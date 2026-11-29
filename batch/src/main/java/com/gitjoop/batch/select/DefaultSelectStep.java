@@ -36,7 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <ul>
  *   <li>과거 = {@code run_date < 오늘}인 성공 스냅샷만. 실패한 날은 비교에 쓰지 않는다 (F-015).</li>
  *   <li>과거 성공 스냅샷이 없는 첫 성공 수집한 날도 같은 흐름이다. 직전 순위는 모두 {@code null}.</li>
- *   <li>연속 탑10 일수는 계산하지 않는다. {@code introduction.top10_streak_days}는 BE-016이 지울 때까지 기본값 0이다.</li>
+ *   <li>연속 탑10 일수는 계산하지 않는다(필요하면 Trending 기록으로 다시 계산, §2.6).</li>
  *   <li>한 트랜잭션에서 소개 행을 모두 만든다. 그날 소개 행이 이미 있으면 아무것도 하지 않는다(재실행 멱등).</li>
  *   <li>상태 전이({@code daily_run.status})는 스케줄러(BE-012)가 결과를 보고 한다.</li>
  *   <li>{@code daily_run.previous_success_run_date}는 수집 단계(BE-002)가 채우는 칸이라 쓰지 않는다 (§2.3).</li>
@@ -142,11 +142,7 @@ public class DefaultSelectStep implements SelectStep {
         return ranks;
     }
 
-    /**
-     * 규칙 결과를 소개 행으로. 유형·재등장 칸({@code is_new_entry}, {@code is_reentry}, {@code already_introduced},
-     * {@code prev_appearance_start/end}, {@code prev_best_rank})과 {@code top10_streak_days}는 BE-016이 지울 때까지
-     * 기본값({@code false}/{@code null}/0)이다.
-     */
+    /** 규칙 결과를 소개 행으로. */
     private static Introduction toIntroduction(DailyRun run, Repo repo, Pick pick, Instant now) {
         RepoFacts f = pick.facts();
         Introduction intro = new Introduction(run, repo, f.rank(), pick.plannedVolume(), now);
