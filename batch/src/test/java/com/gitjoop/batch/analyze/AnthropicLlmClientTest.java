@@ -109,6 +109,12 @@ class AnthropicLlmClientTest {
     }
 
     @Test
+    void model_context_window_exceeded는_max_tokens와_같이_짧은_소개_대상으로_돌려준다() {
+        nextBody.set(message("model_context_window_exceeded", "{\"hook\":"));
+        assertThat(client().complete(request()).stopReason()).isEqualTo(LlmResponse.StopReason.MAX_TOKENS);
+    }
+
+    @Test
     void 서버_오류는_다시_요청하지_않고_LlmClientException이다() {
         nextStatus.set(529);
         nextBody.set("{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}");
