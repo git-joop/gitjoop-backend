@@ -4,6 +4,7 @@ import static com.gitjoop.batch.detail.FakeGitHubClient.draft;
 import static com.gitjoop.batch.detail.FakeGitHubClient.prerelease;
 import static com.gitjoop.batch.detail.FakeGitHubClient.release;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.AnalysisStatus;
@@ -29,7 +30,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +47,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * BE-004·BE-015 수용 기준: 상세 수집·변화 계산. 실제 postgres:18(Flyway V1), 메모리 가짜 GitHub, 바꿀 수 있는 Clock으로 확인한다.
+ * BE-004·BE-015·BE-018 수용 기준: 상세 수집·변화 계산. 실제 postgres:18(Flyway V1), 메모리 가짜 GitHub, 바꿀 수 있는 Clock으로 확인한다.
  * GitHub HTTP 호출 자체는 {@link RestGitHubClientTest}가 MockRestServiceServer로 확인한다.
  */
 @SpringBootTest(classes = GitHubDetailStepTest.App.class, properties = {
@@ -113,6 +116,12 @@ class GitHubDetailStepTest {
         gitHub.reset();
     }
 
+    /** 인터럽트 테스트가 실패해도 다음 테스트에 인터럽트 표시가 남지 않게 한다. */
+    @AfterEach
+    void clearInterrupt() {
+        Thread.interrupted();
+    }
+
     // ── 도우미 ──────────────────────────────────────────────
 
     /** 그날 06:00 KST(수집·선별 뒤)에 상세 수집한다. */
@@ -135,6 +144,24 @@ class GitHubDetailStepTest {
 
     Introduction intro(DailyRun run, String fullName, IntroVolume planned) {
         return intro(run, fullName, planned, i -> {});
+    }
+
+    /** 순위를 정한 전체 소개 행. 상세 수집은 순위순으로 레포를 처리한다. */
+    Introduction introAt(DailyRun run, String fullName, int rank) {
+        return introductions.save(new Introduction(run, repo(fullName), rank, IntroVolume.FULL, clock.instant()));
+    }
+
+    boolean hasSnapshot(String fullName, DailyRun run) {
+        return Boolean.TRUE.equals(tx.execute(s ->
+                history.of(repo(fullName), runs.findById(run.getId()).orElseThrow()).isPresent()));
+    }
+
+    /** 소개 행이 상세 수집 전 그대로인지(분량·짧은 소개 사유·AI 분석 상태). */
+    void assertUntouched(Introduction intro) {
+        Introduction reloaded = reload(intro);
+        assertThat(reloaded.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(reloaded.getShortReason()).isNull();
+        assertThat(reloaded.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
     }
 
     Introduction reload(Introduction intro) {
@@ -371,5 +398,141 @@ class GitHubDetailStepTest {
         step.run(day3.getId());
 
         assertThat(snapshot("octo/cat", day3).getReadmeDiff()).contains("-처음", "+나중");
+    }
+
+    @Test
+    void GitHub_오류로_실패한_레포는_success_false와_짧은_소개_DETAIL_FAILED다() {
+        gitHub.repo("octo/broken").fail = true;
+        DailyRun run = runOn(DAY1);
+        Introduction broken = intro(run, "octo/broken", IntroVolume.FULL);
+
+        step.run(run.getId());
+
+        RepoDetailSnapshot snapshot = snapshot("octo/broken", run);
+        assertThat(snapshot.isSuccess()).isFalse();
+        assertThat(snapshot.getFailureReason()).isEqualTo("octo/broken releases 요청 실패: 500");
+        Introduction reloaded = reload(broken);
+        assertThat(reloaded.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(reloaded.getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED);
+        assertThat(reloaded.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
+    }
+
+    // ── 인터럽트(앱 종료) ─────────────────────────────────────
+
+    @Test
+    void GitHub_호출_중_인터럽트되면_중단하고_남은_레포는_건드리지_않으며_다시_부르면_남은_레포부터_수집한다() {
+        DailyRun run = runOn(DAY1);
+        Introduction first = introAt(run, "octo/one", 1);
+        Introduction second = introAt(run, "octo/two", 2);
+        Introduction third = introAt(run, "octo/three", 3);
+        // RestGitHubClient처럼: 인터럽트된 스레드에서 요청이 GitHubClientException으로 바뀌고 표시는 켜진 채다
+        gitHub.repo("octo/two").onCall = what -> {
+            Thread.currentThread().interrupt();
+            throw new GitHubClientException("octo/two " + what + " 요청 실패",
+                    new IllegalStateException("Request was interrupted"));
+        };
+
+        assertThatThrownBy(() -> step.run(run.getId())).isInstanceOf(CancellationException.class);
+        assertThat(Thread.interrupted()).as("인터럽트 표시는 켜진 채").isTrue();
+
+        assertThat(snapshot("octo/one", run).isSuccess()).isTrue();
+        assertThat(hasSnapshot("octo/two", run)).as("인터럽트된 레포를 DETAIL_FAILED로 저장하지 않음").isFalse();
+        assertThat(hasSnapshot("octo/three", run)).isFalse();
+        assertUntouched(second);
+        assertUntouched(third);
+        assertThat(gitHub.calls).noneMatch(call -> call.endsWith("octo/three"));
+
+        // 재시작: 이미 저장된 레포는 다시 부르지 않고 남은 레포부터
+        gitHub.repo("octo/two").onCall = what -> {};
+        gitHub.calls.clear();
+        step.run(run.getId());
+
+        assertThat(gitHub.calls).noneMatch(call -> call.endsWith("octo/one"));
+        assertThat(gitHub.calls).contains("releases octo/two", "releases octo/three");
+        assertThat(snapshot("octo/two", run).isSuccess()).isTrue();
+        assertThat(snapshot("octo/three", run).isSuccess()).isTrue();
+        assertUntouched(first);
+        assertUntouched(second);
+        assertUntouched(third);
+    }
+
+    @Test
+    void 레포_사이에_인터럽트되면_다음_레포를_시작하지_않고_중단한다() {
+        DailyRun run = runOn(DAY1);
+        introAt(run, "octo/one", 1);
+        Introduction second = introAt(run, "octo/two", 2);
+        // 1번째 레포의 마지막 요청 중에 인터럽트가 걸렸지만 요청 자체는 끝남
+        gitHub.repo("octo/one").onCall = what -> {
+            if (what.equals("changelog")) {
+                Thread.currentThread().interrupt();
+            }
+        };
+
+        assertThatThrownBy(() -> step.run(run.getId())).isInstanceOf(CancellationException.class);
+        assertThat(Thread.interrupted()).isTrue();
+
+        assertThat(gitHub.calls).noneMatch(call -> call.endsWith("octo/two"));
+        assertThat(hasSnapshot("octo/two", run)).isFalse();
+        assertUntouched(second);
+    }
+
+    // ── 레포 하나의 예기치 못한 오류 ───────────────────────────
+
+    @Test
+    void 레포_하나에서_예기치_못한_오류가_나면_그_레포만_실패로_두고_나머지는_정상_수집한다() {
+        DailyRun run = runOn(DAY1);
+        Introduction first = introAt(run, "octo/one", 1);
+        Introduction second = introAt(run, "octo/two", 2);
+        Introduction third = introAt(run, "octo/three", 3);
+        gitHub.repo("octo/two").onCall = what -> {
+            if (what.equals("repo")) {
+                throw new IllegalStateException("외부 데이터 이상", new NumberFormatException("x"));
+            }
+        };
+
+        step.run(run.getId()); // 예외 없이 끝남
+
+        RepoDetailSnapshot failed = snapshot("octo/two", run);
+        assertThat(failed.isSuccess()).isFalse();
+        assertThat(failed.getFailureReason()).startsWith("예기치 못한 오류 (")
+                .isEqualTo("예기치 못한 오류 (IllegalStateException ← NumberFormatException)");
+        Introduction reloaded = reload(second);
+        assertThat(reloaded.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(reloaded.getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED);
+        assertThat(reloaded.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
+
+        assertThat(snapshot("octo/one", run).isSuccess()).isTrue();
+        assertThat(snapshot("octo/three", run).isSuccess()).isTrue();
+        assertUntouched(first);
+        assertUntouched(third);
+    }
+
+    @Test
+    void 저장_중_DB_오류가_나도_그_레포의_저장은_버리고_새_트랜잭션으로_실패를_기록한다() {
+        // PostgreSQL은 문자열 칸(varchar·text 모두)에 NUL 문자(\u0000)를 받지 않는다. 칸 길이·타입에 기대지 않고
+        // 저장 트랜잭션 안에서 상세 수집 기록을 쓴 뒤 릴리스 저장(본문은 release에만 들어감)이 실패하게 한다
+        gitHub.repo("octo/two").releases.add(new GitHubRelease("v1.0.0", "v1.0.0", "노트\u0000끝",
+                "https://github.com/octo/two/releases/tag/v1.0.0", Instant.parse("2026-11-20T00:00:00Z"), false, false));
+        DailyRun run = runOn(DAY1);
+        introAt(run, "octo/one", 1);
+        Introduction second = introAt(run, "octo/two", 2);
+        Introduction third = introAt(run, "octo/three", 3);
+
+        step.run(run.getId());
+
+        RepoDetailSnapshot failed = snapshot("octo/two", run);
+        assertThat(failed.isSuccess()).isFalse();
+        assertThat(failed.getFailureReason()).startsWith("예기치 못한 오류 (");
+        assertThat(failed.getReadme()).as("버린 트랜잭션의 성공 기록은 남지 않음").isNull();
+        assertThat(jdbc.queryForObject("select count(*) from release", Integer.class)).isZero();
+        assertThat(reload(second).getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED);
+        assertThat(snapshot("octo/three", run).isSuccess()).isTrue();
+        assertUntouched(third);
+    }
+
+    @Test
+    void 클래스_이름_사슬은_단순_이름을_원인_순서로_잇고_메시지를_담지_않는다() {
+        assertThat(GitHubDetailStep.describe(new IllegalStateException("secret", new RuntimeException("x"))))
+                .isEqualTo("IllegalStateException ← RuntimeException");
     }
 }
