@@ -1,6 +1,8 @@
 package com.gitjoop.core.subscription;
 
+import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.view.SubscribeError;
 import java.time.Clock;
@@ -15,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -23,12 +26,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 구독 도메인: 신청·인증·수신 거부·정리 (F-001~F-005, F-008, F-010, F-027, DEC-15, DEC-16).
  *
  * <ul>
- *   <li>시각은 주입된 {@link Clock}에서만 읽는다. "하루"는 그 Clock의 시간대(Asia/Seoul) 날짜다.</li>
+ *   <li>시각은 주입된 {@link Clock}에서만 읽는다. "하루"는 {@link CoreConfiguration#ZONE}(Asia/Seoul) 날짜다.</li>
  *   <li>인증 토큰은 해시만 저장하고, 원래 토큰은 인증 메일 주소에만 담는다. 행마다 토큰은 1개라서
  *       새로 발급하면 이전 토큰은 자동으로 무효가 된다 (F-004).</li>
  *   <li>인증 메일은 DB 변경을 커밋한 뒤 {@link VerificationMailExecutor}로 비동기로 보낸다. 신청은 발송을
  *       기다리지 않고, 발송에서 나는 모든 예외는 로그로만 남아 신청 결과에 영향이 없다 (F-002, 02-architecture.md §4.4).</li>
- *   <li>로그에는 이메일 대신 구독자 ID만 쓴다 (02-architecture.md §4.3).</li>
+ *   <li>로그에는 이메일 대신 구독자 ID만 쓰고, 예외는 클래스 이름 사슬({@link LogSafe#describe})만 남긴다
+ *       (02-architecture.md §4.3).</li>
  * </ul>
  */
 @Service
@@ -40,6 +44,8 @@ public class SubscriptionService {
     private final VerificationMailPort verificationMail;
     private final VerificationMailExecutor mailExecutor;
     private final TransactionTemplate tx;
+    /** 신청 처리용. 바깥 트랜잭션과 따로 커밋해야 동시 신청 재시도가 동작한다 (02-architecture.md §4.4, BE-021). */
+    private final TransactionTemplate subscribeTx;
     private final Clock clock;
     private final String publicBaseUrl;
     private final Duration verificationTtl;
@@ -56,6 +62,8 @@ public class SubscriptionService {
         this.verificationMail = verificationMail;
         this.mailExecutor = mailExecutor;
         this.tx = new TransactionTemplate(transactionManager);
+        this.subscribeTx = new TransactionTemplate(transactionManager);
+        this.subscribeTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.clock = clock;
         this.publicBaseUrl = properties.publicBaseUrl();
         this.verificationTtl = properties.subscription().verificationTtl();
@@ -94,12 +102,23 @@ public class SubscriptionService {
         return SubscribeResult.accepted();
     }
 
-    /** 같은 새 주소로 동시에 신청해 유일 제약에 걸리면, 상대가 만든 행을 기준으로 한 번 더 처리한다. */
+    /**
+     * 같은 새 주소로 동시에 신청해 유일 제약에 걸리면, 상대가 만든 행을 기준으로 한 번 더 처리한다.
+     * 재시도도 유일 제약에 걸리면 신청은 "받아들임"으로 끝내고 메일은 보내지 않는다 (F-002, 02-architecture.md §4.3).
+     * 이 예외 메시지에는 주소({@code Key (email)=(…)})가 들어 있으므로 클래스 이름 사슬만 남긴다.
+     * 트랜잭션은 {@code REQUIRES_NEW}라서 바깥 트랜잭션 안에서 불려도 첫 시도의 실패가 재시도를 막지 않는다.
+     */
     private Optional<OutgoingMail> prepareWithRetry(String email) {
         try {
-            return tx.execute(status -> prepare(email));
-        } catch (DataIntegrityViolationException e) {
-            return tx.execute(status -> prepare(email));
+            return subscribeTx.execute(status -> prepare(email));
+        } catch (DataIntegrityViolationException first) {
+            log.debug("동시 신청으로 유일 제약에 걸려 다시 처리함: {}", LogSafe.describe(first));
+        }
+        try {
+            return subscribeTx.execute(status -> prepare(email));
+        } catch (DataIntegrityViolationException second) {
+            log.warn("동시 신청 재시도도 유일 제약에 걸려 메일 없이 받아들임: {}", LogSafe.describe(second));
+            return Optional.empty();
         }
     }
 
@@ -163,7 +182,7 @@ public class SubscriptionService {
             mailExecutor.execute(() -> send(mail));
         } catch (Exception e) {
             log.warn("인증 메일 발송 작업을 맡기지 못함: subscriberId={}, error={}",
-                    mail.subscriberId(), e.getClass().getName());
+                    mail.subscriberId(), LogSafe.describe(e));
         }
     }
 
@@ -177,7 +196,7 @@ public class SubscriptionService {
         try {
             verificationMail.sendVerificationMail(mail.email(), verifyUrl);
         } catch (Exception e) {
-            log.warn("인증 메일 발송 실패: subscriberId={}, error={}", mail.subscriberId(), e.getClass().getName());
+            log.warn("인증 메일 발송 실패: subscriberId={}, error={}", mail.subscriberId(), LogSafe.describe(e));
         }
     }
 
@@ -241,15 +260,19 @@ public class SubscriptionService {
 
     /**
      * 수신 거부 (F-008, F-009, DEC-15). 토큰의 구독자 행과 그 발송 행을 삭제한다.
-     * 모르는 토큰이어도 예외 없이 같은 결과로 끝난다.
+     * 모르는 토큰이어도 예외 없이 같은 결과로 끝난다. 로그에는 지운 구독자 ID만 남긴다(이메일·토큰은 남기지 않음).
      */
     public void unsubscribe(String unsubscribeToken) {
         if (isBlank(unsubscribeToken)) {
             return;
         }
-        Integer deleted = tx.execute(status -> subscribers.deleteByUnsubscribeToken(unsubscribeToken));
-        if (deleted != null && deleted > 0) {
-            log.info("수신 거부로 구독자 삭제");
+        Optional<Long> deletedId = tx.execute(status -> subscribers.findByUnsubscribeToken(unsubscribeToken)
+                .map(subscriber -> {
+                    Long id = subscriber.getId();
+                    return subscribers.deleteByUnsubscribeToken(unsubscribeToken) > 0 ? id : null;
+                }));
+        if (deletedId != null) {
+            deletedId.ifPresent(id -> log.info("수신 거부로 구독자 삭제: subscriberId={}", id));
         }
     }
 
@@ -264,12 +287,16 @@ public class SubscriptionService {
     public int deleteExpiredPending() {
         Integer deleted = tx.execute(status -> subscribers.deleteExpiredPending(clock.instant()));
         int count = deleted == null ? 0 : deleted;
-        log.info("만료된 미인증 신청 {}건 삭제", count);
+        if (count > 0) {
+            log.info("만료된 미인증 신청 {}건 삭제", count);
+        } else {
+            log.debug("만료된 미인증 신청 없음");
+        }
         return count;
     }
 
     private LocalDate today(Instant now) {
-        return LocalDate.ofInstant(now, clock.getZone());
+        return LocalDate.ofInstant(now, CoreConfiguration.ZONE);
     }
 
     private static boolean isBlank(String value) {

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  깃줍 로그 설정 (BE-021, 02-architecture.md §4.3 "안전망").
+
+  Spring Boot 기본 콘솔 설정(defaults.xml + console-appender.xml)과 같은 형식으로 찍되, 로그 메시지(%m)와
+  예외 출력(스택 포함)에서 이메일 모양 문자열(…@….…)을 <email>로 바꾼다. 규칙(이메일을 다루는 코드는
+  LogSafe.describe와 ID만 남김)을 지키지 못한 로그나 라이브러리 로그(예: Hibernate SQL 오류의 Key (email)=(…))에도
+  주소가 남지 않게 하려는 것이며, 규칙을 대신하지 않는다.
+
+  아래 MASKED_CONSOLE_LOG_PATTERN은 Spring Boot 4.2 defaults.xml의 CONSOLE_LOG_PATTERN 기본값에서
+  끝의 "%m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"만 %replace로 감싼 것이다. Boot를 올려 기본 형식이 바뀌면 함께 맞춘다.
+  logging.pattern.console 설정은 이 파일에서 쓰지 않는다(가림이 빠지지 않게).
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <property name="EMAIL_REGEX" value="[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+"/>
+    <property name="MASKED_CONSOLE_LOG_PATTERN" value="%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}){} %clr(${PID:-}){magenta} %clr(--- %esb(){APPLICATION_NAME}%esb{APPLICATION_GROUP}[%15.15t] ${LOG_CORRELATION_PATTERN:-}){faint}%clr(%-40.40logger{39}){cyan} %clr(:){faint} %replace(%m){'${EMAIL_REGEX}', '&lt;email&gt;'}%n%replace(${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}){'${EMAIL_REGEX}', '&lt;email&gt;'}"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${CONSOLE_LOG_THRESHOLD}</level>
+        </filter>
+        <encoder>
+            <pattern>${MASKED_CONSOLE_LOG_PATTERN}</pattern>
+            <charset>${CONSOLE_LOG_CHARSET}</charset>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
