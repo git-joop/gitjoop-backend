@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
  *   <li>스케줄러를 끈다({@code gitjoop.schedule.enabled=false}). 하루 배치는 단계나 {@code DailyBatchRunner}를 직접 부른다.</li>
  *   <li>테스트마다 DB를 비우고, 시계를 {@link MutableClock#DEFAULT_START}로, 가짜 연동을 처음 상태로 되돌린다.</li>
  *   <li>외부 연동은 가짜({@link FakeTrendingClient}, {@link FakeGitHubClient}, {@link FakeLlmClient},
- *       {@link RecordingMailSender}, {@link RecordingOperatorAlerts})만 쓴다. 테스트마다 외부 네트워크 요청이 0건인지 확인한다({@link NoExternalNetworkExtension}).</li>
+ *       {@link RecordingMailSender}, {@link RecordingOperatorAlerts})만 쓴다. 발송 대기는 {@link RecordingPauser}가 기록만 한다. 테스트마다 외부 네트워크 요청이 0건인지 확인한다({@link NoExternalNetworkExtension}).</li>
  * </ul>
  *
  * 하위 클래스는 같은 컨텍스트를 나눠 쓰도록 {@code @SpringBootTest} 속성이나 {@code @MockitoBean}을 더하지 않는다.
@@ -44,25 +44,17 @@ public abstract class AcceptanceTest {
     @Autowired protected FakeLlmClient llm;
     @Autowired protected RecordingMailSender mailSender;
     @Autowired protected RecordingOperatorAlerts operatorAlerts;
+    @Autowired protected RecordingPauser pauser;
     @Autowired protected TestData data;
     @Autowired protected JdbcTemplate jdbc;
     @Autowired protected MockMvc mvc;
     @Autowired private DatabaseCleaner databaseCleaner;
 
-    /** 앱 전체를 띄울 때 넘기는 설정값. 형식은 {@code key=value}. */
+    /** 앱 전체를 띄울 때 넘기는 설정값: 필수 값과 가짜 비밀값 배열을 통째로 넘긴다 (TE-011). */
     @DynamicPropertySource
     static void gitjoopProperties(DynamicPropertyRegistry registry) {
-        register(registry, TestGitjoopProperties.REQUIRED);
-        register(registry, TestGitjoopProperties.SECRETS);
-    }
-
-    private static void register(DynamicPropertyRegistry registry, String... properties) {
-        for (String property : properties) {
-            int eq = property.indexOf('=');
-            String key = property.substring(0, eq);
-            String value = property.substring(eq + 1);
-            registry.add(key, () -> value);
-        }
+        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets()).forEach((key, value) ->
+                registry.add(key, () -> value));
     }
 
     @BeforeEach
@@ -74,5 +66,6 @@ public abstract class AcceptanceTest {
         llm.reset();
         mailSender.reset();
         operatorAlerts.reset();
+        pauser.reset();
     }
 }

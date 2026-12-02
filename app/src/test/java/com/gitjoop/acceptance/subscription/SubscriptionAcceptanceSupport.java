@@ -5,11 +5,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
+import com.gitjoop.acceptance.support.MailLinks;
+import com.gitjoop.acceptance.support.MvcHelpers;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -20,10 +21,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 abstract class SubscriptionAcceptanceSupport extends AcceptanceTest {
 
-    /** 테스트 설정의 공개 주소({@code TestGitjoopProperties.PUBLIC_BASE_URL})로 만든 인증 주소. */
-    static final String VERIFY_URL_PREFIX = "https://gitjoop.test/subscribe/verify?token=";
-    private static final Pattern VERIFY_URL =
-            Pattern.compile(Pattern.quote(VERIFY_URL_PREFIX) + "([A-Za-z0-9_-]+)");
+    /** 테스트 설정의 공개 주소로 만든 인증 주소 ({@link MailLinks}). */
+    static final String VERIFY_URL_PREFIX = MailLinks.VERIFY_URL_PREFIX;
 
     /** 받은 응답 중 비교할 부분: 상태 코드, 이동 주소, 본문 (F-002). */
     record Response(int status, String location, String body) {
@@ -70,7 +69,7 @@ abstract class SubscriptionAcceptanceSupport extends AcceptanceTest {
 
     /** 인증 메일의 텍스트 본문에서 토큰을 꺼낸다. HTML 본문에도 같은 인증 주소가 있어야 한다. */
     static String tokenOf(SentMail sent) {
-        Matcher m = VERIFY_URL.matcher(sent.mail().text());
+        Matcher m = MailLinks.VERIFY_URL.matcher(sent.mail().text());
         assertThat(m.find()).as("인증 메일 텍스트 본문에 인증 주소가 있다").isTrue();
         String token = m.group(1);
         assertThat(sent.mail().html()).as("인증 메일 HTML 본문에도 같은 인증 주소가 있다")
@@ -111,6 +110,6 @@ abstract class SubscriptionAcceptanceSupport extends AcceptanceTest {
     }
 
     static String viewName(MvcResult result) {
-        return result.getModelAndView() == null ? null : result.getModelAndView().getViewName();
+        return MvcHelpers.viewName(result);
     }
 }

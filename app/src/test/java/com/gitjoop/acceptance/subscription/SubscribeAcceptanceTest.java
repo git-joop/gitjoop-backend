@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.SubscribeError;
 import com.gitjoop.core.view.SubscribeForm;
 import java.sql.Timestamp;
@@ -68,7 +69,7 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
         List<SentMail> mails = verificationMails("reader@example.test");
         assertThat(mails).hasSize(1);
         SentMail mail = mails.getFirst();
-        assertThat(mail.mail().from()).isEqualTo("hello@gitjoop.test");
+        assertThat(mail.mail().from()).isEqualTo(TestGitjoopProperties.FROM_ADDRESS_VALUE);
         assertThat(mail.mail().subject()).isNotBlank();
         assertThat(tokenOf(mail)).isNotBlank();
 

@@ -24,6 +24,7 @@ import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.RunAlertRepository;
 import com.gitjoop.core.subscription.SubscriberRepository;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.digest.DigestService;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.send.DailyMailService;
@@ -34,6 +35,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -51,7 +53,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 abstract class DailyAcceptanceTest extends AcceptanceTest {
 
-    static final String OPERATOR = "operator@gitjoop.test";
+    static final String OPERATOR = TestGitjoopProperties.OPERATOR_ADDRESS_VALUE;
     static final String SITE_SUBJECT_PREFIX = "[깃줍] ";
     static final String ALERT_SUBJECT_PREFIX = "[깃줍 운영] ";
 
@@ -149,10 +151,19 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
         return runId -> tx.executeWithoutResult(s -> step.run(runId));
     }
 
-    /** 실제 발송 단계와 같고, 메일만 {@code sender}로 보낸다. */
+    /**
+     * 실제 발송 단계와 같고, 메일만 {@code sender}로 보낸다. 대기 도구는 앱의 발송 단계와 같은 {@link #pauser}
+     * (기다리지 않고 기록만)이고, 속도·429 재시도 횟수는 설정 기본값이다 (TE-011, gitjoop-docs#86).
+     */
     SendStep sendStepWith(MailSender sender) {
         DailyMailService mail = new DailyMailService(mailContents, sender, properties, subscriberRepository);
-        return new DefaultSendStep(runs, digests, mail, em, clock, transactionManager);
+        return new DefaultSendStep(runs, digests, mail, em, clock, transactionManager, pauser,
+                defaultSendSetting("DEFAULT_MAX_PER_SECOND"), defaultSendSetting("DEFAULT_RATE_LIMIT_RETRIES"));
+    }
+
+    /** {@link DefaultSendStep}의 설정 기본값(패키지 밖에서 보이지 않는 상수). main 코드는 고치지 않으므로 읽어 온다. */
+    static int defaultSendSetting(String constant) {
+        return (Integer) ReflectionTestUtils.getField(DefaultSendStep.class, constant);
     }
 
     private GitjoopProperties withPreview(boolean previewMode) {

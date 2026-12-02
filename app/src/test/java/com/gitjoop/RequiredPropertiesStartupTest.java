@@ -6,9 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,23 +31,32 @@ class RequiredPropertiesStartupTest {
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresContainerConfiguration.IMAGE);
 
-    private static String[] args(String... gitjoop) {
+    private static String[] args(Map<String, String> gitjoop) {
         List<String> args = new ArrayList<>(List.of(
                 "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                 "--spring.datasource.username=" + POSTGRES.getUsername(),
                 "--spring.datasource.password=" + POSTGRES.getPassword(),
                 "--gitjoop.schedule.enabled=false")); // 스케줄러를 끈다: 실제 시각 tick·외부 요청 없음 (gitjoop-docs#58)
-        Arrays.stream(gitjoop).map(p -> "--" + p).forEach(args::add);
+        args.addAll(List.of(TestGitjoopProperties.asArgs(gitjoop)));
         return args.toArray(String[]::new);
     }
 
     /**
-     * 필수 값 + 가짜 비밀값. 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 함께 넣는다 (05-tickets.md §3.2).
-     * 같은 키를 두 번 넘기면 값이 합쳐지므로, 비밀값 하나를 바꾸는 테스트는 이 배열에서 그 키를 빼고 넣는다.
+     * 필수 값 + 가짜 비밀값(키→값). 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 함께 넣는다 (05-tickets.md §3.2).
+     * {@code SECRETS} 배열을 통째로 쓰므로 비밀값이 더해져도 이 테스트는 고치지 않는다 (TE-011).
+     * 같은 키를 두 번 넘기면 값이 합쳐지므로, 값 하나를 바꾸는 테스트는 이 표에서 그 키의 값을 바꿔 넣는다({@link #with}).
      */
-    private static String[] requiredAndSecrets() {
-        return Stream.concat(Arrays.stream(TestGitjoopProperties.REQUIRED), Arrays.stream(TestGitjoopProperties.SECRETS))
-                .toArray(String[]::new);
+    private static Map<String, String> requiredAndSecrets() {
+        return TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets());
+    }
+
+    /** {@link #requiredAndSecrets()}에서 {@code property}({@code key=value})의 키만 {@code value}로 바꾼 표. */
+    private static Map<String, String> with(String property, String value) {
+        Map<String, String> properties = requiredAndSecrets();
+        String key = TestGitjoopProperties.asMap(property).keySet().iterator().next();
+        assertThat(properties).containsKey(key);
+        properties.put(key, value);
+        return properties;
     }
 
     private static SpringApplicationBuilder app() {
@@ -62,13 +70,20 @@ class RequiredPropertiesStartupTest {
         }
     }
 
+    @Test
+    void 필수_값과_가짜_비밀값을_모두_받는다() {
+        try (ConfigurableApplicationContext context = app().run(args(requiredAndSecrets()))) {
+            requiredAndSecrets().forEach((key, value) ->
+                    assertThat(context.getEnvironment().getProperty(key)).as(key).isEqualTo(value));
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"publicBaseUrl", "mail.operatorAddress", "mail.fromAddress"})
     void 필수_값이_빠지면_시작되지_않는다(String field) {
-        String[] others = Arrays.stream(requiredAndSecrets())
-                .filter(p -> !p.startsWith("gitjoop." + kebab(field) + "="))
-                .toArray(String[]::new);
-        assertThat(others).hasSize(requiredAndSecrets().length - 1);
+        Map<String, String> others = requiredAndSecrets();
+        assertThat(others.remove("gitjoop." + kebab(field))).as("뺀 필수 값").isNotNull();
+        assertThat(others).hasSize(requiredAndSecrets().size() - 1);
 
         assertThatThrownBy(() -> app().run(args(others)).close())
                 .rootCause()
@@ -79,10 +94,7 @@ class RequiredPropertiesStartupTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void GITHUB_TOKEN이_비면_시작되지_않는다(String token) {
-        String[] args = Stream.concat(
-                        Arrays.stream(requiredAndSecrets()).filter(p -> !p.equals(TestGitjoopProperties.GITHUB_TOKEN)),
-                        Stream.of("gitjoop.secrets.github-token=" + token))
-                .toArray(String[]::new);
+        Map<String, String> args = with(TestGitjoopProperties.GITHUB_TOKEN, token);
 
         assertThatThrownBy(() -> app().run(args(args)).close())
                 .rootCause()
@@ -93,11 +105,7 @@ class RequiredPropertiesStartupTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void ANTHROPIC_API_KEY가_비면_시작되지_않는다(String key) {
-        String[] args = Stream.concat(
-                        Arrays.stream(requiredAndSecrets())
-                                .filter(p -> !p.equals(TestGitjoopProperties.ANTHROPIC_API_KEY)),
-                        Stream.of("gitjoop.secrets.anthropic-api-key=" + key))
-                .toArray(String[]::new);
+        Map<String, String> args = with(TestGitjoopProperties.ANTHROPIC_API_KEY, key);
 
         assertThatThrownBy(() -> app().run(args(args)).close())
                 .rootCause()
@@ -109,11 +117,7 @@ class RequiredPropertiesStartupTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   "})
     void RESEND_WEBHOOK_SECRET이_비면_시작되지_않는다(String secret) {
-        String[] args = Stream.concat(
-                        Arrays.stream(requiredAndSecrets())
-                                .filter(p -> !p.equals(TestGitjoopProperties.RESEND_WEBHOOK_SECRET)),
-                        Stream.of("gitjoop.secrets.resend-webhook-secret=" + secret))
-                .toArray(String[]::new);
+        Map<String, String> args = with(TestGitjoopProperties.RESEND_WEBHOOK_SECRET, secret);
 
         assertThatThrownBy(() -> app().run(args(args)).close())
                 .rootCause()
@@ -125,11 +129,7 @@ class RequiredPropertiesStartupTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "   ", "http://discord.test/api/webhooks/1/test"})
     void DISCORD_WEBHOOK_URL이_비었거나_http면_시작되지_않는다(String url) {
-        String[] args = Stream.concat(
-                        Arrays.stream(requiredAndSecrets())
-                                .filter(p -> !p.equals(TestGitjoopProperties.DISCORD_WEBHOOK_URL)),
-                        Stream.of("gitjoop.secrets.discord-webhook-url=" + url))
-                .toArray(String[]::new);
+        Map<String, String> args = with(TestGitjoopProperties.DISCORD_WEBHOOK_URL, url);
 
         assertThatThrownBy(() -> app().run(args(args)).close())
                 .rootCause()
