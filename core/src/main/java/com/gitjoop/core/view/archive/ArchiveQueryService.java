@@ -108,7 +108,7 @@ public class ArchiveQueryService {
                 .map(i -> {
                     LocalDate date = i.getRun().getRunDate();
                     return new IntroHistoryView(date, DisplayText.shortDateLabel(date),
-                            DisplayText.rankLabel(i.getRank()), DisplayText.volumeLabel(volumeOf(i)),
+                            DisplayText.rankLabel(i.getRank()), DisplayText.volumeLabel(i.effectiveVolume()),
                             "/archive/" + date + "#" + anchorId);
                 })
                 .toList();
@@ -120,7 +120,7 @@ public class ArchiveQueryService {
 
         RepoCardView latestIntro = null;
         String latestIntroDateLabel = null;
-        Optional<Introduction> latestFull = intros.stream().filter(i -> volumeOf(i) == IntroVolume.FULL).findFirst();
+        Optional<Introduction> latestFull = intros.stream().filter(i -> i.effectiveVolume() == IntroVolume.FULL).findFirst();
         if (latestFull.isPresent()) {
             LocalDate date = latestFull.get().getRun().getRunDate();
             DigestRow row = rowOf(latestFull.get(), repo);
@@ -136,9 +136,5 @@ public class ArchiveQueryService {
 
     private DigestRow rowOf(Introduction intro, Repo repo) {
         return loader.load(intro.getRun(), repo).stream().findFirst().orElse(null);
-    }
-
-    private static IntroVolume volumeOf(Introduction i) {
-        return i.getFinalVolume() != null ? i.getFinalVolume() : i.getVolume();
     }
 }

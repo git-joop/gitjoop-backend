@@ -1,6 +1,7 @@
 package com.gitjoop.core.run;
 
 import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
 import java.time.LocalDate;
 
 /**
@@ -27,7 +28,7 @@ public record PublicDaySummary(
 
     /** 1위 소개 행의 분량(최종 분량, 없으면 현재 분량). 1위 소개 행이 없으면 null. */
     public IntroVolume firstEffectiveVolume() {
-        return firstFinalVolume != null ? firstFinalVolume : firstVolume;
+        return Introduction.effectiveVolume(firstFinalVolume, firstVolume);
     }
 
     /** 1위 소개 행 레포 이름(owner/name). 1위 소개 행이 없으면 null. */

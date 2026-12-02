@@ -100,7 +100,7 @@ public class DigestLoader {
 
     private static DigestRow toRow(Introduction i, TrendingEntry entry, Map<String, LocalDate> releaseDates) {
         Repo repo = i.getRepo();
-        IntroVolume volume = i.getFinalVolume() != null ? i.getFinalVolume() : i.getVolume();
+        IntroVolume volume = i.effectiveVolume();
         return new DigestRow(
                 repo.getOwner(),
                 repo.getName(),

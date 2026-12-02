@@ -59,10 +59,7 @@ public class DefaultPrepareStep implements PrepareStep {
 
         List<Introduction> intros = introductions.findByRunOrderByRankAsc(run);
         for (Introduction intro : intros) {
-            if (intro.getFinalVolume() != intro.getVolume()) {
-                intro.setFinalVolume(intro.getVolume());
-                intro.setUpdatedAt(now);
-            }
+            intro.fixFinalVolume(now);
         }
 
         if (run.getPreview() == null) {

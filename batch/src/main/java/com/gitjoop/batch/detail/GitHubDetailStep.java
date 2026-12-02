@@ -229,10 +229,7 @@ public class GitHubDetailStep implements DetailStep {
     /** 상세 수집 실패 → 짧은 소개(사유 {@link ShortReason#DETAIL_FAILED}). 이미 짧은 소개면 그대로 둔다. */
     private void markDetailFailed(Introduction intro) {
         if (intro.getVolume() != IntroVolume.SHORT) {
-            intro.setVolume(IntroVolume.SHORT);
-            intro.setShortReason(ShortReason.DETAIL_FAILED);
-            intro.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);
-            intro.setUpdatedAt(clock.instant());
+            intro.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, clock.instant());
         }
     }
 
