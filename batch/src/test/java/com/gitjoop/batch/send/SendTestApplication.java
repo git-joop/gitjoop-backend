@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 /**
- * send 패키지 DB 테스트용 설정 시작점. 엔티티·리포지토리·내용 조립(BE-006)은 core에서, 메일 서비스는 가짜를 쓴다.
+ * send 패키지 DB 테스트용 설정 시작점. 엔티티·리포지토리·내용 조립(BE-006)은 core에서, 메일 서비스와 대기 도구는 가짜를 쓴다.
  */
 @SpringBootApplication
 @EntityScan("com.gitjoop.core")
@@ -36,6 +36,11 @@ class SendTestApplication {
     SiteView siteView(GitjoopProperties properties) {
         GitjoopProperties.Site site = properties.site();
         return new SiteView(site.name(), properties.publicBaseUrl(), site.contact(), site.mailProcessor());
+    }
+
+    @Bean
+    FakePauser pauser() {
+        return new FakePauser();
     }
 
     @Bean
