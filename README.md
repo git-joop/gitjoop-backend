@@ -37,6 +37,7 @@
 | `GITJOOP_PREVIEW_MODE` | `gitjoop.mail.preview-mode` | 기본 `true` |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `spring.datasource.*` | `local`은 Docker Compose가 넘김 |
 | `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | `gitjoop.secrets.*` | 비밀값. 레포에 넣지 않음 |
+| `DISCORD_WEBHOOK_URL` | `gitjoop.secrets.discord-webhook-url` | 비밀값. 레포에 넣지 않음. `local`이 아니면 필수, `https://`로 시작 (운영자 알림) |
 
 나머지 키와 기본값은 `core`의 `GitjoopProperties`와 `app`의 `application.yml`을 봅니다.
 

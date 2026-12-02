@@ -2,14 +2,15 @@ package com.gitjoop.core.view.digest;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.ReleaseDate;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.view.format.DisplayText;
-import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,44 +29,39 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DigestLoader {
 
-    private final EntityManager em;
+    private final IntroductionRepository introductions;
+    private final TrendingEntryRepository entries;
     private final ReleaseRepository releases;
 
-    public DigestLoader(EntityManager em, ReleaseRepository releases) {
-        this.em = em;
+    public DigestLoader(IntroductionRepository introductions, TrendingEntryRepository entries,
+                        ReleaseRepository releases) {
+        this.introductions = introductions;
+        this.entries = entries;
         this.releases = releases;
     }
 
     /** 그날 소개 행 전부, 순위순. */
     public List<DigestRow> load(DailyRun run) {
-        return load(run, null);
+        List<Introduction> intros = introductions.findByRunOrderByRankAsc(run);
+        return intros.isEmpty() ? List.of() : toRows(intros, entries.findOfRun(run));
     }
 
     /** 그날 소개 행 중 {@code onlyRepo}의 것만 (null이면 전부), 순위순. */
     public List<DigestRow> load(DailyRun run, Repo onlyRepo) {
-        String repoFilter = onlyRepo == null ? "" : " and i.repo = :repo";
-        var introQuery = em.createQuery(
-                "select i from Introduction i join fetch i.repo where i.run = :run" + repoFilter
-                        + " order by i.rank", Introduction.class)
-                .setParameter("run", run);
-        var entryQuery = em.createQuery(
-                "select e from TrendingEntry e where e.snapshot.run = :run" + repoFilter.replace("i.", "e."),
-                TrendingEntry.class)
-                .setParameter("run", run);
-        if (onlyRepo != null) {
-            introQuery.setParameter("repo", onlyRepo);
-            entryQuery.setParameter("repo", onlyRepo);
+        if (onlyRepo == null) {
+            return load(run);
         }
-        List<Introduction> intros = introQuery.getResultList();
-        if (intros.isEmpty()) {
-            return List.of();
-        }
-        Map<Long, TrendingEntry> entries = entryQuery.getResultList().stream()
+        List<Introduction> intros = introductions.findOfRunForRepo(run, onlyRepo);
+        return intros.isEmpty() ? List.of() : toRows(intros, entries.findOfRunForRepo(run, onlyRepo));
+    }
+
+    private List<DigestRow> toRows(List<Introduction> intros, List<TrendingEntry> runEntries) {
+        Map<Long, TrendingEntry> entryByRepo = runEntries.stream()
                 .collect(Collectors.toMap(e -> e.getRepo().getId(), e -> e, (a, b) -> a));
         Map<Long, Map<String, LocalDate>> releaseDates = releaseDates(intros);
 
         return intros.stream()
-                .map(i -> toRow(i, entries.get(i.getRepo().getId()),
+                .map(i -> toRow(i, entryByRepo.get(i.getRepo().getId()),
                         releaseDates.getOrDefault(i.getRepo().getId(), Map.of())))
                 .toList();
     }

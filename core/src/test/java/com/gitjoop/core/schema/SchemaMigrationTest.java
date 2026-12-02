@@ -101,12 +101,12 @@ class SchemaMigrationTest {
         assertThat(entries.findBySnapshotOrderByRankAsc(snapshot)).hasSize(1);
         assertThat(details.findByRepoAndRun(repo, run)).get().extracting(RepoDetailSnapshot::getReadme)
                 .isEqualTo("# turbo-lint");
-        assertThat(intros.findByRunAndRepo(run, repo)).get().satisfies(i -> {
+        assertThat(intros.findOfRunForRepo(run, repo)).singleElement().satisfies(i -> {
             assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
             assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
             assertThat(i.getCostUsd()).isEqualByComparingTo("0.123456");
         });
-        assertThat(deliveries.findByRun(run)).hasSize(1);
+        assertThat(deliveries.findAll()).filteredOn(d -> d.getRun().getId().equals(run.getId())).hasSize(1);
         assertThat(webhookEvents.existsById("msg_1")).isTrue();
     }
 

@@ -44,7 +44,7 @@ class DigestAssemblerTest {
 
     @Test
     void 소개_행_10개를_순위순_한_목록에_싣고_3위_7위만_SHORT다() {
-        DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7());
+        DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7(), null);
 
         assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         assertThat(d.top10()).extracting(RepoCardView::kind).containsExactly(
@@ -61,7 +61,7 @@ class DigestAssemblerTest {
         rows.add(row("out-15", 15, null, IntroVolume.FULL));
         rows.add(row("out-11", 11, 30, IntroVolume.SHORT));
 
-        DigestView d = assembler.assemble(DAY, false, rows);
+        DigestView d = assembler.assemble(DAY, false, rows, null);
 
         assertThat(d.top10()).extracting(RepoCardView::rank)
                 .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15);
@@ -76,7 +76,7 @@ class DigestAssemblerTest {
                 row("same", 2, 2, IntroVolume.FULL),
                 row("down", 3, 1, IntroVolume.SHORT),
                 row("none", 4, null, IntroVolume.FULL),
-                row("none-short", 5, null, IntroVolume.SHORT)));
+                row("none-short", 5, null, IntroVolume.SHORT)), null);
 
         assertThat(d.top10().get(0).rankChange()).isEqualTo("▲2");
         assertThat(d.top10().get(0).trend()).isEqualTo(RankTrend.UP);
@@ -92,7 +92,7 @@ class DigestAssemblerTest {
 
     @Test
     void 제목은_totalCount를_쓰고_미리보기_문구는_1위_hook() {
-        DigestView d = assembler.assemble(DAY, true, tenRowsShortAt3And7());
+        DigestView d = assembler.assemble(DAY, true, tenRowsShortAt3And7(), null);
 
         assertThat(d.preheader()).isEqualTo("r1 hook");
         assertThat(d.preview()).isTrue();
@@ -106,7 +106,7 @@ class DigestAssemblerTest {
     void 첫째_레포가_짧은_소개면_오늘의_1위_문구() {
         DigestView shortFirst = assembler.assemble(DAY, false, List.of(
                 row("first", 1, 1, IntroVolume.SHORT),
-                row("second", 2, 3, IntroVolume.FULL)));
+                row("second", 2, 3, IntroVolume.FULL)), null);
         assertThat(shortFirst.preheader()).isEqualTo("오늘의 1위: o/first");
     }
 
@@ -118,7 +118,7 @@ class DigestAssemblerTest {
 
         assertThat(assembler.assemble(DAY, false, noFirst, "o/first").preheader())
                 .isEqualTo("오늘의 1위: o/first");
-        assertThat(assembler.assemble(DAY, false, noFirst).preheader())
+        assertThat(assembler.assemble(DAY, false, noFirst, null).preheader())
                 .as("1위 이름을 모르면 문구 없음").isNull();
 
         // 1위가 실렸으면 넘긴 이름보다 실린 1위의 hook이 앞선다
@@ -128,7 +128,7 @@ class DigestAssemblerTest {
 
     @Test
     void 카드는_종류에_맞는_필드만_채운다() {
-        DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7());
+        DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7(), null);
 
         RepoCardView full = d.top10().getFirst();
         assertThat(full.hook()).isEqualTo("r1 hook");
@@ -161,7 +161,7 @@ class DigestAssemblerTest {
         DigestRow noReason = new DigestRow(base.owner(), base.name(), base.rank(), base.previousRank(), base.volume(),
                 base.hook(), base.oneLiner(), base.easyExplanation(), null, "남은 근거", base.detail(), 1, 1, null);
 
-        RepoCardView card = assembler.assemble(DAY, false, List.of(noReason)).top10().getFirst();
+        RepoCardView card = assembler.assemble(DAY, false, List.of(noReason), null).top10().getFirst();
         assertThat(card.reason()).isNull();
         assertThat(card.evidenceText()).isNull();
         assertThat(card.ageLabel()).isNull();
@@ -169,7 +169,7 @@ class DigestAssemblerTest {
 
     @Test
     void 소개_행이_없으면_빈_목록이다() {
-        DigestView d = assembler.assemble(DAY, false, List.of());
+        DigestView d = assembler.assemble(DAY, false, List.of(), null);
         assertThat(d.top10()).isEmpty();
         assertThat(d.totalCount()).isZero();
     }

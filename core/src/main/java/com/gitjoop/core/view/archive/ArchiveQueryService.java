@@ -1,11 +1,13 @@
 package com.gitjoop.core.view.archive;
 
+import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.Repo;
-import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRunRepository;
-import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.CardKind;
@@ -18,7 +20,6 @@ import com.gitjoop.core.view.digest.DigestLoader;
 import com.gitjoop.core.view.digest.DigestRow;
 import com.gitjoop.core.view.digest.DigestService;
 import com.gitjoop.core.view.format.DisplayText;
-import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,25 +29,29 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 웹 아카이브 조회 (W1, W8, W9, W10). 공개된 날({@code daily_run.status = SENT}, 미리보기로 보낸 날 포함)만
- * 대상이다 (02-architecture.md §1.3, DEC-12, F-011). 수집 실패·건너뛴 날·발송을 놓친 날·진행 중인 날은 나오지 않는다.
+ * 대상이다 (02-architecture.md §1.3, DEC-12, F-011). 공개 조건은 {@link DailyRunRepository#PUBLIC_STATUS} 한 곳에 있고,
+ * 이 서비스는 이름에 {@code Public}이 붙은 리포지토리 메서드만 부른다. 수집 실패·건너뛴 날·발송을 놓친 날·진행 중인 날은 나오지 않는다.
  */
 @Service
 @Transactional(readOnly = true)
 public class ArchiveQueryService {
 
-    static final DailyRunStatus PUBLIC = DailyRunStatus.SENT;
-
-    private final EntityManager em;
     private final DigestService digests;
     private final DigestLoader loader;
     private final DigestAssembler assembler;
     private final DailyRunRepository runs;
+    private final RepoRepository repos;
+    private final IntroductionRepository introductions;
+    private final TrendingEntryRepository entries;
     private final Clock clock;
 
-    public ArchiveQueryService(EntityManager em, DigestService digests, DigestLoader loader,
-                               DigestAssembler assembler, DailyRunRepository runs, Clock clock) {
-        this.em = em;
+    public ArchiveQueryService(DigestService digests, DigestLoader loader, DigestAssembler assembler,
+                               DailyRunRepository runs, RepoRepository repos, IntroductionRepository introductions,
+                               TrendingEntryRepository entries, Clock clock) {
         this.runs = runs;
+        this.repos = repos;
+        this.introductions = introductions;
+        this.entries = entries;
         this.digests = digests;
         this.loader = loader;
         this.assembler = assembler;
@@ -55,24 +60,12 @@ public class ArchiveQueryService {
 
     /** W1: 가장 최근 공개된 날의 digest. 없으면 빈 값. */
     public Optional<DigestView> latestDigest() {
-        return em.createQuery("select r from DailyRun r where r.status = :status order by r.runDate desc",
-                        DailyRun.class)
-                .setParameter("status", PUBLIC)
-                .setMaxResults(1)
-                .getResultStream()
-                .findFirst()
-                .map(digests::build);
+        return runs.findLatestPublic().map(digests::build);
     }
 
     /** W9: 그날이 공개된 날이면 digest, 아니면 빈 값(404). */
     public Optional<DigestView> digest(LocalDate date) {
-        return em.createQuery("select r from DailyRun r where r.runDate = :date and r.status = :status",
-                        DailyRun.class)
-                .setParameter("date", date)
-                .setParameter("status", PUBLIC)
-                .getResultStream()
-                .findFirst()
-                .map(digests::build);
+        return runs.findPublicByRunDate(date).map(digests::build);
     }
 
     /**
@@ -83,7 +76,7 @@ public class ArchiveQueryService {
      * 저장값({@code subject}·{@code preheader})은 읽지 않는다(gitjoop-docs#23, BE-026).
      */
     public ArchiveListView archive() {
-        List<ArchiveItemView> items = runs.findPublicDaySummaries(PUBLIC).stream()
+        List<ArchiveItemView> items = runs.findPublicDaySummaries().stream()
                 .map(s -> new ArchiveItemView(s.runDate(), DisplayText.dateLabel(s.runDate()),
                         "/archive/" + s.runDate(),
                         DigestAssembler.preheader(s.firstEffectiveVolume(), s.firstHook(), s.firstFullName(),
@@ -95,32 +88,17 @@ public class ArchiveQueryService {
 
     /**
      * W10: 레포 상세. 공개된 날의 소개 이력(최신순)과 가장 최근 공개 전체 소개를 담는다.
-     * 레포를 모르거나 공개된 소개가 없으면 빈 값(404). 이름은 대소문자를 구분하지 않는다(GitHub와 같게).
-     *
-     * <p>{@code uk_repository_full_name}은 대소문자를 구분하므로 대소문자만 다른 레포 행이 여러 개일 수 있다
-     * (owner가 이름의 대소문자만 바꾼 경우). 이때 결과가 정해지도록 경로와 똑같은 이름 → 나중에 만든 행(바뀐 뒤의 이름)
-     * 순으로 고른다.
+     * 레포를 모르거나 공개된 소개가 없으면 빈 값(404). 이름은 대소문자를 구분하지 않는다
+     * ({@link RepoRepository#findBestByFullNameIgnoreCase}).
      */
     public Optional<RepoPageView> repoPage(String owner, String name) {
         String fullName = owner + "/" + name;
-        Optional<Repo> found = em.createQuery(
-                        "select r from Repo r where lower(r.fullName) = lower(:fullName)"
-                                + " order by case when r.fullName = :fullName then 0 else 1 end,"
-                                + " r.id desc", Repo.class)
-                .setParameter("fullName", fullName)
-                .setMaxResults(1)
-                .getResultStream()
-                .findFirst();
+        Optional<Repo> found = repos.findBestByFullNameIgnoreCase(fullName);
         if (found.isEmpty()) {
             return Optional.empty();
         }
         Repo repo = found.get();
-        List<Introduction> intros = em.createQuery(
-                        "select i from Introduction i join fetch i.run r where i.repo = :repo and r.status = :status"
-                                + " order by r.runDate desc", Introduction.class)
-                .setParameter("repo", repo)
-                .setParameter("status", PUBLIC)
-                .getResultList();
+        List<Introduction> intros = introductions.findPublicByRepo(repo);
         if (intros.isEmpty()) {
             return Optional.empty();
         }
@@ -137,8 +115,8 @@ public class ArchiveQueryService {
 
         // 가장 최근 수집 값 = 이 레포가 Trending에 있었던 공개된 날 중 가장 최근 날의 값(소개 행이 없던 날 포함).
         // 나이는 오늘(KST) 기준 (02-architecture.md §6.3).
-        String totalStars = latestPublicTotalStars(repo).map(DisplayText::totalStars).orElse(null);
-        String ageLabel = DisplayText.ageLabel(repo.getGithubCreatedAt(), LocalDate.now(clock));
+        String totalStars = entries.findLatestPublicTotalStars(repo).map(DisplayText::totalStars).orElse(null);
+        String ageLabel = DisplayText.ageLabel(repo.getGithubCreatedAt(), LocalDate.now(clock.withZone(CoreConfiguration.ZONE)));
 
         RepoCardView latestIntro = null;
         String latestIntroDateLabel = null;
@@ -154,18 +132,6 @@ public class ArchiveQueryService {
 
         return Optional.of(new RepoPageView(repo.getFullName(), "https://github.com/" + repo.getFullName(),
                 totalStars, ageLabel, latestIntro, latestIntroDateLabel, history));
-    }
-
-    /** 공개된 날({@code status = SENT})의 Trending 행 중 가장 최근 날의 총 스타. */
-    private Optional<Integer> latestPublicTotalStars(Repo repo) {
-        return em.createQuery("select e.totalStars from TrendingEntry e join e.snapshot s join s.run r"
-                        + " where e.repo = :repo and r.status = :status order by r.runDate desc, e.id desc",
-                        Integer.class)
-                .setParameter("repo", repo)
-                .setParameter("status", PUBLIC)
-                .setMaxResults(1)
-                .getResultStream()
-                .findFirst();
     }
 
     private DigestRow rowOf(Introduction intro, Repo repo) {

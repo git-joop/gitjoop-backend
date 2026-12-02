@@ -29,11 +29,6 @@ public class DigestAssembler {
         this.baseUrl = site.baseUrl();
     }
 
-    /** Trending 1위 이름을 따로 모를 때. 실린 레포 중 1위({@code rank == 1})가 있으면 그 레포를 1위로 본다. */
-    public DigestView assemble(LocalDate date, boolean preview, List<DigestRow> rows) {
-        return assemble(date, preview, rows, null);
-    }
-
     /**
      * @param trendingFirstFullName 그날 Trending 1위 레포 이름(owner/name). 모르면 null.
      *     미리보기 문구는 Trending 1위가 hook과 함께 실렸으면 그 hook, 아니면 {@code 오늘의 1위: owner/name}이다
