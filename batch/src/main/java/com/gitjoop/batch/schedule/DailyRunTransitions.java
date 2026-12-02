@@ -47,10 +47,7 @@ public class DailyRunTransitions {
 
     /** 상태가 {@code status}인 행 전부(날짜순). */
     public List<DailyRun> findAllByStatus(DailyRunStatus status) {
-        return tx.execute(s -> em.createQuery(
-                        "select r from DailyRun r where r.status = :status order by r.runDate", DailyRun.class)
-                .setParameter("status", status)
-                .getResultList());
+        return tx.execute(s -> runs.findByStatusOrderByRunDateAsc(status));
     }
 
     /** 그날 행을 {@code COLLECTING}으로 만든다({@code collect_started_at} = now). 이미 있으면 있는 행을 돌려준다. */

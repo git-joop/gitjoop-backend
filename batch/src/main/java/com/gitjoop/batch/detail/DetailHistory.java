@@ -1,19 +1,22 @@
 package com.gitjoop.batch.detail;
 
 import com.gitjoop.core.repo.Release;
+import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
 import com.gitjoop.core.run.DailyRun;
-import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 상세 수집 기록 조회 (02-architecture.md §2.4, §4.1).
+ * 상세 수집 기록 조회 (02-architecture.md §2.4, §4.1). 조회는 core 리포지토리 메서드가 하고 이 클래스는 조립만 한다
+ * (02-architecture.md §3 조회의 자리).
  *
  * <p><b>직전 상세 수집</b> = 그 레포의 성공한 상세 수집 중 {@code run_date < 오늘}인 최신 행. 오늘 기록과는 비교하지 않는다.
  * 실패한 수집(README 없음 포함)은 비교 기준에서 뺀다.
@@ -27,10 +30,12 @@ public class DetailHistory {
     /** 직전 상세 수집 기록이 없을 때 넘기는 최근 정식 릴리스 수 (F-022). */
     public static final int FIRST_RELEASE_COUNT = 3;
 
-    private final EntityManager em;
+    private final RepoDetailSnapshotRepository snapshots;
+    private final ReleaseRepository releases;
 
-    public DetailHistory(EntityManager em) {
-        this.em = em;
+    public DetailHistory(RepoDetailSnapshotRepository snapshots, ReleaseRepository releases) {
+        this.snapshots = snapshots;
+        this.releases = releases;
     }
 
     /** 직전 상세 수집 (범위 상관없음). 새 릴리스 판단 기준. */
@@ -39,42 +44,22 @@ public class DetailHistory {
     }
 
     Optional<RepoDetailSnapshot> previous(long repoId, LocalDate runDate) {
-        return em.createQuery("""
-                        select s from RepoDetailSnapshot s join fetch s.run r
-                        where s.repo.id = :repoId and s.success = true and r.runDate < :runDate
-                        order by r.runDate desc""", RepoDetailSnapshot.class)
-                .setParameter("repoId", repoId)
-                .setParameter("runDate", runDate)
-                .setMaxResults(1)
-                .getResultStream()
-                .findFirst();
+        return snapshots.findLatestSuccessBefore(repoId, runDate);
     }
 
     /**
-     * README·CHANGELOG 비교 기준: README를 받은 직전 상세 수집. 릴리스만 확인한 날(짧은 소개)은 README가 없으므로 건너뛴다.
+     * README·CHANGELOG 비교 기준: README가 있는 직전 성공 상세 수집. 지금은 상세 수집 범위가 항상
+     * {@link com.gitjoop.core.repo.DetailScope#FULL}이고 README가 없으면 실패로 기록하므로, 성공 기록에는 README가 있다.
+     * 예전 규칙의 {@link com.gitjoop.core.repo.DetailScope#RELEASES_ONLY} 기록처럼 README 없이 성공한 행이 남아 있으면
+     * 그 행은 건너뛰고 더 이전의 README 있는 기록과 비교한다.
      */
     Optional<RepoDetailSnapshot> previousWithReadme(long repoId, LocalDate runDate) {
-        return em.createQuery("""
-                        select s from RepoDetailSnapshot s join fetch s.run r
-                        where s.repo.id = :repoId and s.success = true and s.readme is not null
-                          and r.runDate < :runDate
-                        order by r.runDate desc""", RepoDetailSnapshot.class)
-                .setParameter("repoId", repoId)
-                .setParameter("runDate", runDate)
-                .setMaxResults(1)
-                .getResultStream()
-                .findFirst();
+        return snapshots.findLatestSuccessWithReadmeBefore(repoId, runDate);
     }
 
     /** 그날 그 레포의 상세 수집. */
     public Optional<RepoDetailSnapshot> of(Repo repo, DailyRun run) {
-        return em.createQuery("""
-                        select s from RepoDetailSnapshot s where s.repo = :repo and s.run = :run""",
-                        RepoDetailSnapshot.class)
-                .setParameter("repo", repo)
-                .setParameter("run", run)
-                .getResultStream()
-                .findFirst();
+        return snapshots.findByRepoAndRun(repo, run);
     }
 
     /**
@@ -90,23 +75,8 @@ public class DetailHistory {
             return List.of();
         }
         Instant until = today.get().getFetchedAt();
-        Optional<RepoDetailSnapshot> previous = previous(repo, run.getRunDate());
-        if (previous.isPresent()) {
-            return em.createQuery("""
-                            select r from Release r where r.repo = :repo
-                              and r.publishedAt > :since and r.publishedAt <= :until
-                            order by r.publishedAt desc""", Release.class)
-                    .setParameter("repo", repo)
-                    .setParameter("since", previous.get().getFetchedAt())
-                    .setParameter("until", until)
-                    .getResultList();
-        }
-        return em.createQuery("""
-                        select r from Release r where r.repo = :repo and r.publishedAt <= :until
-                        order by r.publishedAt desc""", Release.class)
-                .setParameter("repo", repo)
-                .setParameter("until", until)
-                .setMaxResults(FIRST_RELEASE_COUNT)
-                .getResultList();
+        return previous(repo, run.getRunDate())
+                .map(previous -> releases.findPublishedBetween(repo, previous.getFetchedAt(), until))
+                .orElseGet(() -> releases.findPublishedUntil(repo, until, Limit.of(FIRST_RELEASE_COUNT)));
     }
 }

@@ -12,6 +12,7 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
@@ -532,7 +533,34 @@ class GitHubDetailStepTest {
 
     @Test
     void 클래스_이름_사슬은_단순_이름을_원인_순서로_잇고_메시지를_담지_않는다() {
-        assertThat(GitHubDetailStep.describe(new IllegalStateException("secret", new RuntimeException("x"))))
+        assertThat(LogSafe.describe(new IllegalStateException("secret", new RuntimeException("x"))))
                 .isEqualTo("IllegalStateException ← RuntimeException");
+    }
+
+    @Test
+    void 예기치_못한_실패_사유는_LogSafe_형식이라_원인이_깊어도_자르지_않는다() {
+        // BE-028: 깊이 5에서 자르던 복사본 대신 LogSafe.describe를 쓴다(02-architecture.md §4.3)
+        DailyRun run = runOn(DAY1);
+        introAt(run, "octo/one", 1);
+        // 원인 6단계(예전 복사본은 앞 5개만 남겼다)
+        RuntimeException chain = new RuntimeException("secret 0",
+                new IllegalStateException("secret 1",
+                        new IllegalArgumentException("secret 2",
+                                new UnsupportedOperationException("secret 3",
+                                        new java.io.UncheckedIOException("secret 4",
+                                                new java.io.IOException("secret 5"))))));
+        gitHub.repo("octo/one").onCall = what -> {
+            if (what.equals("repo")) {
+                throw chain;
+            }
+        };
+
+        step.run(run.getId());
+
+        RepoDetailSnapshot failed = snapshot("octo/one", run);
+        assertThat(failed.getFailureReason())
+                .isEqualTo("예기치 못한 오류 (RuntimeException ← IllegalStateException ← IllegalArgumentException"
+                        + " ← UnsupportedOperationException ← UncheckedIOException ← IOException)")
+                .doesNotContain("secret");
     }
 }

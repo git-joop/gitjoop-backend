@@ -15,6 +15,9 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     @Query("select i from Introduction i join fetch i.repo where i.run = :run order by i.rank")
     List<Introduction> findByRunOrderByRankAsc(@Param("run") DailyRun run);
 
+    /** 그날 소개 행이 하나라도 있는지(선별 재실행 멱등). */
+    boolean existsByRun(DailyRun run);
+
     /** 그날 소개 행 중 {@code repo}의 것(레포 함께). 소개 행은 (날, 레포)마다 하나다({@code uk_introduction_run_repo}). */
     @Query("select i from Introduction i join fetch i.repo where i.run = :run and i.repo = :repo order by i.rank")
     List<Introduction> findOfRunForRepo(@Param("run") DailyRun run, @Param("repo") Repo repo);
