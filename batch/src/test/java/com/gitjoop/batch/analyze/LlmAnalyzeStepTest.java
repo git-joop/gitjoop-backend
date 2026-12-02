@@ -56,8 +56,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.PlatformTransactionManager;
-import jakarta.persistence.EntityManager;
 
 /**
  * BE-005 수용 기준: AI 분석 단계. 실제 postgres:18(Flyway V1), 기록하는 가짜 LLM, 바꿀 수 있는 Clock으로 확인한다.
@@ -76,7 +74,8 @@ class LlmAnalyzeStepTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     @AutoConfigurationPackage(basePackages = "com.gitjoop.core")
-    @Import({CoreConfiguration.class, DetailHistory.class, LlmAnalyzeStep.class})
+    @Import({CoreConfiguration.class, DetailHistory.class, AnalysisInputLoader.class, IntroductionResultWriter.class,
+            CostLimitAlerter.class, LlmAnalyzeStep.class})
     static class App {
 
         @Bean
@@ -149,10 +148,10 @@ class LlmAnalyzeStepTest {
     @Autowired RepoDetailSnapshotRepository details;
     @Autowired ReleaseRepository releases;
     @Autowired JdbcTemplate jdbc;
-    @Autowired DetailHistory history;
     @Autowired GitjoopProperties properties;
-    @Autowired EntityManager em;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired AnalysisInputLoader inputs;
+    @Autowired IntroductionResultWriter writer;
+    @Autowired CostLimitAlerter costs;
 
     /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
     LlmAnalyzeStep step(int concurrency) {
@@ -161,8 +160,13 @@ class LlmAnalyzeStepTest {
 
     /** 마감 끄기 설정({@code gitjoop.analyze.deadline-enabled})을 정한 단계. */
     LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled) {
-        return new LlmAnalyzeStep(llm, history, alerts, properties, em, transactionManager, clock, concurrency,
-                deadlineEnabled);
+        return step(concurrency, deadlineEnabled, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+    }
+
+    /** 취소 뒤 정리를 기다리는 시간({@code cancelGrace})까지 정한 단계. */
+    LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled, Duration cancelGrace) {
+        return new LlmAnalyzeStep(llm, inputs, writer, costs, properties, clock, concurrency, deadlineEnabled,
+                cancelGrace);
     }
 
     @BeforeEach
@@ -771,8 +775,7 @@ class LlmAnalyzeStepTest {
             ScriptedLlmClient.awaitIgnoringInterrupts(release); // 취소 인터럽트를 무시하는 호출
             return costing(10_000);
         });
-        LlmAnalyzeStep shortGrace = step(1);
-        shortGrace.cancelGrace = Duration.ofMillis(100);
+        LlmAnalyzeStep shortGrace = step(1, true, Duration.ofMillis(100));
 
         shortGrace.run(run.getId());
         assertThat(reload(late).getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
