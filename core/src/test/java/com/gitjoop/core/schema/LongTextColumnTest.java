@@ -16,6 +16,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -41,6 +42,13 @@ class LongTextColumnTest {
     @Autowired RepoRepository repos;
     @Autowired ReleaseRepository releases;
     @Autowired RepoDetailSnapshotRepository details;
+
+    /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
+    @BeforeEach
+    void clean() {
+        em.createNativeQuery("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry, trending_snapshot,"
+                + " repository, subscriber, daily_run, processed_webhook_event restart identity cascade").executeUpdate();
+    }
 
     @Test
     void 미리보기_문구와_제목이_1000자인_daily_run을_저장하고_그대로_읽는다() {

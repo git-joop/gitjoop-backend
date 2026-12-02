@@ -83,8 +83,11 @@ class TrendingCollectStepTest {
     @Autowired EntityManager em;
     @Autowired PlatformTransactionManager transactionManager;
 
+    /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
     void reset() {
+        em.createNativeQuery("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
+                + " trending_snapshot, repository, subscriber, daily_run restart identity cascade").executeUpdate();
         client.calls.set(0);
     }
 
