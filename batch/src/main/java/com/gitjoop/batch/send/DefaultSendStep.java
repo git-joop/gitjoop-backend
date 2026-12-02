@@ -46,7 +46,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       {@value #MAX_RETRY_AFTER_SECONDS}초) 기다린 뒤 같은 행을 다시 보낸다. 행마다 최대
  *       {@code gitjoop.send.rate-limit-retries}번 다시 보내고, 그래도 429면 실패다. 429가 아닌 예외는 다시 보내지 않는다.</li>
  *   <li><b>발송 속도</b>(BE-020): 메일 서비스 호출(429 재시도 포함) 사이를 {@code 1초 / gitjoop.send.max-per-second}
- *       이상 띄운다. 기다림은 {@link Pauser}로 한다.</li>
+ *       (기본 {@value #DEFAULT_MAX_PER_SECOND}) 이상 띄운다. 기다림은 {@link Pauser}로 한다.</li>
  *   <li><b>중단</b>: 스레드가 인터럽트되면(앱 종료 등) 다음 행으로 넘어가지 않고 남은 "대기" 행을 그대로 둔 채
  *       {@link CancellationException}을 던진다(§2.3 단계 도중 중단). 보내던 행(429 뒤 기다리던 행 포함)은
  *       "보내는 중"으로 남아 다시 보내지 않는다.</li>
@@ -58,6 +58,12 @@ public class DefaultSendStep implements SendStep {
 
     private static final Logger log = LoggerFactory.getLogger(DefaultSendStep.class);
     private static final int MAX_FAILURE_REASON = 1000;
+    /**
+     * 초당 최대 발송 수 기본값. Resend 기본 한도는 팀당 초당 10요청(https://resend.com/docs/api-reference/rate-limit)이고,
+     * 같은 팀의 다른 호출(인증 메일·운영자 알림)과 나눠 쓰므로 절반으로 여유를 둔다.
+     */
+    static final int DEFAULT_MAX_PER_SECOND = 5;
+    static final int DEFAULT_RATE_LIMIT_RETRIES = 3;
     static final long DEFAULT_RETRY_AFTER_SECONDS = 1;
     static final long MAX_RETRY_AFTER_SECONDS = 10;
     private static final Duration DEFAULT_RETRY_AFTER = Duration.ofSeconds(DEFAULT_RETRY_AFTER_SECONDS);
@@ -77,16 +83,20 @@ public class DefaultSendStep implements SendStep {
     @Autowired
     public DefaultSendStep(DailyRunRepository runs, DigestService digests, DailyMailService mail, EntityManager em,
             Clock clock, PlatformTransactionManager transactionManager, ObjectProvider<Pauser> pauser,
-            @Value("${gitjoop.send.max-per-second:2}") int maxPerSecond,
-            @Value("${gitjoop.send.rate-limit-retries:3}") int rateLimitRetries) {
+            @Value("${gitjoop.send.max-per-second:" + DEFAULT_MAX_PER_SECOND + "}") int maxPerSecond,
+            @Value("${gitjoop.send.rate-limit-retries:" + DEFAULT_RATE_LIMIT_RETRIES + "}") int rateLimitRetries) {
         this(runs, digests, mail, em, clock, transactionManager, pauser.getIfAvailable(Pauser::system), maxPerSecond,
                 rateLimitRetries);
     }
 
-    /** 설정 기본값(초당 2통, 429 재시도 3번)과 실제 기다리는 도구. */
+    /**
+     * 설정 기본값(초당 {@value #DEFAULT_MAX_PER_SECOND}통, 429 재시도 {@value #DEFAULT_RATE_LIMIT_RETRIES}번)과
+     * 실제 기다리는 도구.
+     */
     public DefaultSendStep(DailyRunRepository runs, DigestService digests, DailyMailService mail, EntityManager em,
             Clock clock, PlatformTransactionManager transactionManager) {
-        this(runs, digests, mail, em, clock, transactionManager, Pauser.system(), 2, 3);
+        this(runs, digests, mail, em, clock, transactionManager, Pauser.system(), DEFAULT_MAX_PER_SECOND,
+                DEFAULT_RATE_LIMIT_RETRIES);
     }
 
     public DefaultSendStep(DailyRunRepository runs, DigestService digests, DailyMailService mail, EntityManager em,

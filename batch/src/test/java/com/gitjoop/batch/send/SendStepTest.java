@@ -16,6 +16,9 @@ import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.view.digest.DigestService;
+import jakarta.persistence.EntityManager;
+import java.time.Clock;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
 import java.time.Duration;
@@ -33,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -60,6 +64,10 @@ class SendStepTest {
     @Autowired DeliveryRepository deliveries;
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate tx;
+    @Autowired DigestService digests;
+    @Autowired EntityManager em;
+    @Autowired Clock clock;
+    @Autowired PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void clean() {
@@ -462,29 +470,49 @@ class SendStepTest {
 
     @Test
     void 초당_2통이면_연속한_두_호출_사이에_500ms_이상_기다린다() {
+        SendStep twoPerSecond = new DefaultSendStep(runs, digests, mail, em, clock, transactionManager, pauser, 2, 3);
+        List<Long> callTimes = sendThreeWithOneRateLimit(twoPerSecond);
+
+        assertGapsAtLeast(callTimes, Duration.ofMillis(500));
+        assertThat(pauser.pauses()).contains(Duration.ofMillis(500));
+    }
+
+    @Test
+    void 설정이_없으면_초당_5통이라_호출_사이에_200ms_이상_기다린다() {
+        // Resend 기본 한도는 팀당 초당 10요청이고, 기본값은 그 절반으로 여유를 둔다.
+        List<Long> callTimes = sendThreeWithOneRateLimit(sendStep);
+
+        assertGapsAtLeast(callTimes, Duration.ofMillis(200));
+        assertThat(pauser.pauses()).contains(Duration.ofMillis(200)).doesNotContain(Duration.ofMillis(500));
+    }
+
+    /** 구독자 3명에게 보내며 b의 첫 호출만 429(Retry-After 0초)로 답한다. 메일 서비스 호출 시각(가짜 시계)을 돌려준다. */
+    private List<Long> sendThreeWithOneRateLimit(SendStep step) {
         active("a@example.com");
         active("b@example.com");
         active("c@example.com");
         DailyRun run = preparedRun(false);
         List<Long> callTimes = new ArrayList<>();
-        AtomicInteger aLeft = new AtomicInteger(1);
+        AtomicInteger bLeft = new AtomicInteger(1);
         mail.beforeSend(to -> {
             callTimes.add(pauser.nanoTime());
-            if (to.equals("b@example.com") && aLeft.getAndDecrement() > 0) {
+            if (to.equals("b@example.com") && bLeft.getAndDecrement() > 0) {
                 // 429 재시도(Retry-After 0초)도 간격에 포함된다
                 throw new MailRateLimitedException("429", Duration.ZERO, null);
             }
         });
 
-        sendStep.run(run.getId());
+        step.run(run.getId());
 
         assertThat(mail.sent()).containsExactly("a@example.com", "b@example.com", "c@example.com");
         assertThat(callTimes).hasSize(4);
+        return callTimes;
+    }
+
+    private static void assertGapsAtLeast(List<Long> callTimes, Duration gap) {
         for (int i = 1; i < callTimes.size(); i++) {
-            assertThat(Duration.ofNanos(callTimes.get(i) - callTimes.get(i - 1)))
-                    .isGreaterThanOrEqualTo(Duration.ofMillis(500));
+            assertThat(Duration.ofNanos(callTimes.get(i) - callTimes.get(i - 1))).isGreaterThanOrEqualTo(gap);
         }
-        assertThat(pauser.pauses()).contains(Duration.ofMillis(500));
     }
 
     // ── 도우미 ─────────────────────────────────────────────────────────────
