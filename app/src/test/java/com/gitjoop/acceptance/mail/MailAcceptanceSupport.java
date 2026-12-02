@@ -3,6 +3,7 @@ package com.gitjoop.acceptance.mail;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
+import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.collect.TrendingItem;
@@ -32,7 +33,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 abstract class MailAcceptanceSupport extends AcceptanceTest {
 
     static final String SUBSCRIBER = "reader@example.com";
-    static final String BASE = "https://gitjoop.test";
+    static final String BASE = MailLinks.BASE_URL;
 
     /** 짧은 소개(SHORT)로 두는 순위. 중간 순위에 끼워 "그 자리에 한 줄"을 확인한다. */
     static final int SHORT_RANK = 5;

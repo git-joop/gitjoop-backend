@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
+import com.gitjoop.acceptance.support.MailLinks;
+import com.gitjoop.acceptance.support.MvcHelpers;
 import com.gitjoop.acceptance.support.TestData.SnapshotRef;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.core.intro.AnalysisStatus;
@@ -36,7 +38,7 @@ abstract class WebAcceptanceSupport extends AcceptanceTest {
 
         static Page of(MvcResult result) throws Exception {
             return new Page(result.getResponse().getStatus(),
-                    result.getModelAndView() == null ? null : result.getModelAndView().getViewName(),
+                    MvcHelpers.viewName(result),
                     result.getResponse().getContentAsString(StandardCharsets.UTF_8));
         }
 
@@ -109,9 +111,8 @@ abstract class WebAcceptanceSupport extends AcceptanceTest {
         return perform(request);
     }
 
-    /** 테스트 설정의 공개 주소({@code TestGitjoopProperties.PUBLIC_BASE_URL})로 만든 인증 주소. */
-    static final String VERIFY_URL_PREFIX = "https://gitjoop.test/subscribe/verify?token=";
-    private static final Pattern VERIFY_URL = Pattern.compile(Pattern.quote(VERIFY_URL_PREFIX) + "([A-Za-z0-9_-]+)");
+    /** 테스트 설정의 공개 주소로 만든 인증 주소 ({@link MailLinks}). */
+    static final String VERIFY_URL_PREFIX = MailLinks.VERIFY_URL_PREFIX;
 
     /** 동의하고 신청한 뒤, 받은 마지막 인증 메일의 토큰 (인증 메일 실행기는 동기). */
     String subscribeAndGetToken(String email) throws Exception {
@@ -121,7 +122,7 @@ abstract class WebAcceptanceSupport extends AcceptanceTest {
                 .filter(t -> t.contains(VERIFY_URL_PREFIX))
                 .toList();
         assertThat(texts).as("인증 메일").isNotEmpty();
-        Matcher m = VERIFY_URL.matcher(texts.getLast());
+        Matcher m = MailLinks.VERIFY_URL.matcher(texts.getLast());
         assertThat(m.find()).as("인증 메일 본문의 인증 주소").isTrue();
         return m.group(1);
     }

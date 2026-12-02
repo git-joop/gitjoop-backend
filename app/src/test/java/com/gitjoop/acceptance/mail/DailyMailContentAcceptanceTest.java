@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.mail.send.OutgoingMail;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -62,7 +63,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         OutgoingMail mail = sendDailyMail();
 
         String html = mail.html();
-        String unsubscribeUrl = BASE + "/unsubscribe?token=" + subscriber.getUnsubscribeToken();
+        String unsubscribeUrl = MailLinks.UNSUBSCRIBE_URL_PREFIX + subscriber.getUnsubscribeToken();
         List<Integer> links = hrefPositions(html, unsubscribeUrl);
         assertThat(links).as("이 구독자의 수신 거부 링크").hasSize(2);
         int sectionStart = html.indexOf("오늘의 탑10");
@@ -79,7 +80,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         OutgoingMail mail = sendDailyMail();
 
         String text = mail.text();
-        String line = "수신 거부: " + BASE + "/unsubscribe?token=" + subscriber.getUnsubscribeToken();
+        String line = "수신 거부: " + MailLinks.UNSUBSCRIBE_URL_PREFIX + subscriber.getUnsubscribeToken();
         int first = text.indexOf(line);
         int last = text.lastIndexOf(line);
         assertThat(first).isNotNegative();
@@ -93,7 +94,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         prepareDay(true);
         OutgoingMail mail = sendDailyMail();
         String token = subscriber.getUnsubscribeToken();
-        assertThat(hrefPositions(mail.html(), BASE + "/unsubscribe?token=" + token)).isNotEmpty();
+        assertThat(hrefPositions(mail.html(), MailLinks.UNSUBSCRIBE_URL_PREFIX + token)).isNotEmpty();
 
         mvc.perform(get("/unsubscribe").queryParam("token", token)).andExpect(status().isOk());
 
@@ -108,7 +109,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         assertThat(mail.headers())
                 .containsEntry("List-Unsubscribe",
-                        "<" + BASE + "/unsubscribe/one-click?token=" + subscriber.getUnsubscribeToken() + ">")
+                        "<" + MailLinks.ONE_CLICK_URL_PREFIX + subscriber.getUnsubscribeToken() + ">")
                 .containsEntry("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
     }
 

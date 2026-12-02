@@ -2,6 +2,7 @@ package com.gitjoop.web;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
 import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.bounce.BounceService;
@@ -25,10 +26,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @WebMvcTest
 @WebSliceTest.ControllerServiceMocks
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
-@TestPropertySource(properties = {
-        "gitjoop.public-base-url=https://gitjoop.test",
-        "gitjoop.mail.operator-address=operator@gitjoop.test",
-        "gitjoop.mail.from-address=hello@gitjoop.test"})
+@TestPropertySource(properties = { // 필수 값은 TestGitjoopProperties.REQUIRED와 같은 상수를 쓴다 (TE-011)
+        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
 public @interface WebSliceTest {
 
     /**

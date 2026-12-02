@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
+import com.gitjoop.acceptance.support.MailLinks;
+import com.gitjoop.acceptance.support.MvcHelpers;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import com.gitjoop.acceptance.support.TestData.SnapshotRef;
 import com.gitjoop.acceptance.support.TrendingFixtures;
@@ -19,7 +21,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,13 +44,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
 
-    static final String BASE_URL = "https://gitjoop.test";
-    static final String UNSUBSCRIBE_URL_PREFIX = BASE_URL + "/unsubscribe?token=";
-    static final String ONE_CLICK_URL_PREFIX = BASE_URL + "/unsubscribe/one-click?token=";
-    private static final Pattern UNSUBSCRIBE_URL =
-            Pattern.compile(Pattern.quote(UNSUBSCRIBE_URL_PREFIX) + "([A-Za-z0-9_-]+)");
-    private static final Pattern ONE_CLICK_HEADER =
-            Pattern.compile("^<" + Pattern.quote(ONE_CLICK_URL_PREFIX) + "([A-Za-z0-9_-]+)>$");
+    static final String UNSUBSCRIBE_URL_PREFIX = MailLinks.UNSUBSCRIBE_URL_PREFIX;
+    static final String ONE_CLICK_URL_PREFIX = MailLinks.ONE_CLICK_URL_PREFIX;
 
     /** 발송 시각: 그날 08:00 KST (DEC-11). */
     static final LocalTime SEND_TIME = LocalTime.of(8, 0);
@@ -94,7 +90,7 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
 
     /** 정기 메일 텍스트 본문의 수신 거부 링크 토큰. HTML 본문에도 같은 링크가 있어야 한다. */
     static String unsubscribeTokenOf(SentMail sent) {
-        Matcher m = UNSUBSCRIBE_URL.matcher(sent.mail().text());
+        Matcher m = MailLinks.UNSUBSCRIBE_URL.matcher(sent.mail().text());
         assertThat(m.find()).as("정기 메일 텍스트 본문에 수신 거부 링크가 있다").isTrue();
         String token = m.group(1);
         assertThat(sent.mail().html()).as("정기 메일 HTML 본문에도 같은 수신 거부 링크가 있다")
@@ -106,7 +102,7 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
     static String oneClickTokenOf(SentMail sent) {
         String header = sent.mail().headers().get("List-Unsubscribe");
         assertThat(header).as("List-Unsubscribe 헤더").isNotNull();
-        Matcher m = ONE_CLICK_HEADER.matcher(header);
+        Matcher m = MailLinks.ONE_CLICK_HEADER.matcher(header);
         assertThat(m.matches()).as("List-Unsubscribe 헤더가 <%s…> 형식이다: %s", ONE_CLICK_URL_PREFIX, header).isTrue();
         return m.group(1);
     }
@@ -202,6 +198,6 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
     }
 
     static String viewName(MvcResult result) {
-        return result.getModelAndView() == null ? null : result.getModelAndView().getViewName();
+        return MvcHelpers.viewName(result);
     }
 }
