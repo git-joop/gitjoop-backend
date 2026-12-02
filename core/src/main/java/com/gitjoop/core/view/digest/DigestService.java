@@ -1,8 +1,8 @@
 package com.gitjoop.core.view.digest;
 
 import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.view.DigestView;
-import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,12 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DigestService {
 
-    private final EntityManager em;
+    private final TrendingEntryRepository entries;
     private final DigestLoader loader;
     private final DigestAssembler assembler;
 
-    public DigestService(EntityManager em, DigestLoader loader, DigestAssembler assembler) {
-        this.em = em;
+    public DigestService(TrendingEntryRepository entries, DigestLoader loader, DigestAssembler assembler) {
+        this.entries = entries;
         this.loader = loader;
         this.assembler = assembler;
     }
@@ -37,12 +37,6 @@ public class DigestService {
 
     /** 그날 Trending 1위 레포 이름. 수집 값이 없으면 null. */
     private String trendingFirst(DailyRun run) {
-        return em.createQuery("select e.repo.fullName from TrendingEntry e where e.snapshot.run = :run"
-                        + " and e.rank = 1 order by e.id", String.class)
-                .setParameter("run", run)
-                .setMaxResults(1)
-                .getResultStream()
-                .findFirst()
-                .orElse(null);
+        return entries.findFirstRankFullName(run).orElse(null);
     }
 }
