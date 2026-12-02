@@ -509,8 +509,10 @@ class GitHubDetailStepTest {
 
     @Test
     void 저장_중_DB_오류가_나도_그_레포의_저장은_버리고_새_트랜잭션으로_실패를_기록한다() {
-        // release.tag는 varchar(200): 저장 트랜잭션 안에서 상세 수집 기록을 쓴 뒤 릴리스 저장이 실패한다
-        gitHub.repo("octo/two").releases.add(release("v".repeat(201), "2026-11-20T00:00:00Z"));
+        // PostgreSQL은 문자열 칸(varchar·text 모두)에 NUL 문자(\u0000)를 받지 않는다. 칸 길이·타입에 기대지 않고
+        // 저장 트랜잭션 안에서 상세 수집 기록을 쓴 뒤 릴리스 저장(본문은 release에만 들어감)이 실패하게 한다
+        gitHub.repo("octo/two").releases.add(new GitHubRelease("v1.0.0", "v1.0.0", "노트\u0000끝",
+                "https://github.com/octo/two/releases/tag/v1.0.0", Instant.parse("2026-11-20T00:00:00Z"), false, false));
         DailyRun run = runOn(DAY1);
         introAt(run, "octo/one", 1);
         Introduction second = introAt(run, "octo/two", 2);
