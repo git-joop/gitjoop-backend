@@ -145,8 +145,8 @@ public final class DisplayText {
                 joiner.add("README 업데이트");
             } else if (id.equalsIgnoreCase(EVIDENCE_CHANGELOG)) {
                 joiner.add("CHANGELOG 업데이트");
-            } else if (id.regionMatches(true, 0, EVIDENCE_RELEASE_PREFIX, 0, EVIDENCE_RELEASE_PREFIX.length())) {
-                String tag = id.substring(EVIDENCE_RELEASE_PREFIX.length()).strip();
+            } else if (isReleaseEvidence(id)) {
+                String tag = releaseTag(id);
                 if (tag.isEmpty()) {
                     continue;
                 }
@@ -155,6 +155,30 @@ public final class DisplayText {
             }
         }
         return joiner.length() == 0 ? null : joiner.toString();
+    }
+
+    /**
+     * {@code evidenceIds}(JSON 문자열 배열) 중 릴리스 근거의 태그만, 나온 순서대로. {@link #evidenceText}가 발행일을 찾는
+     * 태그와 같다(digest 조립이 그날 필요한 릴리스만 읽게, BE-026).
+     */
+    public static List<String> releaseTags(String evidenceIdsJson) {
+        if (evidenceIdsJson == null) {
+            return List.of();
+        }
+        return JsonStrings.parseArray(evidenceIdsJson).stream()
+                .map(String::strip)
+                .filter(DisplayText::isReleaseEvidence)
+                .map(DisplayText::releaseTag)
+                .filter(tag -> !tag.isEmpty())
+                .toList();
+    }
+
+    private static boolean isReleaseEvidence(String id) {
+        return id.regionMatches(true, 0, EVIDENCE_RELEASE_PREFIX, 0, EVIDENCE_RELEASE_PREFIX.length());
+    }
+
+    private static String releaseTag(String releaseEvidenceId) {
+        return releaseEvidenceId.substring(EVIDENCE_RELEASE_PREFIX.length()).strip();
     }
 
     // ── 공용 ─────────────────────────────────────────────────

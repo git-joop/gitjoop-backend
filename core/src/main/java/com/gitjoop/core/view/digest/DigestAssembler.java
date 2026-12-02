@@ -1,5 +1,6 @@
 package com.gitjoop.core.view.digest;
 
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
@@ -43,7 +44,11 @@ public class DigestAssembler {
                 .sorted(Comparator.comparingInt(DigestRow::rank))
                 .map(row -> card(row, date, kindOf(row)))
                 .toList();
-        RepoCardView first = top10.stream().filter(c -> c.rank() == 1).findFirst().orElse(null);
+        DigestRow first = rows.stream()
+                .sorted(Comparator.comparingInt(DigestRow::rank))
+                .filter(r -> r.rank() == 1)
+                .findFirst()
+                .orElse(null);
         int total = top10.size();
 
         return new DigestView(
@@ -52,23 +57,41 @@ public class DigestAssembler {
                 DisplayText.shortDateLabel(date),
                 preview,
                 DisplayText.subject(siteName, date, total),
-                preheader(first, trendingFirstFullName),
+                first == null
+                        ? preheader(null, null, null, trendingFirstFullName)
+                        : preheader(first.volume(), first.hook(), first.fullName(), trendingFirstFullName),
                 total,
                 top10,
                 baseUrl + "/archive",
                 pageUrl(date));
     }
 
-    private static String preheader(RepoCardView first, String trendingFirstFullName) {
-        if (first != null) {
-            return DisplayText.preheader(first.hook(), first.fullName());
+    /**
+     * 미리보기 문구(웹 아카이브 목록 W8의 headline과 같음). digest 조립과 아카이브 목록 집계(BE-026)가 같은 함수를 쓴다.
+     * 1위 소개 행의 hook은 카드에 실리는 경우(전체 소개, 빈 값 아님)에만 쓴다.
+     *
+     * @param firstVolume   1위({@code rank == 1}) 소개 행의 최종 분량. 1위 소개 행이 없으면 null
+     * @param firstHook     1위 소개 행의 hook
+     * @param firstFullName 1위 소개 행 레포 이름(owner/name)
+     * @param trendingFirstFullName 그날 Trending 1위 레포 이름. 모르면 null
+     * @return 1위 소개 행도 Trending 1위 이름도 없으면 null
+     */
+    public static String preheader(IntroVolume firstVolume, String firstHook, String firstFullName,
+                                   String trendingFirstFullName) {
+        if (firstVolume != null) {
+            String hook = kindOf(firstVolume) == CardKind.FULL ? blankToNull(firstHook) : null;
+            return DisplayText.preheader(hook, firstFullName);
         }
         return trendingFirstFullName == null ? null : DisplayText.preheader(null, trendingFirstFullName);
     }
 
     /** 카드 종류 = 최종 분량. */
     static CardKind kindOf(DigestRow row) {
-        return switch (row.volume()) {
+        return kindOf(row.volume());
+    }
+
+    private static CardKind kindOf(IntroVolume volume) {
+        return switch (volume) {
             case FULL -> CardKind.FULL;
             case SHORT -> CardKind.SHORT;
         };

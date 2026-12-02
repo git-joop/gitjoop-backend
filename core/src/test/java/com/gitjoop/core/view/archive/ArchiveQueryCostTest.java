@@ -1,0 +1,270 @@
+package com.gitjoop.core.view.archive;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.repo.Release;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingSnapshot;
+import com.gitjoop.core.view.ArchiveItemView;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.digest.DigestAssembler;
+import com.gitjoop.core.view.digest.DigestLoader;
+import com.gitjoop.core.view.digest.DigestService;
+import jakarta.persistence.EntityManager;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.regex.Pattern;
+import org.hibernate.SessionFactory;
+import org.hibernate.resource.jdbc.spi.StatementInspector;
+import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+
+/**
+ * BE-026 수용 기준.
+ * <ul>
+ *   <li>공개된 날 30일치에서 W8 목록 결과(날짜, headline, 레포 수, 링크)가 바뀌기 전 방식(날마다 digest 조립)과 같다.</li>
+ *   <li>W8 목록 1번의 SQL 문 수가 공개된 날 수와 상관없이 3개 이하다(Hibernate 통계).</li>
+ *   <li>digest 조립 중 {@code release.body}를 읽지 않는다(실행 SQL에 {@code body} 칸이 없음).</li>
+ * </ul>
+ */
+@DataJpaTest(properties = {
+        "spring.jpa.properties.hibernate.generate_statistics=true",
+        "spring.jpa.properties.hibernate.session_factory.statement_inspector="
+                + "com.gitjoop.core.view.archive.ArchiveQueryCostTest$SqlRecorder"
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({PostgresContainerConfiguration.class, ArchiveQueryCostTest.Beans.class,
+        DigestLoader.class, DigestAssembler.class, DigestService.class, ArchiveQueryService.class})
+class ArchiveQueryCostTest {
+
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private static final Instant NOW = Instant.parse("2026-12-01T00:00:00Z");
+    private static final LocalDate FIRST_DAY = LocalDate.of(2026, 10, 1);
+    private static final Pattern BODY_COLUMN = Pattern.compile("\\bbody\\b");
+
+    /** 실행되는 SQL을 모은다. Hibernate가 이름으로 만들어 쓰므로 static 큐에 담는다. */
+    public static class SqlRecorder implements StatementInspector {
+        static final Queue<String> SQL = new ConcurrentLinkedQueue<>();
+
+        @Override
+        public String inspect(String sql) {
+            SQL.add(sql);
+            return sql;
+        }
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Beans {
+        @Bean
+        SiteView siteView() {
+            return new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc.");
+        }
+
+        @Bean
+        Clock clock() {
+            return Clock.fixed(NOW, KST);
+        }
+    }
+
+    @Autowired EntityManager em;
+    @Autowired ArchiveQueryService service;
+    @Autowired DigestService digests;
+
+    private final List<Repo> repos = new ArrayList<>();
+    private int nextDay;
+
+    @BeforeEach
+    void setUp() {
+        nextDay = 0;
+        repos.clear();
+        for (int n = 0; n < 12; n++) {
+            Repo repo = new Repo("o", "r" + n, FIRST_DAY, NOW);
+            repo.setGithubCreatedAt(Instant.parse("2024-01-01T00:00:00Z"));
+            em.persist(repo);
+            repos.add(repo);
+        }
+    }
+
+    /** 공개된 날(SENT) {@code days}개와 공개되지 않는 날 몇 개를 여러 모양으로 만든다. */
+    private void publicDays(int days) {
+        for (int n = 0; n < days; n++) {
+            LocalDate date = FIRST_DAY.plusDays(nextDay++);
+            DailyRun run = new DailyRun(date, DailyRunStatus.SENT, NOW);
+            run.setPreview(n % 7 == 0);
+            // daily_run 저장값은 일부러 다르게 넣어 둔다: W8은 이것을 읽지 않는다(#23).
+            run.setSubject("저장된 제목 " + n);
+            run.setPreheader("저장된 미리보기 " + n);
+            em.persist(run);
+            TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+            em.persist(snapshot);
+
+            int shape = n % 6;
+            if (shape == 5) {
+                // 소개 행도 Trending 값도 없는 날(비정상): headline 없음, 레포 0개
+                continue;
+            }
+            int count = 1 + (n % 10);
+            for (int rank = 1; rank <= count; rank++) {
+                Repo repo = repos.get((n + rank) % repos.size());
+                em.persist(new TrendingEntry(snapshot, repo, rank, "desc", "Java", 1000 + rank, 10 * rank));
+                if (shape == 4 && rank == 1) {
+                    // Trending 1위가 실리지 않은 날(비정상): "오늘의 1위: owner/name"
+                    continue;
+                }
+                IntroVolume volume = switch (shape) {
+                    case 1 -> IntroVolume.SHORT;          // 1위 짧은 소개: hook이 있어도 쓰지 않음
+                    default -> rank % 2 == 1 ? IntroVolume.FULL : IntroVolume.SHORT;
+                };
+                Introduction i = new Introduction(run, repo, rank, volume, NOW);
+                i.setTop10(true);
+                i.setHook(shape == 2 && rank == 1 ? "  " : repo.getName() + " hook " + date);
+                if (shape == 3 && rank == 1) {
+                    // final_volume 없이 현재 분량만
+                    i.setFinalVolume(null);
+                } else {
+                    i.setFinalVolume(volume);
+                }
+                em.persist(i);
+            }
+        }
+        // 공개되지 않는 날: 목록에 나오지 않음
+        for (DailyRunStatus status : List.of(DailyRunStatus.SEND_MISSED, DailyRunStatus.ANALYZING,
+                DailyRunStatus.COLLECT_FAILED)) {
+            DailyRun run = new DailyRun(FIRST_DAY.plusDays(nextDay++), status, NOW);
+            em.persist(run);
+            em.persist(new Introduction(run, repos.getFirst(), 1, IntroVolume.FULL, NOW));
+        }
+        em.flush();
+        em.clear();
+    }
+
+    /** 바뀌기 전 방식: 공개된 날마다 digest 전체를 조립해 목록 한 줄을 만든다. */
+    private List<ArchiveItemView> legacyArchive() {
+        return em.createQuery("select r from DailyRun r where r.status = :status order by r.runDate desc",
+                        DailyRun.class)
+                .setParameter("status", DailyRunStatus.SENT)
+                .getResultList().stream()
+                .map(digests::build)
+                .map(d -> new ArchiveItemView(d.date(), d.dateLabel(), "/archive/" + d.date(),
+                        d.preheader(), d.totalCount()))
+                .toList();
+    }
+
+    private Statistics statistics() {
+        Statistics stats = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        return stats;
+    }
+
+    @Test
+    void 공개된_날_30일치_목록이_날마다_digest를_조립한_결과와_같다() {
+        publicDays(30);
+
+        List<ArchiveItemView> expected = legacyArchive();
+        em.clear();
+        List<ArchiveItemView> actual = service.archive().items();
+
+        assertThat(expected).hasSize(30);
+        assertThat(actual).containsExactlyElementsOf(expected);
+        // 여러 모양이 실제로 섞였는지
+        assertThat(actual).extracting(ArchiveItemView::headline)
+                .anyMatch(h -> h == null)
+                .anyMatch(h -> h != null && h.startsWith("오늘의 1위: "))
+                .anyMatch(h -> h != null && h.contains(" hook "))
+                .noneMatch(h -> h != null && h.startsWith("저장된"));
+        assertThat(actual).extracting(ArchiveItemView::totalCount).contains(0, 1, 10);
+    }
+
+    @Test
+    void 목록_1번의_SQL_문_수는_공개된_날_수와_상관없이_3개_이하다() {
+        publicDays(3);
+        Statistics stats = statistics();
+        assertThat(service.archive().items()).hasSize(3);
+        long fewDays = stats.getPrepareStatementCount();
+
+        publicDays(30);
+        em.clear();
+        stats = statistics();
+        assertThat(service.archive().items()).hasSize(33);
+        long manyDays = stats.getPrepareStatementCount();
+
+        assertThat(fewDays).isLessThanOrEqualTo(3);
+        assertThat(manyDays).isLessThanOrEqualTo(3).isEqualTo(fewDays);
+    }
+
+    @Test
+    void digest_조립은_릴리스_본문을_읽지_않고_근거_문구의_발행일은_그대로다() {
+        DailyRun run = new DailyRun(FIRST_DAY, DailyRunStatus.SENT, NOW);
+        em.persist(run);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+        em.persist(snapshot);
+        Repo repo = repos.getFirst();
+        em.persist(new TrendingEntry(snapshot, repo, 1, "desc", "Java", 100, 10));
+        Introduction i = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
+        i.setFinalVolume(IntroVolume.FULL);
+        i.setHook("hook");
+        i.setReason("새 릴리스가 나왔어요");
+        i.setEvidenceIds("[\"release:v2.0.0\",\"readme\"]");
+        em.persist(i);
+        em.persist(new Release(repo, "v2.0.0", "v2.0.0", "아주 긴 릴리스 본문", null,
+                Instant.parse("2026-09-30T16:00:00Z"), NOW));
+        em.persist(new Release(repo, "v1.0.0", "v1.0.0", "근거에 없는 릴리스", null,
+                Instant.parse("2026-01-01T00:00:00Z"), NOW));
+        em.flush();
+        em.clear();
+
+        SqlRecorder.SQL.clear();
+        DigestView digest = digests.build(run);
+        List<String> sql = List.copyOf(SqlRecorder.SQL);
+
+        assertThat(digest.top10().getFirst().evidenceText()).isEqualTo("v2.0.0 릴리스 (10/1), README 업데이트");
+        assertThat(sql).as("릴리스는 읽음").anyMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
+        assertThat(sql).as("body 칸 없음").noneMatch(s -> BODY_COLUMN.matcher(s.toLowerCase(Locale.ROOT)).find());
+    }
+
+    @Test
+    void 근거_문구가_저장돼_있거나_릴리스_근거가_없으면_릴리스를_조회하지_않는다() {
+        DailyRun run = new DailyRun(FIRST_DAY, DailyRunStatus.SENT, NOW);
+        em.persist(run);
+        em.persist(new TrendingSnapshot(run, true, 25, NOW));
+        Introduction stored = new Introduction(run, repos.get(0), 1, IntroVolume.FULL, NOW);
+        stored.setReason("이유");
+        stored.setEvidenceText("저장된 근거");
+        stored.setEvidenceIds("[\"release:v9\"]");
+        em.persist(stored);
+        Introduction readmeOnly = new Introduction(run, repos.get(1), 2, IntroVolume.FULL, NOW);
+        readmeOnly.setReason("이유");
+        readmeOnly.setEvidenceIds("[\"readme\"]");
+        em.persist(readmeOnly);
+        em.flush();
+        em.clear();
+
+        SqlRecorder.SQL.clear();
+        DigestView digest = digests.build(run);
+
+        assertThat(digest.top10()).extracting(c -> c.evidenceText())
+                .containsExactly("저장된 근거", "README 업데이트");
+        assertThat(SqlRecorder.SQL).noneMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
+    }
+}
