@@ -2,7 +2,6 @@ package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.Introduction;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -45,16 +44,10 @@ class IntroductionResultWriter {
             if (intro == null) {
                 return;
             }
-            intro.setHook(output.hook());
-            intro.setOneLiner(output.oneLiner());
-            intro.setEasyExplanation(output.easyExplanation());
-            intro.setReason(evidence.isEmpty() ? null : output.reason()); // 근거가 없으면 이유도 없음 (DEC-13)
-            intro.setEvidenceIds(AnalysisOutput.toJsonArray(evidence));
-            intro.setDetail(output.detail());
-            intro.setAnalysisStatus(AnalysisStatus.DONE);
             applyUsage(intro, usage);
-            intro.setAnalyzedAt(clock.instant());
-            intro.setUpdatedAt(clock.instant());
+            intro.recordAnalysis(output.hook(), output.oneLiner(), output.easyExplanation(),
+                    evidence.isEmpty() ? null : output.reason(), // 근거가 없으면 이유도 없음 (DEC-13)
+                    AnalysisOutput.toJsonArray(evidence), output.detail(), clock.instant());
         });
     }
 
@@ -68,7 +61,6 @@ class IntroductionResultWriter {
             markShort(intro, status, reason);
             if (usage != null) {
                 applyUsage(intro, usage);
-                intro.setAnalyzedAt(clock.instant());
             }
         });
     }
@@ -99,22 +91,16 @@ class IntroductionResultWriter {
         }
         if (usage != null && intro.getCostUsd() == null) {
             applyUsage(intro, usage);
-            intro.setAnalyzedAt(clock.instant());
-            intro.setUpdatedAt(clock.instant());
         }
         return null;
     }
 
     private void markShort(Introduction intro, AnalysisStatus status, ShortReason reason) {
-        intro.setVolume(IntroVolume.SHORT);
-        intro.setShortReason(reason);
-        intro.setAnalysisStatus(status);
-        intro.setUpdatedAt(clock.instant());
+        intro.downgradeToShort(reason, status, clock.instant());
     }
 
-    private static void applyUsage(Introduction intro, AnalysisUsage usage) {
-        intro.setInputTokens(Math.toIntExact(usage.inputTokens()));
-        intro.setOutputTokens(Math.toIntExact(usage.outputTokens()));
-        intro.setCostUsd(usage.cost());
+    private void applyUsage(Introduction intro, AnalysisUsage usage) {
+        intro.recordUsage(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()), usage.cost(),
+                clock.instant());
     }
 }

@@ -107,6 +107,72 @@ public class Introduction {
         this.updatedAt = now;
     }
 
+    /**
+     * 짧은 소개로 바꾼다 (F-024, F-025). 분량을 {@code SHORT}로, 사유와 분석 상태를 주어진 값으로 하고 {@code updated_at}을 갱신한다.
+     * 이미 짧은 소개인지는 부르는 쪽이 판단한다.
+     */
+    public void downgradeToShort(ShortReason reason, AnalysisStatus status, Instant now) {
+        this.volume = IntroVolume.SHORT;
+        this.shortReason = reason;
+        this.analysisStatus = status;
+        this.updatedAt = now;
+    }
+
+    /**
+     * 전체 소개 AI 분석 결과를 저장한다 (F-023, F-032). 분석 상태를 {@code DONE}으로 하고 {@code analyzed_at}·{@code updated_at}을
+     * {@code now}로 한다. 근거를 거르고 이유를 비우는 판단(DEC-13)은 부르는 쪽이 한다.
+     */
+    public void recordAnalysis(String hook, String oneLiner, String easyExplanation, String reason,
+            String evidenceIds, String detail, Instant now) {
+        this.hook = hook;
+        this.oneLiner = oneLiner;
+        this.easyExplanation = easyExplanation;
+        this.reason = reason;
+        this.evidenceIds = evidenceIds;
+        this.detail = detail;
+        this.analysisStatus = AnalysisStatus.DONE;
+        this.analyzedAt = now;
+        this.updatedAt = now;
+    }
+
+    /**
+     * AI 응답의 토큰·비용을 남긴다 (F-032). 분량·분석 상태는 바꾸지 않는다. {@code analyzed_at}·{@code updated_at}을 {@code now}로 한다.
+     */
+    public void recordUsage(int inputTokens, int outputTokens, BigDecimal costUsd, Instant now) {
+        this.inputTokens = inputTokens;
+        this.outputTokens = outputTokens;
+        this.costUsd = costUsd;
+        this.analyzedAt = now;
+        this.updatedAt = now;
+    }
+
+    /**
+     * 메일 준비 때 지금 분량을 최종 분량으로 고정한다 (F-019, F-026). 이미 같으면 아무것도 바꾸지 않는다.
+     *
+     * @return 바꿨으면 true
+     */
+    public boolean fixFinalVolume(Instant now) {
+        if (finalVolume == volume) {
+            return false;
+        }
+        this.finalVolume = volume;
+        this.updatedAt = now;
+        return true;
+    }
+
+    /** 화면·메일에 쓰는 분량: 최종 분량, 아직 고정 전이면 지금 분량. */
+    public IntroVolume effectiveVolume() {
+        return effectiveVolume(finalVolume, volume);
+    }
+
+    /**
+     * 최종 분량 대체 규칙의 유일한 자리: {@code finalVolume}이 있으면 그것, 없으면 {@code volume}.
+     * 엔티티 없이 칸 값만 읽은 집계 결과({@link com.gitjoop.core.run.PublicDaySummary})도 이것을 쓴다.
+     */
+    public static IntroVolume effectiveVolume(IntroVolume finalVolume, IntroVolume volume) {
+        return finalVolume != null ? finalVolume : volume;
+    }
+
     public Long getId() {
         return id;
     }
@@ -115,24 +181,12 @@ public class Introduction {
         return run;
     }
 
-    public void setRun(DailyRun run) {
-        this.run = run;
-    }
-
     public Repo getRepo() {
         return repo;
     }
 
-    public void setRepo(Repo repo) {
-        this.repo = repo;
-    }
-
     public int getRank() {
         return rank;
-    }
-
-    public void setRank(int rank) {
-        this.rank = rank;
     }
 
     public Integer getPreviousRank() {
@@ -153,10 +207,6 @@ public class Introduction {
 
     public IntroVolume getPlannedVolume() {
         return plannedVolume;
-    }
-
-    public void setPlannedVolume(IntroVolume plannedVolume) {
-        this.plannedVolume = plannedVolume;
     }
 
     public IntroVolume getVolume() {
@@ -283,16 +333,8 @@ public class Introduction {
         return createdAt;
     }
 
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
     public Instant getUpdatedAt() {
         return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
     }
 
 }

@@ -76,10 +76,6 @@ public class DailyRun {
         return runDate;
     }
 
-    public void setRunDate(LocalDate runDate) {
-        this.runDate = runDate;
-    }
-
     public DailyRunStatus getStatus() {
         return status;
     }
@@ -170,10 +166,6 @@ public class DailyRun {
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getUpdatedAt() {

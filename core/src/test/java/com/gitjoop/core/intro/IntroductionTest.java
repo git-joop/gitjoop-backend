@@ -1,0 +1,100 @@
+package com.gitjoop.core.intro;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+
+/** 소개 행의 의도 단위 메서드 (BE-030). DB 없이 엔티티만 확인한다. */
+class IntroductionTest {
+
+    private static final Instant CREATED = Instant.parse("2026-11-25T21:00:00Z");
+    private static final Instant LATER = Instant.parse("2026-11-25T22:30:00Z");
+
+    private static Introduction intro(IntroVolume planned) {
+        DailyRun run = new DailyRun(LocalDate.of(2026, 11, 26), DailyRunStatus.ANALYZING, CREATED);
+        Repo repo = new Repo("octo", "cat", LocalDate.of(2026, 11, 26), CREATED);
+        return new Introduction(run, repo, 1, planned, CREATED);
+    }
+
+    @Test
+    void 짧은_소개로_바꾸면_분량_사유_상태와_updated_at이_바뀐다() {
+        Introduction i = intro(IntroVolume.FULL);
+
+        i.downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, LATER);
+
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(i.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+        assertThat(i.getPlannedVolume()).as("처음 판정은 이력으로 남음").isEqualTo(IntroVolume.FULL);
+        assertThat(i.getCreatedAt()).isEqualTo(CREATED);
+    }
+
+    @Test
+    void 분석_결과를_저장하면_DONE이고_분석_시각과_updated_at이_바뀐다() {
+        Introduction i = intro(IntroVolume.FULL);
+
+        i.recordAnalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "자세히", LATER);
+
+        assertThat(i.getHook()).isEqualTo("hook");
+        assertThat(i.getOneLiner()).isEqualTo("한 줄");
+        assertThat(i.getEasyExplanation()).isEqualTo("쉬운 설명");
+        assertThat(i.getReason()).isEqualTo("이유");
+        assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
+        assertThat(i.getDetail()).isEqualTo("자세히");
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+    }
+
+    @Test
+    void 토큰과_비용을_남겨도_분량과_상태는_그대로다() {
+        Introduction i = intro(IntroVolume.FULL);
+
+        i.recordUsage(1200, 300, new BigDecimal("0.0123"), LATER);
+
+        assertThat(i.getInputTokens()).isEqualTo(1200);
+        assertThat(i.getOutputTokens()).isEqualTo(300);
+        assertThat(i.getCostUsd()).isEqualByComparingTo("0.0123");
+        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+    }
+
+    @Test
+    void 최종_분량은_지금_분량으로_고정되고_같으면_바꾸지_않는다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.downgradeToShort(ShortReason.DEADLINE_PASSED, AnalysisStatus.DEADLINE_PASSED, CREATED);
+
+        assertThat(i.fixFinalVolume(LATER)).isTrue();
+        assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+
+        Instant evenLater = LATER.plusSeconds(60);
+        assertThat(i.fixFinalVolume(evenLater)).as("이미 같으면 그대로").isFalse();
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+    }
+
+    @Test
+    void 화면_분량은_최종_분량이_있으면_그것이고_없으면_지금_분량이다() {
+        Introduction i = intro(IntroVolume.FULL);
+        assertThat(i.getFinalVolume()).isNull();
+        assertThat(i.effectiveVolume()).as("고정 전").isEqualTo(IntroVolume.FULL);
+
+        i.fixFinalVolume(LATER);
+        i.downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, LATER); // 고정 뒤 바뀌어도 화면은 최종 분량
+        assertThat(i.effectiveVolume()).isEqualTo(IntroVolume.FULL);
+
+        assertThat(Introduction.effectiveVolume(null, IntroVolume.SHORT)).isEqualTo(IntroVolume.SHORT);
+        assertThat(Introduction.effectiveVolume(IntroVolume.SHORT, IntroVolume.FULL)).isEqualTo(IntroVolume.SHORT);
+        assertThat(Introduction.effectiveVolume(null, null)).isNull();
+    }
+}
