@@ -2,6 +2,7 @@ package com.gitjoop.core.run;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,7 +49,7 @@ class RunAlertRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        jdbc.execute("truncate table daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         runId = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.ANALYZING, NOW)).getId();
     }
 

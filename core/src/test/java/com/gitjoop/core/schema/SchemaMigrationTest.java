@@ -21,6 +21,7 @@ import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
@@ -69,8 +70,7 @@ class SchemaMigrationTest {
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
     void clean() {
-        jdbc.execute("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry, trending_snapshot,"
-                + " repository, subscriber, daily_run, processed_webhook_event restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
     }
 
     @Test

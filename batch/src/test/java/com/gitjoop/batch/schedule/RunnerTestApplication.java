@@ -1,10 +1,12 @@
 package com.gitjoop.batch.schedule;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.digest.DigestAssembler;
 import com.gitjoop.core.view.digest.DigestLoader;
 import com.gitjoop.core.view.digest.DigestService;
+import java.time.Instant;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -28,8 +30,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 class RunnerTestApplication {
 
     @Bean
-    TestClock clock() {
-        return new TestClock();
+    MutableClock clock() {
+        return new MutableClock(Instant.EPOCH);
     }
 
     @Bean

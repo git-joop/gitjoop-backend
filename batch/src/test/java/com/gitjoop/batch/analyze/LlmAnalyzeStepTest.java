@@ -21,6 +21,8 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
@@ -29,10 +31,10 @@ import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.core.view.AlertType;
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -91,7 +93,7 @@ class LlmAnalyzeStepTest {
         @Bean
         @Primary
         MutableClock testClock() {
-            return new MutableClock();
+            return new MutableClock(Instant.parse("2026-11-23T21:00:00Z"));
         }
     }
 
@@ -110,29 +112,6 @@ class LlmAnalyzeStepTest {
                 throw new IllegalStateException("보내기 실패");
             }
             sent.add(new Sent(type, date, message));
-        }
-    }
-
-    static class MutableClock extends Clock {
-        volatile Instant now = Instant.parse("2026-11-23T21:00:00Z");
-
-        @Override
-        public ZoneId getZone() {
-            return KST;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
-        }
-
-        void set(LocalDate date, int hour, int minute) {
-            now = ZonedDateTime.of(date.atTime(hour, minute), KST).toInstant();
         }
     }
 
@@ -171,8 +150,7 @@ class LlmAnalyzeStepTest {
 
     @BeforeEach
     void cleanUp() {
-        jdbc.execute("truncate table introduction, release, repo_detail_snapshot, trending_entry, trending_snapshot,"
-                + " delivery, daily_run, repository restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         llm.reset();
         alerts.sent.clear();
         alerts.attempts = 0;
@@ -183,10 +161,10 @@ class LlmAnalyzeStepTest {
 
     /** 그날 수집(05:00)·상세 수집(06:00)이 끝난 run. 시계는 06:30. */
     DailyRun run(LocalDate date) {
-        clock.set(date, 5, 0);
+        clock.set(date, LocalTime.of(5, 0));
         DailyRun run = runs.save(new DailyRun(date, DailyRunStatus.ANALYZING, clock.instant()));
         snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
-        clock.set(date, 6, 30);
+        clock.set(date, LocalTime.of(6, 30));
         return run;
     }
 
@@ -550,7 +528,7 @@ class LlmAnalyzeStepTest {
         Introduction r4 = pending(run, "octo/r4", 4);
         // r2의 응답이 오기 직전에 07:50이 지난다
         llm.on("octo/r2", r -> {
-            clock.set(DAY1, 7, 50);
+            clock.set(DAY1, LocalTime.of(7, 50));
             return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
         });
 
@@ -574,7 +552,7 @@ class LlmAnalyzeStepTest {
         Introduction slow = pending(run, "octo/slow", 1);
         Introduction next = pending(run, "octo/next", 2);
         llm.on("octo/slow", r -> {
-            clock.set(DAY1, 7, 51);
+            clock.set(DAY1, LocalTime.of(7, 51));
             ScriptedLlmClient.sleep(Duration.ofSeconds(60)); // 마감 감시가 인터럽트로 깨운다
             return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
         });
@@ -596,7 +574,7 @@ class LlmAnalyzeStepTest {
         failedDetail.setShortReason(ShortReason.DETAIL_FAILED);
         failedDetail.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);
         introductions.save(failedDetail);
-        clock.set(DAY1, 7, 55);
+        clock.set(DAY1, LocalTime.of(7, 55));
 
         step.run(run.getId());
 
@@ -613,7 +591,7 @@ class LlmAnalyzeStepTest {
         DailyRun run = run(DAY1);
         Introduction a = pending(run, "octo/a", 1);
         Introduction b = pending(run, "octo/b", 2);
-        clock.set(DAY1, 9, 0);
+        clock.set(DAY1, LocalTime.of(9, 0));
 
         step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, false).run(run.getId());
 
@@ -632,7 +610,7 @@ class LlmAnalyzeStepTest {
         Introduction r2 = pending(run, "octo/r2", 2);
         Introduction r3 = pending(run, "octo/r3", 3);
         llm.on("octo/r1", r -> {
-            clock.set(DAY1, 7, 51);
+            clock.set(DAY1, LocalTime.of(7, 51));
             ScriptedLlmClient.sleep(Duration.ofMillis(200)); // 감시가 돌았다면 이 사이에 취소됐을 것
             return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
         });
@@ -771,7 +749,7 @@ class LlmAnalyzeStepTest {
         Introduction late = pending(run, "octo/late", 1);
         CountDownLatch release = new CountDownLatch(1);
         llm.on("octo/late", r -> {
-            clock.set(DAY1, 7, 51);
+            clock.set(DAY1, LocalTime.of(7, 51));
             ScriptedLlmClient.awaitIgnoringInterrupts(release); // 취소 인터럽트를 무시하는 호출
             return costing(10_000);
         });

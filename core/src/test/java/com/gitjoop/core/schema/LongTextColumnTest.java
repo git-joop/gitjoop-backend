@@ -12,6 +12,7 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
 /**
@@ -38,6 +40,7 @@ class LongTextColumnTest {
     private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
 
     @Autowired EntityManager em;
+    @Autowired JdbcTemplate jdbc;
     @Autowired DailyRunRepository runs;
     @Autowired RepoRepository repos;
     @Autowired ReleaseRepository releases;
@@ -46,8 +49,7 @@ class LongTextColumnTest {
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
     void clean() {
-        em.createNativeQuery("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry, trending_snapshot,"
-                + " repository, subscriber, daily_run, processed_webhook_event restart identity cascade").executeUpdate();
+        new DatabaseCleaner(jdbc).clean();
     }
 
     @Test

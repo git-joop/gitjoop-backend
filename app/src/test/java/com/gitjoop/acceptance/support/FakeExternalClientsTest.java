@@ -9,6 +9,7 @@ import com.gitjoop.batch.analyze.LlmResponse;
 import com.gitjoop.batch.analyze.LlmResponse.StopReason;
 import com.gitjoop.batch.collect.TrendingFetchException;
 import com.gitjoop.batch.detail.GitHubClientException;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.mail.send.MailSendException;
 import com.gitjoop.mail.send.OutgoingMail;
 import java.time.Duration;
