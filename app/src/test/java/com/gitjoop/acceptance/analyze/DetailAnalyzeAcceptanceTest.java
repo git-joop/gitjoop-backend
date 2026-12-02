@@ -164,8 +164,8 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
                 """, String.class, fullName);
     }
 
-    /** 보낸 AI 비용 한도 운영자 알림 수. */
+    /** 보낸 AI 비용 한도 운영자 알림 수 (가짜 {@code OperatorAlertPort} 기록, BE-031). */
     protected long costLimitAlerts() {
-        return mailSender.sent().stream().filter(m -> m.mail().subject().contains(COST_LIMIT_LABEL)).count();
+        return operatorAlerts.ofType(AlertType.AI_COST_LIMIT).size();
     }
 }

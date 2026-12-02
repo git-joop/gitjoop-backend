@@ -1,8 +1,11 @@
 package com.gitjoop.acceptance.daily;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.gitjoop.acceptance.support.AcceptanceTest;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
+import com.gitjoop.acceptance.support.RecordingOperatorAlerts.Alert;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.analyze.AnalyzeStep;
 import com.gitjoop.batch.collect.CollectStep;
@@ -19,6 +22,7 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.RunAlertRepository;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.digest.DigestService;
 import com.gitjoop.mail.render.MailContentRenderer;
@@ -67,6 +71,7 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
     @Autowired private DailyRunRepository runs;
     @Autowired private IntroductionRepository introductions;
     @Autowired private DigestService digests;
+    @Autowired private RunAlertRepository runAlerts;
     @Autowired private SubscriberRepository subscriberRepository;
     @Autowired private MailContentRenderer mailContents;
     @Autowired private EntityManager em;
@@ -133,7 +138,7 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     DailyBatchRunner runner(AnalyzeStep analyze, PrepareStep prepare, SendStep send) {
         return new DailyBatchRunner(collectStep, selectStep, detailStep, analyze, prepare, send, transitions, alerts,
-                clock, properties);
+                runAlerts, digests, clock, properties);
     }
 
     /** 설정의 미리보기 값만 바꾼 {@link DefaultPrepareStep}. 실제 빈처럼 한 트랜잭션에서 돈다. */
@@ -169,7 +174,16 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
         return dailyMails().stream().filter(m -> m.mail().to().equals(email)).toList();
     }
 
-    /** 운영자 알림 메일. */
+    /**
+     * 운영자 알림(가짜 {@code OperatorAlertPort} 기록, BE-031). 알림은 디스코드로만 가므로 부를 때마다
+     * 운영자 알림 메일이 0통인지도 확인한다(DEC-26).
+     */
+    List<Alert> sentAlerts() {
+        assertThat(alertMails()).as("운영자 알림은 메일로 보내지 않는다 (DEC-26)").isEmpty();
+        return operatorAlerts.sent();
+    }
+
+    /** 메일로 나간 운영자 알림(제목 {@code [깃줍 운영] …}). BE-031부터 늘 0통이어야 한다. */
     List<SentMail> alertMails() {
         return mailSender.sent().stream().filter(m -> m.mail().subject().startsWith(ALERT_SUBJECT_PREFIX)).toList();
     }

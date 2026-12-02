@@ -18,10 +18,16 @@ import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.run.RunAlertRepository;
 import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.digest.DigestService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +35,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
@@ -53,11 +60,16 @@ import org.springframework.stereotype.Component;
  *   <li>{@link #runDay(LocalDate)}: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다(local 관리용 명령).</li>
  * </ul>
  *
- * 알림은 상태를 끝 상태로 바꾼 쪽만(조건부 전이에 성공한 쪽만) 보내므로 하루 1통이다. 보내기에 실패해도 다시 보내지 않는다(로그만).
+ * 끝 상태 알림은 상태를 끝 상태로 바꾼 쪽만(조건부 전이에 성공한 쪽만) 보내므로 하루 1통이다. 새 알림 2종({@code ALL_SHORT},
+ * {@code STEP_FAILED}, DEC-26)은 {@code run_alert}에 먼저 기록·커밋하고 넣었을 때만 보낸다. 보내기에 실패해도 다시 보내지 않는다(로그만).
  *
  * <p>단계가 {@link CancellationException}을 던지면(앱 종료 등 인터럽트) 상태를 바꾸지 않고 알림도 보내지 않는다. 그 밖의 예외는
- * 수집 단계면 수집 실패로 보고(재시도 없음, F-016), 다른 단계면 상태를 그대로 두고 로그만 남겨 다음 tick에서 같은 단계를 다시
- * 부른다. 발송 단계가 예외로 끝나면 발송 도중 중단과 같이 처리한다.
+ * 수집 단계면 수집 실패로 보고(재시도 없음, F-016), 다른 단계면 상태를 그대로 두고 다음 tick에서 같은 단계를 다시 부른다.
+ * 선별·상세 수집·AI 분석(메일 준비 포함) 단계는 그날 그 단계의 첫 실패 때 {@code STEP_FAILED} 알림 1통을 보낸다. 같은 run·같은
+ * 상태의 연속 실패 로그는 첫 번째만 스택과 함께 error, 이후는 스택 없이 횟수만 warn 한 줄이다(횟수는 메모리, BE-031).
+ * 발송 단계가 예외로 끝나면 발송 도중 중단과 같이 처리한다.
+ *
+ * <p>{@code ANALYZING → READY}로 바꾼 뒤 그날 소개가 1개 이상이고 전체 소개가 0개면 {@code ALL_SHORT} 알림 1통(발송은 막지 않음).
  */
 @Component
 public class DailyBatchRunner {
@@ -70,6 +82,12 @@ public class DailyBatchRunner {
     /** 08:05에 이 상태면 {@code SEND_MISSED} (§2.3). */
     static final Set<DailyRunStatus> NOT_YET_SENDING = EnumSet.of(COLLECTING, SELECTING, FETCHING_DETAIL, ANALYZING, READY);
 
+    /** 예외로 끝나면 그날 첫 실패 때 {@code STEP_FAILED} 알림을 보내는 상태 (02-architecture.md §2.3·§2.4, DEC-26 ②). */
+    static final Set<DailyRunStatus> STEP_FAILED_ALERT = EnumSet.of(SELECTING, FETCHING_DETAIL, ANALYZING);
+
+    static final String ALL_SHORT_KEY = "ALL_SHORT";
+    static final String STEP_FAILED_KEY_PREFIX = "STEP_FAILED:";
+
     private final CollectStep collectStep;
     private final SelectStep selectStep;
     private final DetailStep detailStep;
@@ -78,13 +96,20 @@ public class DailyBatchRunner {
     private final SendStep sendStep;
     private final DailyRunTransitions transitions;
     private final OperatorAlertPort alerts;
+    private final RunAlertRepository runAlerts;
+    private final DigestService digests;
     private final Clock clock;
     private final LocalTime collectAt;
     private final LocalTime sendAt;
 
+    /** 같은 run·같은 상태의 연속 실패 횟수 (로그 요약용). 메모리에만 두므로 앱을 다시 시작하면 처음부터 센다. */
+    private FailureStreak streak;
+
+    private record FailureStreak(long runId, DailyRunStatus status, int count) {}
+
     public DailyBatchRunner(CollectStep collectStep, SelectStep selectStep, DetailStep detailStep, AnalyzeStep analyzeStep,
             PrepareStep prepareStep, SendStep sendStep, DailyRunTransitions transitions, OperatorAlertPort alerts,
-            Clock clock, GitjoopProperties properties) {
+            RunAlertRepository runAlerts, DigestService digests, Clock clock, GitjoopProperties properties) {
         this.collectStep = collectStep;
         this.selectStep = selectStep;
         this.detailStep = detailStep;
@@ -93,6 +118,8 @@ public class DailyBatchRunner {
         this.sendStep = sendStep;
         this.transitions = transitions;
         this.alerts = alerts;
+        this.runAlerts = runAlerts;
+        this.digests = digests;
         this.clock = clock;
         this.collectAt = properties.schedule().collectAt();
         this.sendAt = properties.schedule().sendAt();
@@ -203,17 +230,51 @@ public class DailyBatchRunner {
                 markSendMissed(runId, run.getRunDate(), clock.instant());
                 return;
             }
+            boolean next;
             try {
-                if (!step(run, status, timed)) {
-                    return;
-                }
+                next = step(run, status, timed);
             } catch (CancellationException e) {
                 log.info("{} {} 단계 중단(인터럽트). 상태를 그대로 두고 다음에 같은 단계부터 다시 한다", run.getRunDate(), status);
                 return;
             } catch (RuntimeException e) {
-                log.error("{} {} 단계 실패. 상태를 그대로 두고 다음 tick에서 다시 부른다", run.getRunDate(), status, e);
+                stepFailed(run, status, e);
                 return;
             }
+            clearStreak(runId, status);
+            if (!next) {
+                return;
+            }
+        }
+    }
+
+    /** 단계 예외: 로그(연속 실패는 요약)와 그날 그 단계의 첫 실패 알림. 상태는 그대로 두고 다음 tick에서 다시 부른다. */
+    private void stepFailed(DailyRun run, DailyRunStatus status, RuntimeException e) {
+        int count = countFailure(run.getId(), status);
+        String causes = LogSafe.describe(e);
+        if (count == 1) {
+            log.error("{} {} 단계 실패. 상태를 그대로 두고 다음 tick에서 다시 부른다", run.getRunDate(), status, e);
+        } else {
+            log.warn("{} {} 단계 실패 {}번째 ({})", run.getRunDate(), status, count, causes);
+        }
+        if (STEP_FAILED_ALERT.contains(status)) {
+            alertOnce(run, STEP_FAILED_KEY_PREFIX + status, AlertType.STEP_FAILED, status + " 단계가 실패했습니다 ("
+                    + causes + "). 상태를 그대로 두고 다음 tick에서 다시 시도합니다. " + sendAt.plus(START_GRACE)
+                    + "까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.");
+        }
+    }
+
+    private synchronized int countFailure(long runId, DailyRunStatus status) {
+        FailureStreak s = streak;
+        int count = s != null && s.runId() == runId && s.status() == status ? s.count() + 1 : 1;
+        streak = new FailureStreak(runId, status, count);
+        return count;
+    }
+
+    /** 그 상태의 단계가 예외 없이 끝나면 연속 실패 횟수를 지운다. */
+    private synchronized void clearStreak(long runId, DailyRunStatus status) {
+        FailureStreak s = streak;
+        if (s != null && s.runId() == runId && s.status() == status) {
+            streak = null;
         }
     }
 
@@ -233,7 +294,11 @@ public class DailyBatchRunner {
             case ANALYZING -> {
                 analyzeStep.run(id); // 07:50 이후에는 남은 레포를 짧은 소개로 바꾸고 끝남 (BE-005)
                 prepareStep.run(id);
-                yield transitions.transition(id, ANALYZING, READY, clock.instant());
+                boolean ready = transitions.transition(id, ANALYZING, READY, clock.instant());
+                if (ready) {
+                    checkAllShort(run);
+                }
+                yield ready;
             }
             case READY -> send(run, timed);
             default -> false; // SENDING(앱 시작 때만 처리)과 끝 상태
@@ -280,6 +345,39 @@ public class DailyBatchRunner {
         }
         transitions.transition(run.getId(), SENDING, SENT, clock.instant());
         return false;
+    }
+
+    /**
+     * {@code READY}가 된 날: 소개가 1개 이상이고 전체 소개({@code FULL})가 0개면 {@code ALL_SHORT} 알림 1통 (DEC-26 ①).
+     * 확인이 실패해도 발송 흐름은 막지 않는다(로그만).
+     */
+    private void checkAllShort(DailyRun run) {
+        try {
+            DailyRun ready = transitions.findById(run.getId()).orElse(run);
+            DigestView digest = digests.build(ready);
+            List<RepoCardView> cards = digest.top10() == null ? List.of() : digest.top10();
+            if (cards.isEmpty() || cards.stream().anyMatch(c -> c.kind() == CardKind.FULL)) {
+                return;
+            }
+            alertOnce(run, ALL_SHORT_KEY, AlertType.ALL_SHORT, "오늘 소개 " + cards.size()
+                    + "개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다. Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
+        } catch (RuntimeException e) {
+            log.error("{} 전체 소개 0개 확인 실패 ({}). 발송은 그대로 진행한다", run.getRunDate(), LogSafe.describe(e));
+        }
+    }
+
+    /** {@code run_alert}에 먼저 기록·커밋하고, 넣었을 때만 보낸다. 보내기에 실패해도 기록은 남아 다시 보내지 않는다. */
+    private void alertOnce(DailyRun run, String key, AlertType type, String message) {
+        boolean first;
+        try {
+            first = runAlerts.markIfAbsent(run.getId(), key, clock.instant());
+        } catch (RuntimeException e) {
+            log.error("운영자 알림 {} 기록 실패 ({}, {}). 보내지 않는다", key, run.getRunDate(), LogSafe.describe(e));
+            return;
+        }
+        if (first) {
+            alert(type, run.getRunDate(), message);
+        }
     }
 
     private void alert(AlertType type, LocalDate runDate, String message) {

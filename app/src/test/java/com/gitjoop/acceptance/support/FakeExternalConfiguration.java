@@ -3,6 +3,8 @@ package com.gitjoop.acceptance.support;
 import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.detail.GitHubClient;
+import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.subscription.VerificationMailExecutor;
 import com.gitjoop.mail.send.MailSender;
 import java.util.List;
@@ -19,9 +21,9 @@ import org.springframework.context.annotation.Primary;
  *
  * <ul>
  *   <li>앱의 {@link java.time.Clock}은 {@link MutableClock}이 대신한다 ({@link Primary}).</li>
- *   <li>{@link TrendingClient}·{@link GitHubClient}·{@link LlmClient}·{@link MailSender}는 가짜만 남긴다.
- *       각 구현 티켓(BE-002·004·005·008)이 만든 실제 구현 빈은 정의 단계에서 지워, 만들어지지도 않는다
- *       (실제 구현 빈의 비밀값 검증·외부 호출이 일어나지 않는다).</li>
+ *   <li>{@link TrendingClient}·{@link GitHubClient}·{@link LlmClient}·{@link MailSender}·{@link OperatorAlertPort}는 가짜만
+ *       남긴다. 각 구현 티켓(BE-002·004·005·008·031)이 만든 실제 구현 빈은 정의 단계에서 지워, 만들어지지도 않는다
+ *       (실제 구현 빈의 비밀값 검증·외부 호출이 일어나지 않는다). 운영자 알림은 {@link RecordingOperatorAlerts}에 기록된다.</li>
  *   <li>인증 메일 실행기는 동기 실행기({@link VerificationMailExecutor#sync()})가 대신한다 ({@link Primary}).
  *       {@code POST /subscribe} 응답이 온 뒤에는 인증 메일이 이미 {@link RecordingMailSender}에 기록되어 있다
  *       (01-backend-setup.md §7, gitjoop-docs#62, TE-002).</li>
@@ -31,9 +33,9 @@ import org.springframework.context.annotation.Primary;
 public class FakeExternalConfiguration {
 
     static final Set<String> FAKE_BEAN_NAMES = Set.of(
-            "fakeTrendingClient", "fakeGitHubClient", "fakeLlmClient", "recordingMailSender");
+            "fakeTrendingClient", "fakeGitHubClient", "fakeLlmClient", "recordingMailSender", "recordingOperatorAlerts");
     static final List<Class<?>> REPLACED_TYPES = List.of(
-            TrendingClient.class, GitHubClient.class, LlmClient.class, MailSender.class);
+            TrendingClient.class, GitHubClient.class, LlmClient.class, MailSender.class, OperatorAlertPort.class);
 
     @Bean
     @Primary
@@ -63,6 +65,12 @@ public class FakeExternalConfiguration {
     @Primary
     RecordingMailSender recordingMailSender() {
         return new RecordingMailSender();
+    }
+
+    @Bean
+    @Primary
+    RecordingOperatorAlerts recordingOperatorAlerts(GitjoopProperties properties) {
+        return new RecordingOperatorAlerts(properties.site().name());
     }
 
     /** 인증 메일을 신청 요청 스레드에서 바로 보낸다. 시간 제한 대기 없이 결정적으로 확인하기 위함 (TE-002). */

@@ -107,7 +107,7 @@ public record GitjoopProperties(
 
     /**
      * 비밀값 (01-backend-setup.md §6.2). 환경 변수로만 받는다.
-     * 이 값을 쓰는 구현(BE-004, BE-005, BE-008, BE-009)이 생길 때 그 구현이 시작 시 검증한다.
+     * 이 값을 쓰는 구현(BE-004, BE-005, BE-008, BE-009, BE-031)이 생길 때 그 구현이 시작 시 검증한다.
      *
      * <p>{@link #toString()}은 값 대신 설정 여부만({@code ***} / {@code (없음)}) 보여 준다 (§6.1, BE-022).
      * 비밀값을 더하면 {@code toString()}에도 더한다.
@@ -116,14 +116,17 @@ public record GitjoopProperties(
             String githubToken,
             String anthropicApiKey,
             String resendApiKey,
-            String resendWebhookSecret) {
+            String resendWebhookSecret,
+            /** 운영자 알림 디스코드 웹훅 주소 (DEC-26, BE-031). 주소 안에 토큰이 있어 주소 자체가 비밀값이다. */
+            String discordWebhookUrl) {
 
         @Override
         public String toString() {
             return "Secrets[githubToken=" + mask(githubToken)
                     + ", anthropicApiKey=" + mask(anthropicApiKey)
                     + ", resendApiKey=" + mask(resendApiKey)
-                    + ", resendWebhookSecret=" + mask(resendWebhookSecret) + "]";
+                    + ", resendWebhookSecret=" + mask(resendWebhookSecret)
+                    + ", discordWebhookUrl=" + mask(discordWebhookUrl) + "]";
         }
 
         private static String mask(String value) {

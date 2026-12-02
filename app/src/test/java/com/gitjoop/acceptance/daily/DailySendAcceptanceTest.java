@@ -94,7 +94,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         assertThat(run.get("send_started_at")).isNotNull();
         assertThat(run.get("sent_at")).isNotNull();
         assertThat(run).containsEntry("send_interrupted", false);
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     @Test
@@ -121,7 +121,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         assertThat(count("select count(*) from delivery")).isEqualTo(2);
         assertThat(trending.calls()).isEqualTo(1);
         assertThat(status(today())).isEqualTo("SENT");
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     @Test
