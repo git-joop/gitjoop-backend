@@ -1,5 +1,6 @@
 package com.gitjoop.web.webhook;
 
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.mail.bounce.BounceService;
 import com.gitjoop.mail.bounce.InvalidWebhookPayloadException;
 import com.gitjoop.mail.bounce.ResendWebhookVerifier;
@@ -22,7 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>서명이 맞으면 처리 결과와 상관없이 200·본문 없음이다(이미 처리한 이벤트, 기록만 하는 이벤트 포함).</li>
  *   <li>서명은 맞지만 본문을 읽을 수 없으면 400이다. 처리 중 예기치 못한 오류는 500이고, Resend가 다시 보내면
  *       이벤트 ID가 저장되지 않았으므로 다시 처리된다.</li>
- *   <li>본문 원문은 서명 검증에 그대로 써야 하므로 문자열로 받는다. 로그에 본문·주소를 쓰지 않는다.</li>
+ *   <li>본문 원문은 서명 검증에 그대로 써야 하므로 문자열로 받는다. 로그에 본문·주소를 쓰지 않고, 예외는 클래스 이름
+ *       사슬({@link LogSafe#describe})만 남긴다 (02-architecture.md §4.3).</li>
  * </ul>
  */
 @RestController
@@ -61,7 +63,7 @@ class ResendWebhookController {
             WebhookResult result = bounces.handle(id, body);
             log.debug("Resend 웹훅 {} → {}", id, result);
         } catch (InvalidWebhookPayloadException e) {
-            log.warn("Resend 웹훅 본문을 읽을 수 없습니다: {} ({})", id, e.getMessage());
+            log.warn("Resend 웹훅 본문을 읽을 수 없습니다: {} ({})", id, LogSafe.describe(e));
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok().build();

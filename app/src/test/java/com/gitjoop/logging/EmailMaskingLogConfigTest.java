@@ -1,0 +1,115 @@
+package com.gitjoop.logging;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.joran.JoranConfigurator;
+import ch.qos.logback.classic.util.LogbackMDCAdapter;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+/**
+ * BE-021 수용 기준: {@code app}의 로그 설정({@code logback-spring.xml})이 로그 메시지와 예외 출력(스택 포함)에서
+ * 이메일 모양 문자열을 {@code <email>}로 바꿔 찍는다 (02-architecture.md §4.3 안전망).
+ *
+ * <p>앱 전체 로그 설정을 건드리지 않도록 따로 만든 {@link LoggerContext}에 실제 설정 파일을 읽힌다.
+ */
+@ExtendWith(OutputCaptureExtension.class)
+class EmailMaskingLogConfigTest {
+
+    static final String EMAIL = "someone@example.com";
+
+    LoggerContext context;
+    Logger log;
+
+    @BeforeEach
+    void configure() throws Exception {
+        URL config = getClass().getClassLoader().getResource("logback-spring.xml");
+        assertThat(config).as("app의 logback-spring.xml").isNotNull();
+        context = configure(config.openStream());
+        log = context.getLogger("com.gitjoop.test.EmailMasking");
+    }
+
+    private static LoggerContext configure(InputStream config) throws Exception {
+        LoggerContext context = new LoggerContext();
+        context.setMDCAdapter(new LogbackMDCAdapter());
+        JoranConfigurator configurator = new JoranConfigurator();
+        configurator.setContext(context);
+        try (config) {
+            configurator.doConfigure(config);
+        }
+        return context;
+    }
+
+    @AfterEach
+    void stop() {
+        context.stop();
+    }
+
+    @Test
+    void 예외_메시지와_스택의_이메일을_가린다(CapturedOutput output) {
+        log.error("x", new RuntimeException("Key (email)=(" + EMAIL + ")"));
+
+        assertThat(output.getAll())
+                .doesNotContain(EMAIL)
+                .contains("Key (email)=(<email>)")
+                .contains("java.lang.RuntimeException")
+                .contains("\tat com.gitjoop.logging.EmailMaskingLogConfigTest");
+    }
+
+    @Test
+    void 원인_예외와_로그_메시지의_이메일도_가린다(CapturedOutput output) {
+        log.warn("구독자 {} 처리 실패", "First.Last+tag@mail.example.co.kr",
+                new IllegalStateException("wrap", new RuntimeException(
+                        "ERROR: duplicate key value violates unique constraint. Detail: Key (email)=(" + EMAIL
+                                + ") already exists.")));
+
+        assertThat(output.getAll())
+                .doesNotContain(EMAIL)
+                .doesNotContain("First.Last+tag@mail.example.co.kr")
+                .contains("구독자 <email> 처리 실패")
+                .contains("Caused by: java.lang.RuntimeException")
+                .contains("Key (email)=(<email>) already exists.");
+    }
+
+    @Test
+    void 형식은_스프링_부트_기본_콘솔_설정과_같다(CapturedOutput output) throws Exception {
+        LoggerContext reference = configure(new ByteArrayInputStream("""
+                <configuration>
+                  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+                  <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+                  <root level="INFO"><appender-ref ref="CONSOLE"/></root>
+                </configuration>
+                """.getBytes(StandardCharsets.UTF_8)));
+        RuntimeException failure = new RuntimeException("boom");
+        try {
+            log.error("hello", failure);
+            reference.getLogger("com.gitjoop.test.EmailMasking").error("hello", failure);
+        } finally {
+            reference.stop();
+        }
+
+        // 시각만 빼면 두 출력(스택 포함)이 같아야 한다.
+        String[] halves = output.getOut().replaceAll("\\d{4}-\\d{2}-\\d{2}T\\S+", "<time>").split("(?=<time>)");
+        assertThat(halves).hasSize(2);
+        assertThat(halves[0]).contains(" ERROR ").contains("com.gitjoop.test.EmailMasking").contains(": hello")
+                .contains("java.lang.RuntimeException: boom");
+        assertThat(halves[0]).isEqualTo(halves[1]);
+    }
+
+    @Test
+    void 이메일이_아닌_골뱅이는_그대로_둔다(CapturedOutput output) {
+        log.info("객체 java.lang.Object@1a2b3c, 레포 @owner/name");
+
+        assertThat(output.getAll()).contains("java.lang.Object@1a2b3c").contains("@owner/name");
+    }
+}
