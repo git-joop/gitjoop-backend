@@ -1,6 +1,10 @@
 package com.gitjoop.batch.schedule;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.digest.DigestAssembler;
+import com.gitjoop.core.view.digest.DigestLoader;
+import com.gitjoop.core.view.digest.DigestService;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -10,7 +14,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 /**
- * {@link DailyBatchRunner} DB 테스트용 설정. 상태 전이는 실제 DB로, 단계와 운영자 알림은 가짜({@link FakeSteps})로 한다.
+ * {@link DailyBatchRunner} DB 테스트용 설정. 상태 전이·{@code run_alert}·내용 조립({@link DigestService})은 실제 DB로, 단계와 운영자
+ * 알림은 가짜({@link FakeSteps})로 한다.
  * 패키지를 훑지 않고 필요한 클래스만 넣는다(스케줄 설정·관리용 명령은 넣지 않음).
  */
 @SpringBootConfiguration
@@ -18,11 +23,18 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan("com.gitjoop.core")
 @EnableJpaRepositories("com.gitjoop.core")
 @EnableConfigurationProperties(GitjoopProperties.class)
-@Import({DailyBatchRunner.class, DailyRunTransitions.class, FakeSteps.class})
+@Import({DailyBatchRunner.class, DailyRunTransitions.class, FakeSteps.class,
+        DigestService.class, DigestLoader.class, DigestAssembler.class})
 class RunnerTestApplication {
 
     @Bean
     TestClock clock() {
         return new TestClock();
+    }
+
+    @Bean
+    SiteView siteView(GitjoopProperties properties) {
+        GitjoopProperties.Site site = properties.site();
+        return new SiteView(site.name(), properties.publicBaseUrl(), site.contact(), site.mailProcessor());
     }
 }

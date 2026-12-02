@@ -6,19 +6,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.gitjoop.core.config.CoreConfiguration;
-import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -46,7 +43,7 @@ class MailSendConfigurationTest {
         return new ApplicationContextRunner()
                 .withUserConfiguration(CoreConfiguration.class, ThemeConfiguration.class, MailSendConfiguration.class,
                         MailTemplateRenderer.class, MailContentRenderer.class, DailyMailService.class,
-                        VerificationMailSender.class, OperatorAlertMailSender.class)
+                        VerificationMailSender.class)
                 .withBean(SubscriberRepository.class, () -> subscribers)
                 .withBean(RestClient.Builder.class, () -> resendBuilder)
                 .withPropertyValues(TestGitjoopProperties.REQUIRED)
@@ -65,12 +62,10 @@ class MailSendConfigurationTest {
             context.getBean(DailyMailService.class).sendToSubscriber(samples.digestFull(), "r@example.com", "t");
             context.getBean(VerificationMailPort.class).sendVerificationMail("n@example.com",
                     "https://gitjoop.test/subscribe/verify?token=v");
-            context.getBean(OperatorAlertPort.class).sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 11, 25),
-                    "실패");
 
-            assertThat(files("*.meta.txt")).hasSize(4);
-            assertThat(files("*.html")).hasSize(3); // 운영자 알림은 텍스트만
-            assertThat(files("*.txt")).hasSize(8);  // .txt 4 + .meta.txt 4
+            assertThat(files("*.meta.txt")).hasSize(3);
+            assertThat(files("*.html")).hasSize(3);
+            assertThat(files("*.txt")).hasSize(6);  // .txt 3 + .meta.txt 3 (운영자 알림은 메일이 아님, BE-031)
             resend.verify();                        // Resend 요청 없음
         });
     }

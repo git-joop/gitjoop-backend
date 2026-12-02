@@ -18,15 +18,12 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.gitjoop.core.subscription.SubscriberRepository;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import com.gitjoop.mail.support.MailTestSupport;
-import com.gitjoop.core.port.MailDeliveryException;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -110,22 +107,6 @@ class ResendMailSenderTest {
     }
 
     @Test
-    void 운영자_알림은_운영자_주소로_보내는_주소에서_텍스트로_나간다() {
-        server.expect(requestTo(RESEND + "/emails"))
-                .andExpect(jsonPath("$.from").value(FROM))
-                .andExpect(jsonPath("$.to[0]").value(OPERATOR))
-                .andExpect(jsonPath("$.subject").value("[깃줍 운영] 수집 실패 11/25"))
-                .andExpect(jsonPath("$.text").isNotEmpty())
-                .andExpect(jsonPath("$.html").doesNotExist())
-                .andRespond(withSuccess(OK, MediaType.APPLICATION_JSON));
-
-        new OperatorAlertMailSender(contents, sender, MailTestSupport.properties())
-                .sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 11, 25), "Trending 목록이 9개뿐입니다.");
-
-        server.verify();
-    }
-
-    @Test
     void 인증_메일은_신청한_주소로_보내는_주소에서_나간다() {
         server.expect(requestTo(RESEND + "/emails"))
                 .andExpect(jsonPath("$.from").value(FROM))
@@ -148,15 +129,6 @@ class ResendMailSenderTest {
         assertThatThrownBy(() -> daily.sendToSubscriber(digest, "reader@example.com", "tok-123"))
                 .isInstanceOf(MailSendException.class);
         server.verify(); // 요청은 1번뿐
-    }
-
-    @Test
-    void 포트는_발송_실패를_MailDeliveryException으로_알린다() {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withServerError());
-
-        assertThatThrownBy(() -> new OperatorAlertMailSender(contents, sender, MailTestSupport.properties())
-                .sendAlert(AlertType.SEND_MISSED, LocalDate.of(2026, 11, 25), "발송을 시작하지 못했습니다."))
-                .isInstanceOf(MailDeliveryException.class);
     }
 
     @Test

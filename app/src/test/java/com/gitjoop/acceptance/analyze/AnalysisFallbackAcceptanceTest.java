@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.batch.analyze.LlmResponse.StopReason;
+import com.gitjoop.core.view.AlertType;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalTime;
@@ -212,8 +213,10 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                     .containsEntry("short_reason", "COST_LIMIT").containsEntry("analysis_status", "COST_LIMIT");
         }
         assertThat(costLimitAlerts()).isEqualTo(1);
-        assertThat(mailSender.sent()).filteredOn(m -> m.mail().subject().contains(COST_LIMIT_LABEL))
-                .allSatisfy(m -> assertThat(m.mail().to()).isEqualTo("operator@gitjoop.test"));
+        assertThat(operatorAlerts.ofType(AlertType.AI_COST_LIMIT)).singleElement()
+                .satisfies(a -> assertThat(a.firstLine()).startsWith("[깃줍 운영] " + COST_LIMIT_LABEL));
+        assertThat(mailSender.sent()).as("운영자 알림은 메일로 보내지 않는다 (DEC-26)")
+                .noneMatch(m -> m.mail().subject().contains(COST_LIMIT_LABEL));
 
         // 같은 날 다시 돌려도 호출·알림이 늘지 않는다
         analyzeStep.run(runId);

@@ -28,7 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {
         "gitjoop.schedule.enabled=false", // local은 원래 꺼져 있지만 앱 전체 테스트 규칙대로 명시 (gitjoop-docs#58)
         // 개발자 셸에 RESEND_WEBHOOK_SECRET이 export돼 있어도 "비밀값 없음"을 확인하도록 명시적으로 비운다 (BE-009)
-        "gitjoop.secrets.resend-webhook-secret="})
+        "gitjoop.secrets.resend-webhook-secret=",
+        "gitjoop.secrets.discord-webhook-url="}) // BE-031: local은 웹훅 주소 없이 뜬다
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Import(PostgresContainerConfiguration.class)
@@ -38,6 +39,14 @@ class LocalProfileApplicationTest {
     @Autowired LlmClient llmClient;
     @Autowired AnalyzeStep analyzeStep;
     @Autowired org.springframework.core.env.Environment env;
+    @Autowired com.gitjoop.core.port.OperatorAlertPort operatorAlerts;
+
+    /** BE-031: local은 DISCORD_WEBHOOK_URL 없이 뜨고 운영자 알림을 파일로 저장한다(디스코드 요청 0건). */
+    @Test
+    void local에서는_DISCORD_WEBHOOK_URL_없이_파일_운영자_알림이_쓰인다() {
+        assertThat(env.getProperty("gitjoop.secrets.discord-webhook-url", "")).isBlank();
+        assertThat(operatorAlerts).isInstanceOf(com.gitjoop.mail.alert.FileOperatorAlertSender.class);
+    }
 
     /** BE-005: local은 ANTHROPIC_API_KEY 없이 뜨고 가짜 LlmClient를 쓴다 (Claude API 요청 0건). */
     @Test

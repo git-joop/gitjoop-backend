@@ -61,7 +61,8 @@ class ViewContractTest {
         assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
         assertThat(names(AlertType.values())).containsExactly(
-                "COLLECT_FAILED", "COLLECT_MISSED", "SEND_MISSED", "SEND_INTERRUPTED", "AI_COST_LIMIT");
+                "COLLECT_FAILED", "COLLECT_MISSED", "SEND_MISSED", "SEND_INTERRUPTED", "AI_COST_LIMIT",
+                "ALL_SHORT", "STEP_FAILED");
     }
 
     /** §3의 "…로 삭제" 주석에 적힌 record·필드가 남아 있지 않다 (BE-016). */

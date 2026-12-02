@@ -43,7 +43,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(trending.calls()).isEqualTo(1);
         assertThat(status(today())).isEqualTo("SENT");
         assertThat(dailyMailsTo("alice@example.com")).hasSize(1);
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     @Test
@@ -63,9 +63,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("MISSED");
         assertThat(trending.calls()).isZero();
         assertThat(dailyMails()).isEmpty();
-        assertThat(alertMails()).singleElement().satisfies(m -> {
-            assertThat(m.mail().to()).isEqualTo(OPERATOR);
-            assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 수집 놓침 11/25");
+        assertThat(sentAlerts()).singleElement().satisfies(m -> {
+            assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 수집 놓침 11/25");
         });
     }
 
@@ -83,7 +82,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(status(today())).isEqualTo("SENT");
         assertThat(dailyMailsTo("alice@example.com")).hasSize(1);
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     @Test
@@ -104,9 +103,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("SEND_MISSED");
         assertThat(count("select count(*) from delivery")).isZero();
         assertThat(dailyMails()).isEmpty();
-        assertThat(alertMails()).singleElement().satisfies(m -> {
-            assertThat(m.mail().to()).isEqualTo(OPERATOR);
-            assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 발송 놓침 11/25");
+        assertThat(sentAlerts()).singleElement().satisfies(m -> {
+            assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 놓침 11/25");
         });
     }
 
@@ -125,8 +123,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("SEND_MISSED");
         assertThat(trending.calls()).isZero();
         assertThat(dailyMails()).isEmpty();
-        assertThat(alertMails()).singleElement()
-                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 발송 놓침 11/25"));
+        assertThat(sentAlerts()).singleElement()
+                .satisfies(m -> assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 놓침 11/25"));
     }
 
     // ── 중간 단계 재시작 ─────────────────────────────────────────
@@ -151,7 +149,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("SENT");
         assertThat(trending.calls()).isEqualTo(1);
         assertThat(dailyMailsTo("alice@example.com")).hasSize(1);
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     // ── 발송 중 재시작 ───────────────────────────────────────────
@@ -196,16 +194,16 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(runRow(today()).get("sent_at")).isNotNull();
         assertThat(dailyMails()).as("남은 구독자에게는 그날 보내지 않는다").hasSize(1);
         assertThat(count("select count(*) from delivery where status = 'PENDING'")).isEqualTo(2);
-        assertThat(alertMails()).singleElement().satisfies(m -> {
-            assertThat(m.mail().to()).isEqualTo(OPERATOR);
-            assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 발송 중단 11/25");
+        assertThat(sentAlerts()).singleElement().satisfies(m -> {
+            assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 중단 11/25");
         });
 
         // 다음 날은 모두에게 정상 발송
         mailSender.reset();
+        operatorAlerts.reset();
         runWholeDay(restarted, today().plusDays(1));
         assertThat(dailyMails()).hasSize(3);
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     @Test
@@ -236,9 +234,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(sendCalls).hasValue(1);
         assertThat(dailyMails()).isEmpty();
-        assertThat(alertMails()).singleElement().satisfies(m -> {
-            assertThat(m.mail().to()).isEqualTo(OPERATOR);
-            assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 발송 중단 11/25");
+        assertThat(sentAlerts()).singleElement().satisfies(m -> {
+            assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 중단 11/25");
         });
     }
 
@@ -273,8 +270,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(status(yesterday)).isEqualTo("SENT");
         assertThat(runRow(yesterday)).containsEntry("send_interrupted", true);
-        assertThat(alertMails()).singleElement()
-                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 발송 중단 11/24"));
+        assertThat(sentAlerts()).singleElement()
+                .satisfies(m -> assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 중단 11/24"));
         assertThat(status(day)).isEqualTo("SENT");
         assertThat(runRow(day)).containsEntry("send_interrupted", false);
         assertThat(dailyMailsTo("alice@example.com")).hasSize(1);

@@ -11,16 +11,13 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 
 import com.gitjoop.core.port.MailDeliveryException;
-import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.subscription.SubscriberRepository;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.support.MailTestSupport;
 import java.net.SocketTimeoutException;
-import java.time.LocalDate;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
@@ -31,13 +28,13 @@ import org.thymeleaf.exceptions.TemplateInputException;
 
 /**
  * 수용 기준:
- * - 템플릿 오류·Resend 오류·타임아웃 등 어떤 실패에서도 두 포트는 MailDeliveryException만 던진다 (02-architecture.md §5).
+ * - 템플릿 오류·Resend 오류·타임아웃 등 어떤 실패에서도 인증 메일 포트는 MailDeliveryException만 던진다 (02-architecture.md §5).
+ *   운영자 알림은 메일이 아니라 디스코드로 간다(BE-031, {@code mail.alert} 테스트).
  * - 렌더러나 MailSender가 MailSendException이 아닌 RuntimeException을 던져도 DailyMailService의 두 메서드는
  *   MailSendException만 던진다 (01-backend-setup.md §5.2).
  */
 class MailFailureContractTest {
 
-    private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
     private final DigestView digest = new SampleViews(BASE_URL).digestFull();
     private final SubscriberRepository subscribers = mock(SubscriberRepository.class);
 
@@ -68,13 +65,11 @@ class MailFailureContractTest {
         return new ResendMailSender(builder, "re_test", "https://api.resend.test");
     }
 
-    private static void sendBoth(MailContentRenderer contents, MailSender sender,
-                                 Consumer<Throwable> verificationCheck, Consumer<Throwable> alertCheck) {
+    private static void sendVerification(MailContentRenderer contents, MailSender sender,
+                                         Consumer<Throwable> verificationCheck) {
         VerificationMailPort verification = new VerificationMailSender(contents, sender, MailTestSupport.properties());
-        OperatorAlertPort alert = new OperatorAlertMailSender(contents, sender, MailTestSupport.properties());
         verificationCheck.accept(catchThrowableOf(() -> verification.sendVerificationMail("n@example.com",
                 BASE_URL + "/subscribe/verify?token=v")));
-        alertCheck.accept(catchThrowableOf(() -> alert.sendAlert(AlertType.COLLECT_FAILED, DAY, "실패")));
     }
 
     private static Throwable catchThrowableOf(Runnable call) {
@@ -90,19 +85,17 @@ class MailFailureContractTest {
         return t -> assertThat(t).isExactlyInstanceOf(MailDeliveryException.class).hasRootCauseInstanceOf(cause);
     }
 
-    // --- 두 포트: MailDeliveryException만 ---
+    // --- 인증 메일 포트: MailDeliveryException만 ---
 
     @Test
     void 템플릿_오류는_포트에서_MailDeliveryException이다() {
-        sendBoth(brokenTemplates(), mail -> new MailSendResult("unused"),
-                deliveryFailureCausedBy(TemplateInputException.class),
+        sendVerification(brokenTemplates(), mail -> new MailSendResult("unused"),
                 deliveryFailureCausedBy(TemplateInputException.class));
     }
 
     @Test
     void MailSender의_예상하지_못한_RuntimeException도_포트에서_MailDeliveryException이다() {
-        sendBoth(MailTestSupport.contents(), ILLEGAL_ARGUMENT,
-                deliveryFailureCausedBy(IllegalArgumentException.class),
+        sendVerification(MailTestSupport.contents(), ILLEGAL_ARGUMENT,
                 deliveryFailureCausedBy(IllegalArgumentException.class));
     }
 
@@ -113,10 +106,6 @@ class MailFailureContractTest {
                 .sendVerificationMail("n@example.com", BASE_URL + "/subscribe/verify?token=v"))
                 .isExactlyInstanceOf(MailDeliveryException.class)
                 .hasRootCauseInstanceOf(SocketTimeoutException.class);
-        assertThatThrownBy(() -> new OperatorAlertMailSender(contents, timingOutResend(), MailTestSupport.properties())
-                .sendAlert(AlertType.SEND_MISSED, DAY, "발송을 시작하지 못했습니다."))
-                .isExactlyInstanceOf(MailDeliveryException.class)
-                .hasRootCauseInstanceOf(SocketTimeoutException.class);
     }
 
     @Test
@@ -125,8 +114,7 @@ class MailFailureContractTest {
         MailSender sender = mail -> {
             throw original;
         };
-        sendBoth(MailTestSupport.contents(), sender,
-                t -> assertThat(t).isSameAs(original), t -> assertThat(t).isSameAs(original));
+        sendVerification(MailTestSupport.contents(), sender, t -> assertThat(t).isSameAs(original));
     }
 
     // --- DailyMailService: MailSendException만 ---

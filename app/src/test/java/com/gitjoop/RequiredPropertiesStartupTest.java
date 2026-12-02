@@ -121,6 +121,23 @@ class RequiredPropertiesStartupTest {
                 .hasMessageContaining("RESEND_WEBHOOK_SECRET");
     }
 
+    /** BE-031: local이 아닌 프로필에서 디스코드 웹훅 주소가 비었거나 https://가 아니면 알림 빈이 만들어질 때 실패해 앱이 뜨지 않는다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "http://discord.test/api/webhooks/1/test"})
+    void DISCORD_WEBHOOK_URL이_비었거나_http면_시작되지_않는다(String url) {
+        String[] args = Stream.concat(
+                        Arrays.stream(requiredAndSecrets())
+                                .filter(p -> !p.equals(TestGitjoopProperties.DISCORD_WEBHOOK_URL)),
+                        Stream.of("gitjoop.secrets.discord-webhook-url=" + url))
+                .toArray(String[]::new);
+
+        assertThatThrownBy(() -> app().run(args(args)).close())
+                .rootCause()
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("DISCORD_WEBHOOK_URL")
+                .hasMessageNotContaining("discord.test"); // 주소 자체는 비밀값이라 메시지에 넣지 않는다
+    }
+
     private static String kebab(String field) {
         return field.replaceAll("([A-Z])", "-$1").toLowerCase();
     }

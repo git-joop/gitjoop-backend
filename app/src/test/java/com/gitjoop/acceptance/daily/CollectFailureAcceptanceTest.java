@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
+import com.gitjoop.core.view.AlertType;
 import java.time.LocalTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,8 +44,8 @@ class CollectFailureAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(status(today())).isEqualTo("COLLECT_FAILED");
         assertThat(dailyMails()).isEmpty();
-        assertThat(alertMails()).singleElement()
-                .satisfies(m -> assertThat(m.mail().to()).isEqualTo(OPERATOR));
+        assertThat(sentAlerts()).singleElement()
+                .satisfies(m -> assertThat(m.type()).isEqualTo(AlertType.COLLECT_FAILED));
     }
 
     private void assertFailedDayWithOneAlert(DailyBatchRunner app) {
@@ -62,9 +63,8 @@ class CollectFailureAcceptanceTest extends DailyAcceptanceTest {
         assertThat(count("select count(*) from delivery")).isZero();
         assertThat(dailyMails()).isEmpty();
         // 운영자 알림 1통
-        assertThat(alertMails()).singleElement().satisfies(m -> {
-            assertThat(m.mail().to()).isEqualTo(OPERATOR);
-            assertThat(m.mail().subject()).isEqualTo("[깃줍 운영] 수집 실패 11/25");
+        assertThat(sentAlerts()).singleElement().satisfies(m -> {
+            assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 수집 실패 11/25");
         });
     }
 }

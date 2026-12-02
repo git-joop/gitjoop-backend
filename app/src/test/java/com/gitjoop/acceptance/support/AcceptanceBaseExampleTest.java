@@ -9,6 +9,7 @@ import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.detail.GitHubClient;
 import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.mail.send.MailSender;
 import java.time.Clock;
@@ -87,6 +88,7 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
         assertThat(context.getBeansOfType(GitHubClient.class)).containsOnlyKeys("fakeGitHubClient");
         assertThat(context.getBeansOfType(LlmClient.class)).containsOnlyKeys("fakeLlmClient");
         assertThat(context.getBeansOfType(MailSender.class)).containsOnlyKeys("recordingMailSender");
+        assertThat(context.getBeansOfType(OperatorAlertPort.class)).containsOnlyKeys("recordingOperatorAlerts");
         assertThat(appClock).isSameAs(clock);
     }
 

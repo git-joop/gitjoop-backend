@@ -175,13 +175,14 @@ class GitjoopPropertiesTest {
 
     @Test
     void 비밀값_toString은_값_대신_설정_여부만_보여_준다() {
-        var secrets = new GitjoopProperties.Secrets("ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456", "", null);
+        var secrets = new GitjoopProperties.Secrets("ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456", "", null,
+                "https://discord.test/api/webhooks/1/FAKE");
 
         String text = secrets.toString();
 
-        assertThat(text).doesNotContain("ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456");
-        assertThat(text).isEqualTo(
-                "Secrets[githubToken=***, anthropicApiKey=***, resendApiKey=(없음), resendWebhookSecret=(없음)]");
+        assertThat(text).doesNotContain("ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456", "discord.test");
+        assertThat(text).isEqualTo("Secrets[githubToken=***, anthropicApiKey=***, resendApiKey=(없음),"
+                + " resendWebhookSecret=(없음), discordWebhookUrl=***]");
     }
 
     @Test
@@ -190,7 +191,8 @@ class GitjoopPropertiesTest {
                 .run(context -> {
                     String text = context.getBean(GitjoopProperties.class).toString();
                     assertThat(text).doesNotContain("test-resend-key", "test-github-token", "test-anthropic-key",
-                            TestGitjoopProperties.RESEND_WEBHOOK_SECRET_VALUE);
+                            TestGitjoopProperties.RESEND_WEBHOOK_SECRET_VALUE,
+                            TestGitjoopProperties.DISCORD_WEBHOOK_URL_VALUE);
                     assertThat(text).contains("githubToken=***");
                 });
     }

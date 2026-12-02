@@ -48,7 +48,7 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
                 .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/26 오늘 주운 레포 10개"));
         assertThat(dailyMailsTo("bob@example.com")).hasSize(1);
         assertThat(dailyMailsTo(OPERATOR)).isEmpty();
-        assertThat(alertMails()).isEmpty();
+        assertThat(sentAlerts()).isEmpty();
     }
 
     @Test

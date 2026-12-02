@@ -11,6 +11,13 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.AlertType;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.junit.jupiter.api.AfterEach;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationContext;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -40,12 +47,38 @@ class DailyBatchRunnerTest {
     @Autowired StepLog steps;
     @Autowired TestClock clock;
     @Autowired JdbcTemplate jdbc;
+    @Autowired ApplicationContext context;
+
+    ListAppender<ILoggingEvent> logs;
+    Logger runnerLogger;
 
     @BeforeEach
     void clean() {
         jdbc.execute("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
                 + " trending_snapshot, repository, subscriber, daily_run restart identity cascade");
         steps.reset();
+        runnerLogger = (Logger) LoggerFactory.getLogger(DailyBatchRunner.class);
+        logs = new ListAppender<>();
+        logs.start();
+        runnerLogger.addAppender(logs);
+    }
+
+    @AfterEach
+    void detachLogs() {
+        runnerLogger.detachAppender(logs);
+    }
+
+    /** 앱을 다시 시작한 것처럼 같은 빈으로 새 {@link DailyBatchRunner}를 만든다(메모리의 실패 횟수가 없어짐). */
+    private DailyBatchRunner restartedRunner() {
+        return context.getAutowireCapableBeanFactory().createBean(DailyBatchRunner.class);
+    }
+
+    private List<String> runAlertKeys() {
+        return jdbc.queryForList("select alert_key from run_alert order by alerted_at, alert_key", String.class);
+    }
+
+    private List<ILoggingEvent> stepFailureLogs() {
+        return logs.list.stream().filter(e -> e.getFormattedMessage().contains("단계 실패")).toList();
     }
 
     private void at(String time) {
@@ -205,12 +238,12 @@ class DailyBatchRunnerTest {
     }
 
     @Test
-    void DetailStep이_다른_예외를_던지면_상태가_그대로이고_알림_없이_다음_tick에_다시_불린다() {
+    void DetailStep이_다른_예외를_던지면_상태가_그대로이고_단계_실패_알림_1통_뒤_다음_tick에_다시_불린다() {
         steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
         at("05:02");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.FETCHING_DETAIL);
-        assertThat(steps.alerts).isEmpty();
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED); // BE-031
 
         runner.tick();
         assertThat(steps.steps()).containsExactly("collect", "select", "detail", "detail", "analyze", "prepare");
@@ -381,5 +414,120 @@ class DailyBatchRunnerTest {
         // 이미 끝난 날은 다시 돌지 않는다
         assertThat(runner.runDay(past)).isEqualTo(DailyRunStatus.SENT);
         assertThat(steps.calls).hasSize(6);
+    }
+
+    // ── BE-031: 단계 첫 실패 알림·반복 실패 로그 요약 ─────────────────────
+
+    @Test
+    void FETCHING_DETAIL이_tick마다_3번_연속_실패하면_알림_1통_error_1줄_warn_2줄이다() {
+        DailyBatchRunner runner = restartedRunner(); // 실패 횟수는 메모리라 다른 테스트와 나누지 않는다
+        for (int i = 0; i < 3; i++) {
+            steps.onNext("detail", () -> { throw new IllegalStateException("비밀이 담긴 외부 메시지"); });
+        }
+        for (String time : List.of("05:02", "05:03", "05:04")) {
+            at(time);
+            runner.tick();
+        }
+
+        assertThat(status()).isEqualTo(DailyRunStatus.FETCHING_DETAIL);
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED);
+        assertThat(steps.alerts.getFirst()).isEqualTo("STEP_FAILED 2026-12-01 FETCHING_DETAIL 단계가 실패했습니다"
+                + " (IllegalStateException). 상태를 그대로 두고 다음 tick에서 다시 시도합니다."
+                + " 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.");
+        assertThat(steps.alerts.getFirst()).doesNotContain("비밀이 담긴 외부 메시지");
+        assertThat(runAlertKeys()).containsExactly("STEP_FAILED:FETCHING_DETAIL");
+
+        List<ILoggingEvent> failures = stepFailureLogs();
+        assertThat(failures).hasSize(3);
+        assertThat(failures.get(0).getLevel()).isEqualTo(Level.ERROR);
+        assertThat(failures.get(0).getThrowableProxy()).isNotNull(); // 스택 포함
+        assertThat(failures.subList(1, 3)).allSatisfy(e -> {
+            assertThat(e.getLevel()).isEqualTo(Level.WARN);
+            assertThat(e.getThrowableProxy()).isNull(); // 스택 없음
+        });
+        assertThat(failures.get(1).getFormattedMessage())
+                .isEqualTo("2026-12-01 FETCHING_DETAIL 단계 실패 2번째 (IllegalStateException)");
+        assertThat(failures.get(2).getFormattedMessage())
+                .isEqualTo("2026-12-01 FETCHING_DETAIL 단계 실패 3번째 (IllegalStateException)");
+    }
+
+    @Test
+    void 앱을_다시_시작한_뒤_같은_날_같은_단계가_또_실패해도_알림은_가지_않고_다른_단계_실패는_1통_더_간다() {
+        DailyBatchRunner runner = restartedRunner(); // 실패 횟수는 메모리라 다른 테스트와 나누지 않는다
+        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
+        at("05:02");
+        runner.tick();
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED);
+
+        DailyBatchRunner restarted = restartedRunner();
+        steps.onNext("detail", () -> { throw new IllegalStateException("또 오류"); });
+        steps.onNext("analyze", () -> { throw new IllegalArgumentException("분석 오류"); });
+        at("05:10");
+        restarted.tick(); // detail 실패: 알림 없음
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED);
+        // 횟수는 메모리라 다시 시작하면 처음부터 센다: 다시 error(스택 포함)
+        assertThat(stepFailureLogs()).extracting(ILoggingEvent::getLevel).containsExactly(Level.ERROR, Level.ERROR);
+
+        at("05:11");
+        restarted.tick(); // detail 성공 → ANALYZING에서 analyze 실패: 그 단계 알림 1통
+        assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED, AlertType.STEP_FAILED);
+        assertThat(steps.alerts.get(1)).contains("ANALYZING 단계가 실패했습니다 (IllegalArgumentException)");
+        assertThat(runAlertKeys()).containsExactlyInAnyOrder("STEP_FAILED:FETCHING_DETAIL", "STEP_FAILED:ANALYZING");
+
+        at("05:12");
+        restarted.tick(); // 이번엔 성공
+        assertThat(status()).isEqualTo(DailyRunStatus.READY);
+        assertThat(steps.alertTypes).hasSize(2);
+    }
+
+    @Test
+    void 선별_단계와_메일_준비_단계의_실패도_단계_실패_알림이다() {
+        steps.onNext("select", () -> { throw new IllegalStateException("선별 오류"); });
+        at("05:02");
+        runner.tick();
+        steps.onNext("prepare", () -> { throw new IllegalStateException("준비 오류"); });
+        runner.tick();
+
+        assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED, AlertType.STEP_FAILED);
+        assertThat(runAlertKeys()).containsExactlyInAnyOrder("STEP_FAILED:SELECTING", "STEP_FAILED:ANALYZING");
+    }
+
+    @Test
+    void 단계가_CancellationException으로_끝나면_단계_실패_알림이_가지_않는다() {
+        steps.onNext("detail", () -> { throw new CancellationException("앱 종료"); });
+        steps.onNext("analyze", () -> { throw new CancellationException("앱 종료"); });
+        at("05:02");
+        runner.tick();
+        runner.tick();
+
+        assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
+        assertThat(steps.alerts).isEmpty();
+        assertThat(runAlertKeys()).isEmpty();
+        assertThat(stepFailureLogs()).isEmpty();
+    }
+
+    @Test
+    void 단계_실패_알림_보내기에_실패해도_run_alert_행은_남고_그날_다시_보내지_않는다() {
+        steps.alertFailure = new RuntimeException("디스코드 오류");
+        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
+        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
+        at("05:02");
+        assertThatCode(runner::tick).doesNotThrowAnyException();
+        assertThatCode(restartedRunner()::tick).doesNotThrowAnyException();
+
+        assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED); // 보내려고 한 것은 1번
+        assertThat(runAlertKeys()).containsExactly("STEP_FAILED:FETCHING_DETAIL");
+    }
+
+    @Test
+    void 소개가_없는_날은_전체_소개_0개_알림이_가지_않는다() {
+        at("05:02");
+        runner.tick();
+
+        assertThat(status()).isEqualTo(DailyRunStatus.READY);
+        assertThat(steps.alerts).isEmpty();
+        assertThat(runAlertKeys()).isEmpty();
     }
 }
