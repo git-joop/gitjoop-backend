@@ -93,6 +93,79 @@ class BounceServiceTest {
         assertThat(subscribers.findById(pending.getId())).isEmpty();
     }
 
+    // ── 다시 구독한 사람 (BE-024) ──────────────────────────────────────────
+
+    @Test
+    void 발송_행이_없는_영구_반송이_구독자보다_먼저_생긴_이벤트면_구독자가_남고_기록만_한다() {
+        Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
+
+        WebhookResult result = service.handle("msg_old_bounce",
+                bouncedAt("verify-mail-id", "again@example.com", "2026-11-30T08:59:59.999Z", null));
+
+        assertThat(result).isEqualTo(WebhookResult.RECORDED);
+        assertThat(subscribers.findById(again.getId())).isPresent();
+        assertThat(jdbc.queryForList("select event_id from processed_webhook_event", String.class))
+                .containsExactly("msg_old_bounce");
+    }
+
+    @Test
+    void 발송_행이_없는_영구_반송이_구독자보다_나중에_생긴_이벤트면_지금처럼_삭제한다() {
+        Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
+
+        assertThat(service.handle(nextId(),
+                bouncedAt("verify-mail-id", "again@example.com", "2026-11-30T09:00:00.001Z", null)))
+                .isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(again.getId())).isEmpty();
+    }
+
+    @Test
+    void 스팸_신고도_구독자보다_먼저_생긴_이벤트면_지우지_않는다() {
+        Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
+        String body = "{\"type\":\"email.complained\",\"created_at\":\"2026-11-30T08:00:00.000Z\",\"data\":{"
+                + "\"created_at\":\"2026-11-30T08:00:00.000Z\",\"email_id\":\"verify-mail-id\","
+                + "\"to\":[\"again@example.com\"]}}";
+
+        assertThat(service.handle(nextId(), body)).isEqualTo(WebhookResult.RECORDED);
+        assertThat(subscribers.findById(again.getId())).isPresent();
+    }
+
+    @Test
+    void data_created_at이_없으면_최상위_created_at으로_비교한다() {
+        Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
+
+        assertThat(service.handle(nextId(),
+                bouncedAt("verify-mail-id", "again@example.com", null, "2026-11-30T08:00:00.000Z")))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(service.handle(nextId(),
+                bouncedAt("verify-mail-id", "again@example.com", null, "2026-11-30T10:00:00.000Z")))
+                .isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(again.getId())).isEmpty();
+    }
+
+    @Test
+    void 이벤트_시각이_없거나_읽을_수_없으면_지금처럼_삭제한다() {
+        Subscriber a = subscriberCreatedAt("a@example.com", Instant.parse("2026-11-30T09:00:00Z"));
+        Subscriber b = subscriberCreatedAt("b@example.com", Instant.parse("2026-11-30T09:00:00Z"));
+
+        assertThat(service.handle(nextId(), bouncedAt("verify-a", "a@example.com", null, null)))
+                .isEqualTo(WebhookResult.DELETED);
+        assertThat(service.handle(nextId(), bouncedAt("verify-b", "b@example.com", "어제", "not-a-time")))
+                .isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(a.getId())).isEmpty();
+        assertThat(subscribers.findById(b.getId())).isEmpty();
+    }
+
+    @Test
+    void 발송_행이_있는_영구_반송은_이벤트_시각과_상관없이_그_구독자를_지운다() {
+        Subscriber a = active("a@example.com");
+        String messageId = sent(a, DAY1);
+
+        // 발송 행이 있으면 그 행의 구독자가 곧 받은 사람이므로 시각을 비교하지 않는다
+        assertThat(service.handle(nextId(), bouncedAt(messageId, "a@example.com", "2020-01-01T00:00:00Z", null)))
+                .isEqualTo(WebhookResult.DELETED);
+        assertThat(subscribers.findById(a.getId())).isEmpty();
+    }
+
     @Test
     void 모르는_주소의_영구_반송은_기록만_한다() {
         Subscriber a = active("a@example.com");
@@ -285,6 +358,14 @@ class BounceServiceTest {
         return subscribers.save(s);
     }
 
+    /** 이 시각에 행이 생긴(다시 구독한) 활성 구독자. */
+    private Subscriber subscriberCreatedAt(String email, Instant createdAt) {
+        Subscriber s = new Subscriber(email, "tok-" + email, createdAt);
+        s.setStatus(SubscriberStatus.ACTIVE);
+        s.setActivatedAt(createdAt);
+        return subscribers.save(s);
+    }
+
     /** 그날 그 구독자에게 보낸 발송 행을 만들고 메시지 ID를 돌려준다. */
     private String sent(Subscriber subscriber, LocalDate day) {
         DailyRun run = runs.findAll().stream().filter(r -> r.getRunDate().equals(day)).findFirst()
@@ -323,6 +404,15 @@ class BounceServiceTest {
 
     static String delivered(String messageId) {
         return event("email.delivered", messageId, "someone@example.com", null);
+    }
+
+    /** 영구 반송 본문. 시각이 {@code null}이면 그 칸을 넣지 않는다. */
+    static String bouncedAt(String messageId, String to, String dataCreatedAt, String topCreatedAt) {
+        String top = topCreatedAt == null ? "" : ",\"created_at\":\"" + topCreatedAt + "\"";
+        String data = dataCreatedAt == null ? "" : "\"created_at\":\"" + dataCreatedAt + "\",";
+        return "{\"type\":\"email.bounced\"" + top + ",\"data\":{" + data
+                + "\"email_id\":\"" + messageId + "\",\"to\":[\"" + to + "\"],"
+                + "\"bounce\":{\"message\":\"x\",\"subType\":\"General\",\"type\":\"Permanent\"}}}";
     }
 
     /** Resend 웹훅 본문 모양 (https://resend.com/docs/dashboard/webhooks/event-types). */

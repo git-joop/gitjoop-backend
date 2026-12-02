@@ -10,7 +10,12 @@ import com.gitjoop.core.webhook.ProcessedWebhookEventRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -40,7 +45,9 @@ import tools.jackson.databind.json.JsonMapper;
  *       저장한다. 이미 있으면 아무것도 하지 않는다. 동시에 같은 ID가 오면 기본 키 충돌로 한쪽이 되돌려지고 중복으로 본다.</li>
  *   <li><b>구독자 찾기</b>: {@code data.email_id}(Resend 메시지 ID)로 발송 행({@code delivery})을 찾아 그 구독자로 본다.
  *       영구 반송·스팸 신고는 발송 행이 없으면(인증 메일 등) {@code data.to}의 주소(소문자)로도 찾는다.
- *       미리보기(운영자) 발송 행의 이벤트는 분류와 상관없이 기록만 한다(주소로 찾지 않음).</li>
+ *       미리보기(운영자) 발송 행의 이벤트는 분류와 상관없이 기록만 한다(주소로 찾지 않음).
+ *       주소로 찾은 구독자 행이 이벤트 시각({@code data.created_at}, 없으면 최상위 {@code created_at})보다 나중에 생겼으면
+ *       예전 구독자에게 간 메일이므로 지우지 않고 기록만 한다(시각이 없거나 읽을 수 없으면 지운다).</li>
  *   <li><b>"3일 연속"의 날</b>: 깃줍이 메일을 보낸 날, 즉 발송 행의 실행 날짜로 센다. 같은 날의 일시 반송은 한 번만 세고,
  *       발송 행이 없는 일시 반송·전달됨은 기록만 한다. 발송하지 않은 날은 연속을 끊지도 늘리지도 않는다.</li>
  *   <li><b>순서가 뒤바뀐 이벤트</b>: 마지막으로 센 일시 반송 날 이전 날의 일시 반송은 세지 않고, 그보다 이전 날의 전달됨은
@@ -60,6 +67,10 @@ public class BounceService {
     private static final Logger log = LoggerFactory.getLogger(BounceService.class);
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final int MAX_TYPE_LENGTH = 100;
+    private static final DateTimeFormatter RESEND_TIME = new DateTimeFormatterBuilder()
+            .append(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            .appendPattern("[XXX][XX][X]")
+            .toFormatter(Locale.ROOT);
 
     private final ProcessedWebhookEventRepository processed;
     private final DeliveryRepository deliveries;
@@ -95,7 +106,15 @@ public class BounceService {
         } catch (RuntimeException e) {
             // 같은 이벤트 ID가 동시에 와서 다른 요청이 먼저 저장했으면 기본 키 충돌이 난다(번역 여부와 상관없이).
             // 그 경우만 중복으로 보고, 다른 실패는 그대로 던져 Resend가 다시 보내게 한다.
-            if (processed.existsById(eventId)) {
+            // 판정 조회마저 실패하면(DB 연결 끊김 등) 원래 예외를 던지고 조회 예외는 suppressed로 붙인다 (BE-024).
+            boolean duplicate;
+            try {
+                duplicate = processed.existsById(eventId);
+            } catch (RuntimeException lookupFailure) {
+                e.addSuppressed(lookupFailure);
+                throw e;
+            }
+            if (duplicate) {
                 log.info("반송 웹훅 이벤트 중복(동시 요청): {}", eventId);
                 return WebhookResult.DUPLICATE;
             }
@@ -125,15 +144,25 @@ public class BounceService {
 
     private WebhookResult deleteNow(Event event) {
         Optional<Delivery> row = findDelivery(event);
-        // 주소로 찾는 것은 발송 행이 없을 때(인증 메일 등)뿐이다. 미리보기(운영자) 발송 행이면 운영자 주소가
-        // 구독자이기도 해도 지우지 않고 기록만 한다.
-        Optional<Long> subscriberId = row.isPresent()
-                ? row.flatMap(this::sentTo).map(SentTo::subscriberId)
-                : event.to().flatMap(subscribers::findByEmail).map(Subscriber::getId);
-        if (subscriberId.isEmpty()) {
+        if (row.isPresent()) {
+            // 미리보기(운영자) 발송 행이면 운영자 주소가 구독자이기도 해도 지우지 않고 기록만 한다.
+            return row.flatMap(this::sentTo).map(SentTo::subscriberId)
+                    .flatMap(this::lock).map(this::delete).orElse(WebhookResult.RECORDED);
+        }
+        // 주소로 찾는 것은 발송 행이 없을 때(인증 메일 등)뿐이다.
+        Optional<Subscriber> found = event.to().flatMap(subscribers::findByEmail).map(Subscriber::getId)
+                .flatMap(this::lock);
+        if (found.isEmpty()) {
             return WebhookResult.RECORDED;
         }
-        return lock(subscriberId.get()).map(this::delete).orElse(WebhookResult.RECORDED);
+        Subscriber subscriber = found.get();
+        if (event.createdAt().filter(at -> at.isBefore(subscriber.getCreatedAt())).isPresent()) {
+            // 메일이 이 구독자 행이 생기기 전에 나갔다: 예전(삭제 전) 구독자에게 간 것이므로 다시 구독한 사람을 지우지 않는다
+            // (BE-024, 01-backend-setup.md §5.2).
+            log.info("다시 구독하기 전의 영구 반송이라 삭제하지 않음: subscriberId={}", subscriber.getId());
+            return WebhookResult.RECORDED;
+        }
+        return delete(subscriber);
     }
 
     private WebhookResult countSoftBounce(Event event) {
@@ -216,7 +245,10 @@ public class BounceService {
 
     enum Kind { HARD, SOFT, DELIVERED, OTHER }
 
-    record Event(String type, Kind kind, Optional<String> messageId, Optional<String> to) {}
+    /**
+     * @param createdAt 이벤트 시각: {@code data.created_at}, 없거나 읽을 수 없으면 최상위 {@code created_at}. 둘 다 없으면 빈 값.
+     */
+    record Event(String type, Kind kind, Optional<String> messageId, Optional<String> to, Optional<Instant> createdAt) {}
 
     static Event parse(String body) {
         JsonNode root;
@@ -243,7 +275,22 @@ public class BounceService {
             };
             default -> Kind.OTHER;
         };
-        return new Event(type, kind, text(data.path("email_id")), firstRecipient(data.path("to")));
+        Optional<Instant> createdAt = instant(data.path("created_at")).or(() -> instant(root.path("created_at")));
+        return new Event(type, kind, text(data.path("email_id")), firstRecipient(data.path("to")), createdAt);
+    }
+
+    /**
+     * Resend 시각 문자열. ISO-8601({@code 2026-11-30T00:00:00.000Z})과 공백 구분·짧은 오프셋
+     * ({@code 2026-11-30 00:00:00.000+00}) 모두 읽는다. 오프셋이 없거나 읽을 수 없으면 빈 값.
+     */
+    static Optional<Instant> instant(JsonNode node) {
+        return text(node).flatMap(value -> {
+            try {
+                return Optional.of(OffsetDateTime.parse(value.strip().replace(' ', 'T'), RESEND_TIME).toInstant());
+            } catch (DateTimeParseException e) {
+                return Optional.empty();
+            }
+        });
     }
 
     private static Optional<String> firstRecipient(JsonNode to) {
