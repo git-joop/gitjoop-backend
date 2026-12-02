@@ -33,6 +33,7 @@ class AnthropicLlmClientTest {
     final AtomicInteger hits = new AtomicInteger();
     final AtomicReference<String> nextBody = new AtomicReference<>();
     final AtomicInteger nextStatus = new AtomicInteger(200);
+    final AtomicReference<String> nextRequestId = new AtomicReference<>();
 
     @BeforeEach
     void start() throws IOException {
@@ -42,6 +43,9 @@ class AnthropicLlmClientTest {
             bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] body = nextBody.get().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
+            if (nextRequestId.get() != null) {
+                exchange.getResponseHeaders().add("request-id", nextRequestId.get());
+            }
             exchange.sendResponseHeaders(nextStatus.get(), body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
@@ -121,6 +125,25 @@ class AnthropicLlmClientTest {
 
         assertThatThrownBy(() -> client().complete(request())).isInstanceOf(LlmClientException.class);
         assertThat(hits).hasValue(1);
+    }
+
+    @Test
+    void 응답이_온_호출_실패는_예외_메시지에_HTTP_상태와_요청_ID를_넣는다() {
+        nextStatus.set(529);
+        nextRequestId.set("req_011CTestRequestId");
+        nextBody.set("{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}");
+
+        assertThatThrownBy(() -> client().complete(request())).isInstanceOf(LlmClientException.class)
+                .hasMessageContaining("request-id req_011CTestRequestId").hasMessageContaining("HTTP 529");
+    }
+
+    @Test
+    void 요청_ID가_없는_응답이면_없음으로_적는다() {
+        nextStatus.set(500);
+        nextBody.set("{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"boom\"}}");
+
+        assertThatThrownBy(() -> client().complete(request())).isInstanceOf(LlmClientException.class)
+                .hasMessageContaining("request-id 없음");
     }
 
     @Test

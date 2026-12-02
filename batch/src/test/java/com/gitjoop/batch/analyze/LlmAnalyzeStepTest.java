@@ -246,7 +246,7 @@ class LlmAnalyzeStepTest {
         assertThat(request.userPrompt())
                 .contains("- 오늘 순위: 3위", "- 직전 순위: 없음 (순위 변화 없음)", "- 설명: octo/cat 설명", "- 주 언어: Rust",
                         "- 오늘 받은 스타: 1,003", "- 총 스타: 50,003", "- GitHub 생성일: 2026-11-18 (오늘 기준 6일 전)",
-                        "## README\n# octo/cat\nREADME 본문",
+                        "## README\n<readme>\n# octo/cat\nREADME 본문\n</readme>",
                         "최근 정식 릴리스 최대 3개", "### v4.0.0", "### v3.0.0", "### v2.0.0", "v4.0.0 릴리스 노트",
                         "- release:v4.0.0\n- release:v3.0.0\n- release:v2.0.0\n")
                 .doesNotContain("v1.0.0", "README 바뀐 부분", "CHANGELOG", "- readme", "▲", "▼");
@@ -272,8 +272,8 @@ class LlmAnalyzeStepTest {
         LlmRequest request = llm.requestFor("octo/cat");
         assertThat(request.userPrompt())
                 .contains("- 직전 순위: 5위 (순위 변화: ▲3)",
-                        "## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)\n--- README (직전)",
-                        "+새 기능 설명", "## CHANGELOG 추가분 (직전 상세 수집 이후)\n## 2.0.0\n- 새 기능",
+                        "## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)\n<readme_diff>\n--- README (직전)",
+                        "+새 기능 설명", "## CHANGELOG 추가분 (직전 상세 수집 이후)\n<changelog_added>\n## 2.0.0\n- 새 기능\n</changelog_added>",
                         "직전 상세 수집 이후 나온 새 정식 릴리스", "### v2.0.0",
                         "- release:v2.0.0\n- readme\n- changelog\n")
                 .doesNotContain("v1.0.0");
@@ -314,6 +314,36 @@ class LlmAnalyzeStepTest {
     }
 
     // ── 저장 ───────────────────────────────────────────────
+
+    @Test
+    void 새_릴리스가_7개면_최신_5개만_넣고_넣지_않은_6번째_태그를_근거로_돌려주면_저장하지_않는다() {
+        DailyRun day1 = run(DAY1);
+        pending(day1, "octo/cat", 4);
+        DailyRun day2 = run(DAY2);
+        Introduction intro = pending(day2, "octo/cat", 2, 4, d -> {});
+        // 직전(11/24 06:00) 이후 ~ 오늘(11/25 06:00) 새 릴리스 7개. 일부러 발행일 순서와 다르게 저장한다.
+        release("octo/cat", "v1.6.0", "2026-11-24T08:00:00Z");
+        release("octo/cat", "v1.1.0", "2026-11-24T01:00:00Z");
+        release("octo/cat", "v1.7.0", "2026-11-24T09:00:00Z");
+        release("octo/cat", "v1.2.0", "2026-11-24T02:00:00Z");
+        release("octo/cat", "v1.5.0", "2026-11-24T07:00:00Z");
+        release("octo/cat", "v1.3.0", "2026-11-24T05:00:00Z");
+        release("octo/cat", "v1.4.0", "2026-11-24T06:00:00Z");
+        llm.on("octo/cat", r -> new LlmResponse("""
+                {"hook":"h","oneLiner":"o","easyExplanation":"e","reason":"r",
+                 "evidenceIds":["release:v1.2.0","release:v1.7.0","release:v1.3.0","release:v1.1.0"],
+                 "detail":"d"}""", LlmResponse.StopReason.END_TURN, 10, 10));
+
+        step.run(day2.getId());
+
+        String prompt = llm.requestFor("octo/cat").userPrompt();
+        assertThat(prompt).contains("최신 릴리스 5개만 넣었어요. 전체 7개",
+                        "### v1.7.0", "### v1.6.0", "### v1.5.0", "### v1.4.0", "### v1.3.0",
+                        "- release:v1.7.0\n- release:v1.6.0\n- release:v1.5.0\n- release:v1.4.0\n- release:v1.3.0\n")
+                .doesNotContain("v1.2.0", "v1.1.0");
+        // v1.2.0(6번째)·v1.1.0(7번째)은 프롬프트에 넣지 않았으므로 근거로 저장하지 않는다
+        assertThat(reload(intro).getEvidenceIds()).isEqualTo("[\"release:v1.7.0\",\"release:v1.3.0\"]");
+    }
 
     @Test
     void 응답을_전체_소개로_저장하고_근거_ID는_세_형식과_입력에_준_릴리스_태그만_남긴다() {
