@@ -4,6 +4,7 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,15 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     /** 그날 소개 행 전부(레포 함께), 순위순. */
     @Query("select i from Introduction i join fetch i.repo where i.run = :run order by i.rank")
     List<Introduction> findByRunOrderByRankAsc(@Param("run") DailyRun run);
+
+    /** 그날 소개 행 중 분석 상태가 {@code status}인 것(레포 함께), 순위순(AI 분석 대상). */
+    @Query("select i from Introduction i join fetch i.repo"
+            + " where i.run = :run and i.analysisStatus = :status order by i.rank")
+    List<Introduction> findOfRunByAnalysisStatus(@Param("run") DailyRun run, @Param("status") AnalysisStatus status);
+
+    /** 그날 누적 AI 비용(저장된 {@code cost_usd} 합). 비용이 있는 행이 없으면 {@code null} (02-architecture.md §4.2). */
+    @Query("select sum(i.costUsd) from Introduction i where i.run.id = :runId")
+    BigDecimal sumCostUsdOfRun(@Param("runId") long runId);
 
     /** 그날 소개 행이 하나라도 있는지(선별 재실행 멱등). */
     boolean existsByRun(DailyRun run);
