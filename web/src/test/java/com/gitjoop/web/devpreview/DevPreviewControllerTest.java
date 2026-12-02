@@ -11,11 +11,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.ThemeView;
+import com.gitjoop.core.view.sample.SampleViews;
+import com.gitjoop.mail.render.MailContentRenderer;
+import com.gitjoop.mail.render.MailTemplateRenderer;
+import com.gitjoop.mail.render.RenderedMail;
 import com.gitjoop.web.WebSliceTest;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +39,20 @@ class DevPreviewControllerTest {
 
     @Autowired MockMvc mvc;
     @Autowired DevPreviewController controller;
+    @Autowired SiteView site;
+    @Autowired ThemeView theme;
+    @Autowired MailTemplateRenderer templateRenderer;
+
+    String body(String template, String scenario) throws Exception {
+        return mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    /** 실제 발송이 쓰는 렌더러 (BE-025 수용 기준: 미리 보기 본문이 이 결과와 같다). */
+    MailContentRenderer realRenderer() {
+        return new MailContentRenderer(templateRenderer, site, theme);
+    }
 
     /** §3.1 표: 대상별 시나리오를 그 대상을 쓰는 템플릿마다. */
     static Stream<Arguments> 표의_시나리오() {
@@ -113,6 +135,35 @@ class DevPreviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
                 .andExpect(content().string(containsString("오늘 주운 레포")));
+    }
+
+    @ParameterizedTest(name = "digest={0}")
+    @ValueSource(strings = {"full", "preview", "small"})
+    void 정기_메일_미리_보기는_같은_digest로_MailContentRenderer가_만든_HTML_텍스트와_같다(String scenario)
+            throws Exception {
+        RenderedMail expected = realRenderer().daily(new SampleViews(site.baseUrl()).digest(scenario),
+                "https://gitjoop.test/unsubscribe?token=sample-unsubscribe-token");
+
+        assertThat(body("mail/daily.html", scenario)).isEqualTo(expected.html()).isNotBlank();
+        assertThat(body("mail/daily.txt", scenario)).isEqualTo(expected.text()).isNotBlank();
+    }
+
+    @Test
+    void 인증_메일_미리_보기는_MailContentRenderer가_만든_HTML_텍스트와_같다() throws Exception {
+        RenderedMail expected = realRenderer().verification(
+                "https://gitjoop.test/subscribe/verify?token=sample-verify-token");
+
+        assertThat(body("mail/verify.html", "default")).isEqualTo(expected.html()).isNotBlank();
+        assertThat(body("mail/verify.txt", "default")).isEqualTo(expected.text()).isNotBlank();
+    }
+
+    @ParameterizedTest
+    @EnumSource(AlertType.class)
+    void 운영자_알림_미리_보기는_MailContentRenderer가_만든_텍스트와_같다(AlertType type) throws Exception {
+        RenderedMail expected = realRenderer().operatorAlert(new SampleViews(site.baseUrl()).alert(type));
+
+        assertThat(body("mail/operator-alert.txt", SampleViews.scenarioName(type)))
+                .isEqualTo(expected.text()).isNotBlank();
     }
 
     @Test

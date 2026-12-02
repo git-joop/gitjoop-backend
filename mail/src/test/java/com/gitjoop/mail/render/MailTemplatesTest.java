@@ -30,8 +30,10 @@ import org.springframework.web.util.HtmlUtils;
 /**
  * FE-004·FE-005 수용 기준: 정기 메일·인증 메일·운영자 알림 템플릿 (04-ui-design.md §4, 03-frontend-stack.md §4).
  *
- * <p>FE-005: core의 DigestView·RepoCardView에서 "#41로 삭제" 필드는 쓰지 않는다(BE-016이 지움). 구조 검사는
- * §3 새 모양 record({@link TopTenDigest})로 하고, SampleViews는 남는 필드만 읽는다.
+ * <p>구조 검사는 core의 실제 DTO({@link DigestView}·{@link RepoCardView})를 {@link SampleViews}로 채워 렌더링한다(BE-025).
+ * DTO 칸 이름이 바뀌어 템플릿이 읽지 못하면 렌더링이 실패한다. 순위 변화·짧은 소개 등 경우는 §3.1 표의 digest 시나리오
+ * ({@code full}: 6위 짧은 소개, 3위 reason = null, 8위 rankChange = null / {@code small}: 짧은 소개 7개, 8위 짧은 소개의
+ * rankChange = null)를 쓴다.
  */
 class MailTemplatesTest {
 
@@ -70,6 +72,19 @@ class MailTemplatesTest {
 
     static List<RepoCardView> allCards(DigestView d) {
         return d.top10();
+    }
+
+    /** preheader만 바꾼 digest. */
+    static DigestView withPreheader(DigestView d, String preheader) {
+        return new DigestView(d.date(), d.dateLabel(), d.shortDateLabel(), d.preview(), d.subject(), preheader,
+                d.totalCount(), d.top10(), d.archiveUrl(), d.pageUrl());
+    }
+
+    /** n위 카드 (rank는 1부터). */
+    static RepoCardView card(DigestView d, int rank) {
+        RepoCardView card = d.top10().get(rank - 1);
+        assertThat(card.rank()).isEqualTo(rank);
+        return card;
     }
 
     static int count(String haystack, String needle) {
@@ -156,9 +171,9 @@ class MailTemplatesTest {
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
         void 메일_노출_필드는_모두_있다(String ext) {
-            TopTenDigest.Digest digest = TopTenDigest.sample();
+            DigestView digest = samples.digestFull();
             String out = ext.equals("html") ? visibleText(daily(digest, ext)) : daily(digest, ext);
-            for (TopTenDigest.Card card : digest.top10()) {
+            for (RepoCardView card : digest.top10()) {
                 assertThat(out).contains(card.fullName(), card.rankLabel(), card.todayStars(), card.totalStars());
                 if (card.kind() == CardKind.FULL) {
                     for (String s : new String[] {card.hook(), card.oneLiner(), card.reason(), card.ageLabel()}) {
@@ -212,7 +227,7 @@ class MailTemplatesTest {
 
         @Test
         void preheader는_hook이_없을_때의_문구도_그대로_쓴다() {
-            TopTenDigest.Digest other = TopTenDigest.sample().withPreheader("오늘의 1위: acme/<turbo>&lint");
+            DigestView other = withPreheader(samples.digestFull(), "오늘의 1위: acme/<turbo>&lint");
             Matcher m = PREHEADER.matcher(daily(other, "html"));
             assertThat(m.find()).isTrue();
             assertThat(m.group(1)).isEqualTo("오늘의 1위: acme/&lt;turbo&gt;&amp;lint");
@@ -329,7 +344,11 @@ class MailTemplatesTest {
         @Test
         void 순위_변화_색은_UP_DOWN_SAME으로_고른다() {
             // 04-ui-design.md §8.3: UP → up, DOWN → down, SAME → text-muted
-            String html = daily(TopTenDigest.sample(), "html");
+            // digest full: 1위 ▲2(UP), 2위 ▼1(DOWN), 5위 –(SAME), 6위 짧은 소개 ▲1(UP)
+            DigestView digest = samples.digestFull();
+            assertThat(card(digest, 6).kind()).isEqualTo(CardKind.SHORT);
+            assertThat(card(digest, 6).rankChange()).isEqualTo("▲1");
+            String html = daily(digest, "html");
             Map<String, String> c = THEME.light();
             assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲2<");
             assertThat(html).containsPattern("color:" + c.get("down") + ";\">▼1<");
@@ -418,10 +437,10 @@ class MailTemplatesTest {
         static final List<String> GONE = List.of("새로 등장한 레포", "계속 머무는 레포", "아직 분석하지 못한 레포");
 
         /**
-         * 순위 행: n위가 처음 나오는 곳. rankLabel 외에 "n위"가 나오는 글자는 fixture에 없다. 텍스트에서 변화 표기가 없는
-         * 전체 소개 카드는 "n위"로 줄이 끝난다.
+         * 순위 행: n위가 처음 나오는 곳. SampleViews에서 rankLabel 외의 "n위"는 "1위로", "3위로"처럼 뒤에 글자가 붙어 걸리지
+         * 않는다. 텍스트에서 변화 표기가 없는 전체 소개 카드는 "n위"로 줄이 끝난다.
          */
-        static int rankAt(String out, TopTenDigest.Card card) {
+        static int rankAt(String out, RepoCardView card) {
             Matcher m = Pattern.compile("(?<![0-9])" + card.rankLabel() + "(?=[ \\n])").matcher(out);
             int at = m.find() ? m.start() : -1;
             assertThat(at).as(card.rankLabel()).isNotNegative();
@@ -455,26 +474,28 @@ class MailTemplatesTest {
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
         void 전체_소개_카드와_짧은_소개_한_줄이_순위대로_섞인다(String ext) {
-            TopTenDigest.Digest digest = TopTenDigest.sample();
+            DigestView digest = samples.digestFull();
             String out = ext.equals("html") ? flatText(daily(digest, ext)) : daily(digest, ext);
             assertThat(count(out, "오늘의 탑10")).isEqualTo(1);
             for (String gone : GONE) {
                 assertThat(out).doesNotContain(gone);
             }
             int prev = out.indexOf("오늘의 탑10");
-            for (TopTenDigest.Card card : digest.top10()) {
+            for (RepoCardView card : digest.top10()) {
                 int at = rankAt(out, card);
                 assertThat(at).as(card.rankLabel()).isGreaterThan(prev);
                 prev = at;
             }
             assertThat(prev).isLessThan(out.indexOf("지난 메일 모아 보기"));
-            // 짧은 소개(3위)는 2위 카드와 4위 카드 사이, 그 순위 자리에 한 줄
-            assertThat(out.indexOf("owner/repo-3")).isBetween(out.indexOf("owner/repo-2"), out.indexOf("owner/repo-4"));
+            // 짧은 소개(6위)는 5위 카드와 7위 카드 사이, 그 순위 자리에 한 줄
+            assertThat(card(digest, 6).kind()).isEqualTo(CardKind.SHORT);
+            assertThat(out.indexOf(card(digest, 6).fullName()))
+                    .isBetween(out.indexOf(card(digest, 5).fullName()), out.indexOf(card(digest, 7).fullName()));
         }
 
         @Test
         void 머리말에는_오늘_주운_레포_N개만_있고_섹션별_개수_요약이_없다() {
-            TopTenDigest.Digest digest = TopTenDigest.sample();
+            DigestView digest = samples.digestFull();
             String html = flatText(daily(digest, "html"));
             String header = html.substring(html.indexOf(digest.dateLabel()), html.indexOf("오늘의 탑10")).trim();
             assertThat(header).isEqualTo(digest.dateLabel() + " 오늘 주운 레포 " + digest.totalCount() + "개 수신 거부");
@@ -482,55 +503,77 @@ class MailTemplatesTest {
             String text = daily(digest, "txt");
             assertThat(text.substring(0, text.indexOf("━━ 오늘의 탑10"))).isEqualTo(
                     "깃줍 · " + digest.dateLabel() + "\n오늘 주운 레포 10개\n수신 거부: " + UNSUBSCRIBE_URL + "\n\n");
-            // digest=full 미리 보기도 같은 모양 (N = totalCount)
-            DigestView full = samples.digest("full");
-            String fullText = daily(full, "txt");
-            assertThat(fullText.substring(fullText.indexOf("오늘 주운 레포"), fullText.indexOf("━━ 오늘의 탑10")))
-                    .isEqualTo("오늘 주운 레포 " + full.totalCount() + "개\n수신 거부: " + UNSUBSCRIBE_URL + "\n\n");
+            // digest=small 미리 보기도 같은 모양 (N = totalCount)
+            DigestView small = samples.digest("small");
+            String smallText = daily(small, "txt");
+            assertThat(smallText.substring(smallText.indexOf("오늘 주운 레포"), smallText.indexOf("━━ 오늘의 탑10")))
+                    .isEqualTo("오늘 주운 레포 " + small.totalCount() + "개\n수신 거부: " + UNSUBSCRIBE_URL + "\n\n");
         }
 
         @Test
         void rankChange가_null이면_카드와_한_줄에_변화_표기가_없다() {
-            TopTenDigest.Digest digest = TopTenDigest.sample();
-            String html = daily(digest, "html");
-            // 4위(전체 소개)·7위(한 줄): 순위 칸이 순위 글자로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
-            assertThat(html).containsPattern("<span\\s+style=\"font-weight:bold;\">4위</span></td>")
-                    .containsPattern("<span\\s+style=\"font-weight:bold;\">7위</span></td>")
-                    .doesNotContain("()").doesNotContain("<span style=\"color:" + THEME.light().get("text-muted") + ";\"></span>");
-            String flat = flatText(html);
-            assertThat(flat).contains("총 45.2k 4위 이야기 제목 4")
-                    .contains("자세히 보기 → 7위 owner/repo-7 ★ 오늘 +410 · 총 1,251 8위");
+            // 전체 소개 카드: digest full 8위, 짧은 소개 한 줄: digest small 8위 (둘 다 rankChange = null)
+            DigestView full = samples.digestFull();
+            DigestView small = samples.digestSmall();
+            RepoCardView fullCard = card(full, 8);
+            RepoCardView line = card(small, 8);
+            RepoCardView lineBefore = card(small, 7);
+            assertThat(fullCard.kind()).isEqualTo(CardKind.FULL);
+            assertThat(line.kind()).isEqualTo(CardKind.SHORT);
+            assertThat(card(small, 9).kind()).isEqualTo(CardKind.SHORT);
+            assertThat(fullCard.rankChange()).isNull();
+            assertThat(line.rankChange()).isNull();
 
-            String text = daily(digest, "txt");
-            assertThat(text).contains("\n4위\n")
-                    .contains("\n7위 owner/repo-7 · ★ 오늘 +410 · 총 1,251\n")
-                    .doesNotContain("()").doesNotContain("4위 ·  ").doesNotContain("7위  ");
+            String fullHtml = daily(full, "html");
+            String smallHtml = daily(small, "html");
+            // 순위 칸이 순위 글자로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
+            String muted = "<span style=\"color:" + THEME.light().get("text-muted") + ";\"></span>";
+            assertThat(fullHtml).containsPattern("<span\\s+style=\"font-weight:bold;\">8위</span></td>")
+                    .doesNotContain("()").doesNotContain(muted);
+            assertThat(smallHtml).containsPattern("<span\\s+style=\"font-weight:bold;\">8위</span></td>")
+                    .doesNotContain("()").doesNotContain(muted);
+            assertThat(flatText(fullHtml)).contains("자세히 보기 → 8위 " + fullCard.hook());
+            assertThat(flatText(smallHtml)).contains("총 " + lineBefore.totalStars() + " 8위 " + line.fullName()
+                    + " ★ 오늘 " + line.todayStars() + " · 총 " + line.totalStars() + " 9위");
+
+            String fullText = daily(full, "txt");
+            String smallText = daily(small, "txt");
+            assertThat(fullText).contains("\n8위\n").doesNotContain("()").doesNotContain("8위 ·  ");
+            assertThat(smallText).contains("\n8위 " + line.fullName() + " · ★ 오늘 " + line.todayStars() + " · 총 "
+                            + line.totalStars() + "\n")
+                    .doesNotContain("()").doesNotContain("8위  ");
         }
 
         @Test
         void 짧은_소개_한_줄은_순위_변화_이름_오늘_스타_총_스타만_있다() {
-            TopTenDigest.Digest digest = TopTenDigest.sample();
+            DigestView digest = samples.digestFull();
+            RepoCardView line = card(digest, 6);
+            assertThat(line.kind()).isEqualTo(CardKind.SHORT);
+            assertThat(card(digest, 5).kind()).isEqualTo(CardKind.FULL);
+            assertThat(card(digest, 7).kind()).isEqualTo(CardKind.FULL);
+            String row = line.rankLabel() + " " + line.rankChange() + " " + line.fullName();
+            String stars = "★ 오늘 " + line.todayStars() + " · 총 " + line.totalStars();
             String html = daily(digest, "html");
             String flat = flatText(html);
-            // 2위 카드의 "자세히 보기 →" 바로 뒤가 3위 한 줄, 그 바로 뒤가 4위 카드
-            assertThat(flat).contains("자세히 보기 → 3위 ▲1 owner/repo-3 ★ 오늘 +2,104 · 총 45.2k 4위 ");
-            assertThat(html).containsPattern("<a\\s+href=\"https://github.com/owner/repo-3\"[^>]*>owner/repo-3</a>");
+            // 5위 카드의 "자세히 보기 →" 바로 뒤가 6위 한 줄, 그 바로 뒤가 7위 카드
+            assertThat(flat).contains("자세히 보기 → " + row + " " + stars + " 7위 ");
+            assertThat(html).containsPattern("<a\\s+href=\"" + Pattern.quote(esc(line.githubUrl())) + "\"[^>]*>"
+                    + Pattern.quote(esc(line.fullName())) + "</a>");
 
             String text = daily(digest, "txt");
-            assertThat(text).contains("\n3위 ▲1 owner/repo-3 · ★ 오늘 +2,104 · 총 45.2k\n  https://github.com/owner/repo-3\n");
+            assertThat(text).contains("\n" + row + " · " + stars + "\n  " + line.githubUrl() + "\n");
             // 한 줄 레포의 나이·자세히 보기는 없다 (연속 탑10 문구는 아래 테스트)
+            assertThat(line.ageLabel()).isNotNull();
             for (String out : List.of(flat, text)) {
-                assertThat(out).doesNotContain("3년 차").doesNotContain(digest.top10().get(2).detailUrl());
+                assertThat(out).doesNotContain(line.ageLabel()).doesNotContain(line.detailUrl());
             }
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
         void 전체_소개_카드와_짧은_소개_한_줄_어디에도_연속_탑10_문구가_없다(String ext) {
-            // BE-016 전의 SampleViews full에는 연속 탑10 값이 남아 있지만 템플릿이 그 칸을 읽지 않으므로 메일에 나오지 않는다.
-            // (04 §4.2·§4.4, gitjoop-docs#49. 지운 필드를 테스트에서도 부르지 않아 BE-016 뒤에도 컴파일된다.)
-            DigestView full = samples.digest("full");
-            for (String out : List.of(daily(full, ext), daily(TopTenDigest.sample(), ext))) {
+            // 04 §4.2·§4.4, gitjoop-docs#49: 전체 소개가 많은 날(full)과 짧은 소개가 많은 날(small) 모두
+            for (String out : List.of(daily(samples.digest("full"), ext), daily(samples.digest("small"), ext))) {
                 String shown = ext.equals("html") ? flatText(out) : out;
                 assertThat(shown).doesNotContain("연속 탑10").doesNotContain("처음 탑10");
             }
