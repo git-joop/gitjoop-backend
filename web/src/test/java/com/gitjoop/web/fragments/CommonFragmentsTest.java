@@ -5,6 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.view.RankTrend;
+import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -20,6 +23,13 @@ import org.springframework.test.web.servlet.MockMvc;
 class CommonFragmentsTest {
 
     @Autowired MockMvc mvc;
+
+    /** probe 페이지의 카드: SampleViews digest full (FragmentProbeController). */
+    static final List<RepoCardView> CARDS = new SampleViews("https://gitjoop.test").digestFull().top10();
+
+    static List<String> changes(RankTrend trend) {
+        return CARDS.stream().filter(c -> c.trend() == trend).map(RepoCardView::rankChange).toList();
+    }
 
     String page(String query) throws Exception {
         return mvc.perform(get(FragmentProbeController.PATH + query)).andExpect(status().isOk())
@@ -83,7 +93,7 @@ class CommonFragmentsTest {
         assertThat(page("")).doesNotContain("badge");
     }
 
-    /** 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값. BE-016이 지워도 웹 조각이 깨지지 않아야 한다. */
+    /** 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값. 웹 조각이 다시 읽지 않아야 한다. */
     static final Pattern DELETED_FIELDS = Pattern.compile("\\b(badges?|releaseLabel|changeSummary|countSummary|top10Count"
             + "|newCount|stayingCount|newRepos|unanalyzed|staying|streakLabel|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
 
@@ -101,20 +111,27 @@ class CommonFragmentsTest {
     @Test
     void 순위_변화는_서버_문구를_쓰고_UP_DOWN_SAME_클래스만_붙는다() throws Exception {
         String html = page("");
-        assertThat(texts(html, "rank-change num rank-change--up")).containsExactly("▲2");
-        assertThat(texts(html, "rank-change num rank-change--down")).containsExactly("▼1");
-        assertThat(texts(html, "rank-change num rank-change--same")).containsExactly("–");
+        // 오름·내림·그대로가 모두 있는 카드 목록이어야 검사가 뜻이 있다
+        assertThat(changes(RankTrend.UP)).isNotEmpty().allMatch(c -> c.startsWith("▲"));
+        assertThat(changes(RankTrend.DOWN)).isNotEmpty().allMatch(c -> c.startsWith("▼"));
+        assertThat(changes(RankTrend.SAME)).isNotEmpty().allMatch("–"::equals);
+        assertThat(texts(html, "rank-change num rank-change--up")).containsExactlyElementsOf(changes(RankTrend.UP));
+        assertThat(texts(html, "rank-change num rank-change--down")).containsExactlyElementsOf(changes(RankTrend.DOWN));
+        assertThat(texts(html, "rank-change num rank-change--same")).containsExactlyElementsOf(changes(RankTrend.SAME));
         assertThat(html).doesNotContainPattern("rank-change--(?!up\"|down\"|same\")");
-        assertThat(texts(html, "rank__label num")).containsExactly("1위", "2위", "3위", "4위");
+        assertThat(texts(html, "rank__label num"))
+                .containsExactlyElementsOf(CARDS.stream().map(RepoCardView::rankLabel).toList());
     }
 
     @Test
     void rankChange가_null이면_변화_표기가_없다() throws Exception {
         // 04-ui-design.md §5.2: 직전 순위가 없으면 표시하지 않음. 빈 span·괄호·기호도 없다.
-        Matcher m = Pattern.compile("(?s)<article class=\"card\" id=\"owner--repo-4\">(.*?)</article>").matcher(page(""));
+        RepoCardView noChange = CARDS.stream().filter(c -> c.rankChange() == null).findFirst().orElseThrow();
+        Matcher m = Pattern.compile("(?s)<article class=\"card\" id=\"" + Pattern.quote(noChange.anchorId())
+                + "\">(.*?)</article>").matcher(page(""));
         assertThat(m.find()).isTrue();
         String card = m.group(1);
-        assertThat(card).contains("<span class=\"rank__label num\">4위</span>")
+        assertThat(card).contains("<span class=\"rank__label num\">" + noChange.rankLabel() + "</span>")
                 .doesNotContain("rank-change", "▲", "▼", "–", "()");
     }
 
