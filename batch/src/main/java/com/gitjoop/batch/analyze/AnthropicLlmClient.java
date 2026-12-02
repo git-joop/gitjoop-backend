@@ -3,6 +3,7 @@ package com.gitjoop.batch.analyze;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.JsonValue;
 import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
@@ -23,7 +24,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>재시도 없음: 클라이언트는 {@code maxRetries(0)}으로 만든다 ({@link AnthropicLlmClientConfiguration}).
  *   <li>서버 측 거절 대체 모델(fallbacks)은 쓰지 않는다. {@code refusal}은 짧은 소개로 저장한다 (F-024, DEC-14).
  * </ul>
- * SDK 오류는 모두 {@link LlmClientException}으로 바꾼다.
+ * SDK 오류는 모두 {@link LlmClientException}으로 바꾼다. 응답이 온 오류는 예외 메시지에 응답의 요청 ID({@code request-id})를
+ * 넣는다 (BE-023). 호출 실패 로그는 {@link LlmAnalyzeStep}이 이 메시지로 남긴다.
  */
 public class AnthropicLlmClient implements LlmClient {
 
@@ -46,7 +48,7 @@ public class AnthropicLlmClient implements LlmClient {
         try {
             message = client.messages().create(params);
         } catch (AnthropicException e) {
-            throw new LlmClientException("Claude 호출 실패: " + e.getMessage(), e);
+            throw new LlmClientException(failureMessage(e), e);
         } catch (RuntimeException e) {
             throw new LlmClientException("Claude 호출 실패: " + e, e);
         }
@@ -57,6 +59,15 @@ public class AnthropicLlmClient implements LlmClient {
         LlmResponse.StopReason stop = message.stopReason().map(AnthropicLlmClient::stopReason)
                 .orElse(LlmResponse.StopReason.OTHER);
         return new LlmResponse(text, stop, message.usage().inputTokens(), message.usage().outputTokens());
+    }
+
+    /** 실패 메시지. 응답이 온 오류({@link AnthropicServiceException})는 HTTP 상태와 요청 ID(있으면)를 함께 적는다. */
+    static String failureMessage(AnthropicException e) {
+        if (e instanceof AnthropicServiceException service) {
+            String requestId = service.requestId().filter(id -> !id.isBlank()).orElse("없음");
+            return "Claude 호출 실패 (HTTP " + service.statusCode() + ", request-id " + requestId + "): " + e.getMessage();
+        }
+        return "Claude 호출 실패: " + e.getMessage();
     }
 
     MessageCreateParams params(LlmRequest request) {
