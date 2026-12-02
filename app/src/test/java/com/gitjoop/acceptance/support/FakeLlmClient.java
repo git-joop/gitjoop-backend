@@ -5,6 +5,7 @@ import com.gitjoop.batch.analyze.LlmClientException;
 import com.gitjoop.batch.analyze.LlmRequest;
 import com.gitjoop.batch.analyze.LlmResponse;
 import com.gitjoop.batch.analyze.LlmResponse.StopReason;
+import com.gitjoop.core.testsupport.MutableClock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;

@@ -12,6 +12,7 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.time.Instant;
@@ -54,7 +55,7 @@ class BounceServiceTest {
 
     @BeforeEach
     void clean() {
-        jdbc.execute("truncate table delivery, subscriber, daily_run, processed_webhook_event restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
     }
 
     // ── 영구 반송·스팸 신고: 바로 삭제 ──────────────────────────────────────

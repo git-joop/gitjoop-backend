@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.time.Duration;
@@ -67,7 +68,7 @@ class SubscriptionAsyncMailTest {
 
     @BeforeEach
     void reset() {
-        jdbc.execute("truncate delivery, subscriber, daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
     }
 
     @AfterEach

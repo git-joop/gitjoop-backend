@@ -14,6 +14,7 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.digest.DigestService;
@@ -71,8 +72,7 @@ class SendStepTest {
 
     @BeforeEach
     void clean() {
-        jdbc.execute("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
-                + " trending_snapshot, repository, subscriber, daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         mail.reset();
         pauser.reset();
     }

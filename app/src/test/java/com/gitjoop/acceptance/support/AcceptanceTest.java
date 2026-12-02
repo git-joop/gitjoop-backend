@@ -1,5 +1,7 @@
 package com.gitjoop.acceptance.support;
 
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import org.junit.jupiter.api.BeforeEach;

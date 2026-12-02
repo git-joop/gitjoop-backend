@@ -8,6 +8,8 @@ import com.gitjoop.batch.schedule.FakeSteps.StepLog;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.AlertType;
@@ -15,6 +17,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import java.time.LocalTime;
 import org.junit.jupiter.api.AfterEach;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationContext;
@@ -45,7 +48,7 @@ class DailyBatchRunnerTest {
     @Autowired DailyRunTransitions transitions;
     @Autowired DailyRunRepository runs;
     @Autowired StepLog steps;
-    @Autowired TestClock clock;
+    @Autowired MutableClock clock;
     @Autowired JdbcTemplate jdbc;
     @Autowired ApplicationContext context;
 
@@ -54,8 +57,7 @@ class DailyBatchRunnerTest {
 
     @BeforeEach
     void clean() {
-        jdbc.execute("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
-                + " trending_snapshot, repository, subscriber, daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         steps.reset();
         runnerLogger = (Logger) LoggerFactory.getLogger(DailyBatchRunner.class);
         logs = new ListAppender<>();
@@ -82,7 +84,7 @@ class DailyBatchRunnerTest {
     }
 
     private void at(String time) {
-        clock.set(TODAY, time);
+        clock.set(TODAY, LocalTime.parse(time));
     }
 
     private DailyRun today() {

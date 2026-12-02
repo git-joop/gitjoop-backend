@@ -12,6 +12,7 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
@@ -56,8 +57,7 @@ class PrepareStepTest {
 
     @BeforeEach
     void clean() {
-        jdbc.execute("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
-                + " trending_snapshot, repository, subscriber, daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
     }
 
     @Test

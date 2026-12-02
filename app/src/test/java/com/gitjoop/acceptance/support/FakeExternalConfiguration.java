@@ -6,6 +6,8 @@ import com.gitjoop.batch.detail.GitHubClient;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.subscription.VerificationMailExecutor;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.mail.send.MailSender;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +17,7 @@ import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * 인수 테스트용 가짜 외부 연동과 시계.
@@ -94,8 +97,8 @@ public class FakeExternalConfiguration {
     }
 
     @Bean
-    DatabaseCleaner databaseCleaner() {
-        return new DatabaseCleaner();
+    DatabaseCleaner databaseCleaner(JdbcTemplate jdbc) {
+        return new DatabaseCleaner(jdbc);
     }
 
     /** 가짜가 아닌 외부 연동 구현 빈 정의를 지운다. */

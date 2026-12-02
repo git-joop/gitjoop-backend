@@ -23,13 +23,14 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.function.Consumer;
@@ -74,27 +75,7 @@ class GitHubDetailStepTest {
         @Bean
         @Primary
         MutableClock testClock() {
-            return new MutableClock();
-        }
-    }
-
-    /** 테스트가 시각을 옮길 수 있는 Clock. */
-    static class MutableClock extends Clock {
-        Instant now = Instant.parse("2026-11-23T21:00:00Z");
-
-        @Override
-        public ZoneId getZone() {
-            return KST;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
+            return new MutableClock(Instant.parse("2026-11-23T21:00:00Z"));
         }
     }
 
@@ -112,8 +93,7 @@ class GitHubDetailStepTest {
 
     @BeforeEach
     void cleanUp() {
-        jdbc.execute("truncate table introduction, release, repo_detail_snapshot, trending_entry, trending_snapshot,"
-                + " delivery, daily_run, repository restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         gitHub.reset();
     }
 
@@ -127,7 +107,7 @@ class GitHubDetailStepTest {
 
     /** 그날 06:00 KST(수집·선별 뒤)에 상세 수집한다. */
     DailyRun runOn(LocalDate date) {
-        clock.now = ZonedDateTime.of(date.atTime(6, 0), KST).toInstant();
+        clock.set(date, LocalTime.of(6, 0));
         return runs.save(new DailyRun(date, DailyRunStatus.FETCHING_DETAIL, clock.instant()));
     }
 

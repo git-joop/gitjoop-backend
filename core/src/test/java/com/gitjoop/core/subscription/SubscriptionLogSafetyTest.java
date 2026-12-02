@@ -14,6 +14,8 @@ import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.time.LocalDate;
@@ -73,7 +75,7 @@ class SubscriptionLogSafetyTest {
 
     @BeforeEach
     void setUp() {
-        jdbc.execute("truncate delivery, subscriber, daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         clock.set(SubscriptionServiceTest.START);
         serviceLogger = (Logger) LoggerFactory.getLogger(SubscriptionService.class);
         logs = new ListAppender<>();

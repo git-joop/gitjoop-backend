@@ -19,7 +19,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * <p>컨테이너는 JVM(= 모듈 하나의 테스트 실행)에 하나다 (TE-009). 설정이 다른 Spring 컨텍스트도 모두 같은
  * {@link #CONTAINER}를 빈으로 받고, 처음 쓰는 컨텍스트가 시작한다. 컨텍스트가 닫혀도 멈추지 않으며,
  * JVM이 끝나면 Testcontainers(Ryuk)가 지운다. 그래서 컨텍스트끼리 DB를 함께 쓴다:
- * 데이터를 남기는 테스트는 {@code @BeforeEach}에서 쓰는 표를 비운다.
+ * 데이터를 남기는 테스트는 {@code @BeforeEach}에서 {@link DatabaseCleaner}로 표를 비운다.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresContainerConfiguration {

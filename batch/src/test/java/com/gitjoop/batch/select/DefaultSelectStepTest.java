@@ -12,6 +12,7 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
@@ -33,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
 /** BE-003·BE-015 수용 기준을 실제 DB(postgres:18, Flyway)로 확인한다. */
@@ -55,12 +57,12 @@ class DefaultSelectStepTest {
     @Autowired TrendingEntryRepository entries;
     @Autowired IntroductionRepository introductions;
     @Autowired EntityManager em;
+    @Autowired JdbcTemplate jdbc;
 
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
     void clean() {
-        em.createNativeQuery("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
-                + " trending_snapshot, repository, subscriber, daily_run restart identity cascade").executeUpdate();
+        new DatabaseCleaner(jdbc).clean();
     }
 
     final Map<String, Repo> repoByName = new LinkedHashMap<>();

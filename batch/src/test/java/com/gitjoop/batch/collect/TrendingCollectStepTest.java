@@ -9,6 +9,7 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
@@ -34,6 +35,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
@@ -81,13 +83,13 @@ class TrendingCollectStepTest {
     @Autowired TrendingEntryRepository entries;
     @Autowired RepoRepository repos;
     @Autowired EntityManager em;
+    @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactionManager;
 
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
     void reset() {
-        em.createNativeQuery("truncate table delivery, introduction, release, repo_detail_snapshot, trending_entry,"
-                + " trending_snapshot, repository, subscriber, daily_run restart identity cascade").executeUpdate();
+        new DatabaseCleaner(jdbc).clean();
         client.calls.set(0);
     }
 

@@ -3,7 +3,6 @@ package com.gitjoop.core.subscription;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.CoreTestApplication;
-import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.port.MailDeliveryException;
@@ -11,6 +10,8 @@ import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.SubscribeError;
@@ -50,7 +51,7 @@ class SubscriptionServiceTest {
         @Bean
         @Primary
         MutableClock testClock() {
-            return new MutableClock(START, CoreConfiguration.ZONE);
+            return new MutableClock(START);
         }
 
         @Bean
@@ -99,7 +100,7 @@ class SubscriptionServiceTest {
 
     @BeforeEach
     void reset() {
-        jdbc.execute("truncate delivery, subscriber, daily_run restart identity cascade");
+        new DatabaseCleaner(jdbc).clean();
         clock.set(START);
         mail.sent.clear();
         mail.fail = false;
