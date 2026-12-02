@@ -3,6 +3,7 @@ package com.gitjoop.batch.send;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.subscription.Subscriber;
@@ -150,7 +151,7 @@ public class DefaultSendStep implements SendStep {
                 recipient = tx.execute(status -> claim(deliveryId));
             } catch (Exception e) {
                 // "보내는 중" 커밋 전 실패: 아직 보내지 않았으니 이 행만 실패로 둔다.
-                log.warn("{} 발송 행 {} 준비 실패: {}", run.getRunDate(), deliveryId, describe(e));
+                log.warn("{} 발송 행 {} 준비 실패: {}", run.getRunDate(), deliveryId, LogSafe.describe(e));
                 markFailed(deliveryId, null, e);
                 failed++;
                 continue;
@@ -171,7 +172,7 @@ public class DefaultSendStep implements SendStep {
                     throw cancelled(run, sent, failed, skipped);
                 }
                 log.warn("{} 발송 실패: 발송 행 {}, 구독자 {}: {}", run.getRunDate(), deliveryId,
-                        recipient.subscriberIdForLog(), describe(e));
+                        recipient.subscriberIdForLog(), LogSafe.describe(e));
                 markFailed(deliveryId, recipient, e);
                 failed++;
                 continue;
@@ -327,7 +328,7 @@ public class DefaultSendStep implements SendStep {
                     .executeUpdate());
         } catch (Exception e) {
             // 이미 보냈다. 행은 "보내는 중"으로 남아 다시 보내지 않는다.
-            log.error("발송 행 {} 보냄 기록 실패: {}", deliveryId, describe(e));
+            log.error("발송 행 {} 보냄 기록 실패: {}", deliveryId, LogSafe.describe(e));
         }
     }
 
@@ -340,7 +341,7 @@ public class DefaultSendStep implements SendStep {
                     .setParameter("id", deliveryId)
                     .executeUpdate());
         } catch (Exception e) {
-            log.error("발송 행 {} 실패 기록 실패: {}", deliveryId, describe(e));
+            log.error("발송 행 {} 실패 기록 실패: {}", deliveryId, LogSafe.describe(e));
         }
     }
 
@@ -351,21 +352,9 @@ public class DefaultSendStep implements SendStep {
      */
     static String failureReason(boolean operator, Throwable e) {
         String fixed = operator ? DailyMailService.PREVIEW_FAILURE : DailyMailService.DAILY_FAILURE;
-        String reason = e instanceof MailSendException ? fixed + " (" + describe(e) + ")" : describe(e);
+        String chain = LogSafe.describe(e);
+        String reason = e instanceof MailSendException ? fixed + " (" + chain + ")" : chain;
         return reason.length() > MAX_FAILURE_REASON ? reason.substring(0, MAX_FAILURE_REASON) : reason;
-    }
-
-    /** 예외 클래스 이름 사슬. 예: {@code MailSendException ← IllegalStateException}. 메시지는 넣지 않는다. */
-    static String describe(Throwable e) {
-        StringBuilder sb = new StringBuilder();
-        int depth = 0;
-        for (Throwable t = e; t != null && depth < 5; t = t.getCause() == t ? null : t.getCause(), depth++) {
-            if (!sb.isEmpty()) {
-                sb.append(" ← ");
-            }
-            sb.append(t.getClass().getSimpleName());
-        }
-        return sb.toString();
     }
 
     private record Recipient(boolean operator, Long subscriberId, String email, String unsubscribeToken) {

@@ -325,6 +325,27 @@ class SendStepTest {
     }
 
     @Test
+    void 발송_실패_사유는_LogSafe_형식이라_원인이_깊어도_자르지_않는다() {
+        // BE-028: 깊이 5에서 자르던 복사본 대신 LogSafe.describe를 쓴다(02-architecture.md §4.3)
+        active("a@example.com");
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            throw new MailSendException("a@example.com",
+                    new IllegalStateException("a@example.com",
+                            new IllegalArgumentException("a@example.com",
+                                    new UnsupportedOperationException("a@example.com",
+                                            new java.io.UncheckedIOException("a@example.com",
+                                                    new java.io.IOException("a@example.com"))))));
+        });
+
+        sendStep.run(run.getId());
+
+        assertThat(deliveriesOf(run).stream().map(Delivery::getFailureReason)).containsExactly(
+                "정기 메일을 보내지 못했습니다. (MailSendException ← IllegalStateException ← IllegalArgumentException"
+                        + " ← UnsupportedOperationException ← UncheckedIOException ← IOException)");
+    }
+
+    @Test
     void 미리보기_발송이_실패하면_운영자_행이_실패이고_다시_보내지_않는다() {
         DailyRun run = preparedRun(true);
         mail.beforeSend(to -> {

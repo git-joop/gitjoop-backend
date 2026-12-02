@@ -5,6 +5,7 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
@@ -129,25 +130,9 @@ public class GitHubDetailStep implements DetailStep {
         Repo repo = repos.findById(target.repoId()).orElseThrow();
         Introduction intro = introductions.findById(target.introId()).orElseThrow();
         RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, false, clock.instant());
-        snapshot.setFailureReason(UNEXPECTED_PREFIX + describe(e) + ")");
+        snapshot.setFailureReason(UNEXPECTED_PREFIX + LogSafe.describe(e) + ")");
         snapshots.save(snapshot);
         markDetailFailed(intro);
-    }
-
-    /**
-     * 예외 클래스 단순 이름을 원인 사슬 순서로 {@code A ← B}처럼 잇는다(메시지 없음, 순환 원인 방지).
-     * BE-021의 {@code LogSafe.describe}와 같은 형식이다. 그 도우미가 머지되면 그것으로 바꾼다.
-     */
-    static String describe(Throwable e) {
-        StringBuilder sb = new StringBuilder();
-        int depth = 0;
-        for (Throwable t = e; t != null && depth < 5; t = t.getCause() == t ? null : t.getCause(), depth++) {
-            if (!sb.isEmpty()) {
-                sb.append(" ← ");
-            }
-            sb.append(t.getClass().getSimpleName());
-        }
-        return sb.toString();
     }
 
     /** 그날 소개 행 중 아직 상세 수집 기록이 없는 것. */

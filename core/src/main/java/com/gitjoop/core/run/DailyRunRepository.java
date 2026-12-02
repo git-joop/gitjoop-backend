@@ -18,6 +18,9 @@ public interface DailyRunRepository extends JpaRepository<DailyRun, Long> {
 
     Optional<DailyRun> findByRunDate(LocalDate runDate);
 
+    /** 상태가 {@code status}인 행 전부, 날짜순(배치 재시작 때 {@code SENDING}에 머문 날 찾기). */
+    List<DailyRun> findByStatusOrderByRunDateAsc(DailyRunStatus status);
+
     /** 가장 최근 공개된 날(W1). */
     default Optional<DailyRun> findLatestPublic() {
         return findFirstByStatusOrderByRunDateDesc(PUBLIC_STATUS);

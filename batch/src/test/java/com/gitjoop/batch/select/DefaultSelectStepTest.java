@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Collectors;
@@ -63,6 +64,8 @@ class DefaultSelectStepTest {
     }
 
     final Map<String, Repo> repoByName = new LinkedHashMap<>();
+    /** 이 테스트에서 성공 수집한 날. {@link #collect}가 수집 단계처럼 {@code previous_success_run_date}를 채우는 데 쓴다. */
+    final TreeSet<LocalDate> successDates = new TreeSet<>();
 
     @Test
     void 오늘_목록이_25개면_1위부터_10위까지_10개가_FULL이고_trending_entry는_25개다() {
@@ -210,6 +213,36 @@ class DefaultSelectStepTest {
     }
 
     @Test
+    void 직전_순위는_previous_success_run_date의_스냅샷에서_읽고_날짜를_다시_계산하지_않는다() {
+        // BE-028: 실제 가장 최근 성공일은 D3지만 칸에는 D2가 들어 있다. 선별은 칸 값(D2)만 읽는다.
+        collect(D2, true, "x1", "x2", "a");
+        collect(D3, true, "a", "x2", "x3");
+        DailyRun today = collect(TODAY, true, "x1", "a", "b");
+        today.setPreviousSuccessRunDate(D2);
+        em.flush();
+
+        step.run(today.getId());
+
+        Map<String, Introduction> intros = introductionsOf(today);
+        assertThat(intros.get("a").getPreviousRank()).isEqualTo(3);
+        assertThat(intros.get("x1").getPreviousRank()).isEqualTo(1);
+        assertThat(intros.get("b").getPreviousRank()).isNull();
+    }
+
+    @Test
+    void previous_success_run_date가_null이면_과거_성공_수집이_있어도_직전_순위는_모두_null이다() {
+        collect(D3, true, "a", "b", "c");
+        DailyRun today = collect(TODAY, true, "a", "b", "c");
+        today.setPreviousSuccessRunDate(null);
+        em.flush();
+
+        step.run(today.getId());
+
+        assertThat(introductionsOf(today).values()).hasSize(3)
+                .allSatisfy(i -> assertThat(i.getPreviousRank()).isNull());
+    }
+
+    @Test
     void 오늘_수집이_실패했으면_선별하지_않는다() {
         collect(D3, true, "a");
         DailyRun today = collect(TODAY, false, "a");
@@ -222,10 +255,17 @@ class DefaultSelectStepTest {
         return IntStream.rangeClosed(1, count).mapToObj(i -> prefix + i).toArray(String[]::new);
     }
 
-    /** 그날 수집을 저장한다. 이름 순서가 순위다. */
+    /**
+     * 그날 수집을 저장한다. 이름 순서가 순위다. 성공한 날은 수집 단계(BE-002)처럼 {@code previous_success_run_date}에
+     * 이 테스트에서 그보다 앞서 성공한 가장 최근 날을 채운다(02-architecture.md §2.3).
+     */
     private DailyRun collect(LocalDate date, boolean success, String... names) {
-        DailyRun run = runs.save(new DailyRun(date, success ? DailyRunStatus.SELECTING : DailyRunStatus.COLLECT_FAILED,
-                NOW));
+        DailyRun newRun = new DailyRun(date, success ? DailyRunStatus.SELECTING : DailyRunStatus.COLLECT_FAILED, NOW);
+        if (success) {
+            newRun.setPreviousSuccessRunDate(successDates.lower(date));
+            successDates.add(date);
+        }
+        DailyRun run = runs.save(newRun);
         TrendingSnapshot snapshot = snapshots.save(new TrendingSnapshot(run, success, names.length, NOW));
         for (int i = 0; i < names.length; i++) {
             Repo repo = repoByName.computeIfAbsent(names[i], n -> repos.save(new Repo("owner", n, date, NOW)));
