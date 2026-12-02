@@ -4,6 +4,7 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
@@ -39,11 +40,13 @@ public class ArchiveQueryService {
     private final DigestService digests;
     private final DigestLoader loader;
     private final DigestAssembler assembler;
+    private final DailyRunRepository runs;
     private final Clock clock;
 
     public ArchiveQueryService(EntityManager em, DigestService digests, DigestLoader loader,
-                               DigestAssembler assembler, Clock clock) {
+                               DigestAssembler assembler, DailyRunRepository runs, Clock clock) {
         this.em = em;
+        this.runs = runs;
         this.digests = digests;
         this.loader = loader;
         this.assembler = assembler;
@@ -72,15 +75,20 @@ public class ArchiveQueryService {
                 .map(digests::build);
     }
 
-    /** W8: 공개된 날 목록, 최신순. headline은 그날 미리보기 문구. */
+    /**
+     * W8: 공개된 날 목록, 최신순. headline은 그날 미리보기 문구.
+     *
+     * <p>날마다 digest를 조립하지 않고 집계 조회 1번({@link DailyRunRepository#findPublicDaySummaries})의 결과에
+     * digest 조립과 같은 미리보기 문구 함수({@link DigestAssembler#preheader})를 적용한다. {@code daily_run}의
+     * 저장값({@code subject}·{@code preheader})은 읽지 않는다(gitjoop-docs#23, BE-026).
+     */
     public ArchiveListView archive() {
-        List<ArchiveItemView> items = em.createQuery(
-                        "select r from DailyRun r where r.status = :status order by r.runDate desc", DailyRun.class)
-                .setParameter("status", PUBLIC)
-                .getResultList().stream()
-                .map(digests::build)
-                .map(d -> new ArchiveItemView(d.date(), d.dateLabel(), "/archive/" + d.date(),
-                        d.preheader(), d.totalCount()))
+        List<ArchiveItemView> items = runs.findPublicDaySummaries(PUBLIC).stream()
+                .map(s -> new ArchiveItemView(s.runDate(), DisplayText.dateLabel(s.runDate()),
+                        "/archive/" + s.runDate(),
+                        DigestAssembler.preheader(s.firstEffectiveVolume(), s.firstHook(), s.firstFullName(),
+                                s.trendingFirstFullName()),
+                        Math.toIntExact(s.introCount())))
                 .toList();
         return new ArchiveListView(items);
     }
