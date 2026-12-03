@@ -30,6 +30,7 @@ import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.core.view.AlertType;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,6 +59,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * BE-005 수용 기준: AI 분석 단계. 실제 postgres:18(Flyway V1), 기록하는 가짜 LLM, 바꿀 수 있는 Clock으로 확인한다.
@@ -131,6 +133,8 @@ class LlmAnalyzeStepTest {
     @Autowired AnalysisInputLoader inputs;
     @Autowired IntroductionResultWriter writer;
     @Autowired CostLimitAlerter costs;
+    @Autowired EntityManager em;
+    @Autowired PlatformTransactionManager transactionManager;
 
     /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
     LlmAnalyzeStep step(int concurrency) {
@@ -449,6 +453,62 @@ class LlmAnalyzeStepTest {
         assertThat(llm.requests).hasSize(6);
     }
 
+    // ── 처리 중 오류로 남은 행의 단계 끝 정리 (gitjoop-docs#105) ──
+
+    /** {@code brokenRepo}의 전체 소개 저장에서 예외를 던지는 저장기. 던지기 전에 {@code beforeThrow}를 부른다. */
+    IntroductionResultWriter failingSaveFor(String brokenRepo, Runnable beforeThrow) {
+        return new IntroductionResultWriter(em, transactionManager, clock) {
+            @Override
+            void saveFull(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
+                if (job.fullName().equals(brokenRepo)) {
+                    beforeThrow.run();
+                    throw new IllegalStateException("저장 오류");
+                }
+                super.saveFull(job, output, usage);
+            }
+        };
+    }
+
+    LlmAnalyzeStep stepWith(IntroductionResultWriter w) {
+        return new LlmAnalyzeStep(llm, inputs, w, costs, properties, clock, 1, true,
+                LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+    }
+
+    @Test
+    void 처리_중_오류로_대기에_남은_행은_단계_끝에_AI_실패가_되고_고정_이유를_남긴다() {
+        DailyRun run = run(DAY1);
+        Introduction broken = pending(run, "octo/broken", 1);
+        Introduction ok = pending(run, "octo/ok", 2);
+
+        stepWith(failingSaveFor("octo/broken", () -> {})).run(run.getId());
+
+        Introduction saved = reload(broken);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(saved.getAiFailureReason()).isEqualTo("처리 중 오류로 결과를 저장하지 못함");
+        assertThat(reload(ok).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(reload(ok).getAiFailureReason()).isNull();
+    }
+
+    @Test
+    void 처리_중_오류로_남은_행도_마감이_지났으면_단계_끝에_마감이_되고_이유는_비운다() {
+        DailyRun run = run(DAY1);
+        Introduction broken = pending(run, "octo/broken", 1);
+        Introduction next = pending(run, "octo/next", 2);
+
+        // 저장 오류가 나는 사이 07:50이 지난다 → 다음 행은 호출 전에 마감, 남은 broken은 단계 끝 정리
+        stepWith(failingSaveFor("octo/broken", () -> clock.set(DAY1, LocalTime.of(7, 50)))).run(run.getId());
+
+        assertThat(llm.requests).hasSize(1);
+        for (Introduction intro : List.of(broken, next)) {
+            Introduction saved = reload(intro);
+            assertThat(saved.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+            assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+            assertThat(saved.getAiFailureReason()).as("마감은 AI 실패가 아님").isNull();
+        }
+    }
+
     // ── 비용 한도 (F-032) ──────────────────────────────────
 
     @Test
@@ -588,6 +648,7 @@ class LlmAnalyzeStepTest {
         assertThat(llm.requests).hasSize(1);
         assertThat(reload(slow).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
         assertThat(reload(next).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+        assertThat(reload(next).getAiFailureReason()).as("마감 정리는 AI 실패가 아님").isNull();
     }
 
     @Test
