@@ -8,10 +8,12 @@ import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.bounce.BounceService;
 import com.gitjoop.mail.bounce.ResendWebhookVerifier;
 import com.gitjoop.mail.render.MailTemplateRenderer;
+import com.gitjoop.web.admin.access.AdminProperties;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
@@ -20,12 +22,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 /**
  * web 화면 테스트 기본 설정: MVC 슬라이스 + 공통 모델 속성에 필요한 core 빈 + 필수 설정값.
  * {@code @WebMvcTest}는 모든 컨트롤러를 띄우므로, 컨트롤러가 쓰는 core 서비스는 목 빈으로 둔다 (gitjoop-docs#59).
+ * 필터도 함께 뜨므로 관리 접속 필터({@code admin.access.AdminAccessFilter})가 읽는 {@link AdminProperties}를 등록한다 (BE-037).
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @WebMvcTest
 @WebSliceTest.ControllerServiceMocks
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
+@EnableConfigurationProperties(AdminProperties.class)
 @TestPropertySource(properties = { // 필수 값은 TestGitjoopProperties.REQUIRED와 같은 상수를 쓴다 (TE-011)
         TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
 public @interface WebSliceTest {

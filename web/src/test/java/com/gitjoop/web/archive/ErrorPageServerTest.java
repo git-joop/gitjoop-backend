@@ -33,7 +33,8 @@ import org.springframework.context.annotation.Import;
                         + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration",
                 "gitjoop.public-base-url=https://gitjoop.test",
                 "gitjoop.mail.operator-address=operator@gitjoop.test",
-                "gitjoop.mail.from-address=hello@gitjoop.test"})
+                "gitjoop.mail.from-address=hello@gitjoop.test",
+                "gitjoop.admin.port=0"})
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @WebSliceTest.ControllerServiceMocks
 class ErrorPageServerTest {
