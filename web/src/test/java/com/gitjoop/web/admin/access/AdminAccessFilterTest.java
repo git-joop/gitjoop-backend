@@ -151,15 +151,15 @@ class AdminAccessFilterTest {
 
     @Test
     void 관리_포트_POST의_Origin이_scheme_Host와_같으면_통과한다() throws Exception {
-        mvc.perform(admin(post("/admin/batch"), "localhost:19090").header(HttpHeaders.ORIGIN, "http://localhost:19090"))
+        mvc.perform(admin(post("/admin/probe"), "localhost:19090").header(HttpHeaders.ORIGIN, "http://localhost:19090"))
                 .andExpect(status().isOk());
-        assertThat(probe.calls).containsExactly("POST /admin/batch");
+        assertThat(probe.calls).containsExactly("POST /admin/probe");
     }
 
     @Test
     void 관리_포트_GET은_Origin이_없어도_통과한다() throws Exception {
-        mvc.perform(admin(get("/admin"), "localhost:19090")).andExpect(status().isOk());
-        assertThat(probe.calls).containsExactly("GET /admin");
+        mvc.perform(admin(get("/admin/probe"), "localhost:19090")).andExpect(status().isOk());
+        assertThat(probe.calls).containsExactly("GET /admin/probe");
     }
 
     // ── 도우미 ────────────────────────────────────────────────
@@ -174,7 +174,7 @@ class AdminAccessFilterTest {
 
     /**
      * 테스트 전용 관리 경로 컨트롤러. 테스트 클래스 안에 있어 다른 테스트의 컴포넌트 스캔에는 잡히지 않고(Boot의
-     * {@code TestTypeExcludeFilter}), 이 테스트만 {@code @Import}로 올린다. BE-041의 실제 경로가 더 구체적이라 겹쳐도 그쪽이 이긴다.
+     * {@code TestTypeExcludeFilter}), 이 테스트만 {@code @Import}로 올린다. BE-041의 실제 경로가 더 구체적이라 겹치면 그쪽이 이기므로 통과 테스트는 실제 경로와 겹치지 않는 {@code /admin/probe}로 보낸다.
      */
     @RestController
     static class ProbeController {
