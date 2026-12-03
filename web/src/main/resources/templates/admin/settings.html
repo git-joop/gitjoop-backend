@@ -1,5 +1,39 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>A5 설정 확인 (admin/settings)</title></head>
-<body><h1>A5 설정 확인 (admin/settings)</h1></body>
+<!--/* A5 설정 확인 (04-ui-design.md §11.2). 모델: settings(AdminSettingsView) + 관리 공통. 비밀값은 있음/없음만. */-->
+<head th:replace="~{admin/fragments :: head(false)}"></head>
+<body class="admin">
+<header th:replace="~{admin/fragments :: top}"></header>
+<main class="admin-main">
+    <h1>설정 확인</h1>
+
+    <table class="settings">
+        <tbody>
+        <tr><th scope="row">실행 환경</th><td th:text="${settings.environmentLabel}">운영</td></tr>
+        <tr><th scope="row">미리보기 모드</th><td th:text="${settings.previewMode} ? '켜짐' : '꺼짐'">꺼짐</td></tr>
+        <tr><th scope="row">AI 모델</th><td th:text="${settings.llmModel}">model</td></tr>
+        <tr><th scope="row">effort</th><td th:text="${settings.llmEffort}">low</td></tr>
+        <tr><th scope="row">하루 비용 한도</th><td th:text="${settings.dailyCostLimit}">$5.00</td></tr>
+        <tr><th scope="row">스케줄러</th><td th:text="${settings.scheduleEnabled} ? '켜짐' : '꺼짐'">켜짐</td></tr>
+        <tr><th scope="row">정기 배치 07:50 마감</th><td th:text="${settings.deadlineEnabled} ? '켜짐' : '꺼짐'">켜짐</td></tr>
+        <tr><th scope="row">공개 기준 주소</th><td th:text="${settings.publicBaseUrl}">https://example.com</td></tr>
+        <tr><th scope="row">운영자 주소</th><td th:text="${settings.operatorAddress}">operator@example.com</td></tr>
+        </tbody>
+    </table>
+
+    <h2>비밀값</h2>
+    <table class="settings secrets">
+        <thead><tr><th scope="col">환경 변수</th><th scope="col">값</th></tr></thead>
+        <tbody>
+        <tr th:each="secret : ${settings.secrets}">
+            <th scope="row"><code th:text="${secret.name}">GITHUB_TOKEN</code></th>
+            <td th:classappend="${secret.present} ? 'present' : 'absent'"
+                th:text="${secret.present} ? '있음' : '없음'">있음</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p class="hint">설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.</p>
+</main>
+</body>
 </html>

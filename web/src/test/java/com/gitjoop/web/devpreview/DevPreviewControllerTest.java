@@ -152,7 +152,31 @@ class DevPreviewControllerTest {
                 .andExpect(view().name(template))
                 .andExpect(model().attribute("admin", screen.admin()))
                 .andExpect(model().attribute("notice", screen.notice()))
-                .andExpect(model().attribute(modelName, screen.model()));
+                .andExpect(model().attribute(modelName, screen.model()))
+                // FE-006: 실제 관리 템플릿의 실행 환경 띠와 화면 문구
+                .andExpect(content().string(containsString(
+                        "<div class=\"env-band env-band--" + screen.admin().environment().name().toLowerCase(java.util.Locale.ROOT)
+                                + "\">" + screen.admin().environmentLabel() + " · " + site.name() + " 관리</div>")))
+                .andExpect(content().string(containsString(관리_화면_문구(template, scenario))));
+    }
+
+    /** FE-006: 시나리오마다 나와야 하는 04-ui-design.md §11.2·§11.3 문구. */
+    static String 관리_화면_문구(String template, String scenario) {
+        return switch (template + "?" + scenario) {
+            case "admin/runs?list" -> "<span class=\"running\">실행 중</span>";
+            case "admin/runs?list-production" -> "배치를 시작했어요. 끝나면 상태가 바뀝니다.";
+            case "admin/runs?empty" -> "아직 기록이 없어요.";
+            case "admin/run?sent" -> "미리보기 메일 다시 보내기";
+            case "admin/run?failed" -> "(기록 없음)";
+            case "admin/run?running" -> "<meta http-equiv=\"refresh\" content=\"10\">";
+            case "admin/run?none" -> "이 날짜에는 배치 기록이 없어요.";
+            case "admin/input?default" -> "지금 설정으로 다시 만든 입력이에요.";
+            case "admin/input?none" -> "그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.";
+            case "admin/settings?production", "admin/settings?development" ->
+                    "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.";
+            case "admin/confirm?default" -> "운영 앱이고 미리보기 모드가 꺼져 있어요.";
+            default -> throw new IllegalArgumentException(template + "?" + scenario);
+        };
     }
 
     @Test

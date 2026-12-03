@@ -1,5 +1,22 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>배치 실행 확인 (admin/confirm)</title></head>
-<body><h1>배치 실행 확인 (admin/confirm)</h1></body>
+<!--/* 배치 실행 확인 (04-ui-design.md §11.2, F-037). 모델: confirm(AdminConfirmView) + 관리 공통. */-->
+<head th:replace="~{admin/fragments :: head(false)}"></head>
+<body class="admin">
+<header th:replace="~{admin/fragments :: top}"></header>
+<main class="admin-main">
+    <h1>실행 확인</h1>
+    <div class="warning-box">
+        <p th:text="|운영 앱이고 미리보기 모드가 꺼져 있어요. 이 실행은 ${confirm.dateLabel} 메일을 구독자 모두에게 보낼 수 있어요. 같은 날짜 메일은 한 사람에게 두 번 가지 않아요.|">실행 확인 문구</p>
+        <div class="actions">
+            <form method="post" th:action="@{${confirm.actionUrl}}">
+                <input type="hidden" name="date" th:value="${confirm.dateValue}">
+                <input type="hidden" name="confirm" value="yes">
+                <button type="submit" class="danger">구독자에게 보내기</button>
+            </form>
+            <a class="button-link" th:href="@{${confirm.cancelUrl}}">취소</a>
+        </div>
+    </div>
+</main>
+</body>
 </html>

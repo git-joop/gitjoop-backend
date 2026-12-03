@@ -1,0 +1,88 @@
+package com.gitjoop.web.pages;
+
+import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoView;
+import com.gitjoop.core.view.admin.AdminRunDetailView;
+import com.gitjoop.core.view.sample.SampleViews;
+import java.util.List;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+
+/**
+ * 테스트 전용: FE-006의 관리 화면 템플릿(admin/runs·run·input·settings·confirm)을 05-tickets.md §10.2 가짜 데이터
+ * (SampleViews)로 렌더링한다. 실제 관리 컨트롤러(BE-041)·관리 포트와 상관없이 템플릿만 본다. 경로는 관리 경로({@code /admin})와
+ * 겹치지 않는 {@code /_test/admin/…}이라 일반 포트로 열린다.
+ *
+ * <ul>
+ *   <li>{@code env}: 공통 머리의 실행 환경을 바꾼다(시나리오 값 대신). 띠 색 검사용.</li>
+ *   <li>{@code notice}: 안내를 바꾼다. {@code none}이면 null.</li>
+ *   <li>SampleViews에 없는 A2 시나리오: {@code xss}(AI 원본 출력·실패 이유·레포 이름에 HTML), {@code all-buttons}(실행 버튼 둘 다 보임).</li>
+ * </ul>
+ */
+@Controller
+class AdminPageProbeController {
+
+    static final String PATH = "/_test/admin/";
+    static final String XSS = "<script>alert('x')</script><b>굵게</b>";
+
+    private final SampleViews samples;
+
+    AdminPageProbeController(SiteView site) {
+        this.samples = new SampleViews(site.baseUrl());
+    }
+
+    @GetMapping(PATH + "{page}")
+    String page(@PathVariable String page, @RequestParam String scenario,
+                @RequestParam(required = false) RunEnvironment env,
+                @RequestParam(required = false) String notice, Model model) {
+        SampleViews.AdminScreen<?> screen = switch (page) {
+            case "runs" -> samples.adminRuns(scenario);
+            case "run" -> run(scenario);
+            case "input" -> samples.adminInput(scenario);
+            case "settings" -> samples.adminSettings(scenario);
+            case "confirm" -> samples.adminConfirm(scenario);
+            default -> throw new IllegalArgumentException(page);
+        };
+        model.addAttribute("meta", meta(page));
+        model.addAttribute("admin", env == null ? screen.admin() : SampleViews.adminHeader(env));
+        model.addAttribute("notice", notice == null ? screen.notice()
+                : notice.equals("none") ? null : AdminNotice.valueOf(notice));
+        model.addAttribute(page, screen.model());
+        return "admin/" + page;
+    }
+
+    /** 관리 화면 meta (02-architecture.md §6.5): noindex, 화면마다 다른 제목. */
+    static PageMeta meta(String page) {
+        return new PageMeta(page + " · 관리 · 깃줍", null, true);
+    }
+
+    private SampleViews.AdminScreen<AdminRunDetailView> run(String scenario) {
+        return switch (scenario) {
+            case "xss" -> {
+                var base = samples.adminRun("failed");
+                AdminRepoView r = base.model().repos().get(1);
+                AdminRepoView evil = new AdminRepoView(r.rank(), r.rankLabel(), "evil/" + XSS, r.githubUrl(),
+                        r.anchorId(), r.volumeLabel(), r.shortReasonLabel(), "detail " + XSS, r.analysisStatus(),
+                        "raw " + XSS, "fail " + XSS, r.cost(), r.analyzedAtLabel(), r.inputUrl(), r.reanalyzeUrl(),
+                        r.reanalyzable());
+                AdminRunDetailView d = base.model();
+                yield new SampleViews.AdminScreen<>(base.admin(), base.notice(),
+                        new AdminRunDetailView(d.summary(), d.exists(), List.of(evil), d.mailUrl(),
+                                d.previewResendable(), d.batchRunnable()));
+            }
+            case "all-buttons" -> {
+                var base = samples.adminRun("failed");
+                AdminRunDetailView d = base.model();
+                yield new SampleViews.AdminScreen<>(base.admin(), base.notice(),
+                        new AdminRunDetailView(d.summary(), d.exists(), d.repos(), d.mailUrl(), true, true));
+            }
+            default -> samples.adminRun(scenario);
+        };
+    }
+}
