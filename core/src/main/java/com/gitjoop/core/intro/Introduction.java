@@ -167,6 +167,44 @@ public class Introduction {
     }
 
     /**
+     * 관리 페이지 다시 분석이 성공했을 때 (F-038, 02-architecture.md §6.5). 분량을 전체 소개로(최종 분량이 있으면 그것도 전체
+     * 소개로) 하고 짧은 소개 사유를 비운 뒤 {@link #recordAnalysis}와 같이 AI 글·근거를 바꾼다(분석 상태 {@code DONE}, 실패 이유
+     * 비움). 응답 토큰·비용·본문은 {@link #addResponse}로 따로 남긴다.
+     */
+    public void recordReanalysis(String hook, String oneLiner, String easyExplanation, String reason,
+            String evidenceIds, String detail, Instant now) {
+        this.volume = IntroVolume.FULL;
+        if (this.finalVolume != null) {
+            this.finalVolume = IntroVolume.FULL;
+        }
+        this.shortReason = null;
+        recordAnalysis(hook, oneLiner, easyExplanation, reason, evidenceIds, detail, now);
+    }
+
+    /**
+     * 관리 페이지 다시 분석이 실패했을 때 (F-038). 소개 내용·분량·짧은 소개 사유·분석 상태는 그대로 두고 실패 이유만 바꾼다.
+     * 응답이 왔으면 토큰·비용·본문은 {@link #addResponse}로 따로 남긴다.
+     */
+    public void recordReanalysisFailure(String failureReason, Instant now) {
+        this.aiFailureReason = failureReason;
+        this.updatedAt = now;
+    }
+
+    /**
+     * 다시 분석에서 도착한 AI 응답을 남긴다 (F-032, F-036, F-038). 토큰·비용은 지금 값에 <b>더하고</b>(비어 있으면 0에서),
+     * 본문은 {@code ai_raw_output}을 바꾼다. 분량·분석 상태·실패 이유는 바꾸지 않는다. {@code analyzed_at}·{@code updated_at}을
+     * {@code now}로 한다. 정기 배치의 첫 응답은 {@link #recordResponse}다.
+     */
+    public void addResponse(int inputTokens, int outputTokens, BigDecimal costUsd, String rawOutput, Instant now) {
+        this.inputTokens = (this.inputTokens == null ? 0 : this.inputTokens) + inputTokens;
+        this.outputTokens = (this.outputTokens == null ? 0 : this.outputTokens) + outputTokens;
+        this.costUsd = this.costUsd == null ? costUsd : this.costUsd.add(costUsd);
+        this.aiRawOutput = rawOutput;
+        this.analyzedAt = now;
+        this.updatedAt = now;
+    }
+
+    /**
      * 메일 준비 때 지금 분량을 최종 분량으로 고정한다 (F-019, F-026). 이미 같으면 아무것도 바꾸지 않는다.
      *
      * @return 바꿨으면 true

@@ -25,6 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       마감·비용 한도 짧은 소개는 채우지 않는다.
  *   <li><b>근거</b>(DEC-13): {@code evidenceIds}는 그 레포 입력에서 허용한 값만 남기고, 걸러서 하나도 남지 않으면
  *       {@code reason}도 {@code null}로 저장한다.
+ *   <li><b>다시 분석</b>(F-038, 02-architecture.md §6.5): {@link #saveReanalysis}·{@link #saveReanalysisFailure}는 분석
+ *       상태와 상관없이 그 행을 바꾸고, 토큰·비용은 덮어쓰지 않고 더한다.
  * </ul>
  */
 @Component
@@ -81,6 +83,48 @@ class IntroductionResultWriter {
                 applyUsage(intro, usage);
             }
         });
+    }
+
+    /**
+     * 관리 페이지 다시 분석 성공 (F-038): 분석 상태와 상관없이 그 행을 전체 소개로 바꾸고(최종 분량이 있으면 그것도) 짧은 소개
+     * 사유·실패 이유를 비우고 AI 글·근거를 바꾼다. 토큰·비용은 지금 값에 더하고 본문은 바꾼다.
+     */
+    void saveReanalysis(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
+        List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
+        tx.executeWithoutResult(status -> {
+            Introduction intro = lockedIntro(job.introId());
+            intro.recordReanalysis(output.hook(), output.oneLiner(), output.easyExplanation(),
+                    evidence.isEmpty() ? null : output.reason(), // 근거가 없으면 이유도 없음 (DEC-13)
+                    AnalysisOutput.toJsonArray(evidence), output.detail(), clock.instant());
+            addUsage(intro, usage);
+        });
+    }
+
+    /**
+     * 관리 페이지 다시 분석 실패 (F-038): 소개 내용과 분량은 그대로 두고 실패 이유만 바꾼다. 응답이 왔으면({@code usage}가
+     * 있으면) 토큰·비용을 지금 값에 더하고 본문을 바꾼다.
+     */
+    void saveReanalysisFailure(AnalysisJob job, String failureReason, AnalysisUsage usage) {
+        tx.executeWithoutResult(status -> {
+            Introduction intro = lockedIntro(job.introId());
+            intro.recordReanalysisFailure(failureReason, clock.instant());
+            if (usage != null) {
+                addUsage(intro, usage);
+            }
+        });
+    }
+
+    private Introduction lockedIntro(long introId) {
+        Introduction intro = em.find(Introduction.class, introId, LockModeType.PESSIMISTIC_WRITE);
+        if (intro == null) {
+            throw new IllegalStateException("소개 행이 없습니다: " + introId);
+        }
+        return intro;
+    }
+
+    private void addUsage(Introduction intro, AnalysisUsage usage) {
+        intro.addResponse(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()), usage.cost(),
+                usage.rawOutput(), clock.instant());
     }
 
     /** 그날 대기 행을 모두 마감({@code DEADLINE_PASSED}) 짧은 소개로 바꾼다. 실패 이유는 채우지 않는다. 바꾼 수. */

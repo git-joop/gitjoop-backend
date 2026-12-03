@@ -53,13 +53,26 @@ class AnalysisInputLoader {
         return Objects.requireNonNull(tx.execute(status -> {
             DailyRun run = loadRun(runId);
             return introductions.findOfRunByAnalysisStatus(run, AnalysisStatus.PENDING).stream()
-                    .map(intro -> {
-                        AnalysisInput input = input(run, intro);
-                        return new AnalysisJob(intro.getId(), input.fullName(), prompt.request(input),
-                                AnalysisPrompt.allowedEvidenceIds(input));
-                    })
+                    .map(intro -> job(run, intro))
                     .toList();
         }));
+    }
+
+    /**
+     * 소개 행 1개의 할 일(분석 상태와 상관없이). 그날 그 레포의 상세 수집이 성공하지 않았으면 빈 값 (관리 페이지 A4·다시 분석,
+     * 02-architecture.md §6.5). 대기 행에 만드는 {@link #jobs}와 같은 입력·프롬프트다.
+     */
+    Optional<AnalysisJob> jobWithDetail(long introId) {
+        return Objects.requireNonNull(tx.execute(status -> introductions.findById(introId)
+                .filter(intro -> history.of(intro.getRepo(), intro.getRun()).filter(RepoDetailSnapshot::isSuccess)
+                        .isPresent())
+                .map(intro -> job(intro.getRun(), intro))));
+    }
+
+    private AnalysisJob job(DailyRun run, Introduction intro) {
+        AnalysisInput input = input(run, intro);
+        return new AnalysisJob(intro.getId(), input.fullName(), prompt.request(input),
+                AnalysisPrompt.allowedEvidenceIds(input));
     }
 
     private DailyRun loadRun(long runId) {

@@ -33,6 +33,8 @@ class FakeSteps {
         final List<String> calls = new CopyOnWriteArrayList<>();
         final List<String> alerts = new CopyOnWriteArrayList<>();
         final List<AlertType> alertTypes = new CopyOnWriteArrayList<>();
+        /** AI 분석 단계가 받은 07:50 마감 인자({@link AnalyzeStep#run(long, boolean)}), 불린 순서대로. */
+        final List<Boolean> analyzeDeadlines = new CopyOnWriteArrayList<>();
         private final Map<String, Deque<Runnable>> next = new HashMap<>();
         volatile CollectStep.Result collectResult = CollectStep.Result.SUCCESS;
         volatile RuntimeException alertFailure;
@@ -45,6 +47,7 @@ class FakeSteps {
             calls.clear();
             alerts.clear();
             alertTypes.clear();
+            analyzeDeadlines.clear();
             synchronized (next) {
                 next.clear();
             }
@@ -106,7 +109,18 @@ class FakeSteps {
 
     @Bean
     AnalyzeStep analyzeStep(StepLog log) {
-        return runId -> log.called("analyze", runId);
+        return new AnalyzeStep() {
+            @Override
+            public void run(long runId) {
+                run(runId, true);
+            }
+
+            @Override
+            public void run(long runId, boolean deadline) {
+                log.analyzeDeadlines.add(deadline);
+                log.called("analyze", runId);
+            }
+        };
     }
 
     @Bean

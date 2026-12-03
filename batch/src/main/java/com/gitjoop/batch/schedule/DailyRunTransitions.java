@@ -3,6 +3,7 @@ package com.gitjoop.batch.schedule;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -27,11 +28,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class DailyRunTransitions {
 
     private final DailyRunRepository runs;
+    private final TrendingSnapshotRepository snapshots;
     private final EntityManager em;
     private final TransactionTemplate tx;
 
-    public DailyRunTransitions(DailyRunRepository runs, EntityManager em, PlatformTransactionManager transactionManager) {
+    public DailyRunTransitions(DailyRunRepository runs, TrendingSnapshotRepository snapshots, EntityManager em,
+                               PlatformTransactionManager transactionManager) {
         this.runs = runs;
+        this.snapshots = snapshots;
         this.em = em;
         this.tx = new TransactionTemplate(transactionManager);
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -98,6 +102,39 @@ public class DailyRunTransitions {
             }
             return before;
         });
+    }
+
+    /** 관리 실행으로 다시 열 수 있는 끝 상태 (02-architecture.md §6.5 "끝난 날 다시 열기"). {@code SENT}는 넣지 않는다. */
+    public static final Set<DailyRunStatus> REOPENABLE =
+            Set.of(DailyRunStatus.COLLECT_FAILED, DailyRunStatus.MISSED, DailyRunStatus.SEND_MISSED);
+
+    /**
+     * 끝난 날 다시 열기 (02-architecture.md §6.5, F-037). 한 트랜잭션에서 행을 잠그고, 상태가 {@link #REOPENABLE} 중 하나일
+     * 때만 {@code COLLECTING}으로 바꾼다. {@code COLLECT_FAILED}였으면 그날 실패한 Trending 스냅샷을 지운다(수집 단계가
+     * 스냅샷이 있으면 건너뛰므로). {@code preview}를 비우고(메일 준비가 지금 설정으로 다시 고정), {@code collect_started_at}이
+     * 비어 있으면 {@code now}로 채운다. 그 밖의 행(소개·상세 수집·비용·{@code run_alert})과 칸은 그대로 둔다.
+     * 날짜 잠금은 부르는 쪽이 잡고 있어야 한다.
+     *
+     * @return 바꿨으면 {@code true}
+     */
+    public boolean reopenFinished(long runId, Instant now) {
+        Boolean reopened = tx.execute(status -> {
+            DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
+            if (run == null || !REOPENABLE.contains(run.getStatus())) {
+                return false;
+            }
+            if (run.getStatus() == DailyRunStatus.COLLECT_FAILED) {
+                snapshots.findByRun(run).filter(snapshot -> !snapshot.isSuccess()).ifPresent(snapshots::delete);
+            }
+            run.setStatus(DailyRunStatus.COLLECTING);
+            run.setPreview(null);
+            if (run.getCollectStartedAt() == null) {
+                run.setCollectStartedAt(now);
+            }
+            run.setUpdatedAt(now);
+            return true;
+        });
+        return Boolean.TRUE.equals(reopened);
     }
 
     /** 발송 도중 중단: {@code SENDING}이면 {@code SENT} + {@code send_interrupted = true}로 끝낸다(§2.2). */

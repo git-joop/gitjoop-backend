@@ -693,6 +693,47 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
+    void 마감_인자가_false면_마감_설정이_켜져_있고_07시50분_이후여도_전체_소개가_된다() {
+        // BE-040: 관리 실행(runDay)은 07:50 마감을 보지 않는다 (01-backend-setup.md §5.1, F-037)
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        Introduction b = pending(run, "octo/b", 2);
+        clock.set(DAY1, LocalTime.of(7, 55));
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, true).run(run.getId(), false);
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+            assertThat(i.getShortReason()).isNull();
+        });
+        assertThat(jdbc.queryForObject("select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'",
+                Integer.class)).isZero();
+    }
+
+    @Test
+    void 마감_인자가_true면_지금처럼_07시50분_이후에_짧은_소개가_되고_마감_설정이_꺼져_있으면_보지_않는다() {
+        DailyRun run = run(DAY1);
+        Introduction a = pending(run, "octo/a", 1);
+        clock.set(DAY1, LocalTime.of(7, 55));
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, true).run(run.getId(), true);
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(reload(a).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+
+        DailyRun day2 = run(DAY2);
+        Introduction b = pending(day2, "octo/b", 1);
+        clock.set(DAY2, LocalTime.of(7, 55));
+
+        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, false).run(day2.getId(), true);
+
+        assertThat(reload(b).getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(reload(b).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+    }
+
+    @Test
     void 마감_끄기_설정이면_실행_중_07시50분을_넘겨도_취소하지_않는다() {
         DailyRun run = run(DAY1);
         Introduction r1 = pending(run, "octo/r1", 1);
