@@ -78,7 +78,19 @@ class DevPreviewControllerTest {
                 "ai-cost-limit"}) {                                           // alert
             b.add(Arguments.of("mail/operator-alert.txt", s));
         }
-        return b.build();
+        return Stream.concat(b.build(), 관리_화면_시나리오());
+    }
+
+    /** 05-tickets.md §10.2 "가짜 데이터" (BE-039). */
+    static Stream<Arguments> 관리_화면_시나리오() {
+        return Stream.of(
+                Arguments.of("admin/runs", "list"), Arguments.of("admin/runs", "list-production"),
+                Arguments.of("admin/runs", "empty"),
+                Arguments.of("admin/run", "sent"), Arguments.of("admin/run", "failed"),
+                Arguments.of("admin/run", "running"), Arguments.of("admin/run", "none"),
+                Arguments.of("admin/input", "default"), Arguments.of("admin/input", "none"),
+                Arguments.of("admin/settings", "production"), Arguments.of("admin/settings", "development"),
+                Arguments.of("admin/confirm", "default"));
     }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
@@ -96,7 +108,8 @@ class DevPreviewControllerTest {
                 "pages/verify-expired", "pages/unsubscribe", "pages/unsubscribe-done", "pages/archive-list",
                 "pages/archive-detail", "pages/repo", "pages/privacy", "error/404", "error/500",
                 "mail/daily.html", "mail/daily.txt", "mail/verify.html", "mail/verify.txt",
-                "mail/operator-alert.txt");
+                "mail/operator-alert.txt",
+                "admin/runs", "admin/run", "admin/input", "admin/settings", "admin/confirm");
         for (var entry : controller.scenarios().entrySet()) {
             for (String scenario : entry.getValue()) {
                 mvc.perform(get("/_dev/preview/" + entry.getKey()).param("scenario", scenario))
@@ -119,6 +132,42 @@ class DevPreviewControllerTest {
         assertThat(((SiteView) model.get("site")).baseUrl()).isEqualTo("https://gitjoop.test");
         assertThat(((ThemeView) model.get("theme")).light()).containsKey("accent");
         assertThat(((PageMeta) model.get("meta")).title()).isEqualTo("깃줍");
+    }
+
+    @ParameterizedTest(name = "{0}?scenario={1}")
+    @MethodSource("관리_화면_시나리오")
+    void 관리_화면은_뷰로_렌더링되고_admin_notice와_화면_모델이_들어간다(String template, String scenario)
+            throws Exception {
+        String modelName = template.substring("admin/".length());
+        var screen = switch (modelName) {
+            case "runs" -> samples().adminRuns(scenario);
+            case "run" -> samples().adminRun(scenario);
+            case "input" -> samples().adminInput(scenario);
+            case "settings" -> samples().adminSettings(scenario);
+            case "confirm" -> samples().adminConfirm(scenario);
+            default -> throw new IllegalArgumentException(modelName);
+        };
+        mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
+                .andExpect(status().isOk())
+                .andExpect(view().name(template))
+                .andExpect(model().attribute("admin", screen.admin()))
+                .andExpect(model().attribute("notice", screen.notice()))
+                .andExpect(model().attribute(modelName, screen.model()));
+    }
+
+    @Test
+    void 목록_페이지에_관리_템플릿_5개가_있다() throws Exception {
+        mvc.perform(get("/_dev/preview"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/_dev/preview/admin/runs?scenario=list-production")))
+                .andExpect(content().string(containsString("/_dev/preview/admin/run?scenario=failed")))
+                .andExpect(content().string(containsString("/_dev/preview/admin/input?scenario=none")))
+                .andExpect(content().string(containsString("/_dev/preview/admin/settings?scenario=development")))
+                .andExpect(content().string(containsString("/_dev/preview/admin/confirm?scenario=default")));
+    }
+
+    SampleViews samples() {
+        return new SampleViews(site.baseUrl());
     }
 
     @Test

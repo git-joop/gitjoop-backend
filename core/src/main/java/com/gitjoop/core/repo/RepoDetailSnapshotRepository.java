@@ -14,6 +14,9 @@ public interface RepoDetailSnapshotRepository extends JpaRepository<RepoDetailSn
     /** 그날 그 레포의 상세 수집 기록. (레포, 날)마다 하나다. */
     Optional<RepoDetailSnapshot> findByRepoAndRun(Repo repo, DailyRun run);
 
+    /** 그날 상세 수집 기록 전부(관리 페이지 A2, F-036). 레포는 함께 읽지 않는다(레포 id만 씀). */
+    List<RepoDetailSnapshot> findByRun(DailyRun run);
+
     /** 직전 상세 수집: 그 레포의 성공한 상세 수집 중 {@code run_date < runDate}인 최신 행(날 함께). */
     default Optional<RepoDetailSnapshot> findLatestSuccessBefore(long repoId, LocalDate runDate) {
         return findSuccessBefore(repoId, runDate, Limit.of(1)).stream().findFirst();
