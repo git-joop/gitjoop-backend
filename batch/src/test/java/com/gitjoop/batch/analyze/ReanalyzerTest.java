@@ -1,0 +1,224 @@
+package com.gitjoop.batch.analyze;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.repo.DetailScope;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingSnapshot;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * BE-040: 다시 분석의 저장 규칙 (02-architecture.md §6.5 "다시 분석", F-038). AI 분석 단계와 같은 입력·판정·비용 계산을 쓰고,
+ * 성공이면 전체 소개로 바꾸고, 실패면 소개 내용·분량은 그대로 두고 실패 이유·본문만 바꾸며, 비용은 더한다.
+ * 날짜 잠금·그날 상태·결과 enum은 {@code batch.admin}의 테스트가 본다.
+ */
+@SpringBootTest(classes = LlmAnalyzeStepTest.App.class, properties = {
+        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
+        "gitjoop.analyze.concurrency=1"})
+@Import(PostgresContainerConfiguration.class)
+class ReanalyzerTest {
+
+    static final LocalDate DAY = LocalDate.of(2026, 11, 24);
+    static final String REFUSED = "거절합니다";
+
+    @Autowired LlmAnalyzeStep step;
+    @Autowired ScriptedLlmClient llm;
+    @Autowired MutableClock clock;
+    @Autowired DailyRunRepository runs;
+    @Autowired RepoRepository repos;
+    @Autowired IntroductionRepository introductions;
+    @Autowired TrendingSnapshotRepository snapshots;
+    @Autowired TrendingEntryRepository entries;
+    @Autowired RepoDetailSnapshotRepository details;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired GitjoopProperties properties;
+    @Autowired AnalysisInputLoader inputs;
+    @Autowired IntroductionResultWriter writer;
+    @Autowired CostLimitAlerter costs;
+    @Autowired LlmAnalyzeStepTest.RecordingAlerts alerts;
+
+    Reanalyzer reanalyzer;
+    DailyRun run;
+
+    @BeforeEach
+    void setUp() {
+        new DatabaseCleaner(jdbc).clean();
+        llm.reset();
+        alerts.sent.clear();
+        reanalyzer = new Reanalyzer(llm, inputs, writer, costs, properties);
+        clock.set(DAY, LocalTime.of(5, 0));
+        run = runs.save(new DailyRun(DAY, DailyRunStatus.ANALYZING, clock.instant()));
+        snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
+        clock.set(DAY, LocalTime.of(6, 30));
+    }
+
+    Introduction pending(String fullName, int rank, boolean detailSuccess) {
+        String[] parts = fullName.split("/");
+        Repo repo = repos.save(new Repo(parts[0], parts[1], DAY, clock.instant()));
+        entries.save(new TrendingEntry(snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go",
+                10_000, 100));
+        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, DetailScope.FULL, detailSuccess,
+                ZonedDateTime.of(DAY.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
+        d.setReadme("# " + fullName);
+        details.save(d);
+        Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, clock.instant());
+        intro.setTop10(true);
+        return introductions.save(intro);
+    }
+
+    Introduction reload(Introduction intro) {
+        return introductions.findById(intro.getId()).orElseThrow();
+    }
+
+    static LlmResponse response(String hook, LlmResponse.StopReason stop, long in, long out) {
+        String text = stop == LlmResponse.StopReason.END_TURN ? """
+                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"evidenceIds":[],"detail":"새 자세히"}"""
+                .formatted(hook) : REFUSED;
+        return new LlmResponse(text, stop, in, out);
+    }
+
+    BigDecimal cost(LlmResponse response) {
+        return AnalysisUsage.of(response, properties.llm()).cost();
+    }
+
+    @Test
+    void AI_실패_짧은_소개를_다시_분석해_성공하면_전체_소개가_되고_비용은_더해진다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        LlmResponse refused = response(null, LlmResponse.StopReason.REFUSAL, 900, 10);
+        llm.on("octo/cat", r -> refused);
+        step.run(run.getId()); // 정기 배치: AI 실패 짧은 소개
+        jdbc.update("update introduction set final_volume = 'SHORT' where id = ?", intro.getId()); // 메일 준비가 고정함
+        Introduction before = reload(intro);
+        assertThat(before.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        clock.set(DAY.plusDays(1), LocalTime.of(10, 0));
+        LlmResponse ok = response("새 훅", LlmResponse.StopReason.END_TURN, 1_000, 500);
+        llm.on("octo/cat", r -> ok);
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        Introduction after = reload(intro);
+        assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(after.getFinalVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(after.getShortReason()).isNull();
+        assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(after.getHook()).isEqualTo("새 훅");
+        assertThat(after.getOneLiner()).isEqualTo("새 한 줄");
+        assertThat(after.getEasyExplanation()).isEqualTo("새 쉽게");
+        assertThat(after.getDetail()).isEqualTo("새 자세히");
+        assertThat(after.getEvidenceIds()).isEqualTo("[]");
+        assertThat(after.getReason()).isNull();
+        assertThat(after.getAiRawOutput()).isEqualTo(ok.text());
+        assertThat(after.getAiFailureReason()).isNull();
+        assertThat(after.getCostUsd()).isEqualByComparingTo(cost(refused).add(cost(ok)));
+        assertThat(after.getInputTokens()).isEqualTo(1_900);
+        assertThat(after.getOutputTokens()).isEqualTo(510);
+        assertThat(after.getAnalyzedAt()).isEqualTo(clock.instant());
+        assertThat(alerts.sent).as("운영자 알림 없음").isEmpty();
+    }
+
+    @Test
+    void 전체_소개를_다시_분석했는데_refusal이면_글과_분량은_그대로이고_실패_이유와_본문만_바뀌며_비용이_더해진다() {
+        Introduction intro = pending("octo/dog", 1, true);
+        LlmResponse first = response("처음 훅", LlmResponse.StopReason.END_TURN, 1_000, 500);
+        llm.on("octo/dog", r -> first);
+        step.run(run.getId());
+        LlmResponse refused = response(null, LlmResponse.StopReason.REFUSAL, 700, 3);
+        llm.on("octo/dog", r -> refused);
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        Introduction after = reload(intro);
+        assertThat(after.getHook()).isEqualTo("처음 훅");
+        assertThat(after.getOneLiner()).isEqualTo("새 한 줄"); // 처음 응답의 값 그대로
+        assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(after.getShortReason()).isNull();
+        assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(after.getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(after.getAiRawOutput()).isEqualTo(REFUSED);
+        assertThat(after.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(refused)));
+    }
+
+    @Test
+    void 호출이_실패하면_본문과_비용은_그대로이고_실패_이유만_바뀐다() {
+        Introduction intro = pending("octo/owl", 1, true);
+        LlmResponse first = response("처음 훅", LlmResponse.StopReason.END_TURN, 1_000, 500);
+        llm.on("octo/owl", r -> first);
+        step.run(run.getId());
+        llm.on("octo/owl", r -> {
+            throw new LlmClientException("연결 끊김", null);
+        });
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        Introduction after = reload(intro);
+        assertThat(after.getHook()).isEqualTo("처음 훅");
+        assertThat(after.getAiFailureReason()).isEqualTo("호출 실패: 연결 끊김");
+        assertThat(after.getAiRawOutput()).isEqualTo(first.text());
+        assertThat(after.getCostUsd()).isEqualByComparingTo(cost(first));
+    }
+
+    @Test
+    void 입력은_AI_분석_단계가_보낸_요청과_같고_상세_수집이_실패한_레포는_빈_값이다() {
+        Introduction ok = pending("octo/cat", 1, true);
+        Introduction noDetail = pending("octo/dog", 2, false);
+        noDetail.setVolume(IntroVolume.SHORT);
+        noDetail.setShortReason(ShortReason.DETAIL_FAILED);
+        noDetail.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);
+        introductions.save(noDetail);
+        step.run(run.getId());
+        LlmRequest sent = llm.requestFor("octo/cat");
+
+        assertThat(reanalyzer.request(ok.getId())).contains(sent);
+        assertThat(reanalyzer.request(noDetail.getId())).isEmpty();
+        assertThat(reanalyzer.request(-1)).isEmpty();
+        assertThatThrownBy(() -> reanalyzer.reanalyze(noDetail.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void 누적_비용이_한도와_같으면_넘지_않고_크면_넘는다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        BigDecimal limit = properties.llm().dailyCostLimitUsd();
+        jdbc.update("update introduction set cost_usd = ? where id = ?", limit, intro.getId());
+        assertThat(reanalyzer.overCostLimit(run.getId())).isFalse();
+
+        jdbc.update("update introduction set cost_usd = ? where id = ?", limit.add(new BigDecimal("0.000001")),
+                intro.getId());
+        assertThat(reanalyzer.overCostLimit(run.getId())).isTrue();
+    }
+
+    @Test
+    void 없는_소개_행은_다시_분석하지_않는다() {
+        assertThatThrownBy(() -> reanalyzer.reanalyze(Long.MAX_VALUE)).isInstanceOf(IllegalStateException.class);
+        assertThat(llm.requests).isEmpty();
+    }
+}

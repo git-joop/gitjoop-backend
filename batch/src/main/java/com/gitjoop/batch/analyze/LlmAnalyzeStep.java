@@ -44,7 +44,9 @@ import org.springframework.stereotype.Component;
  *   <li><b>07:50 마감</b>(F-025): 시각은 주입된 {@link Clock}에서만 읽는다. 마감 이후에 불리면 AI를 부르지 않고 대기 행을 모두
  *       짧은 소개 + {@link ShortReason#DEADLINE_PASSED}로 바꾼다. 실행 중 마감이 지나면 새 호출을 멈추고 AI 응답을 기다리는
  *       작업자만 인터럽트해 그 호출을 취소한다. 마감 뒤 응답은 버린다(토큰·비용·본문은 남김).
- *       {@code gitjoop.analyze.deadline-enabled=false}이면 마감을 보지 않는다(local).
+ *       {@code gitjoop.analyze.deadline-enabled=false}이면 마감을 보지 않는다(local). 시각 규칙 없이 끝까지 도는 실행
+ *       ({@code runDay}: 관리용 명령·관리 페이지 배치 실행)은 {@link #run(long, boolean)}에 {@code false}를 넘겨
+ *       설정과 상관없이 마감을 보지 않는다(F-037). {@link #run(long)}은 {@code run(runId, true)}다.
  *   <li><b>중단</b>: 부른 스레드가 인터럽트되면(앱 종료 등) AI 응답을 기다리는 작업자만 인터럽트해 그 호출을 취소하고,
  *       남은 행은 {@code PENDING}으로 둔 채 {@link CancellationException}을 던진다(인터럽트 표시는 되살림).
  *       다시 부르면 남은 행부터 이어서 한다(§2.3).
@@ -97,10 +99,21 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         this.cancelGrace = cancelGrace;
     }
 
+    /** 정기 배치와 같이 07:50 마감을 본다(설정이 켜져 있을 때). {@code run(runId, true)}. */
     @Override
     public void run(long runId) {
+        run(runId, true);
+    }
+
+    /** {@code deadline && gitjoop.analyze.deadline-enabled}일 때만 07:50 마감을 본다 (01-backend-setup.md §5.1, F-037). */
+    @Override
+    public void run(long runId, boolean deadline) {
         DailyRun loaded = inputs.run(runId);
-        Instant deadline = deadlineEnabled ? deadline(loaded) : null; // null: 마감을 보지 않음
+        Instant cutoff = deadline && deadlineEnabled ? deadline(loaded) : null; // null: 마감을 보지 않음
+        runWithCutoff(runId, cutoff);
+    }
+
+    private void runWithCutoff(long runId, Instant deadline) {
         if (passed(deadline)) {
             int n = writer.sweepDeadlinePassed(runId);
             log.info("07:50 마감 이후라 AI를 부르지 않고 {}개를 짧은 소개로 바꿨습니다 (run {})", n, runId);

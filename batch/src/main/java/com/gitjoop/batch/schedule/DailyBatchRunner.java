@@ -35,7 +35,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
@@ -57,8 +59,16 @@ import org.springframework.stereotype.Component;
  *   <li>{@link #advanceToday()}: 오늘 행의 상태에 맞는 단계를 차례로 부른다. {@code READY}는 08:00~08:04에만 발송으로 넘어간다.</li>
  *   <li>{@link #recoverInterruptedSend()}: 앱 시작 때 {@code SENDING}인 행이 있으면(날짜와 상관없이) 발송 단계를 다시 부르지 않고
  *       {@code SENT} + {@code send_interrupted = true} + {@code SEND_INTERRUPTED} 알림.</li>
- *   <li>{@link #runDay(LocalDate)}: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다(local 관리용 명령).</li>
+ *   <li>{@link #runDay(LocalDate)}: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다(local 관리용 명령, 관리 페이지 배치 실행).
+ *       07:50 마감을 보지 않는다(F-037, 01-backend-setup.md §5.1).</li>
  * </ul>
+ *
+ * <p><b>날짜 잠금</b> (02-architecture.md §2.1·§6.5, F-037). 같은 날짜의 단계는 앱 안에서 한 번에 하나만 돈다. 정기 배치
+ * ({@link #advanceToday()}), 관리용 명령·관리 배치 실행({@link #runDay}), 다시 분석은 그 날짜를 먼저 잡아야
+ * ({@link #tryLock}) 단계를 부르고 끝나면 놓는다({@link #unlock}). 잠금은 잡은 쪽({@link LockOwner})을 함께 기억한다.
+ * 시각 규칙의 행 만들기는 잠금을 보지 않는다(조건부 전이로 겹침을 막음). 08:05 {@code SEND_MISSED}는 오늘 날짜를
+ * {@link LockOwner#ADMIN_BATCH}가 잡고 있을 때만 건너뛴다(정기 배치가 잡고 있으면 그대로 바꿈). 잠금은 메모리에만 있다
+ * (두 앱 사이의 잠금은 OPEN-14).
  *
  * 끝 상태 알림은 상태를 끝 상태로 바꾼 쪽만(조건부 전이에 성공한 쪽만) 보내므로 하루 1통이다. 새 알림 2종({@code ALL_SHORT},
  * {@code STEP_FAILED}, DEC-26)은 {@code run_alert}에 먼저 기록·커밋하고 넣었을 때만 보낸다. 보내기에 실패해도 다시 보내지 않는다(로그만).
@@ -102,6 +112,19 @@ public class DailyBatchRunner {
     private final LocalTime collectAt;
     private final LocalTime sendAt;
 
+    /** 날짜 잠금을 잡은 쪽 (02-architecture.md §6.5). */
+    public enum LockOwner {
+        /** 정기 배치(tick의 작업 스레드, {@link #advanceToday()}). */
+        SCHEDULED,
+        /** 관리용 명령·관리 페이지 배치 실행({@link #runDay}). */
+        ADMIN_BATCH,
+        /** 관리 페이지 다시 분석. */
+        REANALYZE
+    }
+
+    /** 지금 단계를 돌리는 날짜와 잡은 쪽. {@code locks}로 지킨다(08:05 판단과 잠금 잡기가 엇갈리지 않게). */
+    private final Map<LocalDate, LockOwner> locks = new HashMap<>();
+
     /** 같은 run·같은 상태의 연속 실패 횟수 (로그 요약용). 메모리에만 두므로 앱을 다시 시작하면 처음부터 센다. */
     private FailureStreak streak;
 
@@ -125,6 +148,40 @@ public class DailyBatchRunner {
         this.sendAt = properties.schedule().sendAt();
     }
 
+    // ── 날짜 잠금 ────────────────────────────────────────────────────
+
+    /**
+     * 그 날짜를 잡는다. 이미 누가 잡고 있으면 잡지 않는다.
+     *
+     * @return 잡았으면 {@code true}
+     */
+    public boolean tryLock(LocalDate runDate, LockOwner owner) {
+        synchronized (locks) {
+            return locks.putIfAbsent(runDate, owner) == null;
+        }
+    }
+
+    /** 그 날짜를 {@code owner}가 잡고 있으면 놓는다. 다른 쪽이 잡고 있으면 아무것도 하지 않는다. */
+    public void unlock(LocalDate runDate, LockOwner owner) {
+        synchronized (locks) {
+            locks.remove(runDate, owner);
+        }
+    }
+
+    /** 지금 단계를 돌리는 날짜(잡은 쪽과 상관없이). 없으면 빈 집합. 돌려준 집합은 고칠 수 없는 복사본이다. */
+    public Set<LocalDate> runningDates() {
+        synchronized (locks) {
+            return Set.copyOf(locks.keySet());
+        }
+    }
+
+    /** 그 날짜를 잡은 쪽. 잡은 쪽이 없으면 {@code null}. */
+    LockOwner lockOwner(LocalDate runDate) {
+        synchronized (locks) {
+            return locks.get(runDate);
+        }
+    }
+
     /** 시각 규칙을 보고 오늘 배치를 할 수 있는 데까지 진행한다. 몇 번 불러도 각 단계는 하루 1번만 끝까지 돈다. */
     public void tick() {
         checkClock();
@@ -133,7 +190,10 @@ public class DailyBatchRunner {
 
     // ── 시각 규칙 ────────────────────────────────────────────────────
 
-    /** 오늘 행 만들기({@code COLLECTING}/{@code MISSED})와 08:05 {@code SEND_MISSED}. 단계는 부르지 않는다. */
+    /**
+     * 오늘 행 만들기({@code COLLECTING}/{@code MISSED})와 08:05 {@code SEND_MISSED}. 단계는 부르지 않는다. 행 만들기는 날짜
+     * 잠금을 보지 않고, 08:05 처리는 오늘 날짜를 관리 배치 실행({@link LockOwner#ADMIN_BATCH})이 잡고 있으면 하지 않는다.
+     */
     public void checkClock() {
         Instant now = clock.instant();
         LocalDateTime local = LocalDateTime.ofInstant(now, CoreConfiguration.ZONE);
@@ -155,7 +215,18 @@ public class DailyBatchRunner {
             return;
         }
         if (sendWindowClosed(today, local)) {
-            markSendMissed(run.get().getId(), today, now);
+            // 판단과 전이는 잠금을 쥔 채 한다: 관리 배치 실행이 날짜를 잡고 끝난 날을 다시 연 뒤에 SEND_MISSED로 덮지 않게.
+            // 알림(외부 호출)은 잠금 밖에서 보낸다.
+            DailyRunStatus before;
+            synchronized (locks) {
+                if (locks.get(today) == LockOwner.ADMIN_BATCH) {
+                    return; // 관리 페이지가 오늘을 다시 돌리는 중 (§2.3 08:05)
+                }
+                before = transitions.transition(run.get().getId(), NOT_YET_SENDING, SEND_MISSED, now);
+            }
+            if (before != null) {
+                sendMissed(today, before);
+            }
         }
     }
 
@@ -163,15 +234,17 @@ public class DailyBatchRunner {
         return !now.isBefore(runDate.atTime(sendAt).plus(START_GRACE));
     }
 
-    private boolean markSendMissed(long runId, LocalDate runDate, Instant now) {
+    private void markSendMissed(long runId, LocalDate runDate, Instant now) {
         DailyRunStatus before = transitions.transition(runId, NOT_YET_SENDING, SEND_MISSED, now);
-        if (before == null) {
-            return false;
+        if (before != null) {
+            sendMissed(runDate, before);
         }
+    }
+
+    private void sendMissed(LocalDate runDate, DailyRunStatus before) {
         log.warn("발송 놓침: {} {}까지 발송을 시작하지 못함 (그때 상태 {})", runDate, sendAt.plus(START_GRACE), before);
         alert(AlertType.SEND_MISSED, runDate, sendAt.plus(START_GRACE)
                 + "까지 발송을 시작하지 못했습니다(그때 상태 " + before + "). 그날 메일은 보내지 않습니다.");
-        return true;
     }
 
     // ── 앱 시작 ──────────────────────────────────────────────────────
@@ -197,26 +270,63 @@ public class DailyBatchRunner {
 
     // ── 단계 진행 ────────────────────────────────────────────────────
 
-    /** 오늘 행이 있으면 상태에 맞는 단계를 차례로 부른다. 시각 규칙(08:00~08:04 발송, 08:05 놓침)을 지킨다. */
+    /**
+     * 오늘 행이 있으면 상태에 맞는 단계를 차례로 부른다. 시각 규칙(08:00~08:04 발송, 08:05 놓침, 07:50 마감)을 지킨다.
+     * 오늘 날짜를 잡지 못하면(관리 실행·다시 분석이 도는 중) 단계를 부르지 않는다.
+     */
     public void advanceToday() {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
-        transitions.find(today).ifPresent(run -> advance(run.getId(), true));
+        Optional<DailyRun> run = transitions.find(today);
+        if (run.isEmpty()) {
+            return;
+        }
+        if (!tryLock(today, LockOwner.SCHEDULED)) {
+            log.debug("{} 날짜를 다른 실행({})이 잡고 있어 정기 배치 단계를 부르지 않는다", today, lockOwner(today));
+            return;
+        }
+        try {
+            advance(run.get().getId(), true);
+        } finally {
+            unlock(today, LockOwner.SCHEDULED);
+        }
     }
 
     /**
-     * local 관리용 명령: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다. 행이 없으면 {@code COLLECTING}으로 만든다.
-     * 이미 끝 상태인 날은 아무것도 하지 않는다.
+     * 관리용 명령: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다. 행이 없으면 {@code COLLECTING}으로 만든다. 이미 끝 상태인 날은
+     * 아무것도 하지 않는다. 07:50 마감을 보지 않는다. 그 날짜를 {@link LockOwner#ADMIN_BATCH}로 잡고 돌고 끝나면 놓는다. 잡지
+     * 못하면(정기 배치·다른 실행이 도는 중) 단계를 부르지 않고 지금 상태를 돌려준다.
      *
-     * @return 마친 뒤 상태
+     * @return 마친 뒤 상태. 날짜를 잡지 못했고 그날 행도 없으면 {@code null}
      */
     public DailyRunStatus runDay(LocalDate runDate) {
+        if (!tryLock(runDate, LockOwner.ADMIN_BATCH)) {
+            log.warn("{} 날짜를 다른 실행({})이 잡고 있어 단계를 부르지 않는다", runDate, lockOwner(runDate));
+            return transitions.find(runDate).map(DailyRun::getStatus).orElse(null);
+        }
+        try {
+            return runDayLocked(runDate);
+        } finally {
+            unlock(runDate, LockOwner.ADMIN_BATCH);
+        }
+    }
+
+    /**
+     * {@link #runDay}와 같고, 날짜는 부르는 쪽이 이미 {@link LockOwner#ADMIN_BATCH}로 잡고 있다(관리 페이지 배치 실행이
+     * 요청 스레드에서 잡고 실행 스레드에서 부름). 잠금은 놓지 않는다(잡은 쪽이 놓음).
+     *
+     * @throws IllegalStateException 그 날짜를 {@link LockOwner#ADMIN_BATCH}가 잡고 있지 않을 때
+     */
+    public DailyRunStatus runDayLocked(LocalDate runDate) {
+        if (lockOwner(runDate) != LockOwner.ADMIN_BATCH) {
+            throw new IllegalStateException("관리 배치 실행이 날짜를 잡고 있지 않다: " + runDate);
+        }
         DailyRun run = transitions.createCollecting(runDate, clock.instant());
         advance(run.getId(), false);
         return transitions.findById(run.getId()).map(DailyRun::getStatus).orElseThrow();
     }
 
     /**
-     * @param timed {@code true}면 시각 규칙을 지킨다. {@code false}면 시각과 상관없이 끝까지 간다(관리용 명령).
+     * @param timed {@code true}면 시각 규칙(07:50 마감 포함)을 지킨다. {@code false}면 시각과 상관없이 끝까지 간다(관리용 명령).
      */
     private void advance(long runId, boolean timed) {
         while (!Thread.currentThread().isInterrupted()) {
@@ -292,7 +402,7 @@ public class DailyBatchRunner {
                 yield transitions.transition(id, FETCHING_DETAIL, ANALYZING, clock.instant());
             }
             case ANALYZING -> {
-                analyzeStep.run(id); // 07:50 이후에는 남은 레포를 짧은 소개로 바꾸고 끝남 (BE-005)
+                analyzeStep.run(id, timed); // 정기 배치만 07:50 마감을 본다 (BE-005, F-037)
                 prepareStep.run(id);
                 boolean ready = transitions.transition(id, ANALYZING, READY, clock.instant());
                 if (ready) {
