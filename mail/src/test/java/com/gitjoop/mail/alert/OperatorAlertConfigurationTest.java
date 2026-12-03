@@ -24,6 +24,7 @@ import org.springframework.web.client.RestClient;
 /**
  * BE-031 수용 기준: local 프로필은 웹훅 주소 없이 뜨고 알림을 {@code {outbox-dir}/{id}.alert.txt}로 저장하며 외부 요청이 없다.
  * local이 아닌 프로필은 주소가 비었거나 {@code http://}이면 시작되지 않는다.
+ * BE-035: dev 프로필도 local처럼 주소 없이 뜨고 파일 구현을 쓴다.
  */
 class OperatorAlertConfigurationTest {
 
@@ -61,6 +62,23 @@ class OperatorAlertConfigurationTest {
             });
             discord.verify(); // 외부 요청 없음
         });
+    }
+
+    @Test
+    void dev_프로필은_주소_없이_뜨고_파일_구현을_쓰며_외부_요청이_없다() {
+        runner().withPropertyValues("spring.profiles.active=dev",
+                        "gitjoop.secrets.resend-api-key=", // dev는 Resend 키가 있으면 뜨지 않는다 (BE-035)
+                        "gitjoop.secrets.discord-webhook-url=")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(OperatorAlertPort.class)).isInstanceOf(FileOperatorAlertSender.class);
+                    assertThat(context).doesNotHaveBean(DiscordOperatorAlertSender.class);
+
+                    context.getBean(OperatorAlertPort.class).sendAlert(AlertType.COLLECT_FAILED,
+                            LocalDate.of(2026, 12, 2), "Trending 수집에 실패했습니다.");
+                    assertThat(files()).singleElement();
+                    discord.verify(); // 외부 요청 없음
+                });
     }
 
     @Test

@@ -1,0 +1,10 @@
+# 개발 컨테이너 (DEC-28, 01-backend-setup.md §11.1): SPRING_PROFILES_ACTIVE=dev
+# Trending·GitHub·Claude는 실제 구현, 메일·운영자 알림은 파일로만 남긴다. 필요한 비밀값은 GITHUB_TOKEN·ANTHROPIC_API_KEY뿐이고
+# RESEND_API_KEY에 값이 있으면 앱이 뜨지 않는다. 공개 기준 주소 등 필수 값은 dev.env로 받는다(여기에 넣지 않음).
+gitjoop:
+  # 개발 앱은 정해진 시각에 스스로 배치를 돌리지 않는다. 배치는 관리 페이지로만 돌린다 (02-architecture.md §7)
+  schedule:
+    enabled: false
+  # 관리 페이지로 아무 때나·지난 날짜도 돌리므로 07:50 분석 마감을 보지 않는다 (01-backend-setup.md §5.1, §11.1)
+  analyze:
+    deadline-enabled: false
