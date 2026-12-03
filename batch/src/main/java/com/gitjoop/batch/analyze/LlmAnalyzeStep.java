@@ -10,8 +10,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
@@ -40,10 +42,14 @@ import org.springframework.stereotype.Component;
  *   <li><b>비용 한도</b>(F-032): 호출 직전에 누적 비용(저장된 합 + 이번 실행에서 받은 비용)이 한도를 넘었으면 부르지 않고
  *       짧은 소개 + {@link ShortReason#COST_LIMIT}. 운영자 알림은 호출 직전과 단계 끝에서 확인한다(그날 1통).
  *   <li><b>07:50 마감</b>(F-025): 시각은 주입된 {@link Clock}에서만 읽는다. 마감 이후에 불리면 AI를 부르지 않고 대기 행을 모두
- *       짧은 소개 + {@link ShortReason#DEADLINE_PASSED}로 바꾼다. 실행 중 마감이 지나면 남은 작업을 취소(인터럽트)하고
- *       마감 뒤 응답은 버린다(토큰·비용은 남김). {@code gitjoop.analyze.deadline-enabled=false}이면 마감을 보지 않는다(local).
- *   <li><b>중단</b>: 부른 스레드가 인터럽트되면(앱 종료 등) 진행 중인 호출을 취소하고, 남은 행은 {@code PENDING}으로 둔 채
- *       {@link CancellationException}을 던진다(인터럽트 표시는 되살림). 다시 부르면 남은 행부터 이어서 한다(§2.3).
+ *       짧은 소개 + {@link ShortReason#DEADLINE_PASSED}로 바꾼다. 실행 중 마감이 지나면 새 호출을 멈추고 AI 응답을 기다리는
+ *       작업자만 인터럽트해 그 호출을 취소한다. 마감 뒤 응답은 버린다(토큰·비용·본문은 남김).
+ *       {@code gitjoop.analyze.deadline-enabled=false}이면 마감을 보지 않는다(local).
+ *   <li><b>중단</b>: 부른 스레드가 인터럽트되면(앱 종료 등) AI 응답을 기다리는 작업자만 인터럽트해 그 호출을 취소하고,
+ *       남은 행은 {@code PENDING}으로 둔 채 {@link CancellationException}을 던진다(인터럽트 표시는 되살림).
+ *       다시 부르면 남은 행부터 이어서 한다(§2.3).
+ *   <li><b>취소와 저장</b>(BE-042): 취소 인터럽트는 {@code llm.complete}를 기다리는 작업자에게만 보낸다. 응답을 받아
+ *       저장 중인 작업자는 인터럽트하지 않고 끝까지 저장한다(인터럽트가 저장 트랜잭션의 JDBC 연결을 끊지 않게).
  * </ul>
  * {@code daily_run.status}는 바꾸지 않는다(BE-012). LlmClient를 감싸지 않고 규칙을 직접 지킨다(§3).
  */
@@ -114,11 +120,16 @@ public class LlmAnalyzeStep implements AnalyzeStep {
 
     // ── 실행 1번 ───────────────────────────────────────────
 
-    /** 한 번의 실행 상태. 비용 확인·저장은 {@code this}로 잠가 한 번에 하나씩 한다. */
+    /**
+     * 한 번의 실행 상태. 비용 확인·저장은 {@code this}로 잠가 한 번에 하나씩 한다. 취소 인터럽트도 {@code this} 안에서
+     * {@link #calling}의 스레드에게만 보내므로, 응답을 받아 집합에서 빠진(저장 중인) 스레드는 다시 인터럽트되지 않는다.
+     */
     private final class Execution {
         private final long runId;
         private final Instant deadline;
         private BigDecimal spent;
+        /** 지금 {@code llm.complete}를 기다리는 작업자. {@code this}로 지킨다. */
+        private final Set<Thread> calling = new HashSet<>();
         /** 부른 스레드가 인터럽트됨: 남은 행은 PENDING으로 둔다. */
         private volatile boolean aborted;
         /** 07:50 마감으로 취소함. */
@@ -157,10 +168,10 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 if (aborted || cancelled) {
                     log.warn(aborted ? "AI 분석 단계가 인터럽트되어 진행 중인 호출을 취소합니다. 남은 행은 대기로 둡니다 (run {})"
                             : "07:50 마감이 지나 남은 AI 분석을 취소합니다 (run {})", runId);
-                    executor.shutdownNow();
+                    interruptCalls();
                 }
             } finally {
-                executor.shutdown();
+                executor.shutdown(); // shutdownNow는 쓰지 않는다: 저장 중인 작업자까지 인터럽트하므로 (BE-042)
                 awaitTermination(executor);
             }
             if (aborted) {
@@ -196,7 +207,16 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
         }
 
-        /** 작업자가 정리되기를 기다린다. 기다리는 중에 인터럽트되면 중단으로 표시하고 남은 작업을 취소한다. */
+        /**
+         * 취소: AI 응답을 기다리는 작업자만 인터럽트한다. 부르기 전에 {@code aborted}·{@code cancelled}를 먼저 세워 새 호출을
+         * 막는다(모니터를 기다리는 동안 다른 작업자가 새로 부르지 않게). 저장 중인 작업자는 모니터를 쥐고 있으므로 인터럽트는
+         * 저장이 끝난 뒤에 나가고, 그때 그 작업자는 이미 {@link #calling}에서 빠져 있다. {@code shutdownNow}는 쓰지 않는다(BE-042).
+         */
+        private synchronized void interruptCalls() {
+            calling.forEach(Thread::interrupt);
+        }
+
+        /** 작업자가 정리되기를 기다린다. 기다리는 중에 인터럽트되면 중단으로 표시하고 호출 중인 작업자를 인터럽트한다. */
         private void awaitTermination(ExecutorService executor) {
             try {
                 if (!executor.awaitTermination(cancelGrace.toMillis(), TimeUnit.MILLISECONDS)) {
@@ -204,7 +224,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 }
             } catch (InterruptedException e) {
                 aborted = true;
-                executor.shutdownNow();
+                interruptCalls();
             }
         }
 
@@ -231,23 +251,30 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
         }
 
-        /** 호출해도 되면 CALL. 마감·비용 한도면 짧은 소개로 저장한다. 중단이면 행을 그대로 둔다. */
+        /**
+         * 호출해도 되면 CALL이고 현재 스레드를 {@link #calling}에 넣는다. 마감·비용 한도면 짧은 소개로 저장한다.
+         * 중단이면 행을 그대로 둔다.
+         */
         private synchronized Gate beforeCall(AnalysisJob job) {
             if (aborted) {
                 return Gate.SKIP;
             }
-            if (passed(deadline) || (deadline != null && Thread.currentThread().isInterrupted())) {
+            if (cancelled || passed(deadline)) {
                 writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
                 return Gate.SKIP;
-            }
-            if (Thread.currentThread().isInterrupted()) {
-                return Gate.SKIP; // 마감을 보지 않을 때의 취소: 행은 그대로 둔다
             }
             if (costs.overLimit(spent)) {
                 writer.toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, null);
                 return Gate.COST_LIMIT;
             }
+            calling.add(Thread.currentThread());
             return Gate.CALL;
+        }
+
+        /** 호출이 끝남: 취소 대상에서 빼고, 그전에 온 취소 인터럽트 표시를 지운다(저장을 방해하지 않게). */
+        private void callEnded() {
+            calling.remove(Thread.currentThread());
+            Thread.interrupted();
         }
 
         synchronized BigDecimal spent() {
@@ -255,7 +282,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         }
 
         private synchronized void afterFailure(AnalysisJob job, RuntimeException e) {
-            Thread.interrupted(); // 취소 인터럽트가 DB 저장을 방해하지 않게
+            callEnded();
             if (aborted) {
                 log.info("AI 분석 중단으로 호출이 취소되어 대기로 둡니다: {}", job.fullName());
                 return;
@@ -269,7 +296,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         }
 
         private synchronized void afterResponse(AnalysisJob job, LlmResponse response) {
-            Thread.interrupted();
+            callEnded();
             AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
             spent = spent.add(usage.cost());
             if (passed(deadline)) {

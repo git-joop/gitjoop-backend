@@ -831,6 +831,138 @@ class LlmAnalyzeStepTest {
                 .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
     }
 
+    // ── 저장 중의 취소 (BE-042) ─────────────────────────────
+
+    /** 저장 중에 멈추는 시간. 마감 감시 간격({@value LlmAnalyzeStep#POLL_MILLIS}ms)보다 충분히 길다. */
+    static final Duration SAVE_PAUSE = Duration.ofMillis(300);
+
+    /**
+     * {@code slowRepo}의 응답 저장(토큰·비용이 있는 저장)이 불리면 {@link #SAVE_PAUSE}만큼 멈춘 뒤(인터럽트가 와도 끝까지 멈추고
+     * 표시는 되살림) 그 스레드의 인터럽트 표시를 기록하고 진짜 저장을 부른다. 저장 도중 취소를 반복 실행에 기대지 않고 재현한다.
+     */
+    class SlowSaveWriter extends IntroductionResultWriter {
+        final String slowRepo;
+        final CountDownLatch saving = new CountDownLatch(1);
+        final AtomicReference<Boolean> interruptedAfterPause = new AtomicReference<>();
+
+        SlowSaveWriter(String slowRepo) {
+            super(em, transactionManager, clock);
+            this.slowRepo = slowRepo;
+        }
+
+        @Override
+        void saveFull(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
+            pauseIfSlow(job, usage);
+            super.saveFull(job, output, usage);
+        }
+
+        @Override
+        void toShort(AnalysisJob job, AnalysisStatus status, ShortReason reason, AnalysisUsage usage) {
+            pauseIfSlow(job, usage);
+            super.toShort(job, status, reason, usage);
+        }
+
+        @Override
+        void toAiFailed(AnalysisJob job, String failureReason, AnalysisUsage usage) {
+            pauseIfSlow(job, usage);
+            super.toAiFailed(job, failureReason, usage);
+        }
+
+        private void pauseIfSlow(AnalysisJob job, AnalysisUsage usage) {
+            if (usage == null || !job.fullName().equals(slowRepo)) {
+                return;
+            }
+            saving.countDown();
+            long until = System.nanoTime() + SAVE_PAUSE.toNanos();
+            boolean interrupted = false;
+            long left;
+            while ((left = until - System.nanoTime()) > 0) {
+                try {
+                    TimeUnit.NANOSECONDS.sleep(left);
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) {
+                Thread.currentThread().interrupt();
+            }
+            interruptedAfterPause.set(Thread.currentThread().isInterrupted());
+        }
+    }
+
+    @Test
+    @Timeout(30)
+    void 늦은_응답을_저장하는_중에_07시50분_마감_취소가_일어나도_저장_스레드는_인터럽트되지_않고_비용과_본문이_남는다() {
+        DailyRun run = run(DAY1);
+        Introduction r1 = pending(run, "octo/r1", 1);
+        Introduction r2 = pending(run, "octo/r2", 2);
+        Introduction r3 = pending(run, "octo/r3", 3);
+        // r1의 응답이 오기 직전에 07:50이 지난다 → 마감 뒤 응답 저장 중(300ms)에 마감 감시가 취소한다
+        llm.on("octo/r1", r -> {
+            clock.set(DAY1, LocalTime.of(7, 50));
+            return costing(10_000);
+        });
+        SlowSaveWriter slow = new SlowSaveWriter("octo/r1");
+
+        stepWith(slow).run(run.getId());
+
+        assertThat(slow.saving.getCount()).as("늦은 응답 저장이 불림").isZero();
+        assertThat(slow.interruptedAfterPause.get()).as("저장 중인 스레드는 인터럽트하지 않음").isFalse();
+        Introduction saved = reload(r1);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+        assertThat(saved.getCostUsd()).isNotNull().isEqualByComparingTo("0.04"); // 10000 × $4/M
+        assertThat(saved.getAiRawOutput()).isEqualTo(ScriptedLlmClient.VALID);
+        for (Introduction rest : List.of(r2, r3)) {
+            assertThat(reload(rest).getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+            assertThat(reload(rest).getCostUsd()).isNull();
+        }
+        assertThat(llm.requests).as("새 호출 없음").hasSize(1);
+    }
+
+    @Test
+    @Timeout(30)
+    void 응답을_저장하는_중에_부른_스레드를_인터럽트하면_그_행은_응답대로_저장되고_남은_행은_대기로_둔다() throws Exception {
+        DailyRun run = run(DAY1);
+        Introduction r1 = pending(run, "octo/r1", 1);
+        Introduction r2 = pending(run, "octo/r2", 2);
+        Introduction r3 = pending(run, "octo/r3", 3);
+        llm.on("octo/r1", r -> costing(1_000));
+        SlowSaveWriter slow = new SlowSaveWriter("octo/r1");
+        AtomicReference<Throwable> thrown = new AtomicReference<>();
+        AtomicReference<Boolean> interruptFlag = new AtomicReference<>();
+        Thread caller = Thread.ofPlatform().start(() -> {
+            try {
+                stepWith(slow).run(run.getId());
+            } catch (Throwable t) {
+                thrown.set(t);
+            }
+            interruptFlag.set(Thread.currentThread().isInterrupted());
+        });
+        assertThat(slow.saving.await(10, TimeUnit.SECONDS)).as("r1 응답 저장이 시작됨").isTrue();
+
+        caller.interrupt(); // 저장이 300ms 멈춰 있는 동안
+        caller.join(TimeUnit.SECONDS.toMillis(20));
+
+        assertThat(caller.isAlive()).isFalse();
+        assertThat(thrown.get()).isInstanceOf(CancellationException.class);
+        assertThat(interruptFlag.get()).as("부른 스레드의 인터럽트 표시는 되살림").isTrue();
+        assertThat(slow.interruptedAfterPause.get()).as("저장 중인 스레드는 인터럽트하지 않음").isFalse();
+        Introduction saved = reload(r1);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getCostUsd()).isEqualByComparingTo("0.004");
+        assertThat(saved.getAiRawOutput()).isEqualTo(ScriptedLlmClient.VALID);
+        for (Introduction rest : List.of(r2, r3)) {
+            Introduction left = reload(rest);
+            assertThat(left.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+            assertThat(left.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(left.getShortReason()).isNull();
+        }
+        Thread.sleep(200); // 단계가 끝난 뒤 새 호출이 없는지
+        assertThat(llm.requests).hasSize(1);
+    }
+
     @Test
     @Timeout(30)
     void 마감_정리_뒤에_늦게_온_응답도_토큰과_비용은_남긴다() throws Exception {
