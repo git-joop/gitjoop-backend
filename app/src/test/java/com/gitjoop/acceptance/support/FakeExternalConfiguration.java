@@ -1,5 +1,6 @@
 package com.gitjoop.acceptance.support;
 
+import com.gitjoop.batch.admin.AdminBatchExecutor;
 import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.detail.GitHubClient;
@@ -30,6 +31,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   <li>인증 메일 실행기는 동기 실행기({@link VerificationMailExecutor#sync()})가 대신한다 ({@link Primary}).
  *       {@code POST /subscribe} 응답이 온 뒤에는 인증 메일이 이미 {@link RecordingMailSender}에 기록되어 있다
  *       (01-backend-setup.md §7, gitjoop-docs#62, TE-002).</li>
+ *   <li>관리 페이지 배치 실행 실행기는 동기 실행기({@link AdminBatchExecutor#sync()})가 대신한다 ({@link Primary}).
+ *       {@code POST /admin/batch} 응답이 온 뒤에는 그날 배치가 끝까지 돌아 있다(폴링 대기 없음, TE-012).</li>
  *   <li>발송 단계의 대기 도구({@link com.gitjoop.batch.send.Pauser})는 기다리지 않고 기록만 하는 {@link RecordingPauser}다
  *       (TE-011, gitjoop-docs#86). 테스트가 발송 단계를 직접 만들 때도 이 빈을 넘긴다.</li>
  * </ul>
@@ -83,6 +86,13 @@ public class FakeExternalConfiguration {
     @Primary
     VerificationMailExecutor syncVerificationMailExecutor() {
         return VerificationMailExecutor.sync();
+    }
+
+    /** 관리 페이지 배치 실행을 요청 스레드에서 바로 돌린다. 인증 메일 동기 실행기와 같은 방식 (TE-012). */
+    @Bean
+    @Primary
+    AdminBatchExecutor syncAdminBatchExecutor() {
+        return AdminBatchExecutor.sync();
     }
 
     /** 발송 속도 대기·429 대기를 실제로 기다리지 않는다. 앱의 발송 단계가 {@code ObjectProvider<Pauser>}로 받는다 (TE-011). */
