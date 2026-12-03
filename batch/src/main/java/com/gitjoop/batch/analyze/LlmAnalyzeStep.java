@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -34,7 +33,8 @@ import org.springframework.stereotype.Component;
  *   <li><b>호출</b>: 가상 스레드 작업자들이 그날 대기({@code PENDING}) 행을 순위순으로 꺼내 동시에 부른다. 동시 호출 수는
  *       {@code gitjoop.analyze.concurrency}(기본 {@value #DEFAULT_CONCURRENCY}). 다시 요청하지 않는다.
  *   <li><b>실패</b>(호출 오류, JSON으로 읽을 수 없음, {@code refusal}·{@code max_tokens}): 짧은 소개 + {@link ShortReason#AI_FAILED}.
- *       응답이 왔으면 토큰·비용은 저장한다(누적 비용에 들어감).
+ *       응답이 왔으면 토큰·비용은 저장한다(누적 비용에 들어감). 판정과 실패 이유는 {@link AnalysisVerdict}.
+ *       응답이 오면 언제나(마감 뒤 응답 포함) 본문을 {@code ai_raw_output}에 남긴다(F-036).
  *   <li><b>비용 한도</b>(F-032): 호출 직전에 누적 비용(저장된 합 + 이번 실행에서 받은 비용)이 한도를 넘었으면 부르지 않고
  *       짧은 소개 + {@link ShortReason#COST_LIMIT}. 운영자 알림은 호출 직전과 단계 끝에서 확인한다(그날 1통).
  *   <li><b>07:50 마감</b>(F-025): 시각은 주입된 {@link Clock}에서만 읽는다. 마감 이후에 불리면 AI를 부르지 않고 대기 행을 모두
@@ -257,7 +257,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 return;
             }
             log.warn("AI 호출 실패 {}: {}", job.fullName(), e.getMessage());
-            writer.toShort(job, AnalysisStatus.FAILED, ShortReason.AI_FAILED, null);
+            writer.toAiFailed(job, AnalysisVerdict.callFailure(e), null);
         }
 
         private synchronized void afterResponse(AnalysisJob job, LlmResponse response) {
@@ -268,19 +268,13 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
                 return;
             }
-            if (response.stopReason() == LlmResponse.StopReason.REFUSAL
-                    || response.stopReason() == LlmResponse.StopReason.MAX_TOKENS) {
-                log.warn("AI 응답이 {}로 끝나 짧은 소개로 저장합니다: {}", response.stopReason(), job.fullName());
-                writer.toShort(job, AnalysisStatus.FAILED, ShortReason.AI_FAILED, usage);
-                return;
+            switch (AnalysisVerdict.judge(response)) {
+                case AnalysisVerdict.Full full -> writer.saveFull(job, full.output(), usage);
+                case AnalysisVerdict.Failed failed -> {
+                    log.warn("AI 실패로 짧은 소개로 저장합니다 {}: {}", job.fullName(), failed.reason());
+                    writer.toAiFailed(job, failed.reason(), usage);
+                }
             }
-            Optional<AnalysisOutput> output = AnalysisOutput.parse(response.text());
-            if (output.isEmpty()) {
-                log.warn("AI 응답을 정해진 JSON으로 읽을 수 없어 짧은 소개로 저장합니다: {}", job.fullName());
-                writer.toShort(job, AnalysisStatus.FAILED, ShortReason.AI_FAILED, usage);
-                return;
-            }
-            writer.saveFull(job, output.get(), usage);
         }
     }
 

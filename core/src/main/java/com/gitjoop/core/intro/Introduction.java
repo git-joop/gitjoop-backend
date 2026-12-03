@@ -87,6 +87,14 @@ public class Introduction {
     @Column(name = "analyzed_at")
     private Instant analyzedAt;
 
+    /** 마지막 AI 응답 본문 (F-036). 응답이 오지 않았으면 null. */
+    @Column(name = "ai_raw_output")
+    private String aiRawOutput;
+
+    /** AI 실패({@link ShortReason#AI_FAILED})로 짧은 소개가 된 이유 (F-036). 그 밖에는 null. */
+    @Column(name = "ai_failure_reason")
+    private String aiFailureReason;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -119,6 +127,15 @@ public class Introduction {
     }
 
     /**
+     * AI 실패로 짧은 소개로 바꾼다 (F-024, F-036). 분량을 {@code SHORT}, 사유를 {@link ShortReason#AI_FAILED}, 분석 상태를
+     * {@link AnalysisStatus#FAILED}로 하고 실패 이유를 남긴다. 응답 본문·토큰·비용은 {@link #recordResponse}로 따로 남긴다.
+     */
+    public void failAnalysis(String failureReason, Instant now) {
+        downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, now);
+        this.aiFailureReason = failureReason;
+    }
+
+    /**
      * 전체 소개 AI 분석 결과를 저장한다 (F-023, F-032). 분석 상태를 {@code DONE}으로 하고 {@code analyzed_at}·{@code updated_at}을
      * {@code now}로 한다. 근거를 거르고 이유를 비우는 판단(DEC-13)은 부르는 쪽이 한다.
      */
@@ -130,18 +147,21 @@ public class Introduction {
         this.reason = reason;
         this.evidenceIds = evidenceIds;
         this.detail = detail;
+        this.aiFailureReason = null;
         this.analysisStatus = AnalysisStatus.DONE;
         this.analyzedAt = now;
         this.updatedAt = now;
     }
 
     /**
-     * AI 응답의 토큰·비용을 남긴다 (F-032). 분량·분석 상태는 바꾸지 않는다. {@code analyzed_at}·{@code updated_at}을 {@code now}로 한다.
+     * 도착한 AI 응답의 토큰·비용과 본문을 남긴다 (F-032, F-036). 분량·분석 상태·실패 이유는 바꾸지 않는다.
+     * {@code analyzed_at}·{@code updated_at}을 {@code now}로 한다.
      */
-    public void recordUsage(int inputTokens, int outputTokens, BigDecimal costUsd, Instant now) {
+    public void recordResponse(int inputTokens, int outputTokens, BigDecimal costUsd, String rawOutput, Instant now) {
         this.inputTokens = inputTokens;
         this.outputTokens = outputTokens;
         this.costUsd = costUsd;
+        this.aiRawOutput = rawOutput;
         this.analyzedAt = now;
         this.updatedAt = now;
     }
@@ -327,6 +347,14 @@ public class Introduction {
 
     public void setAnalyzedAt(Instant analyzedAt) {
         this.analyzedAt = analyzedAt;
+    }
+
+    public String getAiRawOutput() {
+        return aiRawOutput;
+    }
+
+    public String getAiFailureReason() {
+        return aiFailureReason;
     }
 
     public Instant getCreatedAt() {

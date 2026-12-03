@@ -25,24 +25,49 @@ public record AnalysisOutput(String hook, String oneLiner, String easyExplanatio
 
     /** 응답 본문을 읽는다. 형식에 맞지 않으면 빈 값. */
     public static Optional<AnalysisOutput> parse(String text) {
+        return Optional.ofNullable(read(text).output());
+    }
+
+    /**
+     * 응답 본문을 읽은 결과. 읽었으면 {@code output}이 있고 {@code failure}가 null, 읽지 못했으면 반대다.
+     *
+     * @param failure 읽지 못한 이유 (관리 페이지에 보이는 {@code ai_failure_reason}의 뒷부분, F-036)
+     */
+    public record Read(AnalysisOutput output, String failure) {
+        static Read ok(AnalysisOutput output) {
+            return new Read(output, null);
+        }
+
+        static Read fail(String failure) {
+            return new Read(null, failure);
+        }
+    }
+
+    /** 응답 본문을 읽는다. 형식에 맞지 않으면 그 이유를 돌려준다. */
+    public static Read read(String text) {
         if (text == null || text.isBlank()) {
-            return Optional.empty();
+            return Read.fail("본문이 비어 있음");
         }
         JsonNode root;
         try {
             root = JSON.readTree(text);
         } catch (JacksonException e) {
-            return Optional.empty();
+            return Read.fail("JSON이 아님 (" + e.getOriginalMessage() + ")");
         }
         if (root == null || !root.isObject()) {
-            return Optional.empty();
+            return Read.fail("JSON 객체가 아님");
         }
         String hook = string(root, "hook");
         String oneLiner = string(root, "oneLiner");
         String easy = string(root, "easyExplanation");
         String detail = string(root, "detail");
         if (hook == null || oneLiner == null || easy == null || detail == null) {
-            return Optional.empty();
+            List<String> missing = new ArrayList<>();
+            if (hook == null) missing.add("hook");
+            if (oneLiner == null) missing.add("oneLiner");
+            if (easy == null) missing.add("easyExplanation");
+            if (detail == null) missing.add("detail");
+            return Read.fail("문자열 필드가 없음 (" + String.join(", ", missing) + ")");
         }
         String reason = string(root, "reason");
         if (reason != null && reason.isBlank()) {
@@ -57,7 +82,7 @@ public record AnalysisOutput(String hook, String oneLiner, String easyExplanatio
                 }
             }
         }
-        return Optional.of(new AnalysisOutput(hook, oneLiner, easy, reason, ids, detail));
+        return Read.ok(new AnalysisOutput(hook, oneLiner, easy, reason, ids, detail));
     }
 
     /**
