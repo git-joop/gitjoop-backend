@@ -119,6 +119,26 @@ class SchemaMigrationTest {
     }
 
     @Test
+    void AI_원본_출력과_실패_이유를_저장하고_읽는다_긴_본문도_text라_그대로() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.ANALYZING, NOW));
+        Repo repo = repos.saveAndFlush(new Repo("acme", "raw", DAY, NOW));
+        Introduction intro = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
+        String body = "{\"hook\":\"" + "가".repeat(20_000) + "\"";
+        intro.recordResponse(100, 16_000, new BigDecimal("0.32"), body, NOW);
+        intro.failAnalysis("응답이 MAX_TOKENS로 끝남", NOW);
+        intros.saveAndFlush(intro);
+
+        assertThat(jdbc.queryForMap("select ai_raw_output, ai_failure_reason from introduction where id = ?",
+                intro.getId())).containsEntry("ai_raw_output", body)
+                .containsEntry("ai_failure_reason", "응답이 MAX_TOKENS로 끝남");
+
+        Introduction empty = intros.saveAndFlush(new Introduction(run, repos.saveAndFlush(
+                new Repo("acme", "none", DAY, NOW)), 2, IntroVolume.FULL, NOW));
+        assertThat(jdbc.queryForMap("select ai_raw_output, ai_failure_reason from introduction where id = ?",
+                empty.getId())).containsEntry("ai_raw_output", null).containsEntry("ai_failure_reason", null);
+    }
+
+    @Test
     void 같은_날_daily_run은_하나뿐이다() {
         runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.COLLECTING, NOW));
         assertThatThrownBy(() -> runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.COLLECTING, NOW)))

@@ -55,11 +55,13 @@ class IntroductionTest {
     }
 
     @Test
-    void 토큰과_비용을_남겨도_분량과_상태는_그대로다() {
+    void 응답의_토큰_비용_본문을_남겨도_분량과_상태는_그대로다() {
         Introduction i = intro(IntroVolume.FULL);
 
-        i.recordUsage(1200, 300, new BigDecimal("0.0123"), LATER);
+        i.recordResponse(1200, 300, new BigDecimal("0.0123"), "{\"hook\":\"h\"}", LATER);
 
+        assertThat(i.getAiRawOutput()).isEqualTo("{\"hook\":\"h\"}");
+        assertThat(i.getAiFailureReason()).isNull();
         assertThat(i.getInputTokens()).isEqualTo(1200);
         assertThat(i.getOutputTokens()).isEqualTo(300);
         assertThat(i.getCostUsd()).isEqualByComparingTo("0.0123");
@@ -96,5 +98,28 @@ class IntroductionTest {
         assertThat(Introduction.effectiveVolume(null, IntroVolume.SHORT)).isEqualTo(IntroVolume.SHORT);
         assertThat(Introduction.effectiveVolume(IntroVolume.SHORT, IntroVolume.FULL)).isEqualTo(IntroVolume.SHORT);
         assertThat(Introduction.effectiveVolume(null, null)).isNull();
+    }
+
+    @Test
+    void AI_실패로_바꾸면_AI_FAILED_짧은_소개이고_실패_이유를_남긴다() {
+        Introduction i = intro(IntroVolume.FULL);
+
+        i.failAnalysis("응답이 REFUSAL로 끝남", LATER);
+
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(i.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(i.getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+    }
+
+    @Test
+    void 분석_결과를_저장하면_실패_이유가_비워진다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.failAnalysis("호출 실패: timeout", CREATED);
+
+        i.recordAnalysis("hook", "한 줄", "쉬운 설명", null, "[]", "자세히", LATER);
+
+        assertThat(i.getAiFailureReason()).isNull();
     }
 }

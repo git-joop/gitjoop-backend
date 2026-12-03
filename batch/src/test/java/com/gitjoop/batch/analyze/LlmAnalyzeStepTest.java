@@ -335,10 +335,11 @@ class LlmAnalyzeStepTest {
         Introduction intro = pending(day2, "octo/cat", 2, 4, d -> d.setReadmeDiff("+바뀜"));
         release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");
         release("octo/cat", "v2.0.0", "2026-11-24T12:00:00Z");
-        llm.on("octo/cat", r -> new LlmResponse("""
+        String body = """
                 {"hook":"v2.0 하나로 2계단 올랐어요","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"v2.0에서 새 기능이 생겼어요.",
                  "evidenceIds":["release:v2.0.0","readme","changelog","release:v1.0.0","release:v9.9.9","issue:1","readme"],
-                 "detail":"자세히"}""", LlmResponse.StopReason.END_TURN, 2_000, 1_000));
+                 "detail":"자세히"}""";
+        llm.on("octo/cat", r -> new LlmResponse(body, LlmResponse.StopReason.END_TURN, 2_000, 1_000));
 
         step.run(day2.getId());
 
@@ -359,6 +360,9 @@ class LlmAnalyzeStepTest {
         // 2000 × $4/M + 1000 × $20/M = 0.008 + 0.02
         assertThat(saved.getCostUsd()).isEqualByComparingTo("0.028");
         assertThat(saved.getAnalyzedAt()).isNotNull();
+        // AI 원본 출력·실패 이유 (F-036)
+        assertThat(saved.getAiRawOutput()).isEqualTo(body);
+        assertThat(saved.getAiFailureReason()).isNull();
     }
 
     @Test
@@ -425,6 +429,21 @@ class LlmAnalyzeStepTest {
         assertThat(reload(maxTokens).getOutputTokens()).isEqualTo(16_000); // 응답이 왔으면 비용은 남긴다
         assertThat(reload(ok).getVolume()).isEqualTo(IntroVolume.FULL);
 
+        // AI 원본 출력·실패 이유 (F-036)
+        assertThat(reload(error).getAiRawOutput()).as("응답이 오지 않음").isNull();
+        assertThat(reload(error).getAiFailureReason()).isEqualTo("호출 실패: 500");
+        assertThat(reload(refusal).getAiRawOutput()).isEqualTo("");
+        assertThat(reload(refusal).getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(reload(maxTokens).getAiRawOutput()).isEqualTo("{\"hook\":\"잘");
+        assertThat(reload(maxTokens).getAiFailureReason()).isEqualTo("응답이 MAX_TOKENS로 끝남");
+        assertThat(reload(notJson).getAiRawOutput()).isEqualTo("죄송하지만 JSON이 아니에요");
+        assertThat(reload(notJson).getAiFailureReason()).startsWith("응답을 읽을 수 없음: JSON이 아님");
+        assertThat(reload(emptyObject).getAiRawOutput()).isEqualTo("{}");
+        assertThat(reload(emptyObject).getAiFailureReason())
+                .isEqualTo("응답을 읽을 수 없음: 문자열 필드가 없음 (hook, oneLiner, easyExplanation, detail)");
+        assertThat(reload(ok).getAiRawOutput()).isEqualTo(ScriptedLlmClient.VALID);
+        assertThat(reload(ok).getAiFailureReason()).isNull();
+
         // 재실행: 짧은 소개로 바뀐 레포는 다시 부르지 않는다 (02-architecture.md §2.4)
         step.run(run.getId());
         assertThat(llm.requests).hasSize(6);
@@ -451,6 +470,8 @@ class LlmAnalyzeStepTest {
                 .allSatisfy(i -> {
                     assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
                     assertThat(i.getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
+                    assertThat(i.getAiFailureReason()).as("비용 한도는 AI 실패가 아님").isNull();
+                    assertThat(i.getAiRawOutput()).isNull();
                 });
         assertThat(alerts.sent).hasSize(1);
         assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
@@ -542,7 +563,12 @@ class LlmAnalyzeStepTest {
             assertThat(saved.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
             assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
             assertThat(saved.getHook()).isNull();
+            assertThat(saved.getAiFailureReason()).as("마감은 AI 실패가 아님").isNull();
         }
+        // 마감 뒤 도착한 r2의 응답은 비용과 함께 본문도 남긴다 (F-036)
+        assertThat(reload(r2).getCostUsd()).isNotNull();
+        assertThat(reload(r2).getAiRawOutput()).isEqualTo(ScriptedLlmClient.VALID);
+        assertThat(reload(r3).getAiRawOutput()).isNull();
     }
 
     @Test
@@ -582,7 +608,9 @@ class LlmAnalyzeStepTest {
         assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
             assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
             assertThat(i.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+            assertThat(i.getAiFailureReason()).isNull();
         });
+        assertThat(reload(failedDetail).getAiFailureReason()).as("상세 수집 실패도 AI 실패가 아님").isNull();
         assertThat(reload(failedDetail).getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED); // 건드리지 않음
     }
 
@@ -758,6 +786,7 @@ class LlmAnalyzeStepTest {
         shortGrace.run(run.getId());
         assertThat(reload(late).getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
         assertThat(reload(late).getCostUsd()).isNull();
+        assertThat(reload(late).getAiRawOutput()).isNull();
 
         release.countDown(); // 정리가 끝난 뒤 응답 도착
         while (reload(late).getCostUsd() == null) {
@@ -766,6 +795,9 @@ class LlmAnalyzeStepTest {
         Introduction saved = reload(late);
         assertThat(saved.getCostUsd()).isEqualByComparingTo("0.04"); // 10000 × $4/M
         assertThat(saved.getInputTokens()).isEqualTo(10_000);
+        assertThat(saved.getAiRawOutput()).as("늦게 온 응답의 본문도 비용과 함께 남김 (F-036)")
+                .isEqualTo(ScriptedLlmClient.VALID);
+        assertThat(saved.getAiFailureReason()).isNull();
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
         assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
         assertThat(saved.getHook()).isNull();

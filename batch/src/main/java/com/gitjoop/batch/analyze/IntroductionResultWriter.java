@@ -18,7 +18,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ul>
  *   <li><b>행 잠금</b>: 저장할 소개 행을 {@code PESSIMISTIC_WRITE}로 잠그고, 아직 {@code PENDING}일 때만 바꾼다.
  *       다른 쪽(마감 정리 등)이 먼저 바꿨으면 결과를 버리되, 응답이 왔다면(늦게 온 응답) 비용이 아직 없는 행에
- *       토큰·비용만 남긴다(누적 비용에 들어감).
+ *       토큰·비용과 응답 본문만 남긴다(누적 비용에 들어감).
+ *   <li><b>AI 원본 출력·실패 이유</b>(F-036): 토큰·비용을 남길 때마다 응답 본문을 {@code ai_raw_output}에 함께 남긴다.
+ *       AI 실패면 {@code ai_failure_reason}에 이유를 남기고, 전체 소개면 비운다. 마감·비용 한도 짧은 소개는 채우지 않는다.
  *   <li><b>근거</b>(DEC-13): {@code evidenceIds}는 그 레포 입력에서 허용한 값만 남기고, 걸러서 하나도 남지 않으면
  *       {@code reason}도 {@code null}로 저장한다.
  * </ul>
@@ -65,6 +67,20 @@ class IntroductionResultWriter {
         });
     }
 
+    /** AI 실패({@code AI_FAILED})로 짧은 소개로 저장하고 이유를 남긴다. 응답이 왔으면({@code usage}가 있으면) 토큰·비용·본문도 남긴다. */
+    void toAiFailed(AnalysisJob job, String failureReason, AnalysisUsage usage) {
+        tx.executeWithoutResult(s -> {
+            Introduction intro = pendingIntro(job.introId(), usage);
+            if (intro == null) {
+                return;
+            }
+            intro.failAnalysis(failureReason, clock.instant());
+            if (usage != null) {
+                applyUsage(intro, usage);
+            }
+        });
+    }
+
     /** 그날 대기 행을 모두 짧은 소개로 바꾼다. 바꾼 수. */
     int sweepPending(long runId, AnalysisStatus status, ShortReason reason) {
         return Objects.requireNonNull(tx.execute(s -> {
@@ -100,7 +116,7 @@ class IntroductionResultWriter {
     }
 
     private void applyUsage(Introduction intro, AnalysisUsage usage) {
-        intro.recordUsage(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()), usage.cost(),
-                clock.instant());
+        intro.recordResponse(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()), usage.cost(),
+                usage.rawOutput(), clock.instant());
     }
 }
