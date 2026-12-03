@@ -1,0 +1,10 @@
+# 이미지 빌드에 쓰지 않는 것 (BE-036). 빌드 결과·캐시·로컬 출력·비밀값 파일은 넣지 않는다.
+.git/
+.gradle/
+**/build/
+**/out/
+.idea/
+*.iml
+var/
+.env
+deploy/*.env
