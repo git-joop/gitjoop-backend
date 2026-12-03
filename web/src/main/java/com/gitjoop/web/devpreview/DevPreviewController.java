@@ -54,6 +54,7 @@ public class DevPreviewController {
         // MailTemplateRenderer만 가져오기 때문이다(WebSliceTest). 같은 클래스·같은 입력이라 결과도 같다.
         this.mailRenderer = new MailContentRenderer(mailRenderer, site, theme);
         registerPages();
+        registerAdminPages();
         registerMails();
     }
 
@@ -89,6 +90,25 @@ public class DevPreviewController {
         add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
         add("error/404", List.of(DEFAULT), (s, m) -> {});
         add("error/500", List.of(DEFAULT), (s, m) -> {});
+    }
+
+    /** 관리 화면 (05-tickets.md §10.2): 공통 머리 {@code admin}, 안내 {@code notice}, 화면 모델. */
+    private void registerAdminPages() {
+        addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), samples::adminRuns);
+        addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), samples::adminRun);
+        addAdmin("admin/input", "input", List.of(DEFAULT, "none"), samples::adminInput);
+        addAdmin("admin/settings", "settings", List.of("production", "development"), samples::adminSettings);
+        addAdmin("admin/confirm", "confirm", List.of(DEFAULT), samples::adminConfirm);
+    }
+
+    private void addAdmin(String template, String modelName, List<String> scenarios,
+                          Function<String, SampleViews.AdminScreen<?>> screen) {
+        add(template, scenarios, (s, m) -> {
+            SampleViews.AdminScreen<?> x = screen.apply(s);
+            m.put("admin", x.admin());
+            m.put("notice", x.notice());
+            m.put(modelName, x.model());
+        });
     }
 
     private void registerMails() {

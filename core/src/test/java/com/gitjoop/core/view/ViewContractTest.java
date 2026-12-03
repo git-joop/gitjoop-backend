@@ -3,15 +3,37 @@ package com.gitjoop.core.view;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.port.AdminPrompt;
+import com.gitjoop.core.port.BatchStartResult;
+import com.gitjoop.core.port.PreviewResendResult;
+import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminHeaderView;
+import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoView;
+import com.gitjoop.core.view.admin.AdminRunDetailView;
+import com.gitjoop.core.view.admin.AdminRunListView;
+import com.gitjoop.core.view.admin.AdminRunRowView;
+import com.gitjoop.core.view.admin.AdminSecretView;
+import com.gitjoop.core.view.admin.AdminSettingsView;
+import com.gitjoop.core.view.sample.SampleViews;
+import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.expression.spel.standard.SpelExpressionParser;
+import org.springframework.expression.spel.support.MapAccessor;
+import org.springframework.expression.spel.support.StandardEvaluationContext;
 
 /**
  * 수용 기준: 05-tickets.md §3의 record·enum이 이름과 필드 그대로 core에 있다.
@@ -87,6 +109,158 @@ class ViewContractTest {
                 .map(java.lang.reflect.Method::getName)).doesNotContain("streakLabel");
         assertThat(Arrays.stream(com.gitjoop.core.intro.IntroVolume.values()).map(Enum::name))
                 .containsExactly("FULL", "SHORT");
+    }
+
+    // ── 관리 화면 (05-tickets.md §10.2, BE-039) ───────────────────
+
+    static Stream<Arguments> adminRecords() {
+        return Stream.of(
+                Arguments.of(AdminHeaderView.class,
+                        "RunEnvironment environment, String environmentLabel, boolean production"),
+                Arguments.of(AdminRunListView.class, "List<AdminRunRowView> rows, String todayValue"),
+                Arguments.of(AdminRunRowView.class, "LocalDate date, String dateLabel, String url, String status, "
+                        + "String statusLabel, boolean running, String collectSummary, int fullCount, int shortCount, "
+                        + "String shortReasons, String aiCost, String sendSummary, boolean preview, List<String> alerts"),
+                Arguments.of(AdminRunDetailView.class, "AdminRunRowView summary, boolean exists, "
+                        + "List<AdminRepoView> repos, String mailUrl, boolean previewResendable, boolean batchRunnable"),
+                Arguments.of(AdminRepoView.class, "int rank, String rankLabel, String fullName, String githubUrl, "
+                        + "String anchorId, String volumeLabel, String shortReasonLabel, String shortReasonDetail, "
+                        + "String analysisStatus, String aiRawOutput, String aiFailureReason, String cost, "
+                        + "String analyzedAtLabel, String inputUrl, String reanalyzeUrl, boolean reanalyzable"),
+                Arguments.of(AdminAnalysisInputView.class, "LocalDate date, String dateLabel, String fullName, "
+                        + "String backUrl, String systemPrompt, String userPrompt"),
+                Arguments.of(AdminSettingsView.class, "String environmentLabel, boolean previewMode, String llmModel, "
+                        + "String llmEffort, String dailyCostLimit, boolean scheduleEnabled, boolean deadlineEnabled, "
+                        + "String publicBaseUrl, String operatorAddress, List<AdminSecretView> secrets"),
+                Arguments.of(AdminSecretView.class, "String name, boolean present"),
+                Arguments.of(AdminConfirmView.class, "LocalDate date, String dateLabel, String dateValue, "
+                        + "String actionUrl, String cancelUrl"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("adminRecords")
+    void 관리_화면_record_필드가_약속과_같다(Class<? extends Record> type, String expected) {
+        assertThat(type.getPackageName()).isEqualTo("com.gitjoop.core.view.admin");
+        assertThat(fields(type)).isEqualTo(expected);
+    }
+
+    @Test
+    void 관리_화면_enum과_포트_결과_값이_약속과_같다() {
+        assertThat(names(RunEnvironment.values())).containsExactly("PRODUCTION", "DEVELOPMENT", "LOCAL");
+        assertThat(names(AdminNotice.values())).containsExactly(
+                "BATCH_STARTED", "BATCH_ALREADY_RUNNING", "BATCH_OTHER_DATE_RUNNING", "BATCH_ALREADY_SENT",
+                "BATCH_FUTURE_DATE", "REANALYZED", "REANALYZE_AI_FAILED", "REANALYZE_COST_LIMIT",
+                "REANALYZE_BATCH_RUNNING", "REANALYZE_NOT_ALLOWED", "REANALYZE_NO_DETAIL", "PREVIEW_SENT",
+                "PREVIEW_NOT_PREPARED", "PREVIEW_FAILED");
+        assertThat(names(BatchStartResult.values())).containsExactly(
+                "STARTED", "ALREADY_RUNNING", "OTHER_DATE_RUNNING", "ALREADY_SENT", "FUTURE_DATE");
+        assertThat(names(ReanalyzeResult.values())).containsExactly(
+                "DONE", "AI_FAILED", "COST_LIMIT", "BATCH_RUNNING", "NOT_ALLOWED_STATUS", "NO_DETAIL", "NOT_FOUND");
+        assertThat(names(PreviewResendResult.values())).containsExactly("SENT", "NOT_PREPARED", "FAILED", "NOT_FOUND");
+        assertThat(AdminPrompt.class.getPackageName()).isEqualTo("com.gitjoop.core.port");
+        assertThat(fields(AdminPrompt.class)).isEqualTo("String systemPrompt, String userPrompt");
+    }
+
+    @Test
+    void 관리_실행_포트_메서드가_약속과_같다() {
+        assertThat(AdminBatchPort.class.isInterface()).isTrue();
+        assertThat(AdminBatchPort.class.getPackageName()).isEqualTo("com.gitjoop.core.port");
+        assertThat(Arrays.stream(AdminBatchPort.class.getDeclaredMethods())
+                .map(ViewContractTest::signature))
+                .containsExactlyInAnyOrder(
+                        "Optional<AdminPrompt> analysisInput(LocalDate, String)",
+                        "ReanalyzeResult reanalyze(LocalDate, String)",
+                        "PreviewResendResult resendPreview(LocalDate)",
+                        "Set<LocalDate> runningDates()",
+                        "BatchStartResult startDailyBatch(LocalDate)");
+    }
+
+    private static String signature(Method m) {
+        return typeName(m.getGenericReturnType()) + " " + m.getName() + Arrays.stream(m.getGenericParameterTypes())
+                .map(ViewContractTest::typeName).collect(Collectors.joining(", ", "(", ")"));
+    }
+
+    /** 04-ui-design.md §11.3 "실행 결과 안내" 표. */
+    @Test
+    void 안내_문구와_success가_표와_같다() {
+        Map<AdminNotice, String> labels = Map.ofEntries(
+                Map.entry(AdminNotice.BATCH_STARTED, "배치를 시작했어요. 끝나면 상태가 바뀝니다."),
+                Map.entry(AdminNotice.BATCH_ALREADY_RUNNING, "이 날짜 배치가 이미 돌고 있어요."),
+                Map.entry(AdminNotice.BATCH_OTHER_DATE_RUNNING, "다른 날짜 배치가 돌고 있어요. 끝난 뒤 다시 실행해 주세요."),
+                Map.entry(AdminNotice.BATCH_ALREADY_SENT, "이미 발송했거나 발송 중인 날이라 다시 실행하지 않아요."),
+                Map.entry(AdminNotice.BATCH_FUTURE_DATE, "오늘 이후 날짜는 실행할 수 없어요."),
+                Map.entry(AdminNotice.REANALYZED, "다시 분석했어요."),
+                Map.entry(AdminNotice.REANALYZE_AI_FAILED, "AI 분석이 실패해 소개를 바꾸지 않았어요. 실패 이유를 확인해 주세요."),
+                Map.entry(AdminNotice.REANALYZE_COST_LIMIT, "그날 AI 비용이 한도를 넘어 실행하지 않았어요."),
+                Map.entry(AdminNotice.REANALYZE_BATCH_RUNNING, "이 날짜 배치가 돌고 있어 실행하지 않았어요."),
+                Map.entry(AdminNotice.REANALYZE_NOT_ALLOWED, "발송이 끝난 날(발송 끝·발송 놓침)만 다시 분석할 수 있어요."),
+                Map.entry(AdminNotice.REANALYZE_NO_DETAIL, "그날 상세 수집이 실패해 다시 분석할 수 없어요."),
+                Map.entry(AdminNotice.PREVIEW_SENT, "운영자 주소로 미리보기 메일을 보냈어요."),
+                Map.entry(AdminNotice.PREVIEW_NOT_PREPARED, "메일 준비가 끝나지 않은 날이에요."),
+                Map.entry(AdminNotice.PREVIEW_FAILED, "미리보기 메일을 보내지 못했어요."));
+        for (AdminNotice notice : AdminNotice.values()) {
+            assertThat(notice.label()).as(notice.name()).isEqualTo(labels.get(notice));
+        }
+        assertThat(Arrays.stream(AdminNotice.values()).filter(AdminNotice::success))
+                .containsExactly(AdminNotice.BATCH_STARTED, AdminNotice.REANALYZED, AdminNotice.PREVIEW_SENT);
+    }
+
+    /** 05-tickets.md §10.2: 결과 enum → AdminNotice. NOT_FOUND는 404라 바꾸지 않는다. */
+    @Test
+    void 결과를_안내로_바꾼다() {
+        for (BatchStartResult r : BatchStartResult.values()) {
+            assertThat(AdminNotice.from(r).name())
+                    .isEqualTo(r == BatchStartResult.STARTED ? "BATCH_STARTED" : "BATCH_" + r.name());
+        }
+        assertThat(AdminNotice.from(ReanalyzeResult.DONE)).isEqualTo(AdminNotice.REANALYZED);
+        assertThat(AdminNotice.from(ReanalyzeResult.AI_FAILED)).isEqualTo(AdminNotice.REANALYZE_AI_FAILED);
+        assertThat(AdminNotice.from(ReanalyzeResult.COST_LIMIT)).isEqualTo(AdminNotice.REANALYZE_COST_LIMIT);
+        assertThat(AdminNotice.from(ReanalyzeResult.BATCH_RUNNING)).isEqualTo(AdminNotice.REANALYZE_BATCH_RUNNING);
+        assertThat(AdminNotice.from(ReanalyzeResult.NOT_ALLOWED_STATUS)).isEqualTo(AdminNotice.REANALYZE_NOT_ALLOWED);
+        assertThat(AdminNotice.from(ReanalyzeResult.NO_DETAIL)).isEqualTo(AdminNotice.REANALYZE_NO_DETAIL);
+        assertThat(AdminNotice.from(PreviewResendResult.SENT)).isEqualTo(AdminNotice.PREVIEW_SENT);
+        assertThat(AdminNotice.from(PreviewResendResult.NOT_PREPARED)).isEqualTo(AdminNotice.PREVIEW_NOT_PREPARED);
+        assertThat(AdminNotice.from(PreviewResendResult.FAILED)).isEqualTo(AdminNotice.PREVIEW_FAILED);
+        assertThatThrownBy(() -> AdminNotice.from(ReanalyzeResult.NOT_FOUND))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AdminNotice.from(PreviewResendResult.NOT_FOUND))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void notice_파라미터가_없거나_모르는_이름이면_null이다() {
+        assertThat(AdminNotice.fromParam("REANALYZED")).isEqualTo(AdminNotice.REANALYZED);
+        assertThat(AdminNotice.fromParam(null)).isNull();
+        assertThat(AdminNotice.fromParam("")).isNull();
+        assertThat(AdminNotice.fromParam("reanalyzed")).isNull();
+        assertThat(AdminNotice.fromParam("NOPE")).isNull();
+    }
+
+    /** 템플릿(Thymeleaf·Spring의 SpEL)에서 {@code ${run.repos[0].aiRawOutput}} 형태로 읽힌다. */
+    @Test
+    void 관리_화면_record를_템플릿_식으로_이름으로_읽는다() {
+        SampleViews samples = new SampleViews("https://gitjoop.test");
+        AdminRunDetailView run = samples.adminRun("failed").model();
+        StandardEvaluationContext context = new StandardEvaluationContext(Map.of(
+                "run", run, "runs", samples.adminRuns("list").model(), "notice", AdminNotice.REANALYZED,
+                "admin", samples.adminRuns("list").admin(), "settings", samples.adminSettings("production").model()));
+        context.addPropertyAccessor(new MapAccessor());
+        SpelExpressionParser parser = new SpelExpressionParser();
+
+        assertThat(parser.parseExpression("run.repos[0].aiRawOutput").getValue(context))
+                .isEqualTo(run.repos().getFirst().aiRawOutput()).isNotNull();
+        assertThat(parser.parseExpression("run.summary.statusLabel").getValue(context)).isEqualTo("발송 끝");
+        assertThat(parser.parseExpression("runs.rows[0].alerts").getValue(context)).isInstanceOf(java.util.List.class);
+        assertThat(parser.parseExpression("notice.label").getValue(context)).isEqualTo("다시 분석했어요.");
+        assertThat(parser.parseExpression("notice.success").getValue(context)).isEqualTo(true);
+        assertThat(parser.parseExpression("admin.environmentLabel").getValue(context)).isEqualTo("개발");
+        assertThat(parser.parseExpression("settings.secrets[0].present").getValue(context)).isEqualTo(true);
+    }
+
+    private static String fields(Class<? extends Record> type) {
+        return Arrays.stream(type.getRecordComponents())
+                .map(c -> typeName(c.getGenericType()) + " " + c.getName())
+                .collect(Collectors.joining(", "));
     }
 
     private static java.util.List<String> componentNames(Class<? extends Record> type) {

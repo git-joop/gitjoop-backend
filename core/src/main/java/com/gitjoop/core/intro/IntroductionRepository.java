@@ -5,6 +5,7 @@ import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +25,15 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     /** 그날 누적 AI 비용(저장된 {@code cost_usd} 합). 비용이 있는 행이 없으면 {@code null} (02-architecture.md §4.2). */
     @Query("select sum(i.costUsd) from Introduction i where i.run.id = :runId")
     BigDecimal sumCostUsdOfRun(@Param("runId") long runId);
+
+    /**
+     * 여러 날의 소개 행을 날·분량·최종 분량·짧은 소개 사유로 묶은 개수와 비용 합(관리 페이지 A1·A2, F-035). 날 수와 상관없이
+     * SQL 문 1개다.
+     */
+    @Query("select new com.gitjoop.core.intro.IntroCount(i.run.id, i.finalVolume, i.volume, i.shortReason,"
+            + " count(i), sum(i.costUsd)) from Introduction i where i.run.id in :runIds"
+            + " group by i.run.id, i.finalVolume, i.volume, i.shortReason")
+    List<IntroCount> countByRunIds(@Param("runIds") Collection<Long> runIds);
 
     /** 그날 소개 행이 하나라도 있는지(선별 재실행 멱등). */
     boolean existsByRun(DailyRun run);

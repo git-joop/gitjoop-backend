@@ -1,0 +1,98 @@
+package com.gitjoop.core.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoView;
+import com.gitjoop.core.view.admin.AdminRunRowView;
+import com.gitjoop.core.view.sample.SampleViews;
+import org.junit.jupiter.api.Test;
+
+/** 05-tickets.md §10.2 "가짜 데이터": 관리 화면 시나리오가 표의 조건을 지키는지. */
+class AdminSampleViewsTest {
+
+    private final SampleViews samples = new SampleViews("https://gitjoop.test");
+
+    @Test
+    void A1_list는_개발_list_production은_운영_empty는_로컬이고_행이_없다() {
+        var list = samples.adminRuns("list");
+        assertThat(list.admin().environment()).isEqualTo(RunEnvironment.DEVELOPMENT);
+        assertThat(list.model().rows()).isNotEmpty().anyMatch(AdminRunRowView::running);
+        assertThat(list.model().rows()).extracting(AdminRunRowView::date).isSortedAccordingTo((a, b) -> b.compareTo(a));
+
+        var production = samples.adminRuns("list-production");
+        assertThat(production.admin().environment()).isEqualTo(RunEnvironment.PRODUCTION);
+        assertThat(production.admin().production()).isTrue();
+        assertThat(production.model().rows()).isNotEmpty();
+
+        var empty = samples.adminRuns("empty");
+        assertThat(empty.admin().environment()).isEqualTo(RunEnvironment.LOCAL);
+        assertThat(empty.model().rows()).isEmpty();
+    }
+
+    @Test
+    void A2_시나리오() {
+        var sent = samples.adminRun("sent");
+        assertThat(sent.admin().environment()).isEqualTo(RunEnvironment.DEVELOPMENT);
+        assertThat(sent.notice()).isEqualTo(AdminNotice.REANALYZED);
+        assertThat(sent.model().exists()).isTrue();
+
+        var failed = samples.adminRun("failed");
+        assertThat(failed.admin().environment()).isEqualTo(RunEnvironment.PRODUCTION);
+        assertThat(failed.notice()).isEqualTo(AdminNotice.REANALYZE_AI_FAILED);
+        assertThat(failed.model().repos()).anyMatch(r -> r.volumeLabel().equals("짧은 소개"))
+                .anyMatch(r -> r.shortReasonDetail() != null)
+                .anyMatch(r -> r.aiRawOutput() == null)
+                .anyMatch(r -> r.aiRawOutput() != null);
+        assertThat(failed.model().repos()).filteredOn(r -> r.volumeLabel().equals("전체 소개"))
+                .allSatisfy(r -> assertThat(r.shortReasonLabel()).isNull());
+
+        var running = samples.adminRun("running");
+        assertThat(running.model().summary().running()).isTrue();
+        assertThat(running.model().batchRunnable()).isFalse();
+
+        var none = samples.adminRun("none");
+        assertThat(none.model().exists()).isFalse();
+        assertThat(none.model().repos()).isEmpty();
+        assertThat(none.model().mailUrl()).isNull();
+        assertThat(none.model().summary().status()).isNull();
+        assertThat(none.model().summary().statusLabel()).isEqualTo("기록 없음");
+        assertThat(none.model().batchRunnable()).isTrue();
+    }
+
+    @Test
+    void A2_레포_행의_주소는_날짜와_레포_이름으로_만든다() {
+        AdminRepoView repo = samples.adminRun("failed").model().repos().getFirst();
+        assertThat(repo.inputUrl()).isEqualTo("/admin/runs/2026-12-02/repos/acme/turbo-lint/input");
+        assertThat(repo.reanalyzeUrl()).isEqualTo("/admin/runs/2026-12-02/repos/acme/turbo-lint/reanalyze");
+        assertThat(repo.anchorId()).isEqualTo("acme--turbo-lint");
+    }
+
+    @Test
+    void A4_A5_확인_시나리오() {
+        assertThat(samples.adminInput("default").model().systemPrompt()).isNotBlank();
+        assertThat(samples.adminInput("none").model().systemPrompt()).isNull();
+        assertThat(samples.adminInput("none").model().userPrompt()).isNull();
+
+        assertThat(samples.adminSettings("production").admin().production()).isTrue();
+        assertThat(samples.adminSettings("production").model().secrets()).hasSize(5);
+        assertThat(samples.adminSettings("development").admin().environment()).isEqualTo(RunEnvironment.DEVELOPMENT);
+
+        var confirm = samples.adminConfirm("default");
+        assertThat(confirm.admin().environment()).isEqualTo(RunEnvironment.PRODUCTION);
+        assertThat(confirm.model().actionUrl()).isEqualTo("/admin/batch");
+    }
+
+    @Test
+    void 없는_시나리오는_예외다() {
+        assertThatThrownBy(() -> samples.adminRuns("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminRun("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminInput("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminSettings("nope"))
+                .isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminConfirm("nope"))
+                .isInstanceOf(SampleViews.UnknownScenarioException.class);
+    }
+}

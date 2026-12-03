@@ -3,6 +3,7 @@ package com.gitjoop.core.run;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +18,9 @@ public interface DailyRunRepository extends JpaRepository<DailyRun, Long> {
     DailyRunStatus PUBLIC_STATUS = DailyRunStatus.SENT;
 
     Optional<DailyRun> findByRunDate(LocalDate runDate);
+
+    /** 모든 상태의 행, 날짜 최신순으로 {@code limit}개까지(관리 페이지 A1, F-035). */
+    List<DailyRun> findAllByOrderByRunDateDesc(Limit limit);
 
     /** 상태가 {@code status}인 행 전부, 날짜순(배치 재시작 때 {@code SENDING}에 머문 날 찾기). */
     List<DailyRun> findByStatusOrderByRunDateAsc(DailyRunStatus status);
