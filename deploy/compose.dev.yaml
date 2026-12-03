@@ -1,0 +1,70 @@
+# 개발 스택: 앱 + DB (BE-036, gitjoop-docs design/01-backend-setup.md §11.2·§11.3). 운영 DB·Resend 키에 닿지 않는다(DEC-28).
+# 배포는 deploy/deploy.sh dev. 설정은 deploy/dev.env(깃 제외, deploy/dev.env.example을 복사해 채움).
+# 포트는 모두 127.0.0.1에만 내보내고, DB 포트는 내보내지 않는다(필요하면 docker compose exec db psql).
+name: gitjoop-dev
+
+services:
+  app:
+    image: gitjoop-app:dev
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        APP_UID: ${APP_UID:-1000}
+    env_file: dev.env
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/gitjoop
+      # 앱의 DB 계정은 DB 컨테이너와 같은 값(dev.env의 POSTGRES_USER·POSTGRES_PASSWORD)을 Spring이 읽게 한다.
+      DB_USERNAME: $${POSTGRES_USER}
+      DB_PASSWORD: $${POSTGRES_PASSWORD}
+      # 컨테이너 안에서는 모든 주소로 관리 커넥터를 연다. 바깥 제한은 아래 127.0.0.1 바인딩이 맡는다(§11.4).
+      GITJOOP_ADMIN_ADDRESS: 0.0.0.0
+      # 개발 프로필: 수집·AI는 실제, 메일·운영자 알림은 파일, 스케줄러·07:50 마감 끔(§11.1)
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "127.0.0.1:8081:8080"
+      - "127.0.0.1:9091:9090"
+    # 메일·운영자 알림 파일: outbox-dir 기본값 var/mail → /app/var/mail → 호스트 var/dev-outbox/mail/ (§11.2 "개발 메일 파일")
+    # 호스트 폴더는 deploy.sh가 앱 사용자가 쓸 수 있게 미리 만든다.
+    volumes:
+      - ../var/dev-outbox:/app/var
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 1g
+    memswap_limit: 1g
+    oom_score_adj: 500
+    restart: unless-stopped
+    # 스케줄러·관리 실행 스레드가 끝나기를 30초 기다린다(02-architecture.md §2.1)
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  db:
+    image: postgres:18
+    env_file: dev.env
+    environment:
+      POSTGRES_DB: gitjoop
+    volumes:
+      - gitjoop-dev-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d gitjoop"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    mem_limit: 512m
+    memswap_limit: 512m
+    oom_score_adj: 500
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  gitjoop-dev-db:
+    name: gitjoop-dev-db

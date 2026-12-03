@@ -7,3 +7,5 @@ out/
 .env
 # local 프로필의 파일 MailSender 출력
 var/
+# 운영·개발 컨테이너의 실제 설정 파일 (비밀값). 예제는 deploy/*.env.example
+deploy/*.env
