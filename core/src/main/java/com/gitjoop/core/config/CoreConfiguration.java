@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(GitjoopProperties.class)
@@ -18,6 +19,12 @@ public class CoreConfiguration {
     @Bean
     public Clock clock() {
         return Clock.system(ZONE);
+    }
+
+    /** 켜진 프로필로 정한 실행 환경 (01-backend-setup.md §11.1). */
+    @Bean
+    public RunEnvironment runEnvironment(Environment environment) {
+        return RunEnvironment.of(environment);
     }
 
     @Bean

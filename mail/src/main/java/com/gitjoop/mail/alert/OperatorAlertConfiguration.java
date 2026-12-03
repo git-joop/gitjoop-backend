@@ -12,19 +12,20 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.web.client.RestClient;
 
 /**
- * {@link OperatorAlertPort} 구현 고르기 (01-backend-setup.md §5.4, BE-031): {@code local} 프로필은 파일 저장, 그 밖에는 디스코드 웹훅.
+ * {@link OperatorAlertPort} 구현 고르기 (01-backend-setup.md §5.4, BE-031): {@code local}·{@code dev} 프로필은 파일 저장, 그 밖에는 디스코드 웹훅
+ * (01-backend-setup.md §11.1).
  */
 @Configuration(proxyBeanMethods = false)
 public class OperatorAlertConfiguration {
 
     @Bean
-    @Profile("local")
+    @Profile({"local", "dev"})
     public OperatorAlertPort fileOperatorAlertSender(MailSendProperties mailSend, Clock clock, GitjoopProperties gitjoop) {
         return new FileOperatorAlertSender(Path.of(mailSend.outboxDir()), clock, gitjoop.site().name());
     }
 
     @Bean
-    @Profile("!local")
+    @Profile("!local & !dev")
     public OperatorAlertPort discordOperatorAlertSender(ObjectProvider<RestClient.Builder> builders,
                                                         GitjoopProperties gitjoop) {
         // 받은 빌더를 바꾸지 않도록 복제해 디스코드 전용 타임아웃을 넣는다

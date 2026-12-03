@@ -20,6 +20,8 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -28,6 +30,7 @@ import org.springframework.web.client.RestClient;
  * 수용 기준:
  * - local 프로필에서는 메일이 파일로 저장되고 Resend를 부르지 않는다.
  * - local이 아닌 프로필에서 RESEND_API_KEY가 비어 있으면 앱(컨텍스트)이 시작되지 않는다.
+ * - BE-035: dev 프로필은 파일로 저장하고, RESEND_API_KEY에 값이 있으면 시작되지 않는다(메시지에 키 값 없음).
  */
 class MailSendConfigurationTest {
 
@@ -87,6 +90,45 @@ class MailSendConfigurationTest {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(MailSender.class)).isInstanceOf(ResendMailSender.class);
         });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void dev_프로필은_키가_비었으면_파일로_저장하고_Resend를_부르지_않는다(String key) {
+        runner().withPropertyValues("spring.profiles.active=dev", "gitjoop.secrets.resend-api-key=" + key)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(MailSender.class)).isInstanceOf(FileMailSender.class);
+                    assertThat(context).doesNotHaveBean(ResendMailSender.class);
+
+                    context.getBean(DailyMailService.class)
+                            .sendPreview(new SampleViews("https://gitjoop.test").digestPreview());
+                    assertThat(files("*.meta.txt")).hasSize(1);
+                    resend.verify(); // Resend 요청 없음
+                });
+        runner().withPropertyValues("spring.profiles.active=dev") // 값 자체가 없을 때도
+                .run(context -> assertThat(context.getBean(MailSender.class)).isInstanceOf(FileMailSender.class));
+    }
+
+    @Test
+    void dev_프로필에서_RESEND_API_KEY에_값이_있으면_시작되지_않고_메시지에_키가_없다() {
+        runner().withPropertyValues("spring.profiles.active=dev", "gitjoop.secrets.resend-api-key=re_dev_secret_123")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).rootCause()
+                            .isInstanceOf(IllegalStateException.class)
+                            .hasMessageContaining("RESEND_API_KEY")
+                            .hasMessageNotContaining("re_dev_secret_123");
+                });
+    }
+
+    @Test
+    void local_프로필은_RESEND_API_KEY에_값이_있어도_뜬다() {
+        runner().withPropertyValues("spring.profiles.active=local", "gitjoop.secrets.resend-api-key=re_test")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(MailSender.class)).isInstanceOf(FileMailSender.class);
+                });
     }
 
     private Stream<Path> files(String glob) throws IOException {
