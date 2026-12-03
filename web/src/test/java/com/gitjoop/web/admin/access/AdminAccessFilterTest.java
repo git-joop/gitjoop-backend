@@ -2,6 +2,9 @@ package com.gitjoop.web.admin.access;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static com.gitjoop.web.admin.access.AdminRequests.ADMIN_PORT;
+import static com.gitjoop.web.admin.access.AdminRequests.admin;
+import static com.gitjoop.web.admin.access.AdminRequests.localPort;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -20,22 +23,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
  * BE-037 수용 기준(F-033, {@code 02-architecture.md} §6.5 "접속 제한")을 MockMvc로 확인한다. 실제 서버가 없으므로 관리 포트는
- * 설정값({@code gitjoop.admin.port}, 기본 9090)이고, 요청이 들어온 포트는 {@link HttpServletRequest#getLocalPort()}
+ * 설정값({@code gitjoop.admin.port}, 기본 9090)이고(요청 도우미는 {@link AdminRequests}), 요청이 들어온 포트는 {@link HttpServletRequest#getLocalPort()}
  * (MockMvc 기본 80 = 일반 포트)로 정한다. 관리 컨트롤러는 BE-041이 만들므로 이 테스트 전용 {@link ProbeController}
  * ({@code /admin/**} 전부)로 "컨트롤러가 불렸는지"를 센다.
  */
 @WebSliceTest
 @Import(AdminAccessFilterTest.ProbeController.class)
 class AdminAccessFilterTest {
-
-    static final int ADMIN_PORT = 9090;
 
     @Autowired MockMvc mvc;
     @Autowired ProbeController probe;
@@ -164,22 +164,10 @@ class AdminAccessFilterTest {
 
     // ── 도우미 ────────────────────────────────────────────────
 
-    /** 관리 포트로 들어온 요청: 받은 커넥터 포트 = 관리 포트, {@code Host}는 브라우저가 보낸 값(터널이면 19090). */
-    private static MockHttpServletRequestBuilder admin(MockHttpServletRequestBuilder request, String host) {
-        return request.with(localPort(ADMIN_PORT)).header(HttpHeaders.HOST, host);
-    }
-
     /** 템플릿 인코딩을 거치지 않은 요청 경로 그대로(겹친 {@code /}, {@code %61} 같은 모양). */
     private static RequestPostProcessor rawUri(String path) {
         return request -> {
             request.setRequestURI(path);
-            return request;
-        };
-    }
-
-    private static RequestPostProcessor localPort(int port) {
-        return request -> {
-            request.setLocalPort(port);
             return request;
         };
     }

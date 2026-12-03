@@ -22,12 +22,16 @@ import java.util.Optional;
 import org.apache.catalina.connector.Connector;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.tomcat.TomcatWebServer;
 import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -104,6 +108,16 @@ class AdminPortServerTest {
             }).isInstanceOf(IOException.class);
         }
 
+        @Test
+        void 테스트_컨트롤러는_앱의_컴포넌트_스캔에서_빠진다(@Autowired BeanFactory beanFactory) throws Exception {
+            // @SpringBootApplication의 스캔이 쓰는 필터와 같은 것: 테스트 컨텍스트가 등록한 TestTypeExcludeFilter에 맡긴다.
+            TypeExcludeFilter scanFilter = new TypeExcludeFilter();
+            scanFilter.setBeanFactory(beanFactory);
+            SimpleMetadataReaderFactory readers = new SimpleMetadataReaderFactory();
+
+            assertThat(scanFilter.match(readers.getMetadataReader(ProbeController.class.getName()), readers)).isTrue();
+        }
+
         private int adminPort() {
             return admin.localPort().orElseThrow();
         }
@@ -161,7 +175,12 @@ class AdminPortServerTest {
         }
     }
 
-    /** 테스트 전용 관리 경로 컨트롤러. BE-041의 실제 관리 경로와 겹치지 않는 주소만 쓴다. */
+    /**
+     * 테스트 전용 관리 경로 컨트롤러. BE-041의 실제 관리 경로와 겹치지 않는 주소만 쓴다. 바깥 클래스에 {@code @Test}가 없어
+     * Boot가 테스트 클래스로 보지 않으므로 {@link TestComponent}를 붙여 app의 다른 테스트 컴포넌트 스캔에서 뺀다
+     * ({@code TestTypeExcludeFilter}). 이 테스트만 {@code @Import}로 올린다.
+     */
+    @TestComponent
     @RestController
     static class ProbeController {
 
