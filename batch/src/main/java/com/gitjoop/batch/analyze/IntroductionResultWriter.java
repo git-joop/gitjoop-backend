@@ -8,6 +8,7 @@ import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -20,7 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *       다른 쪽(마감 정리 등)이 먼저 바꿨으면 결과를 버리되, 응답이 왔다면(늦게 온 응답) 비용이 아직 없는 행에
  *       토큰·비용과 응답 본문만 남긴다(누적 비용에 들어감).
  *   <li><b>AI 원본 출력·실패 이유</b>(F-036): 토큰·비용을 남길 때마다 응답 본문을 {@code ai_raw_output}에 함께 남긴다.
- *       AI 실패면 {@code ai_failure_reason}에 이유를 남기고, 전체 소개면 비운다. 마감·비용 한도 짧은 소개는 채우지 않는다.
+ *       AI 실패면 {@code ai_failure_reason}에 이유를 남기고(처리 중 오류로 남은 행의 단계 끝 정리 포함), 전체 소개면 비운다.
+ *       마감·비용 한도 짧은 소개는 채우지 않는다.
  *   <li><b>근거</b>(DEC-13): {@code evidenceIds}는 그 레포 입력에서 허용한 값만 남기고, 걸러서 하나도 남지 않으면
  *       {@code reason}도 {@code null}로 저장한다.
  * </ul>
@@ -81,8 +83,20 @@ class IntroductionResultWriter {
         });
     }
 
-    /** 그날 대기 행을 모두 짧은 소개로 바꾼다. 바꾼 수. */
-    int sweepPending(long runId, AnalysisStatus status, ShortReason reason) {
+    /** 그날 대기 행을 모두 마감({@code DEADLINE_PASSED}) 짧은 소개로 바꾼다. 실패 이유는 채우지 않는다. 바꾼 수. */
+    int sweepDeadlinePassed(long runId) {
+        return sweepPending(runId, intro -> markShort(intro, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED));
+    }
+
+    /**
+     * 처리 중 오류로 남은 그날 대기 행을 모두 AI 실패({@code AI_FAILED}) 짧은 소개로 바꾸고 고정 이유
+     * {@link AnalysisVerdict#PROCESSING_ERROR}를 남긴다 (gitjoop-docs#105). 바꾼 수.
+     */
+    int sweepFailed(long runId) {
+        return sweepPending(runId, intro -> intro.failAnalysis(AnalysisVerdict.PROCESSING_ERROR, clock.instant()));
+    }
+
+    private int sweepPending(long runId, Consumer<Introduction> change) {
         return Objects.requireNonNull(tx.execute(s -> {
             List<Introduction> pending = em.createQuery("""
                             select i from Introduction i where i.run.id = :runId and i.analysisStatus = :pending
@@ -91,7 +105,7 @@ class IntroductionResultWriter {
                     .setParameter("pending", AnalysisStatus.PENDING)
                     .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                     .getResultList();
-            pending.forEach(intro -> markShort(intro, status, reason));
+            pending.forEach(change);
             return pending.size();
         }));
     }

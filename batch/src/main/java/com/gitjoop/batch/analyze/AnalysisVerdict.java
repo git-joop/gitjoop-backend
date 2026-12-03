@@ -26,6 +26,12 @@ sealed interface AnalysisVerdict {
         return new Full(read.output());
     }
 
+    /**
+     * 응답 처리 중 예상 못 한 예외(저장 오류 등)로 {@code PENDING}에 남은 행을 단계 끝에서 AI 실패로 정리할 때의 이유
+     * (gitjoop-docs#105). 그때는 원인 예외를 갖고 있지 않으므로 고정 문구이고, 원인은 로그로 본다.
+     */
+    static final String PROCESSING_ERROR = "처리 중 오류로 결과를 저장하지 못함";
+
     /** 호출이 예외로 끝났을 때의 실패 이유. */
     static String callFailure(RuntimeException e) {
         String message = e.getMessage();

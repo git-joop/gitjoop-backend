@@ -35,6 +35,8 @@ import org.springframework.stereotype.Component;
  *   <li><b>실패</b>(호출 오류, JSON으로 읽을 수 없음, {@code refusal}·{@code max_tokens}): 짧은 소개 + {@link ShortReason#AI_FAILED}.
  *       응답이 왔으면 토큰·비용은 저장한다(누적 비용에 들어감). 판정과 실패 이유는 {@link AnalysisVerdict}.
  *       응답이 오면 언제나(마감 뒤 응답 포함) 본문을 {@code ai_raw_output}에 남긴다(F-036).
+ *       처리 중 예상 못 한 예외로 대기에 남은 행은 단계 끝에서 AI 실패로 바꾸고 고정 이유
+ *       {@link AnalysisVerdict#PROCESSING_ERROR}를 남긴다(gitjoop-docs#105, 마감이 지났으면 마감).
  *   <li><b>비용 한도</b>(F-032): 호출 직전에 누적 비용(저장된 합 + 이번 실행에서 받은 비용)이 한도를 넘었으면 부르지 않고
  *       짧은 소개 + {@link ShortReason#COST_LIMIT}. 운영자 알림은 호출 직전과 단계 끝에서 확인한다(그날 1통).
  *   <li><b>07:50 마감</b>(F-025): 시각은 주입된 {@link Clock}에서만 읽는다. 마감 이후에 불리면 AI를 부르지 않고 대기 행을 모두
@@ -94,7 +96,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         DailyRun loaded = inputs.run(runId);
         Instant deadline = deadlineEnabled ? deadline(loaded) : null; // null: 마감을 보지 않음
         if (passed(deadline)) {
-            int n = writer.sweepPending(runId, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED);
+            int n = writer.sweepDeadlinePassed(runId);
             log.info("07:50 마감 이후라 AI를 부르지 않고 {}개를 짧은 소개로 바꿨습니다 (run {})", n, runId);
             costs.alertIfOverLimit(runId, costs.spentInDb(runId));
             return;
@@ -165,9 +167,15 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 Thread.currentThread().interrupt();
                 throw new CancellationException("AI 분석 단계가 중단되었습니다. 남은 대기 행은 그대로 둡니다 (run " + runId + ")");
             }
-            boolean late = passed(deadline); // 취소되었거나 처리 중 오류로 남은 대기 행
-            writer.sweepPending(runId, late ? AnalysisStatus.DEADLINE_PASSED : AnalysisStatus.FAILED,
-                    late ? ShortReason.DEADLINE_PASSED : ShortReason.AI_FAILED);
+            // 취소되었거나 처리 중 오류로 남은 대기 행: 마감이 지났으면 마감, 아니면 AI 실패(고정 이유, gitjoop-docs#105)
+            if (passed(deadline)) {
+                writer.sweepDeadlinePassed(runId);
+            } else {
+                int n = writer.sweepFailed(runId);
+                if (n > 0) {
+                    log.warn("처리 중 오류로 남은 {}개를 AI 실패 짧은 소개로 바꿨습니다 (run {})", n, runId);
+                }
+            }
         }
 
         private boolean stopping() {
