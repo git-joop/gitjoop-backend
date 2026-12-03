@@ -1,5 +1,90 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><title>A2 날짜 상세 (admin/run)</title></head>
-<body><h1>A2 날짜 상세 (admin/run)</h1></body>
+<!--/* A2 날짜 상세 (04-ui-design.md §11.2, F-036~F-039). 모델: run(AdminRunDetailView) + 관리 공통. */-->
+<head th:replace="~{admin/fragments :: head(${run.summary.running})}"></head>
+<body class="admin">
+<header th:replace="~{admin/fragments :: top}"></header>
+<main class="admin-main">
+    <h1 th:text="${run.summary.dateLabel}">12월 2일 (수)</h1>
+
+    <div class="table-wrap">
+        <table class="summary">
+            <thead><tr><th:block th:replace="~{admin/fragments :: summary-head-cells}"></th:block></tr></thead>
+            <tbody>
+            <tr><th:block th:replace="~{admin/fragments :: summary-cells(${run.summary})}"></th:block></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="actions" th:if="${run.batchRunnable or run.previewResendable}">
+        <form method="post" th:if="${run.batchRunnable}" th:action="@{/admin/batch}">
+            <input type="hidden" name="date" th:value="${run.summary.date}">
+            <button type="submit">배치 실행</button>
+        </form>
+        <form method="post" th:if="${run.previewResendable}" th:action="@{${run.summary.url} + '/preview-mail'}">
+            <button type="submit">미리보기 메일 다시 보내기</button>
+        </form>
+    </div>
+
+    <p class="empty" th:unless="${run.exists}">이 날짜에는 배치 기록이 없어요.</p>
+
+    <th:block th:if="${run.exists}">
+        <div class="table-wrap" th:unless="${run.repos.isEmpty()}">
+            <table class="repos">
+                <thead>
+                <tr>
+                    <th scope="col">순위</th>
+                    <th scope="col">레포</th>
+                    <th scope="col">분량</th>
+                    <th scope="col">짧은 소개 사유</th>
+                    <th scope="col">비용</th>
+                    <th scope="col">분석 시각</th>
+                    <th scope="col">AI 입력</th>
+                    <th scope="col">다시 분석</th>
+                </tr>
+                </thead>
+                <tbody th:each="repo : ${run.repos}">
+                <tr class="repo" th:id="${repo.anchorId}">
+                    <td class="num" th:text="${repo.rankLabel}">1위</td>
+                    <td><a th:href="${repo.githubUrl}" th:text="${repo.fullName}">owner/name</a></td>
+                    <td th:text="${repo.volumeLabel}">전체 소개</td>
+                    <td>
+                        <span th:text="${repo.shortReasonLabel}">AI 실패</span>
+                        <span class="reason-detail" th:if="${repo.shortReasonDetail != null}"
+                              th:text="${repo.shortReasonDetail}">응답이 REFUSAL로 끝남</span>
+                    </td>
+                    <td class="num" th:text="${repo.cost}">$0.31</td>
+                    <td class="num" th:text="${repo.analyzedAtLabel}">12/2 06:41</td>
+                    <td><a th:href="@{${repo.inputUrl}}">AI 입력 보기</a></td>
+                    <td>
+                        <form method="post" th:if="${repo.reanalyzable}" th:action="@{${repo.reanalyzeUrl}}">
+                            <button type="submit">다시 분석</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr class="repo-detail">
+                    <td colspan="8">
+                        <details>
+                            <summary>AI 원본 출력·실패 이유</summary>
+                            <h3>AI 원본 출력</h3>
+                            <pre th:text="${repo.aiRawOutput ?: '(기록 없음)'}">(기록 없음)</pre>
+                            <th:block th:if="${repo.aiFailureReason != null}">
+                                <h3>AI 실패 이유</h3>
+                                <pre th:text="${repo.aiFailureReason}">응답이 REFUSAL로 끝남</pre>
+                            </th:block>
+                        </details>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <section class="mail" th:if="${run.mailUrl != null}">
+            <h2>메일 보기</h2>
+            <p><a th:href="@{${run.mailUrl}}" target="_blank" rel="noopener">새 창으로 열기</a></p>
+            <iframe class="mail-frame" th:src="@{${run.mailUrl}}" title="그날 메일"></iframe>
+        </section>
+    </th:block>
+</main>
+</body>
 </html>

@@ -1,0 +1,135 @@
+/*
+ * 관리 화면 스타일 (04-ui-design.md §11). 관리 화면은 서비스 테마(theme.yml) 밖이라 색을 이 파일에 직접 둔다.
+ * 테마를 바꿔도 운영/개발 구분 색이 바뀌면 안 되기 때문이다. 시스템 글꼴, 넓은 PC 화면 기준(최소 폭 960px).
+ * /admin/admin.css로 받는다(관리 포트는 관리 경로 밖을 404로 막음, 02 §6.5). 바깥 자원을 부르지 않는다.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body.admin {
+    margin: 0;
+    min-width: 960px;
+    background: #ffffff;
+    color: #111827;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+a { color: #1d4ed8; }
+a:visited { color: #6d28d9; }
+
+/* ── 실행 환경 띠 (§11.1): 흰 글자, 명암비 4.5:1 이상 ── */
+.env-band {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 16px;
+    color: #ffffff;
+    font-weight: 700;
+}
+.env-band--production { background: #b91c1c; min-height: 48px; font-size: 18px; } /* 운영: 흰 글자와 6.5:1 */
+.env-band--development { background: #1d4ed8; } /* 개발: 6.7:1 */
+.env-band--local { background: #4b5563; }       /* 로컬: 7.6:1 */
+
+/* ── 메뉴·안내 줄 ── */
+.menu {
+    padding: 8px 16px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f9fafb;
+}
+.menu__sep { margin: 0 6px; color: #6b7280; }
+
+.notice {
+    margin: 0;
+    padding: 8px 16px;
+    border-bottom: 1px solid #e5e7eb;
+}
+.notice--success { background: #dcfce7; color: #14532d; }
+.notice--warning { background: #fef9c3; color: #713f12; }
+
+/* ── 본문 ── */
+.admin-main { padding: 16px; }
+h1 { font-size: 20px; margin: 0 0 12px; }
+h2 { font-size: 16px; margin: 24px 0 8px; }
+h3 { font-size: 13px; margin: 12px 0 4px; }
+
+.hint { color: #4b5563; font-size: 12px; margin: 4px 0 16px; }
+.empty { color: #4b5563; padding: 16px 0; }
+
+form { display: inline; margin: 0; }
+.batch-form { display: flex; gap: 8px; align-items: center; }
+.actions { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+
+button, .button-link {
+    display: inline-block;
+    padding: 4px 12px;
+    border: 1px solid #9ca3af;
+    border-radius: 4px;
+    background: #f3f4f6;
+    color: #111827;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+button:hover, .button-link:hover { background: #e5e7eb; }
+button.danger { border-color: #b91c1c; background: #b91c1c; color: #ffffff; }
+button.danger:hover { background: #991b1b; }
+
+/* ── 표: 가로 스크롤 허용 ── */
+.table-wrap { overflow-x: auto; margin: 8px 0 16px; }
+table { border-collapse: collapse; }
+th, td {
+    padding: 6px 8px;
+    border: 1px solid #e5e7eb;
+    text-align: left;
+    vertical-align: top;
+}
+thead th { background: #f3f4f6; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.col-date { white-space: nowrap; }
+
+.running {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: #1d4ed8;
+    color: #ffffff;
+    font-size: 12px;
+}
+tr.is-running td { background: #eff6ff; }
+
+.alerts { margin: 0; padding-left: 16px; }
+.reason-detail { display: block; color: #4b5563; font-size: 12px; }
+
+.repo-detail td { background: #f9fafb; }
+details summary { cursor: pointer; color: #374151; }
+
+pre {
+    margin: 0;
+    padding: 8px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.prompt { margin-bottom: 16px; }
+
+.mail-frame { width: 100%; height: 800px; border: 1px solid #e5e7eb; }
+
+.settings th[scope="row"] { background: #f9fafb; white-space: nowrap; }
+.secrets .present { color: #14532d; }
+.secrets .absent { color: #b91c1c; font-weight: 700; }
+
+.warning-box {
+    max-width: 720px;
+    padding: 16px;
+    border: 2px solid #b91c1c;
+    border-radius: 6px;
+    background: #fef2f2;
+    color: #7f1d1d;
+}
+.warning-box p { margin: 0 0 12px; }
