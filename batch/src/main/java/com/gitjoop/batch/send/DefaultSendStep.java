@@ -131,7 +131,6 @@ public class DefaultSendStep implements SendStep {
         if (run.getPreview() == null) {
             throw new IllegalStateException("메일 준비(PrepareStep)가 끝나지 않아 발송할 수 없다: " + run.getRunDate());
         }
-        // 내용을 행보다 먼저 만들어, 실패하면 행이 없어 다시 실행할 수 있다.
         DigestView digest = digests.build(run);
 
         tx.executeWithoutResult(status -> fixRecipients(runId));

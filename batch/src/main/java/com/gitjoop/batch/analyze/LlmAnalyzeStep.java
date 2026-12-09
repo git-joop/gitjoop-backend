@@ -246,7 +246,6 @@ public class LlmAnalyzeStep implements AnalyzeStep {
 
         private void callEnded() {
             calling.remove(Thread.currentThread());
-            // 응답 전에 온 취소 인터럽트 표시가 저장을 방해하지 않게 지운다.
             Thread.interrupted();
         }
 
