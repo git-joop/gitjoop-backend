@@ -1,15 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  관리 화면 공통 조각 (04-ui-design.md §11.1). 관리 화면은 테마 밖이라 공개 화면의 fragments/head·header·footer와
-  site.css를 쓰지 않고, 색은 /admin/admin-tokens.css에만 둔다 (04 §11).
-
-  쓰는 법:
-    <head th:replace="~{admin/fragments :: head(${새로_고침_여부})}"></head>
-    <body class="admin"><header th:replace="~{admin/fragments :: top}"></header> ...
-
-  모델: meta(title, noindex), site.name, admin(AdminHeaderView), notice(AdminNotice 또는 null).
-*/-->
 <head th:fragment="head(refresh)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,7 +24,6 @@
        th:text="${notice.label}">안내</p>
 </header>
 
-<!--/* A1 행과 A2 요약이 같이 쓰는 칸 (04 §11.2): 날짜 칸을 뺀 나머지. 머리는 summary-head-cells. */-->
 <table>
     <tr>
         <th:block th:fragment="summary-head-cells">

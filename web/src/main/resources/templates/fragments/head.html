@@ -1,14 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  공통 <head> (03-frontend-stack.md §3·§8). 쓰는 법:
-    <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/head :: head}"></head>
-  모델: meta(title, description, noindex), theme.
-  색·글꼴 값은 theme(= theme.yml)에서만 온다. theme.light/dark의 각 토큰을 CSS 변수 --{토큰}으로 만들고,
-  site.css는 var(--토큰)만 쓴다. 다크 모드는 prefers-color-scheme로 자동 전환한다.
-  웹 글꼴: theme.fontWeb의 맨 앞 이름(따옴표 포함 그대로)으로 @font-face를 만들고, 파일은 앱이 직접 제공한다(/fonts/, CDN 없음).
-*/-->
 <head th:fragment="head">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

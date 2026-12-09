@@ -64,6 +64,21 @@ class CardStyleTest {
         assertThat(reason.group(1)).contains("왜 주목받나요?", "근거: " + withReason.evidenceText());
     }
 
+    @Test
+    void 본문_줄_높이는_1_7이고_카드는_그림자_없이_1px_테두리다() throws Exception {
+        String css = css();
+        assertThat(RenderedCss.declaration(css, "body", "line-height")).isEqualTo("1.7");
+        assertThat(RenderedCss.declaration(css, ".card", "border")).isEqualTo("1px solid var(--border)");
+        assertThat(css).doesNotContain("box-shadow");
+    }
+
+    @Test
+    void 숫자는_자릿수를_맞추고_AI_글은_줄바꿈을_살린다() throws Exception {
+        assertThat(RenderedCss.declaration(css(), ".num", "font-variant-numeric"))
+                .isEqualTo("tabular-nums");
+        assertThat(RenderedCss.declaration(css(), ".pre-line", "white-space")).isEqualTo("pre-line");
+    }
+
     /** 공개 페이지가 부르는 CSS(주석 뺌, 06 §6-2). */
     String css() throws Exception {
         return RenderedCss.withoutComments(RenderedCss.publicPage(mvc));

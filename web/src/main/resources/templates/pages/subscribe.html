@@ -1,10 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  W2 구독 페이지 (04-ui-design.md §7.3, F-001). 경로 GET·POST /subscribe.
-  모델: form(SubscribeForm, 오류 시 입력값 유지), errors(POST 오류 응답에만. 없으면 null 또는 빈 Set), site, theme, meta.
-  폼·오류 문구(§8.3)·동의 요약은 fragments/subscribe-form(전체 폼)이 그린다. W1에서 보낸 폼의 오류도 이 화면에서 보여준다.
-*/-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>

@@ -1,12 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  W10 레포 상세 (04-ui-design.md §7.7, F-013, F-026). 경로 GET /repos/{owner}/{name}, 모델: repo, site, theme, meta.
-  머리: 이름 · GitHub에서 보기 · ★ 총 · 나이.
-  가장 최근 "전체 소개"(latestIntro): hook / oneLiner / 쉽게 말하면 / 왜 주목받나요? + 근거 / 자세한 분석(접힘).
-    소개 글은 W9 카드와 같은 조각(fragments/card :: intro-card)을 쓴다. 없으면 빈 상태 문구.
-  소개 이력: 최신순, 날짜는 그날 W9의 이 레포 위치(url = /archive/{날짜}#{anchorId}) 링크 · 순위 · 소개 분량.
-*/-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>

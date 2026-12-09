@@ -1,9 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  W4 인증 완료 (04-ui-design.md §7.4, F-003, S1-5). 경로 POST /subscribe/verify (유효). 모델: previewMode, site, theme, meta(noindex).
-  "내일"이라고 쓰지 않는다(08:00 전에 인증하면 그날 메일부터 받음). 미리보기 기간(previewMode = true)이면 본문을 바꾼다.
-*/-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>

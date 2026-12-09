@@ -1,24 +1,15 @@
 <!DOCTYPE html>
-<!--/*
-  정기 메일(mail/daily.html) 카드 조각 (FE-004·FE-005, 04-ui-design.md §4.2·§4.4).
-  이 파일은 메일로 직접 보내지 않는다. 색은 theme.light['토큰'], 글꼴은 theme.fontMail.
-  메일 노출 필드만 쓴다: easyExplanation·evidenceText·detail은 쓰지 않는다 (DEC-2, planning/02 §4.2).
-*/-->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <table role="presentation">
   <tr>
-    <!--/* 섹션 제목 (이모지 없음) */-->
     <td th:fragment="sectionTitle(title)"
         th:style="|padding:20px 4px 10px 4px;font-family:${theme.fontMail};font-size:17px;line-height:1.5;font-weight:bold;color:${theme.light['text']};|"
         th:text="${title}">섹션 제목</td>
   </tr>
   <tr>
-    <!--/* 카드 하나 (FE-005). kind == FULL이면 전체 소개 카드(§4.2), 그 밖이면 짧은 소개 한 줄(§4.4).
-         순위 변화 색은 trend UP → up, DOWN → down, SAME → text-muted (§8.3). rankChange가 null이면 변화 표기를 숨긴다 (§5.2). */-->
     <td th:fragment="card(card)" style="padding:0;">
 
-      <!--/* ── 전체 소개 카드 (§4.2) ── */-->
       <table th:if="${card.full}"
              role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
         <tr>
@@ -28,7 +19,6 @@
                    th:attr="bgcolor=${theme.light['surface']}">
               <tr>
                 <td th:style="|padding:16px;font-family:${theme.fontMail};color:${theme.light['text']};font-size:15px;line-height:1.7;|">
-                  <!--/* 순위·변화. 연속 탑10 일수는 쓰지 않는다 (04 §4.2) */-->
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
                       <td align="left" valign="middle"
@@ -39,7 +29,6 @@
                     </tr>
                   </table>
 
-                  <!--/* hook이 제목, 레포 이름은 그 아래 */-->
                   <p th:if="${card.hook != null}"
                      th:style="|margin:10px 0 2px 0;font-family:${theme.fontMail};font-size:17px;line-height:1.5;font-weight:bold;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"
                      th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</p>
@@ -48,7 +37,6 @@
                      th:style="|color:${theme.light['accent']};text-decoration:none;|"
                      th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
 
-                  <!--/* ★ 오늘 · 총 · 나이 */-->
                   <p th:style="|margin:0 0 10px 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};font-variant-numeric:tabular-nums;|"
                      th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
 
@@ -56,7 +44,6 @@
                      th:style="|margin:0 0 10px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"
                      th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
 
-                  <!--/* reason 블록: null이면 블록 전체를 숨김 (DEC-13) */-->
                   <table th:if="${card.reason != null}"
                          role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 10px 0;">
                     <tr>
@@ -76,8 +63,6 @@
         </tr>
       </table>
 
-      <!--/* ── 짧은 소개 한 줄 (§4.4): 같은 순위 자리에 카드 대신 둔다.
-           순위 · 순위 변화 · 이름(GitHub 링크) · ★ 오늘 · 총. 연속 탑10 일수·사유·Trending 원문 설명(#6)은 쓰지 않는다. */-->
       <table th:unless="${card.full}"
              role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
              th:style="|width:100%;border-top:1px solid ${theme.light['border']};border-bottom:1px solid ${theme.light['border']};|">

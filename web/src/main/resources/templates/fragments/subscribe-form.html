@@ -1,14 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  구독 폼 (W1·W2 공용, 04-ui-design.md §7.2·§7.3, 02-architecture.md §6.2).
-  쓰는 법:
-    W2: <form th:replace="~{fragments/subscribe-form :: subscribe-form(false)}"></form>   동의 항목 요약까지
-    W1: <form th:replace="~{fragments/subscribe-form :: subscribe-form(true)}"></form>    동의 문구 한 줄 + 처리방침 링크
-  모델: form(SubscribeForm: email, consent, errors). 오류 문구는 form.emailError·form.consentError로 보인다.
-  POST /subscribe (email, consent=true). 브라우저 검사(type=email, required)는 보조이고 서버 검사가 기준이다(03 §2).
-  오류 문구는 04-ui-design.md §8.3.
-*/-->
 <body>
 <form class="subscribe-form" method="post" th:action="@{/subscribe}"
       th:fragment="subscribe-form(compact)">

@@ -1,12 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  W11 개인정보 처리방침 (04-ui-design.md §7.8, F-030, DEC-21). 경로 GET /privacy. 모델: site(name, contact, mailProcessor), theme, meta.
-  내용은 planning/02-user-scenarios.md §5.1 항목을 그대로 정적 문구로 쓴다:
-  수집 항목, 이용 목적, 보관 기간, 처리 위탁(Resend), 국외 이전(미국), 제3자 제공, 이용자 권리, 문의처.
-  서비스 이름은 site.name, 위탁 업체는 site.mailProcessor, 문의처는 site.contact(설정값)를 쓴다.
-  문의처가 비어 있으면(OPEN-10 결정 전) 정해지면 알린다는 문구를 보여준다.
-*/-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>

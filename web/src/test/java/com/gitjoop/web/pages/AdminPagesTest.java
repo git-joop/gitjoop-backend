@@ -199,6 +199,48 @@ class AdminPagesTest {
                 .isNotEqualTo(resolved(css, ".notice--success", "background"));
     }
 
+    @Test
+    void admin_css는_시스템_글꼴과_최소_폭_960px이고_표는_가로_스크롤을_허용한다() throws Exception {
+        String css = renderedAdminCss();
+        assertThat(RenderedCss.declaration(css, "body.admin", "min-width")).isEqualTo("960px");
+        assertThat(RenderedCss.declaration(css, "body.admin", "font-family")).startsWith("system-ui,");
+        assertThat(RenderedCss.declaration(css, ".table-wrap", "overflow-x")).isEqualTo("auto");
+        for (String[] page : new String[][] {{"runs", "list"}, {"run", "sent"}}) {
+            org.jsoup.nodes.Document html = org.jsoup.Jsoup.parse(render(page[0], page[1]));
+            assertThat(html.select("table"))
+                    .as(page[0])
+                    .isNotEmpty()
+                    .allSatisfy(table -> assertThat(
+                                    table.parent() != null && table.parent().hasClass("table-wrap"))
+                            .as(table.className())
+                            .isTrue());
+        }
+    }
+
+    @Test
+    void A1_행과_A2_요약은_날짜_칸을_뺀_같은_칸을_쓴다() throws Exception {
+        List<String> a1 = org.jsoup.Jsoup.parse(render("runs", "list"))
+                .select("table.runs thead th")
+                .eachText();
+        List<String> a2 = org.jsoup.Jsoup.parse(render("run", "sent"))
+                .select("table.summary thead th")
+                .eachText();
+        assertThat(a1.getFirst()).isEqualTo("날짜");
+        assertThat(a1.subList(1, a1.size())).isEqualTo(a2);
+        assertThat(org.jsoup.Jsoup.parse(render("runs", "list"))
+                        .select("table.runs tbody tr")
+                        .first()
+                        .select("> td")
+                        .size())
+                .isEqualTo(a1.size());
+        assertThat(org.jsoup.Jsoup.parse(render("run", "sent"))
+                        .select("table.summary tbody tr")
+                        .first()
+                        .select("> td")
+                        .size())
+                .isEqualTo(a2.size());
+    }
+
     // ── A1 날짜별 상태 ─────────────────────────────────────────
 
     @Test
