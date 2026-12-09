@@ -39,9 +39,11 @@ class ArchiveControllerTest {
 
     static final String DEFAULT_DESCRIPTION = "GitHub Trending을 매일 한국어로 정리해 메일로 보내 드려요.";
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
     /** {@link WebSliceTest}가 목 빈으로 둔다 (gitjoop-docs#59). 테스트마다 초기화된다. */
-    @Autowired ArchiveQueryService archive;
+    @Autowired
+    ArchiveQueryService archive;
 
     final SampleViews samples = new SampleViews("https://gitjoop.test");
 
@@ -62,7 +64,8 @@ class ArchiveControllerTest {
                 .andReturn();
         // errors는 넣지 않아도 된다 (gitjoop-docs#19). 넣는다면 비어 있어야 한다.
         Object errors = result.getModelAndView().getModel().get("errors");
-        assertThat(errors == null || ((java.util.Collection<?>) errors).isEmpty()).isTrue();
+        assertThat(errors == null || ((java.util.Collection<?>) errors).isEmpty())
+                .isTrue();
     }
 
     @Test
@@ -114,8 +117,7 @@ class ArchiveControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/archive-detail"))
                 .andExpect(model().attribute("digest", digest))
-                .andExpect(model().attribute("meta",
-                        new PageMeta("11월 25일 (수) · 깃줍", digest.preheader(), false)))
+                .andExpect(model().attribute("meta", new PageMeta("11월 25일 (수) · 깃줍", digest.preheader(), false)))
                 .andExpect(model().attributeExists("site", "theme"));
     }
 
@@ -123,13 +125,15 @@ class ArchiveControllerTest {
     void 공개되지_않은_날짜는_404와_error_404다() throws Exception {
         given(archive.digest(LocalDate.of(2026, 11, 26))).willReturn(Optional.empty());
 
-        expectNotFoundPage(mvc.perform(get("/archive/2026-11-26").accept(MediaType.TEXT_HTML)).andReturn());
+        expectNotFoundPage(mvc.perform(get("/archive/2026-11-26").accept(MediaType.TEXT_HTML))
+                .andReturn());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"abc", "2026-1-5", "20261125", "2026-02-30", "2026-13-01", "2026-11-25x"})
     void 잘못된_날짜_형식은_조회하지_않고_404와_error_404다(String date) throws Exception {
-        expectNotFoundPage(mvc.perform(get("/archive/" + date).accept(MediaType.TEXT_HTML)).andReturn());
+        expectNotFoundPage(
+                mvc.perform(get("/archive/" + date).accept(MediaType.TEXT_HTML)).andReturn());
         verify(archive, never()).digest(any());
     }
 
@@ -145,8 +149,12 @@ class ArchiveControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/repo"))
                 .andExpect(model().attribute("repo", repo))
-                .andExpect(model().attribute("meta",
-                        new PageMeta(repo.fullName() + " · 깃줍", repo.latestIntro().oneLiner(), false)))
+                .andExpect(model().attribute(
+                                "meta",
+                                new PageMeta(
+                                        repo.fullName() + " · 깃줍",
+                                        repo.latestIntro().oneLiner(),
+                                        false)))
                 .andExpect(model().attributeExists("site", "theme"));
     }
 
@@ -158,14 +166,14 @@ class ArchiveControllerTest {
 
         mvc.perform(get("/repos/" + repo.fullName()))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("meta",
-                        new PageMeta(repo.fullName() + " · 깃줍", DEFAULT_DESCRIPTION, false)));
+                .andExpect(
+                        model().attribute("meta", new PageMeta(repo.fullName() + " · 깃줍", DEFAULT_DESCRIPTION, false)));
     }
 
     @Test
     void 점이_들어간_레포_이름도_그대로_서비스에_넘긴다() throws Exception {
-        RepoPageView repo = new RepoPageView("vercel/next.js", "https://github.com/vercel/next.js",
-                "120k", "9년 차", null, null, java.util.List.of());
+        RepoPageView repo = new RepoPageView(
+                "vercel/next.js", "https://github.com/vercel/next.js", "120k", "9년 차", null, null, java.util.List.of());
         given(archive.repoPage("vercel", "next.js")).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/vercel/next.js"))
@@ -178,7 +186,8 @@ class ArchiveControllerTest {
     void 공개된_소개가_없는_레포는_404와_error_404다() throws Exception {
         given(archive.repoPage(anyString(), anyString())).willReturn(Optional.empty());
 
-        expectNotFoundPage(mvc.perform(get("/repos/nobody/nothing").accept(MediaType.TEXT_HTML)).andReturn());
+        expectNotFoundPage(mvc.perform(get("/repos/nobody/nothing").accept(MediaType.TEXT_HTML))
+                .andReturn());
     }
 
     // ── GET /privacy (W11) ───────────────────────────────────────────
@@ -188,8 +197,7 @@ class ArchiveControllerTest {
         MvcResult result = mvc.perform(get("/privacy"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/privacy"))
-                .andExpect(model().attribute("meta",
-                        new PageMeta("개인정보 처리방침 · 깃줍", DEFAULT_DESCRIPTION, false)))
+                .andExpect(model().attribute("meta", new PageMeta("개인정보 처리방침 · 깃줍", DEFAULT_DESCRIPTION, false)))
                 .andExpect(model().attributeExists("theme"))
                 .andReturn();
         SiteView site = (SiteView) result.getModelAndView().getModel().get("site");

@@ -42,10 +42,17 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
     /** 비용 한도 알림 제목에 들어가는 문구 (02-architecture.md §2.4). */
     protected static final String COST_LIMIT_LABEL = AlertType.AI_COST_LIMIT.label();
 
-    @Autowired protected CollectStep collectStep;
-    @Autowired protected SelectStep selectStep;
-    @Autowired protected DetailStep detailStep;
-    @Autowired protected AnalyzeStep analyzeStep;
+    @Autowired
+    protected CollectStep collectStep;
+
+    @Autowired
+    protected SelectStep selectStep;
+
+    @Autowired
+    protected DetailStep detailStep;
+
+    @Autowired
+    protected AnalyzeStep analyzeStep;
 
     /** 탑10 레포 이름 (순위순). */
     protected static String repo(int rank) {
@@ -101,7 +108,8 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
 
     /** 스키마에 맞는 응답 (planning/03 §4.4 출력 필드). */
     protected static String validJson(String reason, String... evidenceIds) {
-        String ids = java.util.Arrays.stream(evidenceIds).map(id -> "\"" + id + "\"")
+        String ids = java.util.Arrays.stream(evidenceIds)
+                .map(id -> "\"" + id + "\"")
                 .collect(Collectors.joining(", ", "[", "]"));
         return """
                 {"hook": "생긴 지 6일 된 신인이 단숨에 1위로",
@@ -114,13 +122,15 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
     }
 
     protected static GitHubRelease release(String tag, Instant publishedAt) {
-        return new GitHubRelease(tag, tag, "릴리스 노트 " + tag, "https://github.com/x/y/releases/tag/" + tag,
-                publishedAt, false, false);
+        return new GitHubRelease(
+                tag, tag, "릴리스 노트 " + tag, "https://github.com/x/y/releases/tag/" + tag, publishedAt, false, false);
     }
 
     /** 그 레포에 간 AI 요청. */
     protected List<LlmRequest> requestsFor(int rank) {
-        return llm.requests().stream().filter(r -> r.userPrompt().contains(promptKey(rank))).toList();
+        return llm.requests().stream()
+                .filter(r -> r.userPrompt().contains(promptKey(rank)))
+                .toList();
     }
 
     /** 그날 소개 행: {@code owner/name} → 행 값. 순위순. */

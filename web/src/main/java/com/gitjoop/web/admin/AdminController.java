@@ -42,6 +42,7 @@ class AdminController {
 
     /** 날짜 경로·값은 {@code yyyy-MM-dd}(KST)다. ISO 형식은 엄격해서 {@code 2026-1-5}, {@code 2026-02-30}을 거절한다. */
     private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE;
+
     private static final String CONFIRMED = "yes";
 
     private final AdminQueryService admin;
@@ -88,8 +89,8 @@ class AdminController {
 
     /** A4 AI 입력 (F-036). 그날 그 레포의 소개 행이 없으면 404. 상세 수집이 실패했으면 프롬프트 없이 200. */
     @GetMapping("/admin/runs/{date}/repos/{owner}/{name}/input")
-    ModelAndView input(@PathVariable("date") String date, @PathVariable("owner") String owner,
-                       @PathVariable("name") String name) {
+    ModelAndView input(
+            @PathVariable("date") String date, @PathVariable("owner") String owner, @PathVariable("name") String name) {
         LocalDate day = pathDate(date);
         String fullName = owner + "/" + name;
         return admin.inputView(day, fullName, batch.analysisInput(day, fullName))
@@ -114,8 +115,9 @@ class AdminController {
      * 시작을 맡기고 303 → A2.
      */
     @PostMapping("/admin/batch")
-    ModelAndView startBatch(@RequestParam(name = "date", required = false) String date,
-                            @RequestParam(name = "confirm", required = false) String confirm) {
+    ModelAndView startBatch(
+            @RequestParam(name = "date", required = false) String date,
+            @RequestParam(name = "confirm", required = false) String confirm) {
         LocalDate day = parse(date).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
         if (admin.batchNeedsConfirmation() && !CONFIRMED.equals(confirm)) {
             return new ModelAndView(AdminPages.CONFIRM)
@@ -127,8 +129,8 @@ class AdminController {
 
     /** 다시 분석 (F-038). 끝날 때까지 기다린 뒤 303 → A2의 그 레포 행. 그날 그 레포의 소개 행이 없으면 404. */
     @PostMapping("/admin/runs/{date}/repos/{owner}/{name}/reanalyze")
-    ModelAndView reanalyze(@PathVariable("date") String date, @PathVariable("owner") String owner,
-                           @PathVariable("name") String name) {
+    ModelAndView reanalyze(
+            @PathVariable("date") String date, @PathVariable("owner") String owner, @PathVariable("name") String name) {
         LocalDate day = pathDate(date);
         ReanalyzeResult result = batch.reanalyze(day, owner + "/" + name);
         if (result == ReanalyzeResult.NOT_FOUND) {
@@ -172,8 +174,8 @@ class AdminController {
 
     /** 303 → {@code /admin/runs/{date}?notice={notice}[#{anchor}]}. 모델 속성은 주소에 붙이지 않는다. */
     private static ModelAndView redirect(LocalDate date, AdminNotice notice, String anchor) {
-        String url = "/admin/runs/" + date.format(DATE) + "?notice=" + notice.name()
-                + (anchor == null ? "" : "#" + anchor);
+        String url =
+                "/admin/runs/" + date.format(DATE) + "?notice=" + notice.name() + (anchor == null ? "" : "#" + anchor);
         RedirectView view = new RedirectView(url, true);
         view.setStatusCode(HttpStatus.SEE_OTHER);
         view.setExposeModelAttributes(false);

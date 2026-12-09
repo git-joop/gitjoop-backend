@@ -39,12 +39,23 @@ class LongTextColumnTest {
     private static final Instant NOW = Instant.parse("2026-11-24T20:00:00Z");
     private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
 
-    @Autowired EntityManager em;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired ReleaseRepository releases;
-    @Autowired RepoDetailSnapshotRepository details;
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    ReleaseRepository releases;
+
+    @Autowired
+    RepoDetailSnapshotRepository details;
 
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
@@ -74,7 +85,8 @@ class LongTextColumnTest {
         String tag = text("t", 300);
         String name = text("n", 1_000);
         String htmlUrl = "https://github.com/acme/turbo-lint/releases/tag/" + text("u", 2_000 - 48);
-        Long releaseId = releases.saveAndFlush(new Release(repo, tag, name, "notes", htmlUrl, NOW, NOW)).getId();
+        Long releaseId = releases.saveAndFlush(new Release(repo, tag, name, "notes", htmlUrl, NOW, NOW))
+                .getId();
 
         RepoDetailSnapshot detail = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
         detail.setLatestReleaseTag(tag);
@@ -86,9 +98,12 @@ class LongTextColumnTest {
         assertThat(read.getTag()).isEqualTo(tag);
         assertThat(read.getName()).isEqualTo(name);
         assertThat(read.getHtmlUrl()).isEqualTo(htmlUrl);
-        assertThat(details.findByRepoAndRun(repos.findById(repo.getId()).orElseThrow(),
-                runs.findById(run.getId()).orElseThrow()))
-                .get().extracting(RepoDetailSnapshot::getLatestReleaseTag).isEqualTo(tag);
+        assertThat(details.findByRepoAndRun(
+                        repos.findById(repo.getId()).orElseThrow(),
+                        runs.findById(run.getId()).orElseThrow()))
+                .get()
+                .extracting(RepoDetailSnapshot::getLatestReleaseTag)
+                .isEqualTo(tag);
     }
 
     private static String text(String unit, int length) {

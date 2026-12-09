@@ -32,8 +32,11 @@ public class DailyRunTransitions {
     private final EntityManager em;
     private final TransactionTemplate tx;
 
-    public DailyRunTransitions(DailyRunRepository runs, TrendingSnapshotRepository snapshots, EntityManager em,
-                               PlatformTransactionManager transactionManager) {
+    public DailyRunTransitions(
+            DailyRunRepository runs,
+            TrendingSnapshotRepository snapshots,
+            EntityManager em,
+            PlatformTransactionManager transactionManager) {
         this.runs = runs;
         this.snapshots = snapshots;
         this.em = em;
@@ -98,7 +101,7 @@ public class DailyRunTransitions {
                 case READY -> run.setReadyAt(now);
                 case SENDING -> run.setSendStartedAt(now);
                 case SENT -> run.setSentAt(now);
-                default -> { }
+                default -> {}
             }
             return before;
         });
@@ -124,7 +127,10 @@ public class DailyRunTransitions {
                 return false;
             }
             if (run.getStatus() == DailyRunStatus.COLLECT_FAILED) {
-                snapshots.findByRun(run).filter(snapshot -> !snapshot.isSuccess()).ifPresent(snapshots::delete);
+                snapshots
+                        .findByRun(run)
+                        .filter(snapshot -> !snapshot.isSuccess())
+                        .ifPresent(snapshots::delete);
             }
             run.setStatus(DailyRunStatus.COLLECTING);
             run.setPreview(null);

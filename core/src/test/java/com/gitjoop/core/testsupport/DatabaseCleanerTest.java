@@ -26,8 +26,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class DatabaseCleanerTest {
 
-    @Autowired JdbcTemplate jdbc;
-    @Autowired DailyRunRepository runs;
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    DailyRunRepository runs;
 
     @Test
     void Flyway가_만든_표를_flyway_schema_history만_빼고_모두_비운다() {
@@ -37,7 +40,8 @@ class DatabaseCleanerTest {
                 where table_schema = current_schema() and table_type = 'BASE TABLE'
                 """, String.class);
 
-        assertThat(cleaner.tables()).contains("daily_run", "subscriber", "delivery", "introduction", "repository")
+        assertThat(cleaner.tables())
+                .contains("daily_run", "subscriber", "delivery", "introduction", "repository")
                 .doesNotContain("flyway_schema_history")
                 .hasSize(all.size() - 1);
 
@@ -46,9 +50,11 @@ class DatabaseCleanerTest {
 
         for (String table : cleaner.tables()) {
             assertThat(jdbc.queryForObject("select count(*) from \"" + table + "\"", Integer.class))
-                    .as(table).isZero();
+                    .as(table)
+                    .isZero();
         }
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Integer.class)).isPositive();
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Integer.class))
+                .isPositive();
     }
 
     @Test
@@ -61,7 +67,8 @@ class DatabaseCleanerTest {
         cleaner.clean();
 
         assertThat(runs.save(new DailyRun(LocalDate.of(2026, 11, 26), DailyRunStatus.COLLECTING, Instant.EPOCH))
-                .getId()).isEqualTo(1L);
+                        .getId())
+                .isEqualTo(1L);
         cleaner.clean();
     }
 }

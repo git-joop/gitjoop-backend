@@ -72,14 +72,21 @@ class DevProfileApplicationTest {
         devProperties().forEach((key, value) -> registry.add(key, () -> value));
     }
 
-    @Autowired ApplicationContext context;
-    @Autowired Environment env;
-    @Autowired PostgreSQLContainer postgres;
+    @Autowired
+    ApplicationContext context;
+
+    @Autowired
+    Environment env;
+
+    @Autowired
+    PostgreSQLContainer postgres;
 
     @Test
     void 필수_값과_GitHub_Anthropic_키만으로_뜬다() {
         assertThat(env.getActiveProfiles()).containsExactly("dev");
-        for (String key : List.of("gitjoop.secrets.resend-api-key", "gitjoop.secrets.resend-webhook-secret",
+        for (String key : List.of(
+                "gitjoop.secrets.resend-api-key",
+                "gitjoop.secrets.resend-webhook-secret",
                 "gitjoop.secrets.discord-webhook-url")) {
             assertThat(env.getProperty(key, "")).as(key).isBlank();
         }
@@ -91,7 +98,8 @@ class DevProfileApplicationTest {
         assertThat(context.getBean(OperatorAlertPort.class)).isInstanceOf(FileOperatorAlertSender.class);
         assertThat(context.getBean(TrendingClient.class)).isInstanceOf(JsoupTrendingClient.class);
         // RestGitHubClient는 패키지 안 클래스라 이름으로 본다
-        assertThat(context.getBean(GitHubClient.class).getClass().getSimpleName()).isEqualTo("RestGitHubClient");
+        assertThat(context.getBean(GitHubClient.class).getClass().getSimpleName())
+                .isEqualTo("RestGitHubClient");
         assertThat(context.getBean(LlmClient.class)).isInstanceOf(AnthropicLlmClient.class);
         // 웹훅 서명 검증도 local과 같다: 비밀값이 비어 모든 요청을 거절한다
         assertThat(context.getBean(ResendWebhookVerifier.class).enabled()).isFalse();
@@ -106,7 +114,8 @@ class DevProfileApplicationTest {
         assertThat(context.getBeansOfType(ApplicationRunner.class)).isEmpty();
         assertThat(context.getBeansOfType(CommandLineRunner.class)).isEmpty();
         assertThat(env.getProperty("gitjoop.schedule.enabled", Boolean.class)).isFalse();
-        assertThat(env.getProperty("gitjoop.analyze.deadline-enabled", Boolean.class)).isFalse();
+        assertThat(env.getProperty("gitjoop.analyze.deadline-enabled", Boolean.class))
+                .isFalse();
     }
 
     @Test
@@ -155,8 +164,10 @@ class DevProfileApplicationTest {
                 "--spring.datasource.username=" + postgres.getUsername(),
                 "--spring.datasource.password=" + postgres.getPassword()));
         args.addAll(List.of(TestGitjoopProperties.asArgs(properties)));
-        new SpringApplicationBuilder(GitjoopApplication.class).web(WebApplicationType.NONE)
-                .run(args.toArray(String[]::new)).close();
+        new SpringApplicationBuilder(GitjoopApplication.class)
+                .web(WebApplicationType.NONE)
+                .run(args.toArray(String[]::new))
+                .close();
     }
 
     private static String stackTrace(Throwable thrown) {

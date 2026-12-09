@@ -67,6 +67,7 @@ public class AdminQueryService {
 
     /** 관리 경로 앞부분. */
     private static final String ADMIN = "/admin";
+
     private static final Set<DailyRunStatus> REANALYZABLE = Set.of(DailyRunStatus.SENT, DailyRunStatus.SEND_MISSED);
     private static final Set<DailyRunStatus> NOT_RUNNABLE = Set.of(DailyRunStatus.SENT, DailyRunStatus.SENDING);
 
@@ -83,11 +84,19 @@ public class AdminQueryService {
     private final Environment environment;
     private final Clock clock;
 
-    public AdminQueryService(DailyRunRepository runs, IntroductionRepository introductions,
-                             DeliveryRepository deliveries, TrendingSnapshotRepository snapshots,
-                             RepoDetailSnapshotRepository details, RunAlertRepository alerts, RepoRepository repos,
-                             DigestService digests, GitjoopProperties properties, RunEnvironment runEnvironment,
-                             Environment environment, Clock clock) {
+    public AdminQueryService(
+            DailyRunRepository runs,
+            IntroductionRepository introductions,
+            DeliveryRepository deliveries,
+            TrendingSnapshotRepository snapshots,
+            RepoDetailSnapshotRepository details,
+            RunAlertRepository alerts,
+            RepoRepository repos,
+            DigestService digests,
+            GitjoopProperties properties,
+            RunEnvironment runEnvironment,
+            Environment environment,
+            Clock clock) {
         this.runs = runs;
         this.introductions = introductions;
         this.deliveries = deliveries;
@@ -106,8 +115,7 @@ public class AdminQueryService {
 
     /** 모든 관리 화면의 {@code admin} (F-034). */
     public AdminHeaderView header() {
-        return new AdminHeaderView(runEnvironment, runEnvironment.label(),
-                runEnvironment == RunEnvironment.PRODUCTION);
+        return new AdminHeaderView(runEnvironment, runEnvironment.label(), runEnvironment == RunEnvironment.PRODUCTION);
     }
 
     // ── A1 ────────────────────────────────────────────────────
@@ -125,9 +133,21 @@ public class AdminQueryService {
         boolean isRunning = running.contains(date);
         Optional<DailyRun> found = runs.findByRunDate(date);
         if (found.isEmpty()) {
-            AdminRunRowView summary = new AdminRunRowView(date, DisplayText.dateLabel(date), runUrl(date), null,
-                    AdminText.NO_RECORD, isRunning, AdminText.NOT_COLLECTED, 0, 0, null, AdminText.ZERO_COST,
-                    AdminText.NOT_SENT, false, List.of());
+            AdminRunRowView summary = new AdminRunRowView(
+                    date,
+                    DisplayText.dateLabel(date),
+                    runUrl(date),
+                    null,
+                    AdminText.NO_RECORD,
+                    isRunning,
+                    AdminText.NOT_COLLECTED,
+                    0,
+                    0,
+                    null,
+                    AdminText.ZERO_COST,
+                    AdminText.NOT_SENT,
+                    false,
+                    List.of());
             return new AdminRunDetailView(summary, false, List.of(), null, false, batchRunnable(date, null, isRunning));
         }
         DailyRun run = found.get();
@@ -139,7 +159,10 @@ public class AdminQueryService {
         List<AdminRepoView> repoViews = intros.stream()
                 .map(i -> repoView(date, i, detailByRepo.get(i.getRepo().getId()), statusAllowsReanalyze))
                 .toList();
-        return new AdminRunDetailView(summary, true, repoViews,
+        return new AdminRunDetailView(
+                summary,
+                true,
+                repoViews,
                 intros.isEmpty() ? null : runUrl(date) + "/mail",
                 run.getSubject() != null,
                 batchRunnable(date, run.getStatus(), isRunning));
@@ -150,9 +173,7 @@ public class AdminQueryService {
      * 미리보기 메일 HTML은 컨트롤러가 {@code DailyMailService.composePreview}로 만든다.
      */
     public Optional<DigestView> mailDigest(LocalDate date) {
-        return runs.findByRunDate(date)
-                .filter(introductions::existsByRun)
-                .map(digests::build);
+        return runs.findByRunDate(date).filter(introductions::existsByRun).map(digests::build);
     }
 
     // ── A4 ────────────────────────────────────────────────────
@@ -165,11 +186,16 @@ public class AdminQueryService {
     public Optional<AdminAnalysisInputView> inputView(LocalDate date, String fullName, Optional<AdminPrompt> prompt) {
         Optional<DailyRun> run = runs.findByRunDate(date);
         Optional<Repo> repo = repos.findBestByFullNameIgnoreCase(fullName);
-        if (run.isEmpty() || repo.isEmpty() || introductions.findOfRunForRepo(run.get(), repo.get()).isEmpty()) {
+        if (run.isEmpty()
+                || repo.isEmpty()
+                || introductions.findOfRunForRepo(run.get(), repo.get()).isEmpty()) {
             return Optional.empty();
         }
         Repo r = repo.get();
-        return Optional.of(new AdminAnalysisInputView(date, DisplayText.dateLabel(date), r.getFullName(),
+        return Optional.of(new AdminAnalysisInputView(
+                date,
+                DisplayText.dateLabel(date),
+                r.getFullName(),
                 runUrl(date) + "#" + DisplayText.anchorId(r.getOwner(), r.getName()),
                 prompt.map(AdminPrompt::systemPrompt).orElse(null),
                 prompt.map(AdminPrompt::userPrompt).orElse(null)));
@@ -186,11 +212,17 @@ public class AdminQueryService {
                 new AdminSecretView("RESEND_API_KEY", present(s.resendApiKey())),
                 new AdminSecretView("RESEND_WEBHOOK_SECRET", present(s.resendWebhookSecret())),
                 new AdminSecretView("DISCORD_WEBHOOK_URL", present(s.discordWebhookUrl())));
-        return new AdminSettingsView(runEnvironment.label(), properties.mail().previewMode(),
-                properties.llm().model(), properties.llm().effort(),
+        return new AdminSettingsView(
+                runEnvironment.label(),
+                properties.mail().previewMode(),
+                properties.llm().model(),
+                properties.llm().effort(),
                 AdminText.cost(properties.llm().dailyCostLimitUsd()),
-                flag("gitjoop.schedule.enabled"), flag("gitjoop.analyze.deadline-enabled"),
-                properties.publicBaseUrl(), properties.mail().operatorAddress(), secrets);
+                flag("gitjoop.schedule.enabled"),
+                flag("gitjoop.analyze.deadline-enabled"),
+                properties.publicBaseUrl(),
+                properties.mail().operatorAddress(),
+                secrets);
     }
 
     // ── 배치 실행 확인 ─────────────────────────────────────────
@@ -202,8 +234,7 @@ public class AdminQueryService {
 
     /** 배치 실행 확인 화면. */
     public AdminConfirmView confirm(LocalDate date) {
-        return new AdminConfirmView(date, DisplayText.dateLabel(date), date.toString(), ADMIN + "/batch",
-                runUrl(date));
+        return new AdminConfirmView(date, DisplayText.dateLabel(date), date.toString(), ADMIN + "/batch", runUrl(date));
     }
 
     // ── 내부 ──────────────────────────────────────────────────
@@ -216,26 +247,34 @@ public class AdminQueryService {
         List<Long> ids = days.stream().map(DailyRun::getId).toList();
         Map<Long, TrendingSnapshot> snapshotByRun = snapshots.findByRunIdIn(ids).stream()
                 .collect(Collectors.toMap(s -> s.getRun().getId(), Function.identity(), (a, b) -> a));
-        Map<Long, List<IntroCount>> introsByRun = introductions.countByRunIds(ids).stream()
-                .collect(Collectors.groupingBy(IntroCount::runId));
-        Map<Long, List<DeliveryCount>> deliveriesByRun = deliveries.countByRunIds(ids).stream()
-                .collect(Collectors.groupingBy(DeliveryCount::runId));
+        Map<Long, List<IntroCount>> introsByRun =
+                introductions.countByRunIds(ids).stream().collect(Collectors.groupingBy(IntroCount::runId));
+        Map<Long, List<DeliveryCount>> deliveriesByRun =
+                deliveries.countByRunIds(ids).stream().collect(Collectors.groupingBy(DeliveryCount::runId));
         Map<Long, List<String>> alertsByRun = new HashMap<>();
         for (RunAlert a : alerts.findByIdRunIdInOrderByAlertedAtAscIdAlertKeyAsc(ids)) {
-            alertsByRun.computeIfAbsent(a.getId().runId(), k -> new ArrayList<>())
+            alertsByRun
+                    .computeIfAbsent(a.getId().runId(), k -> new ArrayList<>())
                     .add(AdminText.alert(a.getId().alertKey(), a.getAlertedAt()));
         }
         return days.stream()
-                .map(r -> row(r, running.contains(r.getRunDate()), snapshotByRun.get(r.getId()),
+                .map(r -> row(
+                        r,
+                        running.contains(r.getRunDate()),
+                        snapshotByRun.get(r.getId()),
                         introsByRun.getOrDefault(r.getId(), List.of()),
                         deliveriesByRun.getOrDefault(r.getId(), List.of()),
                         alertsByRun.getOrDefault(r.getId(), List.of())))
                 .toList();
     }
 
-    private static AdminRunRowView row(DailyRun run, boolean running, TrendingSnapshot snapshot,
-                                       List<IntroCount> introCounts, List<DeliveryCount> deliveryCounts,
-                                       List<String> alertTexts) {
+    private static AdminRunRowView row(
+            DailyRun run,
+            boolean running,
+            TrendingSnapshot snapshot,
+            List<IntroCount> introCounts,
+            List<DeliveryCount> deliveryCounts,
+            List<String> alertTexts) {
         long full = 0;
         long shortCount = 0;
         BigDecimal cost = null;
@@ -254,37 +293,53 @@ public class AdminQueryService {
             }
         }
         LocalDate date = run.getRunDate();
-        return new AdminRunRowView(date, DisplayText.dateLabel(date), runUrl(date), run.getStatus().name(),
-                AdminText.statusLabel(run.getStatus(), run.isSendInterrupted()), running,
-                AdminText.collectSummary(snapshot), Math.toIntExact(full), Math.toIntExact(shortCount),
-                AdminText.shortReasons(reasons), AdminText.dayCost(cost),
+        return new AdminRunRowView(
+                date,
+                DisplayText.dateLabel(date),
+                runUrl(date),
+                run.getStatus().name(),
+                AdminText.statusLabel(run.getStatus(), run.isSendInterrupted()),
+                running,
+                AdminText.collectSummary(snapshot),
+                Math.toIntExact(full),
+                Math.toIntExact(shortCount),
+                AdminText.shortReasons(reasons),
+                AdminText.dayCost(cost),
                 AdminText.sendSummary(deliveryCounts, run.getStatus(), run.isSendInterrupted()),
-                Boolean.TRUE.equals(run.getPreview()), List.copyOf(alertTexts));
+                Boolean.TRUE.equals(run.getPreview()),
+                List.copyOf(alertTexts));
     }
 
-    private static AdminRepoView repoView(LocalDate date, Introduction i, RepoDetailSnapshot detail,
-                                          boolean statusAllowsReanalyze) {
+    private static AdminRepoView repoView(
+            LocalDate date, Introduction i, RepoDetailSnapshot detail, boolean statusAllowsReanalyze) {
         Repo repo = i.getRepo();
         IntroVolume volume = i.effectiveVolume();
         ShortReason reason = volume == IntroVolume.SHORT ? i.getShortReason() : null;
-        String reasonDetail = reason == null ? null : switch (reason) {
-            case DETAIL_FAILED -> detail == null ? null : detail.getFailureReason();
-            case AI_FAILED -> i.getAiFailureReason();
-            case DEADLINE_PASSED, COST_LIMIT -> null;
-        };
+        String reasonDetail = reason == null
+                ? null
+                : switch (reason) {
+                    case DETAIL_FAILED -> detail == null ? null : detail.getFailureReason();
+                    case AI_FAILED -> i.getAiFailureReason();
+                    case DEADLINE_PASSED, COST_LIMIT -> null;
+                };
         String repoUrl = runUrl(date) + "/repos/" + repo.getOwner() + "/" + repo.getName();
         boolean detailSucceeded = detail != null && detail.isSuccess();
-        return new AdminRepoView(i.getRank(), DisplayText.rankLabel(i.getRank()),
-                repo.getFullName(), "https://github.com/" + repo.getFullName(),
+        return new AdminRepoView(
+                i.getRank(),
+                DisplayText.rankLabel(i.getRank()),
+                repo.getFullName(),
+                "https://github.com/" + repo.getFullName(),
                 DisplayText.anchorId(repo.getOwner(), repo.getName()),
                 DisplayText.volumeLabel(volume),
                 reason == null ? null : AdminText.shortReasonLabel(reason),
                 reasonDetail,
                 i.getAnalysisStatus().name(),
-                i.getAiRawOutput(), i.getAiFailureReason(),
+                i.getAiRawOutput(),
+                i.getAiFailureReason(),
                 AdminText.cost(i.getCostUsd()),
                 AdminText.analyzedAt(i.getAnalyzedAt()),
-                repoUrl + "/input", repoUrl + "/reanalyze",
+                repoUrl + "/input",
+                repoUrl + "/reanalyze",
                 statusAllowsReanalyze && detailSucceeded);
     }
 

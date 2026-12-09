@@ -34,12 +34,13 @@ public interface TrendingEntryRepository extends JpaRepository<TrendingEntry, Lo
 
     /** 공개된 날의 Trending 행 중 가장 최근 날의 {@code repo} 총 스타(W10). 없으면 빈 값. */
     default Optional<Integer> findLatestPublicTotalStars(Repo repo) {
-        return findTotalStarsByRunStatus(repo, DailyRunRepository.PUBLIC_STATUS, Limit.of(1)).stream().findFirst();
+        return findTotalStarsByRunStatus(repo, DailyRunRepository.PUBLIC_STATUS, Limit.of(1)).stream()
+                .findFirst();
     }
 
     /** {@link #findLatestPublicTotalStars}가 쓴다. 날짜 최신순. */
     @Query("select e.totalStars from TrendingEntry e join e.snapshot s join s.run r"
             + " where e.repo = :repo and r.status = :status order by r.runDate desc, e.id desc")
-    List<Integer> findTotalStarsByRunStatus(@Param("repo") Repo repo, @Param("status") DailyRunStatus status,
-                                            Limit limit);
+    List<Integer> findTotalStarsByRunStatus(
+            @Param("repo") Repo repo, @Param("status") DailyRunStatus status, Limit limit);
 }

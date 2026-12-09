@@ -38,9 +38,12 @@ class AdminPageProbeController {
     }
 
     @GetMapping(PATH + "{page}")
-    String page(@PathVariable String page, @RequestParam String scenario,
-                @RequestParam(required = false) RunEnvironment env,
-                @RequestParam(required = false) String notice, Model model) {
+    String page(
+            @PathVariable String page,
+            @RequestParam String scenario,
+            @RequestParam(required = false) RunEnvironment env,
+            @RequestParam(required = false) String notice,
+            Model model) {
         SampleViews.AdminScreen<?> screen = switch (page) {
             case "runs" -> samples.adminRuns(scenario);
             case "run" -> run(scenario);
@@ -51,8 +54,9 @@ class AdminPageProbeController {
         };
         model.addAttribute("meta", meta(page));
         model.addAttribute("admin", env == null ? screen.admin() : SampleViews.adminHeader(env));
-        model.addAttribute("notice", notice == null ? screen.notice()
-                : notice.equals("none") ? null : AdminNotice.valueOf(notice));
+        model.addAttribute(
+                "notice",
+                notice == null ? screen.notice() : notice.equals("none") ? null : AdminNotice.valueOf(notice));
         model.addAttribute(page, screen.model());
         return "admin/" + page;
     }
@@ -67,19 +71,41 @@ class AdminPageProbeController {
             case "xss" -> {
                 var base = samples.adminRun("failed");
                 AdminRepoView r = base.model().repos().get(1);
-                AdminRepoView evil = new AdminRepoView(r.rank(), r.rankLabel(), "evil/" + XSS, r.githubUrl(),
-                        r.anchorId(), r.volumeLabel(), r.shortReasonLabel(), "detail " + XSS, r.analysisStatus(),
-                        "raw " + XSS, "fail " + XSS, r.cost(), r.analyzedAtLabel(), r.inputUrl(), r.reanalyzeUrl(),
+                AdminRepoView evil = new AdminRepoView(
+                        r.rank(),
+                        r.rankLabel(),
+                        "evil/" + XSS,
+                        r.githubUrl(),
+                        r.anchorId(),
+                        r.volumeLabel(),
+                        r.shortReasonLabel(),
+                        "detail " + XSS,
+                        r.analysisStatus(),
+                        "raw " + XSS,
+                        "fail " + XSS,
+                        r.cost(),
+                        r.analyzedAtLabel(),
+                        r.inputUrl(),
+                        r.reanalyzeUrl(),
                         r.reanalyzable());
                 AdminRunDetailView d = base.model();
-                yield new SampleViews.AdminScreen<>(base.admin(), base.notice(),
-                        new AdminRunDetailView(d.summary(), d.exists(), List.of(evil), d.mailUrl(),
-                                d.previewResendable(), d.batchRunnable()));
+                yield new SampleViews.AdminScreen<>(
+                        base.admin(),
+                        base.notice(),
+                        new AdminRunDetailView(
+                                d.summary(),
+                                d.exists(),
+                                List.of(evil),
+                                d.mailUrl(),
+                                d.previewResendable(),
+                                d.batchRunnable()));
             }
             case "all-buttons" -> {
                 var base = samples.adminRun("failed");
                 AdminRunDetailView d = base.model();
-                yield new SampleViews.AdminScreen<>(base.admin(), base.notice(),
+                yield new SampleViews.AdminScreen<>(
+                        base.admin(),
+                        base.notice(),
                         new AdminRunDetailView(d.summary(), d.exists(), d.repos(), d.mailUrl(), true, true));
             }
             default -> samples.adminRun(scenario);

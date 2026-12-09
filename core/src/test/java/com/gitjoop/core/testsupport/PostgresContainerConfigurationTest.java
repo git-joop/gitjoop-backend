@@ -20,13 +20,18 @@ class PostgresContainerConfigurationTest {
             assertThat(context.getBean(PostgreSQLContainer.class)).isSameAs(PostgresContainerConfiguration.CONTAINER);
             assertThat(PostgresContainerConfiguration.CONTAINER.isRunning()).isTrue();
         });
-        assertThat(PostgresContainerConfiguration.CONTAINER.isRunning()).as("첫 컨텍스트가 닫힌 뒤").isTrue();
+        assertThat(PostgresContainerConfiguration.CONTAINER.isRunning())
+                .as("첫 컨텍스트가 닫힌 뒤")
+                .isTrue();
         String firstId = PostgresContainerConfiguration.CONTAINER.getContainerId();
 
         runner.withPropertyValues("test.context=second").run(context -> {
             assertThat(context.getBean(PostgreSQLContainer.class)).isSameAs(PostgresContainerConfiguration.CONTAINER);
-            assertThat(PostgresContainerConfiguration.CONTAINER.getContainerId()).isEqualTo(firstId);
+            assertThat(PostgresContainerConfiguration.CONTAINER.getContainerId())
+                    .isEqualTo(firstId);
         });
-        assertThat(PostgresContainerConfiguration.CONTAINER.isRunning()).as("둘째 컨텍스트가 닫힌 뒤").isTrue();
+        assertThat(PostgresContainerConfiguration.CONTAINER.isRunning())
+                .as("둘째 컨텍스트가 닫힌 뒤")
+                .isTrue();
     }
 }

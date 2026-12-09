@@ -22,8 +22,7 @@ public class RunAlert {
     @Column(name = "alerted_at", nullable = false)
     private Instant alertedAt;
 
-    protected RunAlert() {
-    }
+    protected RunAlert() {}
 
     public Key getId() {
         return id;
@@ -37,5 +36,8 @@ public class RunAlert {
     @Embeddable
     public record Key(
             @Column(name = "run_id", nullable = false) Long runId,
-            @Column(name = "alert_key", nullable = false, length = 50) String alertKey) implements Serializable {}
+
+            @Column(name = "alert_key", nullable = false, length = 50)
+            String alertKey)
+            implements Serializable {}
 }

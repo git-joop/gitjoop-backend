@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
@@ -26,8 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.Function;
-import java.util.stream.IntStream;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,14 +50,29 @@ class DefaultSelectStepTest {
     static final LocalDate D3 = D1.plusDays(2);
     static final LocalDate TODAY = D1.plusDays(3);
 
-    @Autowired SelectStep step;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired IntroductionRepository introductions;
-    @Autowired EntityManager em;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    SelectStep step;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
@@ -85,7 +100,8 @@ class DefaultSelectStepTest {
             assertThat(i.getShortReason()).isNull();
             assertThat(i.isTop10()).isTrue();
         });
-        assertThat(intros.values()).extracting(Introduction::getRank)
+        assertThat(intros.values())
+                .extracting(Introduction::getRank)
                 .containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         // 11위 아래도 기록은 모두 남는다 (DEC-25 ②)
         TrendingSnapshot snapshot = snapshots.findByRun(today).orElseThrow();
@@ -200,7 +216,8 @@ class DefaultSelectStepTest {
         em.flush();
         em.clear();
 
-        assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate()).isEqualTo(D1);
+        assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate())
+                .isEqualTo(D1);
     }
 
     @Test
@@ -211,7 +228,8 @@ class DefaultSelectStepTest {
         em.flush();
         em.clear();
 
-        assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate()).isNull();
+        assertThat(runs.findById(today.getId()).orElseThrow().getPreviousSuccessRunDate())
+                .isNull();
     }
 
     @Test
@@ -240,7 +258,8 @@ class DefaultSelectStepTest {
 
         step.run(today.getId());
 
-        assertThat(introductionsOf(today).values()).hasSize(3)
+        assertThat(introductionsOf(today).values())
+                .hasSize(3)
                 .allSatisfy(i -> assertThat(i.getPreviousRank()).isNull());
     }
 

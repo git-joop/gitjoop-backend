@@ -58,17 +58,25 @@ class LocalBatchCommandTest {
     /** 지난 날짜(11/27)의 07:50도, 오늘(11/29)의 07:50도 지난 시각. */
     static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 29, 15, 0);
 
-    @TempDir static Path outbox;
+    @TempDir
+    static Path outbox;
 
     @DynamicPropertySource
     static void outbox(DynamicPropertyRegistry registry) {
         registry.add("gitjoop.mail-send.outbox-dir", () -> outbox.toString());
     }
 
-    @Autowired LocalBatchCommand command;
-    @Autowired org.springframework.context.ApplicationContext context;
-    @Autowired DailyRunRepository runs;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    LocalBatchCommand command;
+
+    @Autowired
+    org.springframework.context.ApplicationContext context;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @Test
     void 지난_날짜로_실행해도_그_날짜의_daily_run으로_전체_소개가_저장되고_발송까지_간다() throws IOException {
@@ -82,15 +90,17 @@ class LocalBatchCommandTest {
         assertThat(runs.findByRunDate(NOW.toLocalDate())).isEmpty();
 
         List<Map<String, Object>> intros = jdbc.queryForList(
-                "select final_volume, analysis_status, hook from introduction where run_id = ? order by rank", run.getId());
+                "select final_volume, analysis_status, hook from introduction where run_id = ? order by rank",
+                run.getId());
         assertThat(intros).hasSize(10);
         assertThat(intros).allSatisfy(intro -> {
             assertThat(intro.get("final_volume")).isEqualTo("FULL");
             assertThat(intro.get("analysis_status")).isEqualTo("DONE");
             assertThat(intro.get("hook")).isNotNull();
         });
-        assertThat(jdbc.queryForObject("select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'",
-                Integer.class)).isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'", Integer.class))
+                .isZero();
         try (var files = Files.list(outbox)) {
             assertThat(files.map(Path::toString)).anyMatch(name -> name.endsWith(".meta.txt")); // 미리보기 1통
         }
@@ -100,15 +110,17 @@ class LocalBatchCommandTest {
     void local_프로필에서는_Scheduled_작업이_등록되지_않는다() {
         assertThat(context.getBeansOfType(DailyBatchScheduler.class)).isEmpty();
         assertThat(context.getBeansOfType(PendingSubscriptionCleanup.class)).isEmpty();
-        assertThat(context.getBeansOfType(org.springframework.scheduling.config.ScheduledTaskHolder.class).values())
-                .flatMap(org.springframework.scheduling.config.ScheduledTaskHolder::getScheduledTasks).isEmpty();
+        assertThat(context.getBeansOfType(org.springframework.scheduling.config.ScheduledTaskHolder.class)
+                        .values())
+                .flatMap(org.springframework.scheduling.config.ScheduledTaskHolder::getScheduledTasks)
+                .isEmpty();
     }
 
     @Test
     void 날짜를_빼면_오늘_쉼표로_주면_차례로_돈다() {
         assertThat(command.dates(List.of())).containsExactly(NOW.toLocalDate());
-        assertThat(command.dates(List.of("2026-11-27,2026-11-28"))).containsExactly(
-                LocalDate.of(2026, 11, 27), LocalDate.of(2026, 11, 28));
+        assertThat(command.dates(List.of("2026-11-27,2026-11-28")))
+                .containsExactly(LocalDate.of(2026, 11, 27), LocalDate.of(2026, 11, 28));
     }
 
     /** web을 뺀 앱 조립. 다른 테스트용 시작점(@SpringBootApplication)과 테스트 설정은 훑지 않는다. */
@@ -116,10 +128,13 @@ class LocalBatchCommandTest {
     @EnableAutoConfiguration
     @EntityScan("com.gitjoop.core")
     @EnableJpaRepositories("com.gitjoop.core")
-    @ComponentScan(basePackages = "com.gitjoop", excludeFilters = {
-            @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = SpringBootConfiguration.class),
-            @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = FakeSteps.class),
-            @ComponentScan.Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class)})
+    @ComponentScan(
+            basePackages = "com.gitjoop",
+            excludeFilters = {
+                @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = SpringBootConfiguration.class),
+                @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = FakeSteps.class),
+                @ComponentScan.Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class)
+            })
     static class LocalBatchApplication {}
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -136,8 +151,8 @@ class LocalBatchCommandTest {
         @Override
         public void initialize(ConfigurableApplicationContext context) {
             try {
-                for (PropertySource<?> source : new YamlPropertySourceLoader().load("app-local",
-                        new FileSystemResource("../app/src/main/resources/application-local.yml"))) {
+                for (PropertySource<?> source : new YamlPropertySourceLoader()
+                        .load("app-local", new FileSystemResource("../app/src/main/resources/application-local.yml"))) {
                     context.getEnvironment().getPropertySources().addLast(source);
                 }
             } catch (IOException e) {

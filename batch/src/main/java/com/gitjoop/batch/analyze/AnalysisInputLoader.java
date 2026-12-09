@@ -32,9 +32,13 @@ class AnalysisInputLoader {
     private final TransactionTemplate tx;
     private final AnalysisPrompt prompt;
 
-    AnalysisInputLoader(DailyRunRepository runs, IntroductionRepository introductions, TrendingEntryRepository entries,
-                        DetailHistory history, GitjoopProperties properties,
-                        PlatformTransactionManager transactionManager) {
+    AnalysisInputLoader(
+            DailyRunRepository runs,
+            IntroductionRepository introductions,
+            TrendingEntryRepository entries,
+            DetailHistory history,
+            GitjoopProperties properties,
+            PlatformTransactionManager transactionManager) {
         this.runs = runs;
         this.introductions = introductions;
         this.entries = entries;
@@ -63,27 +67,29 @@ class AnalysisInputLoader {
      * 02-architecture.md §6.5). 대기 행에 만드는 {@link #jobs}와 같은 입력·프롬프트다.
      */
     Optional<AnalysisJob> jobWithDetail(long introId) {
-        return Objects.requireNonNull(tx.execute(status -> introductions.findById(introId)
-                .filter(intro -> history.of(intro.getRepo(), intro.getRun()).filter(RepoDetailSnapshot::isSuccess)
+        return Objects.requireNonNull(tx.execute(status -> introductions
+                .findById(introId)
+                .filter(intro -> history.of(intro.getRepo(), intro.getRun())
+                        .filter(RepoDetailSnapshot::isSuccess)
                         .isPresent())
                 .map(intro -> job(intro.getRun(), intro))));
     }
 
     private AnalysisJob job(DailyRun run, Introduction intro) {
         AnalysisInput input = input(run, intro);
-        return new AnalysisJob(intro.getId(), input.fullName(), prompt.request(input),
-                AnalysisPrompt.allowedEvidenceIds(input));
+        return new AnalysisJob(
+                intro.getId(), input.fullName(), prompt.request(input), AnalysisPrompt.allowedEvidenceIds(input));
     }
 
     private DailyRun loadRun(long runId) {
-        return runs.findById(runId)
-                .orElseThrow(() -> new IllegalArgumentException("daily_run이 없습니다: " + runId));
+        return runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("daily_run이 없습니다: " + runId));
     }
 
     /** 소개 행 1개의 입력. 트랜잭션 안에서 부른다. */
     AnalysisInput input(DailyRun run, Introduction intro) {
         Repo repo = intro.getRepo();
-        Optional<TrendingEntry> entry = entries.findOfRunForRepo(run, repo).stream().findFirst();
+        Optional<TrendingEntry> entry =
+                entries.findOfRunForRepo(run, repo).stream().findFirst();
         Optional<RepoDetailSnapshot> today = history.of(repo, run).filter(RepoDetailSnapshot::isSuccess);
         boolean hasPrevious = history.previous(repo, run.getRunDate()).isPresent();
         List<AnalysisInput.ReleaseNote> releases = history.releasesToPass(repo, run).stream()

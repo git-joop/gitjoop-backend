@@ -77,17 +77,29 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private final Duration cancelGrace;
 
     @Autowired
-    LlmAnalyzeStep(LlmClient llm, AnalysisInputLoader inputs, IntroductionResultWriter writer, CostLimitAlerter costs,
-                   GitjoopProperties properties, Clock clock,
-                   @Value("${gitjoop.analyze.concurrency:" + DEFAULT_CONCURRENCY + "}") int concurrency,
-                   @Value("${gitjoop.analyze.deadline-enabled:true}") boolean deadlineEnabled) {
+    LlmAnalyzeStep(
+            LlmClient llm,
+            AnalysisInputLoader inputs,
+            IntroductionResultWriter writer,
+            CostLimitAlerter costs,
+            GitjoopProperties properties,
+            Clock clock,
+            @Value("${gitjoop.analyze.concurrency:" + DEFAULT_CONCURRENCY + "}") int concurrency,
+            @Value("${gitjoop.analyze.deadline-enabled:true}") boolean deadlineEnabled) {
         this(llm, inputs, writer, costs, properties, clock, concurrency, deadlineEnabled, DEFAULT_CANCEL_GRACE);
     }
 
     /** 테스트용: {@code cancelGrace}를 줄인다. */
-    LlmAnalyzeStep(LlmClient llm, AnalysisInputLoader inputs, IntroductionResultWriter writer, CostLimitAlerter costs,
-                   GitjoopProperties properties, Clock clock, int concurrency, boolean deadlineEnabled,
-                   Duration cancelGrace) {
+    LlmAnalyzeStep(
+            LlmClient llm,
+            AnalysisInputLoader inputs,
+            IntroductionResultWriter writer,
+            CostLimitAlerter costs,
+            GitjoopProperties properties,
+            Clock clock,
+            int concurrency,
+            boolean deadlineEnabled,
+            Duration cancelGrace) {
         this.llm = llm;
         this.inputs = inputs;
         this.writer = writer;
@@ -179,8 +191,11 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                     }
                 }
                 if (aborted || cancelled) {
-                    log.warn(aborted ? "AI 분석 단계가 인터럽트되어 진행 중인 호출을 취소합니다. 남은 행은 대기로 둡니다 (run {})"
-                            : "07:50 마감이 지나 남은 AI 분석을 취소합니다 (run {})", runId);
+                    log.warn(
+                            aborted
+                                    ? "AI 분석 단계가 인터럽트되어 진행 중인 호출을 취소합니다. 남은 행은 대기로 둡니다 (run {})"
+                                    : "07:50 마감이 지나 남은 AI 분석을 취소합니다 (run {})",
+                            runId);
                     interruptCalls();
                 }
             } finally {
@@ -336,5 +351,9 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         return deadline != null && !clock.instant().isBefore(deadline);
     }
 
-    private enum Gate { CALL, SKIP, COST_LIMIT }
+    private enum Gate {
+        CALL,
+        SKIP,
+        COST_LIMIT
+    }
 }

@@ -41,8 +41,7 @@ class RestGitHubClientTest {
                 .andExpect(header("X-GitHub-Api-Version", RestGitHubClient.API_VERSION))
                 .andRespond(withSuccess("""
                         {"full_name":"octo/cat","description":"고양이","created_at":"2024-03-01T10:00:00Z",
-                         "stargazers_count":1234,"license":{"key":"mit"},"topics":["a"]}""",
-                        MediaType.APPLICATION_JSON));
+                         "stargazers_count":1234,"license":{"key":"mit"},"topics":["a"]}""", MediaType.APPLICATION_JSON));
 
         GitHubRepoInfo info = client.fetchRepo("octo", "cat");
 
@@ -68,8 +67,7 @@ class RestGitHubClientTest {
                 .andRespond(withSuccess("""
                         [{"name":"README.md","path":"README.md","type":"file"},
                          {"name":"changelog","path":"changelog","type":"dir"},
-                         {"name":"CHANGELOG.md","path":"CHANGELOG.md","type":"file"}]""",
-                        MediaType.APPLICATION_JSON));
+                         {"name":"CHANGELOG.md","path":"CHANGELOG.md","type":"file"}]""", MediaType.APPLICATION_JSON));
         server.expect(requestTo(BASE + "/repos/octo/cat/contents/CHANGELOG.md"))
                 .andExpect(header("Accept", RestGitHubClient.RAW))
                 .andRespond(withSuccess("## 1.0.0\n- 처음", MediaType.TEXT_PLAIN));
@@ -99,17 +97,25 @@ class RestGitHubClientTest {
                          {"tag_name":"v1.1.0","name":null,"body":null,"html_url":null,
                           "published_at":null,"draft":true,"prerelease":false},
                          {"tag_name":"v1.0.0","name":"첫","body":"- 처음","html_url":"https://github.com/octo/cat/releases/tag/v1.0.0",
-                          "published_at":"2026-10-01T00:00:00Z","draft":false,"prerelease":false}]""",
-                        MediaType.APPLICATION_JSON));
+                          "published_at":"2026-10-01T00:00:00Z","draft":false,"prerelease":false}]""", MediaType.APPLICATION_JSON));
 
         List<GitHubRelease> releases = client.fetchReleases("octo", "cat");
 
         assertThat(releases).extracting(GitHubRelease::tag).containsExactly("v2.0.0-rc1", "v1.1.0", "v1.0.0");
         assertThat(releases.get(0).prerelease()).isTrue();
         assertThat(releases.get(1).draft()).isTrue();
-        assertThat(releases.get(2)).isEqualTo(new GitHubRelease("v1.0.0", "첫", "- 처음",
-                "https://github.com/octo/cat/releases/tag/v1.0.0", Instant.parse("2026-10-01T00:00:00Z"), false, false));
-        assertThat(GitHubDetailStep.formalReleases(releases)).extracting(GitHubRelease::tag).containsExactly("v1.0.0");
+        assertThat(releases.get(2))
+                .isEqualTo(new GitHubRelease(
+                        "v1.0.0",
+                        "첫",
+                        "- 처음",
+                        "https://github.com/octo/cat/releases/tag/v1.0.0",
+                        Instant.parse("2026-10-01T00:00:00Z"),
+                        false,
+                        false));
+        assertThat(GitHubDetailStep.formalReleases(releases))
+                .extracting(GitHubRelease::tag)
+                .containsExactly("v1.0.0");
         server.verify();
     }
 

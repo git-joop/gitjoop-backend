@@ -25,8 +25,8 @@ import org.junit.jupiter.api.Test;
 class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
     private static final int CONCURRENCY = 4;
-    private static final Set<String> SHORT_REASONS = Set.of("DETAIL_FAILED", "AI_FAILED", "DEADLINE_PASSED",
-            "COST_LIMIT");
+    private static final Set<String> SHORT_REASONS =
+            Set.of("DETAIL_FAILED", "AI_FAILED", "DEADLINE_PASSED", "COST_LIMIT");
 
     /** 상세 수집까지 끝낸 D1 실행. AI 분석은 테스트가 부른다. */
     private long detailDone() {
@@ -135,8 +135,11 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         clock.set(D1, LocalTime.of(7, 0));
         respondWithValidJson();
         // 7위 응답이 오는 동안 07:50을 넘긴다. 그 사이 다른 작업자가 꺼낸 8~10위는 응답이 늦어 마감에 걸린다.
-        llm.forPrompt(promptKey(7), Behavior.success(validJson(null))
-                .withSleep(Duration.ofMillis(500)).withAdvanceClock(Duration.ofHours(1)));
+        llm.forPrompt(
+                promptKey(7),
+                Behavior.success(validJson(null))
+                        .withSleep(Duration.ofMillis(500))
+                        .withAdvanceClock(Duration.ofHours(1)));
         for (int rank = 8; rank <= 10; rank++) {
             llm.forPrompt(promptKey(rank), Behavior.success(validJson(null)).withSleep(Duration.ofSeconds(30)));
         }
@@ -144,20 +147,29 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         long started = System.nanoTime();
         analyzeStep.run(runId);
 
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).as("늦은 응답을 기다리지 않음")
+        assertThat(Duration.ofNanos(System.nanoTime() - started))
+                .as("늦은 응답을 기다리지 않음")
                 .isLessThan(Duration.ofSeconds(20));
         for (int rank = 1; rank <= 6; rank++) {
-            assertThat(introduction(runId, rank)).as("%s", repo(rank))
-                    .containsEntry("volume", "FULL").containsEntry("analysis_status", "DONE");
+            assertThat(introduction(runId, rank))
+                    .as("%s", repo(rank))
+                    .containsEntry("volume", "FULL")
+                    .containsEntry("analysis_status", "DONE");
         }
         for (int rank = 7; rank <= 10; rank++) {
-            assertThat(introduction(runId, rank)).as("%s", repo(rank))
-                    .containsEntry("volume", "SHORT").containsEntry("short_reason", "DEADLINE_PASSED");
+            assertThat(introduction(runId, rank))
+                    .as("%s", repo(rank))
+                    .containsEntry("volume", "SHORT")
+                    .containsEntry("short_reason", "DEADLINE_PASSED");
         }
         int requests = llm.requests().size();
         analyzeStep.run(runId);
         assertThat(llm.requests()).as("재실행해도 새 호출 없음").hasSize(requests);
-        assertThat(IntStream.rangeClosed(1, 10).map(r -> requestsFor(r).size()).max().orElseThrow()).isLessThanOrEqualTo(1);
+        assertThat(IntStream.rangeClosed(1, 10)
+                        .map(r -> requestsFor(r).size())
+                        .max()
+                        .orElseThrow())
+                .isLessThanOrEqualTo(1);
     }
 
     @Test
@@ -184,7 +196,8 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         analyzeStep.run(runId);
 
         assertThat(llm.requests()).hasSize(10);
-        assertThat(introductions(runId).values()).allSatisfy(r -> assertThat(r.get("volume")).isEqualTo("FULL"));
+        assertThat(introductions(runId).values())
+                .allSatisfy(r -> assertThat(r.get("volume")).isEqualTo("FULL"));
     }
 
     // ── F-032 ────────────────────────────────────────────────
@@ -205,25 +218,32 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         int called = llm.requests().size();
         assertThat(called).isBetween(1, CONCURRENCY);
         Map<String, Map<String, Object>> intros = introductions(runId);
-        assertThat(intros.values().stream().filter(r -> "COST_LIMIT".equals(r.get("short_reason"))).count())
+        assertThat(intros.values().stream()
+                        .filter(r -> "COST_LIMIT".equals(r.get("short_reason")))
+                        .count())
                 .isEqualTo(10 - called);
         for (int rank = CONCURRENCY + 1; rank <= 10; rank++) {
             assertThat(requestsFor(rank)).as("%s 호출 안 됨", repo(rank)).isEmpty();
-            assertThat(introduction(runId, rank)).containsEntry("volume", "SHORT")
-                    .containsEntry("short_reason", "COST_LIMIT").containsEntry("analysis_status", "COST_LIMIT");
+            assertThat(introduction(runId, rank))
+                    .containsEntry("volume", "SHORT")
+                    .containsEntry("short_reason", "COST_LIMIT")
+                    .containsEntry("analysis_status", "COST_LIMIT");
         }
         assertThat(costLimitAlerts()).isEqualTo(1);
-        assertThat(operatorAlerts.ofType(AlertType.AI_COST_LIMIT)).singleElement()
+        assertThat(operatorAlerts.ofType(AlertType.AI_COST_LIMIT))
+                .singleElement()
                 .satisfies(a -> assertThat(a.firstLine()).startsWith("[깃줍 운영] " + COST_LIMIT_LABEL));
-        assertThat(mailSender.sent()).as("운영자 알림은 메일로 보내지 않는다 (DEC-26)")
+        assertThat(mailSender.sent())
+                .as("운영자 알림은 메일로 보내지 않는다 (DEC-26)")
                 .noneMatch(m -> m.mail().subject().contains(COST_LIMIT_LABEL));
 
         // 같은 날 다시 돌려도 호출·알림이 늘지 않는다
         analyzeStep.run(runId);
         assertThat(llm.requests()).hasSize(called);
         assertThat(costLimitAlerts()).isEqualTo(1);
-        assertThat(jdbc.queryForObject("select ai_cost_limit_alerted_at from daily_run where id = ?",
-                java.sql.Timestamp.class, runId)).isNotNull();
+        assertThat(jdbc.queryForObject(
+                        "select ai_cost_limit_alerted_at from daily_run where id = ?", java.sql.Timestamp.class, runId))
+                .isNotNull();
     }
 
     @Test
@@ -255,10 +275,12 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         analyzeStep.run(runId);
 
         assertThat(llm.requests()).hasSize(10);
-        assertThat(jdbc.queryForObject("select sum(cost_usd) from introduction where run_id = ?", BigDecimal.class,
-                runId)).isEqualByComparingTo("5");
+        assertThat(jdbc.queryForObject(
+                        "select sum(cost_usd) from introduction where run_id = ?", BigDecimal.class, runId))
+                .isEqualByComparingTo("5");
         assertThat(costLimitAlerts()).isZero();
-        assertThat(introductions(runId).values()).allSatisfy(r -> assertThat(r.get("volume")).isEqualTo("FULL"));
+        assertThat(introductions(runId).values())
+                .allSatisfy(r -> assertThat(r.get("volume")).isEqualTo("FULL"));
     }
 
     // ── F-019, F-026 ─────────────────────────────────────────
@@ -288,7 +310,10 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         });
         assertThat(intros.get(repo(2))).containsEntry("volume", "SHORT").containsEntry("short_reason", "DETAIL_FAILED");
         assertThat(intros.get(repo(5))).containsEntry("volume", "SHORT").containsEntry("short_reason", "AI_FAILED");
-        assertThat(intros.values().stream().filter(r -> "FULL".equals(r.get("volume"))).count()).isEqualTo(8);
+        assertThat(intros.values().stream()
+                        .filter(r -> "FULL".equals(r.get("volume")))
+                        .count())
+                .isEqualTo(8);
     }
 
     @Test
@@ -306,9 +331,13 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 where r.full_name = ? order by d.run_date
                 """, repo(1));
         assertThat(history).hasSize(2);
-        assertThat(history.get(0)).containsEntry("run_date", java.sql.Date.valueOf(D1)).containsEntry("rank", 1)
+        assertThat(history.get(0))
+                .containsEntry("run_date", java.sql.Date.valueOf(D1))
+                .containsEntry("rank", 1)
                 .containsEntry("volume", "FULL");
-        assertThat(history.get(1)).containsEntry("run_date", java.sql.Date.valueOf(D2)).containsEntry("rank", 1)
+        assertThat(history.get(1))
+                .containsEntry("run_date", java.sql.Date.valueOf(D2))
+                .containsEntry("rank", 1)
                 .containsEntry("volume", "SHORT");
     }
 }

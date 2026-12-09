@@ -33,8 +33,11 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class AdminBatchFlowTest extends AdminFlowTestSupport {
 
-    @Autowired DigestService digests;
-    @Autowired GitjoopProperties properties;
+    @Autowired
+    DigestService digests;
+
+    @Autowired
+    GitjoopProperties properties;
 
     /** 지난 날짜를 관리 실행으로 보낸 날. 3위는 AI 실패 짧은 소개, 4위는 상세 수집 실패, 나머지는 전체 소개. */
     DailyRun sentDay() {
@@ -65,7 +68,8 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(count("select count(*) from introduction where run_id = ? and final_volume = 'FULL'", run.getId()))
                 .isEqualTo(10);
         // deadline-enabled 기본값 true이고 그날 07:50이 지났어도 관리 실행은 마감을 보지 않는다
-        assertThat(count("select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'")).isZero();
+        assertThat(count("select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'"))
+                .isZero();
         assertThat(admin.runningDates()).isEmpty();
 
         assertThat(admin.startDailyBatch(PAST)).isEqualTo(BatchStartResult.ALREADY_SENT);
@@ -78,7 +82,8 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         trending.fail = true;
         assertThat(admin.startDailyBatch(PAST)).isEqualTo(BatchStartResult.STARTED);
         assertThat(status(PAST)).isEqualTo(DailyRunStatus.COLLECT_FAILED);
-        assertThat(count("select count(*) from trending_snapshot where success = false")).isEqualTo(1);
+        assertThat(count("select count(*) from trending_snapshot where success = false"))
+                .isEqualTo(1);
         assertThat(alerts.types).containsExactly(AlertType.COLLECT_FAILED);
 
         assertThat(admin.startDailyBatch(PAST)).isEqualTo(BatchStartResult.STARTED); // 다시 실패
@@ -91,8 +96,10 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
 
         assertThat(status(PAST)).isEqualTo(DailyRunStatus.SENT);
         assertThat(trending.calls).hasValue(3);
-        assertThat(count("select count(*) from trending_snapshot where success = false")).isZero();
-        assertThat(count("select count(*) from trending_snapshot where success = true")).isEqualTo(1);
+        assertThat(count("select count(*) from trending_snapshot where success = false"))
+                .isZero();
+        assertThat(count("select count(*) from trending_snapshot where success = true"))
+                .isEqualTo(1);
         assertThat(mail.recipients()).containsExactly(OPERATOR);
     }
 
@@ -143,16 +150,22 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         runner.tick();
 
         assertThat(status(today)).isEqualTo(DailyRunStatus.READY);
-        assertThat(count("select count(*) from introduction where run_id = ? and analysis_status = 'DEADLINE_PASSED'",
-                run(today).getId())).isEqualTo(10);
+        assertThat(count(
+                        "select count(*) from introduction where run_id = ? and analysis_status = 'DEADLINE_PASSED'",
+                        run(today).getId()))
+                .isEqualTo(10);
         assertThat(llm.requests).isEmpty();
 
         github.onCall = () -> {};
         assertThat(admin.startDailyBatch(PAST)).isEqualTo(BatchStartResult.STARTED); // 07:55, 지난 날짜
-        assertThat(count("select count(*) from introduction where run_id = ? and analysis_status = 'DEADLINE_PASSED'",
-                run(PAST).getId())).isZero();
-        assertThat(count("select count(*) from introduction where run_id = ? and analysis_status = 'DONE'",
-                run(PAST).getId())).isEqualTo(10);
+        assertThat(count(
+                        "select count(*) from introduction where run_id = ? and analysis_status = 'DEADLINE_PASSED'",
+                        run(PAST).getId()))
+                .isZero();
+        assertThat(count(
+                        "select count(*) from introduction where run_id = ? and analysis_status = 'DONE'",
+                        run(PAST).getId()))
+                .isEqualTo(10);
     }
 
     // ── 다시 분석 ────────────────────────────────────────────────────
@@ -174,15 +187,18 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(after.get("short_reason")).isNull();
         assertThat(after.get("analysis_status")).isEqualTo("DONE");
         assertThat(after.get("hook")).isEqualTo("새 훅");
-        assertThat(after.get("ai_raw_output")).isEqualTo(AdminFakes.Llm.ok("새 훅").text());
+        assertThat(after.get("ai_raw_output"))
+                .isEqualTo(AdminFakes.Llm.ok("새 훅").text());
         assertThat(after.get("ai_failure_reason")).isNull();
-        BigDecimal newCost = cost(AdminFakes.Llm.ok("새 훅").inputTokens(), AdminFakes.Llm.ok("새 훅").outputTokens());
+        BigDecimal newCost = cost(
+                AdminFakes.Llm.ok("새 훅").inputTokens(), AdminFakes.Llm.ok("새 훅").outputTokens());
         assertThat((BigDecimal) after.get("cost_usd"))
                 .isEqualByComparingTo(((BigDecimal) before.get("cost_usd")).add(newCost));
 
         DailyRun reloaded = run(PAST);
         Optional<RepoCardView> card = digests.build(reloaded).top10().stream()
-                .filter(c -> c.fullName().equals(AdminFakes.Trending.name(3))).findFirst();
+                .filter(c -> c.fullName().equals(AdminFakes.Trending.name(3)))
+                .findFirst();
         assertThat(card).get().extracting(RepoCardView::hook).isEqualTo("새 훅");
         assertThat(count("select count(*) from delivery")).isEqualTo(deliveries);
         assertThat(reloaded.getSubject()).isEqualTo(run.getSubject());
@@ -206,8 +222,11 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(after.get("final_volume")).isEqualTo("FULL");
         assertThat(after.get("ai_failure_reason")).isEqualTo("응답이 REFUSAL로 끝남");
         assertThat(after.get("ai_raw_output")).isEqualTo("거절");
-        assertThat((BigDecimal) after.get("cost_usd")).isEqualByComparingTo(((BigDecimal) before.get("cost_usd"))
-                .add(cost(AdminFakes.Llm.refusal().inputTokens(), AdminFakes.Llm.refusal().outputTokens())));
+        assertThat((BigDecimal) after.get("cost_usd"))
+                .isEqualByComparingTo(((BigDecimal) before.get("cost_usd"))
+                        .add(cost(
+                                AdminFakes.Llm.refusal().inputTokens(),
+                                AdminFakes.Llm.refusal().outputTokens())));
         assertThat(alerts.types).isEmpty();
     }
 
@@ -216,8 +235,10 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         DailyRun run = sentDay();
         BigDecimal limit = properties.llm().dailyCostLimitUsd();
         jdbc.update("update introduction set cost_usd = 0 where run_id = ?", run.getId());
-        jdbc.update("update introduction set cost_usd = ? where run_id = ? and rank = 1",
-                limit.add(new BigDecimal("0.000001")), run.getId());
+        jdbc.update(
+                "update introduction set cost_usd = ? where run_id = ? and rank = 1",
+                limit.add(new BigDecimal("0.000001")),
+                run.getId());
         llm.reset();
 
         assertThat(admin.reanalyze(PAST, AdminFakes.Trending.name(2))).isEqualTo(ReanalyzeResult.COST_LIMIT);
@@ -248,7 +269,8 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
             runner.unlock(PAST, LockOwner.SCHEDULED);
         }
         assertThat(admin.reanalyze(PAST, "nobody/none")).isEqualTo(ReanalyzeResult.NOT_FOUND);
-        assertThat(admin.reanalyze(PAST, AdminFakes.Trending.name(12))).as("탑10 밖: 소개 행 없음")
+        assertThat(admin.reanalyze(PAST, AdminFakes.Trending.name(12)))
+                .as("탑10 밖: 소개 행 없음")
                 .isEqualTo(ReanalyzeResult.NOT_FOUND);
         assertThat(admin.reanalyze(PAST.minusDays(1), full)).isEqualTo(ReanalyzeResult.NOT_FOUND);
         assertThat(llm.requests).isEmpty();
@@ -319,12 +341,14 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(input.get().userPrompt()).isEqualTo(sent);
         assertThat(admin.analysisInput(PAST, AdminFakes.Trending.name(4))).isEmpty();
         assertThat(admin.analysisInput(PAST, "nobody/none")).isEmpty();
-        assertThat(admin.analysisInput(PAST.minusDays(1), AdminFakes.Trending.name(1))).isEmpty();
+        assertThat(admin.analysisInput(PAST.minusDays(1), AdminFakes.Trending.name(1)))
+                .isEmpty();
     }
 
     private BigDecimal cost(long inputTokens, long outputTokens) {
         GitjoopProperties.Llm llmProps = properties.llm();
-        return llmProps.inputPricePerMtok().multiply(BigDecimal.valueOf(inputTokens))
+        return llmProps.inputPricePerMtok()
+                .multiply(BigDecimal.valueOf(inputTokens))
                 .add(llmProps.outputPricePerMtok().multiply(BigDecimal.valueOf(outputTokens)))
                 .divide(BigDecimal.valueOf(1_000_000), 6, java.math.RoundingMode.HALF_UP);
     }

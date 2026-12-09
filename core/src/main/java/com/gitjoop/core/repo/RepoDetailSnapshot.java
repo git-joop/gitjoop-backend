@@ -51,8 +51,7 @@ public class RepoDetailSnapshot {
     @Column(name = "fetched_at", nullable = false)
     private Instant fetchedAt;
 
-    protected RepoDetailSnapshot() {
-    }
+    protected RepoDetailSnapshot() {}
 
     public RepoDetailSnapshot(Repo repo, DailyRun run, DetailScope scope, boolean success, Instant fetchedAt) {
         this.repo = repo;
@@ -153,5 +152,4 @@ public class RepoDetailSnapshot {
     public void setFetchedAt(Instant fetchedAt) {
         this.fetchedAt = fetchedAt;
     }
-
 }

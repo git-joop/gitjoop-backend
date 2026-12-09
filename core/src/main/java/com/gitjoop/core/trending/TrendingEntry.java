@@ -37,10 +37,16 @@ public class TrendingEntry {
     @Column(name = "today_stars", nullable = false)
     private int todayStars;
 
-    protected TrendingEntry() {
-    }
+    protected TrendingEntry() {}
 
-    public TrendingEntry(TrendingSnapshot snapshot, Repo repo, int rank, String description, String language, int totalStars, int todayStars) {
+    public TrendingEntry(
+            TrendingSnapshot snapshot,
+            Repo repo,
+            int rank,
+            String description,
+            String language,
+            int totalStars,
+            int todayStars) {
         this.snapshot = snapshot;
         this.repo = repo;
         this.rank = rank;
@@ -109,5 +115,4 @@ public class TrendingEntry {
     public void setTodayStars(int todayStars) {
         this.todayStars = todayStars;
     }
-
 }

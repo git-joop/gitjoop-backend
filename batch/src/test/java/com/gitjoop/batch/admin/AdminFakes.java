@@ -118,8 +118,7 @@ final class AdminFakes {
 
         static LlmResponse ok(String hook) {
             return new LlmResponse("""
-                    {"hook":"%s","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":"자세히"}"""
-                    .formatted(hook), LlmResponse.StopReason.END_TURN, 1_000, 500);
+                    {"hook":"%s","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":"자세히"}""".formatted(hook), LlmResponse.StopReason.END_TURN, 1_000, 500);
         }
 
         static LlmResponse refusal() {
@@ -135,7 +134,10 @@ final class AdminFakes {
         }
 
         LlmRequest lastFor(String fullName) {
-            return requests.stream().filter(r -> about(r, fullName)).reduce((a, b) -> b).orElseThrow();
+            return requests.stream()
+                    .filter(r -> about(r, fullName))
+                    .reduce((a, b) -> b)
+                    .orElseThrow();
         }
 
         @Override
@@ -197,8 +199,7 @@ final class AdminFakes {
     /** 발송 속도 대기를 실제로 하지 않는다. */
     static final class NoPause implements Pauser {
         @Override
-        public void pause(Duration duration) {
-        }
+        public void pause(Duration duration) {}
 
         @Override
         public long nanoTime() {

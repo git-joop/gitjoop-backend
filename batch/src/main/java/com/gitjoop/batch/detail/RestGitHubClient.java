@@ -36,8 +36,7 @@ class RestGitHubClient implements GitHubClient {
     private final RestClient restClient;
 
     RestGitHubClient(RestClient.Builder builder, String baseUrl, String token) {
-        this.restClient = builder
-                .baseUrl(baseUrl)
+        this.restClient = builder.baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .defaultHeader("X-GitHub-Api-Version", API_VERSION)
                 .defaultHeader(HttpHeaders.USER_AGENT, "gitjoop")
@@ -46,11 +45,16 @@ class RestGitHubClient implements GitHubClient {
 
     @Override
     public GitHubRepoInfo fetchRepo(String owner, String name) {
-        RepoJson repo = call(owner, name, "기본 정보", () -> restClient.get()
-                .uri("/repos/{owner}/{name}", owner, name)
-                .header(HttpHeaders.ACCEPT, JSON)
-                .retrieve()
-                .body(RepoJson.class));
+        RepoJson repo = call(
+                owner,
+                name,
+                "기본 정보",
+                () -> restClient
+                        .get()
+                        .uri("/repos/{owner}/{name}", owner, name)
+                        .header(HttpHeaders.ACCEPT, JSON)
+                        .retrieve()
+                        .body(RepoJson.class));
         if (repo == null || repo.fullName() == null) {
             throw new GitHubClientException(owner + "/" + name + " 기본 정보 응답이 비어 있습니다.");
         }
@@ -59,49 +63,76 @@ class RestGitHubClient implements GitHubClient {
 
     @Override
     public Optional<String> fetchReadme(String owner, String name) {
-        return optional(owner, name, "README", () -> restClient.get()
-                .uri("/repos/{owner}/{name}/readme", owner, name)
-                .header(HttpHeaders.ACCEPT, RAW)
-                .retrieve()
-                .body(byte[].class)).map(RestGitHubClient::utf8);
+        return optional(
+                        owner,
+                        name,
+                        "README",
+                        () -> restClient
+                                .get()
+                                .uri("/repos/{owner}/{name}/readme", owner, name)
+                                .header(HttpHeaders.ACCEPT, RAW)
+                                .retrieve()
+                                .body(byte[].class))
+                .map(RestGitHubClient::utf8);
     }
 
     @Override
     public Optional<String> fetchChangelog(String owner, String name) {
-        Optional<List<ContentJson>> root = optional(owner, name, "루트 파일 목록", () -> restClient.get()
-                .uri("/repos/{owner}/{name}/contents/", owner, name)
-                .header(HttpHeaders.ACCEPT, JSON)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<ContentJson>>() {}));
+        Optional<List<ContentJson>> root = optional(
+                owner,
+                name,
+                "루트 파일 목록",
+                () -> restClient
+                        .get()
+                        .uri("/repos/{owner}/{name}/contents/", owner, name)
+                        .header(HttpHeaders.ACCEPT, JSON)
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<List<ContentJson>>() {}));
         Optional<ContentJson> changelog = root.orElse(List.of()).stream()
-                .filter(c -> "file".equals(c.type()) && c.name() != null && CHANGELOG_NAME.matcher(c.name()).matches())
+                .filter(c -> "file".equals(c.type())
+                        && c.name() != null
+                        && CHANGELOG_NAME.matcher(c.name()).matches())
                 // CHANGELOG.md를 먼저, 그다음 이름순
-                .min(Comparator.comparing((ContentJson c) -> !c.name().toLowerCase().endsWith(".md"))
+                .min(Comparator.comparing(
+                                (ContentJson c) -> !c.name().toLowerCase().endsWith(".md"))
                         .thenComparing(ContentJson::name));
         if (changelog.isEmpty()) {
             return Optional.empty();
         }
-        String path = changelog.get().path() != null ? changelog.get().path() : changelog.get().name();
-        return optional(owner, name, "CHANGELOG", () -> restClient.get()
-                .uri("/repos/{owner}/{name}/contents/{path}", owner, name, path)
-                .header(HttpHeaders.ACCEPT, RAW)
-                .retrieve()
-                .body(byte[].class)).map(RestGitHubClient::utf8);
+        String path = changelog.get().path() != null
+                ? changelog.get().path()
+                : changelog.get().name();
+        return optional(
+                        owner,
+                        name,
+                        "CHANGELOG",
+                        () -> restClient
+                                .get()
+                                .uri("/repos/{owner}/{name}/contents/{path}", owner, name, path)
+                                .header(HttpHeaders.ACCEPT, RAW)
+                                .retrieve()
+                                .body(byte[].class))
+                .map(RestGitHubClient::utf8);
     }
 
     @Override
     public List<GitHubRelease> fetchReleases(String owner, String name) {
-        List<ReleaseJson> releases = call(owner, name, "릴리스", () -> restClient.get()
-                .uri("/repos/{owner}/{name}/releases?per_page={perPage}", owner, name, RELEASES_PER_PAGE)
-                .header(HttpHeaders.ACCEPT, JSON)
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<ReleaseJson>>() {}));
+        List<ReleaseJson> releases = call(
+                owner,
+                name,
+                "릴리스",
+                () -> restClient
+                        .get()
+                        .uri("/repos/{owner}/{name}/releases?per_page={perPage}", owner, name, RELEASES_PER_PAGE)
+                        .header(HttpHeaders.ACCEPT, JSON)
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<List<ReleaseJson>>() {}));
         if (releases == null) {
             return List.of();
         }
         return releases.stream()
-                .map(r -> new GitHubRelease(r.tagName(), r.name(), r.body(), r.htmlUrl(), r.publishedAt(),
-                        r.draft(), r.prerelease()))
+                .map(r -> new GitHubRelease(
+                        r.tagName(), r.name(), r.body(), r.htmlUrl(), r.publishedAt(), r.draft(), r.prerelease()))
                 .toList();
     }
 
@@ -139,22 +170,25 @@ class RestGitHubClient implements GitHubClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record RepoJson(@JsonProperty("full_name") String fullName,
-                    @JsonProperty("description") String description,
-                    @JsonProperty("created_at") Instant createdAt,
-                    @JsonProperty("stargazers_count") int stargazersCount) {}
+    record RepoJson(
+            @JsonProperty("full_name") String fullName,
+            @JsonProperty("description") String description,
+            @JsonProperty("created_at") Instant createdAt,
+            @JsonProperty("stargazers_count") int stargazersCount) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record ReleaseJson(@JsonProperty("tag_name") String tagName,
-                       @JsonProperty("name") String name,
-                       @JsonProperty("body") String body,
-                       @JsonProperty("html_url") String htmlUrl,
-                       @JsonProperty("published_at") Instant publishedAt,
-                       @JsonProperty("draft") boolean draft,
-                       @JsonProperty("prerelease") boolean prerelease) {}
+    record ReleaseJson(
+            @JsonProperty("tag_name") String tagName,
+            @JsonProperty("name") String name,
+            @JsonProperty("body") String body,
+            @JsonProperty("html_url") String htmlUrl,
+            @JsonProperty("published_at") Instant publishedAt,
+            @JsonProperty("draft") boolean draft,
+            @JsonProperty("prerelease") boolean prerelease) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record ContentJson(@JsonProperty("name") String name,
-                       @JsonProperty("path") String path,
-                       @JsonProperty("type") String type) {}
+    record ContentJson(
+            @JsonProperty("name") String name,
+            @JsonProperty("path") String path,
+            @JsonProperty("type") String type) {}
 }

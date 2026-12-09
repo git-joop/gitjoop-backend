@@ -35,6 +35,7 @@ class FakeSteps {
         final List<AlertType> alertTypes = new CopyOnWriteArrayList<>();
         /** AI 분석 단계가 받은 07:50 마감 인자({@link AnalyzeStep#run(long, boolean)}), 불린 순서대로. */
         final List<Boolean> analyzeDeadlines = new CopyOnWriteArrayList<>();
+
         private final Map<String, Deque<Runnable>> next = new HashMap<>();
         volatile CollectStep.Result collectResult = CollectStep.Result.SUCCESS;
         volatile RuntimeException alertFailure;

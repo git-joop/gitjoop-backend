@@ -46,10 +46,15 @@ public class TrendingCollectStep implements CollectStep {
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    public TrendingCollectStep(TrendingClient client, DailyRunRepository runs, TrendingSnapshotRepository snapshots,
-                               TrendingEntryRepository entries, RepoRepository repos,
-                               PreviousCollectionFinder previousCollection, Clock clock,
-                               PlatformTransactionManager transactionManager) {
+    public TrendingCollectStep(
+            TrendingClient client,
+            DailyRunRepository runs,
+            TrendingSnapshotRepository snapshots,
+            TrendingEntryRepository entries,
+            RepoRepository repos,
+            PreviousCollectionFinder previousCollection,
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
         this.client = client;
         this.runs = runs;
         this.snapshots = snapshots;
@@ -62,12 +67,14 @@ public class TrendingCollectStep implements CollectStep {
 
     @Override
     public Result run(long runId) {
-        DailyRun run = runs.findById(runId)
-                .orElseThrow(() -> new IllegalArgumentException("daily_run이 없음: " + runId));
+        DailyRun run = runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("daily_run이 없음: " + runId));
 
         Optional<TrendingSnapshot> existing = snapshots.findByRun(run);
         if (existing.isPresent()) {
-            log.info("수집 건너뜀: {} 이미 수집함 (success={})", run.getRunDate(), existing.get().isSuccess());
+            log.info(
+                    "수집 건너뜀: {} 이미 수집함 (success={})",
+                    run.getRunDate(),
+                    existing.get().isSuccess());
             return existing.get().isSuccess() ? Result.SUCCESS : Result.FAILED;
         }
 
@@ -78,8 +85,7 @@ public class TrendingCollectStep implements CollectStep {
             failure = TrendingValidator.failureReason(items).orElse(null);
         } catch (RuntimeException e) {
             if (Thread.currentThread().isInterrupted()) {
-                CancellationException cancelled = new CancellationException(
-                        "수집 단계가 인터럽트되어 중단됨: " + run.getRunDate());
+                CancellationException cancelled = new CancellationException("수집 단계가 인터럽트되어 중단됨: " + run.getRunDate());
                 cancelled.initCause(e);
                 throw cancelled;
             }
@@ -109,14 +115,19 @@ public class TrendingCollectStep implements CollectStep {
             snapshots.save(snapshot);
             for (TrendingItem item : items) {
                 Repo repo = findOrCreate(item.fullName(), run, now);
-                entries.save(new TrendingEntry(snapshot, repo, item.rank(), item.description(), item.language(),
-                        item.totalStars(), item.todayStars()));
+                entries.save(new TrendingEntry(
+                        snapshot,
+                        repo,
+                        item.rank(),
+                        item.description(),
+                        item.language(),
+                        item.totalStars(),
+                        item.todayStars()));
             }
-            previousCollection.findBefore(run.getRunDate())
-                    .ifPresent(previous -> {
-                        run.setPreviousSuccessRunDate(previous.getRun().getRunDate());
-                        run.setUpdatedAt(now);
-                    });
+            previousCollection.findBefore(run.getRunDate()).ifPresent(previous -> {
+                run.setPreviousSuccessRunDate(previous.getRun().getRunDate());
+                run.setUpdatedAt(now);
+            });
             return Result.SUCCESS;
         });
     }
@@ -124,7 +135,8 @@ public class TrendingCollectStep implements CollectStep {
     private Repo findOrCreate(String fullName, DailyRun run, Instant now) {
         return repos.findByFullName(fullName).orElseGet(() -> {
             int slash = fullName.indexOf('/');
-            return repos.save(new Repo(fullName.substring(0, slash), fullName.substring(slash + 1), run.getRunDate(), now));
+            return repos.save(
+                    new Repo(fullName.substring(0, slash), fullName.substring(slash + 1), run.getRunDate(), now));
         });
     }
 }

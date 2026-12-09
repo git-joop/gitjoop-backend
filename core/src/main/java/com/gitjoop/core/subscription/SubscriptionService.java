@@ -46,18 +46,20 @@ public class SubscriptionService {
     private final TransactionTemplate tx;
     /** 신청 처리용. 바깥 트랜잭션과 따로 커밋해야 동시 신청 재시도가 동작한다 (02-architecture.md §4.4, BE-021). */
     private final TransactionTemplate subscribeTx;
+
     private final Clock clock;
     private final String publicBaseUrl;
     private final Duration verificationTtl;
     private final int dailyVerificationMailLimit;
 
     /** {@code VerificationMailPort} 구현은 mail 모듈(BE-008)이 만든다. 빈이 없으면 앱이 시작되지 않는다. */
-    public SubscriptionService(SubscriberRepository subscribers,
-                               VerificationMailPort verificationMail,
-                               VerificationMailExecutor mailExecutor,
-                               PlatformTransactionManager transactionManager,
-                               Clock clock,
-                               GitjoopProperties properties) {
+    public SubscriptionService(
+            SubscriberRepository subscribers,
+            VerificationMailPort verificationMail,
+            VerificationMailExecutor mailExecutor,
+            PlatformTransactionManager transactionManager,
+            Clock clock,
+            GitjoopProperties properties) {
         this.subscribers = subscribers;
         this.verificationMail = verificationMail;
         this.mailExecutor = mailExecutor;
@@ -181,8 +183,7 @@ public class SubscriptionService {
         try {
             mailExecutor.execute(() -> send(mail));
         } catch (Exception e) {
-            log.warn("인증 메일 발송 작업을 맡기지 못함: subscriberId={}, error={}",
-                    mail.subscriberId(), LogSafe.describe(e));
+            log.warn("인증 메일 발송 작업을 맡기지 못함: subscriberId={}, error={}", mail.subscriberId(), LogSafe.describe(e));
         }
     }
 
@@ -213,7 +214,8 @@ public class SubscriptionService {
             return VerificationCheck.INVALID;
         }
         Instant now = clock.instant();
-        return subscribers.findByVerificationTokenHash(Tokens.hash(token))
+        return subscribers
+                .findByVerificationTokenHash(Tokens.hash(token))
                 .filter(s -> isUnexpired(s, now))
                 .map(s -> VerificationCheck.VALID)
                 .orElse(VerificationCheck.INVALID);
@@ -230,8 +232,8 @@ public class SubscriptionService {
         String hash = Tokens.hash(token);
         return tx.execute(status -> {
             Instant now = clock.instant();
-            Optional<Subscriber> found = subscribers.findForUpdateByVerificationTokenHash(hash)
-                    .filter(s -> isUnexpired(s, now));
+            Optional<Subscriber> found =
+                    subscribers.findForUpdateByVerificationTokenHash(hash).filter(s -> isUnexpired(s, now));
             if (found.isEmpty()) {
                 return ActivationResult.INVALID;
             }
@@ -266,7 +268,8 @@ public class SubscriptionService {
         if (isBlank(unsubscribeToken)) {
             return;
         }
-        Optional<Long> deletedId = tx.execute(status -> subscribers.findByUnsubscribeToken(unsubscribeToken)
+        Optional<Long> deletedId = tx.execute(status -> subscribers
+                .findByUnsubscribeToken(unsubscribeToken)
                 .map(subscriber -> {
                     Long id = subscriber.getId();
                     return subscribers.deleteByUnsubscribeToken(unsubscribeToken) > 0 ? id : null;

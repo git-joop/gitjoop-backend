@@ -36,8 +36,10 @@ class BounceConfigurationTest {
     void local_dev가_아니면_비밀값이_비었을_때_시작되지_않는다(String profile) {
         runner.withPropertyValues("spring.profiles.active=" + profile).run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause()
-                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("RESEND_WEBHOOK_SECRET");
+            assertThat(context.getStartupFailure())
+                    .rootCause()
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("RESEND_WEBHOOK_SECRET");
         });
     }
 }

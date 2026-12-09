@@ -13,11 +13,13 @@ import org.springframework.core.env.Environment;
  */
 class AcceptancePropertiesTest extends AcceptanceTest {
 
-    @Autowired Environment env;
+    @Autowired
+    Environment env;
 
     @Test
     void 필수_값과_가짜_비밀값을_모두_받는다() {
-        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets()).forEach((key, value) ->
-                assertThat(env.getProperty(key)).as(key).isEqualTo(value));
+        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets())
+                .forEach(
+                        (key, value) -> assertThat(env.getProperty(key)).as(key).isEqualTo(value));
     }
 }

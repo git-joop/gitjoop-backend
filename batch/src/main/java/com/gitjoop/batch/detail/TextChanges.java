@@ -27,8 +27,8 @@ final class TextChanges {
         if (patch.getDeltas().isEmpty()) {
             return null;
         }
-        List<String> unified = UnifiedDiffUtils.generateUnifiedDiff("README (직전)", "README (오늘)", a, patch,
-                README_CONTEXT_LINES);
+        List<String> unified =
+                UnifiedDiffUtils.generateUnifiedDiff("README (직전)", "README (오늘)", a, patch, README_CONTEXT_LINES);
         return String.join("\n", unified);
     }
 

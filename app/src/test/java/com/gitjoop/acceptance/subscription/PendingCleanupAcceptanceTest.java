@@ -18,7 +18,9 @@ class PendingCleanupAcceptanceTest extends SubscriptionAcceptanceSupport {
 
     private static final Duration TTL = Duration.ofHours(24);
 
-    @Autowired SubscriptionService subscriptionService;
+    @Autowired
+    SubscriptionService subscriptionService;
+
     private PendingSubscriptionCleanup cleanup;
 
     @BeforeEach

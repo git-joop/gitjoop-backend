@@ -34,12 +34,16 @@ class ErrorPageControllerTest {
     static final PageMeta NOT_FOUND_META = new PageMeta("주울 게 없는 곳이에요 · 깃줍", DEFAULT_DESCRIPTION, false);
     static final PageMeta SERVER_ERROR_META = new PageMeta("잠시 문제가 생겼어요 · 깃줍", DEFAULT_DESCRIPTION, false);
 
-    @Autowired MockMvc mvc;
-    @Autowired ArchiveQueryService archive;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ArchiveQueryService archive;
 
     @Test
     void 없는_주소는_404이고_오류_경로가_error_404_HTML을_그린다() throws Exception {
-        MvcResult first = mvc.perform(get("/no-such-page").accept(MediaType.TEXT_HTML)).andReturn();
+        MvcResult first =
+                mvc.perform(get("/no-such-page").accept(MediaType.TEXT_HTML)).andReturn();
         assertThat(first.getResponse().getStatus()).isEqualTo(404);
 
         MvcResult error = mvc.perform(errorDispatch(404, "/no-such-page", null)).andReturn();
@@ -49,8 +53,9 @@ class ErrorPageControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {"*/*", MediaType.APPLICATION_JSON_VALUE})
     void Accept가_HTML이_아니어도_오류_화면은_JSON이_아니다(String accept) throws Exception {
-        MvcResult error = mvc.perform(errorDispatch(404, "/no-such-page", null)
-                .header("Accept", accept + ", text/html;q=0.1")).andReturn();
+        MvcResult error = mvc.perform(
+                        errorDispatch(404, "/no-such-page", null).header("Accept", accept + ", text/html;q=0.1"))
+                .andReturn();
         expectPage(error, 404, "error/404", NOT_FOUND_META);
     }
 
@@ -68,7 +73,8 @@ class ErrorPageControllerTest {
 
     @Test
     void 지원하지_않는_메서드는_상태_코드를_유지한_error_404다() throws Exception {
-        MvcResult first = mvc.perform(post("/archive").accept(MediaType.TEXT_HTML)).andReturn();
+        MvcResult first =
+                mvc.perform(post("/archive").accept(MediaType.TEXT_HTML)).andReturn();
         assertThat(first.getResponse().getStatus()).isEqualTo(405);
 
         MvcResult error = mvc.perform(errorDispatch(405, "/archive", null)).andReturn();
@@ -77,7 +83,8 @@ class ErrorPageControllerTest {
 
     @Test
     void 오류_경로를_직접_열면_404다() throws Exception {
-        MvcResult result = mvc.perform(get("/error").accept(MediaType.TEXT_HTML)).andReturn();
+        MvcResult result =
+                mvc.perform(get("/error").accept(MediaType.TEXT_HTML)).andReturn();
         expectPage(result, 404, "error/404", NOT_FOUND_META);
     }
 

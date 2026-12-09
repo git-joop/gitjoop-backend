@@ -40,10 +40,12 @@ class DailyBatchSchedulerTest {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         doAnswer(inv -> {
-            started.countDown();
-            release.await(5, TimeUnit.SECONDS);
-            return null;
-        }).when(runner).advanceToday();
+                    started.countDown();
+                    release.await(5, TimeUnit.SECONDS);
+                    return null;
+                })
+                .when(runner)
+                .advanceToday();
 
         scheduler.tick();
         assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
@@ -61,14 +63,16 @@ class DailyBatchSchedulerTest {
         CountDownLatch started = new CountDownLatch(1);
         AtomicBoolean interrupted = new AtomicBoolean();
         doAnswer(inv -> {
-            started.countDown();
-            try {
-                Thread.sleep(10_000);
-            } catch (InterruptedException e) {
-                interrupted.set(true);
-            }
-            return null;
-        }).when(runner).advanceToday();
+                    started.countDown();
+                    try {
+                        Thread.sleep(10_000);
+                    } catch (InterruptedException e) {
+                        interrupted.set(true);
+                    }
+                    return null;
+                })
+                .when(runner)
+                .advanceToday();
 
         scheduler.tick();
         assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();

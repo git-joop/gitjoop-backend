@@ -8,10 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
@@ -22,10 +22,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -37,16 +37,27 @@ import org.springframework.test.web.servlet.MvcResult;
 @ActiveProfiles("local")
 class DevPreviewControllerTest {
 
-    @Autowired MockMvc mvc;
-    @Autowired DevPreviewController controller;
-    @Autowired SiteView site;
-    @Autowired ThemeView theme;
-    @Autowired MailTemplateRenderer templateRenderer;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    DevPreviewController controller;
+
+    @Autowired
+    SiteView site;
+
+    @Autowired
+    ThemeView theme;
+
+    @Autowired
+    MailTemplateRenderer templateRenderer;
 
     String body(String template, String scenario) throws Exception {
         return mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
     }
 
     /** 실제 발송이 쓰는 렌더러 (BE-025 수용 기준: 미리 보기 본문이 이 결과와 같다). */
@@ -57,25 +68,26 @@ class DevPreviewControllerTest {
     /** §3.1 표: 대상별 시나리오를 그 대상을 쓰는 템플릿마다. */
     static Stream<Arguments> 표의_시나리오() {
         Stream.Builder<Arguments> b = Stream.builder();
-        for (String s : new String[] {"full", "preview", "small"}) {          // digest
+        for (String s : new String[] {"full", "preview", "small"}) { // digest
             b.add(Arguments.of("pages/archive-detail", s));
             b.add(Arguments.of("mail/daily.html", s));
             b.add(Arguments.of("mail/daily.txt", s));
         }
-        for (String s : new String[] {"latest", "none"}) {                    // W1
+        for (String s : new String[] {"latest", "none"}) { // W1
             b.add(Arguments.of("pages/home", s));
         }
-        for (String s : new String[] {"list", "empty"}) {                     // archive
+        for (String s : new String[] {"list", "empty"}) { // archive
             b.add(Arguments.of("pages/archive-list", s));
         }
-        for (String s : new String[] {"with-intro", "no-intro"}) {            // repo
+        for (String s : new String[] {"with-intro", "no-intro"}) { // repo
             b.add(Arguments.of("pages/repo", s));
         }
         for (String s : new String[] {"blank", "invalid-email", "consent-required"}) { // form
             b.add(Arguments.of("pages/subscribe", s));
         }
-        for (String s : new String[] {"collect-failed", "collect-missed", "send-missed", "send-interrupted",
-                "ai-cost-limit"}) {                                           // alert
+        for (String s :
+                new String[] {"collect-failed", "collect-missed", "send-missed", "send-interrupted", "ai-cost-limit"
+                }) { // alert
             b.add(Arguments.of("mail/operator-alert.txt", s));
         }
         return Stream.concat(b.build(), 관리_화면_시나리오());
@@ -84,12 +96,17 @@ class DevPreviewControllerTest {
     /** 05-tickets.md §10.2 "가짜 데이터" (BE-039). */
     static Stream<Arguments> 관리_화면_시나리오() {
         return Stream.of(
-                Arguments.of("admin/runs", "list"), Arguments.of("admin/runs", "list-production"),
+                Arguments.of("admin/runs", "list"),
+                Arguments.of("admin/runs", "list-production"),
                 Arguments.of("admin/runs", "empty"),
-                Arguments.of("admin/run", "sent"), Arguments.of("admin/run", "failed"),
-                Arguments.of("admin/run", "running"), Arguments.of("admin/run", "none"),
-                Arguments.of("admin/input", "default"), Arguments.of("admin/input", "none"),
-                Arguments.of("admin/settings", "production"), Arguments.of("admin/settings", "development"),
+                Arguments.of("admin/run", "sent"),
+                Arguments.of("admin/run", "failed"),
+                Arguments.of("admin/run", "running"),
+                Arguments.of("admin/run", "none"),
+                Arguments.of("admin/input", "default"),
+                Arguments.of("admin/input", "none"),
+                Arguments.of("admin/settings", "production"),
+                Arguments.of("admin/settings", "development"),
                 Arguments.of("admin/confirm", "default"));
     }
 
@@ -103,13 +120,32 @@ class DevPreviewControllerTest {
     @Test
     void 모든_템플릿_파일이_미리_보기에_있고_시나리오마다_200이다() throws Exception {
         // 02-architecture.md §6.2·§6.4의 템플릿 전부
-        assertThat(controller.scenarios().keySet()).containsExactlyInAnyOrder(
-                "pages/home", "pages/subscribe", "pages/subscribe-sent", "pages/verify", "pages/verify-done",
-                "pages/verify-expired", "pages/unsubscribe", "pages/unsubscribe-done", "pages/archive-list",
-                "pages/archive-detail", "pages/repo", "pages/privacy", "error/404", "error/500",
-                "mail/daily.html", "mail/daily.txt", "mail/verify.html", "mail/verify.txt",
-                "mail/operator-alert.txt",
-                "admin/runs", "admin/run", "admin/input", "admin/settings", "admin/confirm");
+        assertThat(controller.scenarios().keySet())
+                .containsExactlyInAnyOrder(
+                        "pages/home",
+                        "pages/subscribe",
+                        "pages/subscribe-sent",
+                        "pages/verify",
+                        "pages/verify-done",
+                        "pages/verify-expired",
+                        "pages/unsubscribe",
+                        "pages/unsubscribe-done",
+                        "pages/archive-list",
+                        "pages/archive-detail",
+                        "pages/repo",
+                        "pages/privacy",
+                        "error/404",
+                        "error/500",
+                        "mail/daily.html",
+                        "mail/daily.txt",
+                        "mail/verify.html",
+                        "mail/verify.txt",
+                        "mail/operator-alert.txt",
+                        "admin/runs",
+                        "admin/run",
+                        "admin/input",
+                        "admin/settings",
+                        "admin/confirm");
         for (var entry : controller.scenarios().entrySet()) {
             for (String scenario : entry.getValue()) {
                 mvc.perform(get("/_dev/preview/" + entry.getKey()).param("scenario", scenario))
@@ -136,8 +172,7 @@ class DevPreviewControllerTest {
 
     @ParameterizedTest(name = "{0}?scenario={1}")
     @MethodSource("관리_화면_시나리오")
-    void 관리_화면은_뷰로_렌더링되고_admin_notice와_화면_모델이_들어간다(String template, String scenario)
-            throws Exception {
+    void 관리_화면은_뷰로_렌더링되고_admin_notice와_화면_모델이_들어간다(String template, String scenario) throws Exception {
         String modelName = template.substring("admin/".length());
         var screen = switch (modelName) {
             case "runs" -> samples().adminRuns(scenario);
@@ -154,9 +189,10 @@ class DevPreviewControllerTest {
                 .andExpect(model().attribute("notice", screen.notice()))
                 .andExpect(model().attribute(modelName, screen.model()))
                 // FE-006: 실제 관리 템플릿의 실행 환경 띠와 화면 문구
-                .andExpect(content().string(containsString(
-                        "<div class=\"env-band env-band--" + screen.admin().environment().name().toLowerCase(java.util.Locale.ROOT)
-                                + "\">" + screen.admin().environmentLabel() + " · " + site.name() + " 관리</div>")))
+                .andExpect(content()
+                        .string(containsString("<div class=\"env-band env-band--"
+                                + screen.admin().environment().name().toLowerCase(java.util.Locale.ROOT) + "\">"
+                                + screen.admin().environmentLabel() + " · " + site.name() + " 관리</div>")))
                 .andExpect(content().string(containsString(관리_화면_문구(template, scenario))));
     }
 
@@ -173,7 +209,7 @@ class DevPreviewControllerTest {
             case "admin/input?default" -> "지금 설정으로 다시 만든 입력이에요.";
             case "admin/input?none" -> "그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.";
             case "admin/settings?production", "admin/settings?development" ->
-                    "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.";
+                "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.";
             case "admin/confirm?default" -> "운영 앱이고 미리보기 모드가 꺼져 있어요.";
             default -> throw new IllegalArgumentException(template + "?" + scenario);
         };
@@ -212,10 +248,11 @@ class DevPreviewControllerTest {
 
     @ParameterizedTest(name = "digest={0}")
     @ValueSource(strings = {"full", "preview", "small"})
-    void 정기_메일_미리_보기는_같은_digest로_MailContentRenderer가_만든_HTML_텍스트와_같다(String scenario)
-            throws Exception {
-        RenderedMail expected = realRenderer().daily(new SampleViews(site.baseUrl()).digest(scenario),
-                "https://gitjoop.test/unsubscribe?token=sample-unsubscribe-token");
+    void 정기_메일_미리_보기는_같은_digest로_MailContentRenderer가_만든_HTML_텍스트와_같다(String scenario) throws Exception {
+        RenderedMail expected = realRenderer()
+                .daily(
+                        new SampleViews(site.baseUrl()).digest(scenario),
+                        "https://gitjoop.test/unsubscribe?token=sample-unsubscribe-token");
 
         assertThat(body("mail/daily.html", scenario)).isEqualTo(expected.html()).isNotBlank();
         assertThat(body("mail/daily.txt", scenario)).isEqualTo(expected.text()).isNotBlank();
@@ -223,11 +260,15 @@ class DevPreviewControllerTest {
 
     @Test
     void 인증_메일_미리_보기는_MailContentRenderer가_만든_HTML_텍스트와_같다() throws Exception {
-        RenderedMail expected = realRenderer().verification(
-                "https://gitjoop.test/subscribe/verify?token=sample-verify-token");
+        RenderedMail expected =
+                realRenderer().verification("https://gitjoop.test/subscribe/verify?token=sample-verify-token");
 
-        assertThat(body("mail/verify.html", "default")).isEqualTo(expected.html()).isNotBlank();
-        assertThat(body("mail/verify.txt", "default")).isEqualTo(expected.text()).isNotBlank();
+        assertThat(body("mail/verify.html", "default"))
+                .isEqualTo(expected.html())
+                .isNotBlank();
+        assertThat(body("mail/verify.txt", "default"))
+                .isEqualTo(expected.text())
+                .isNotBlank();
     }
 
     @ParameterizedTest
@@ -236,7 +277,8 @@ class DevPreviewControllerTest {
         RenderedMail expected = realRenderer().operatorAlert(new SampleViews(site.baseUrl()).alert(type));
 
         assertThat(body("mail/operator-alert.txt", SampleViews.scenarioName(type)))
-                .isEqualTo(expected.text()).isNotBlank();
+                .isEqualTo(expected.text())
+                .isNotBlank();
     }
 
     @Test
@@ -256,6 +298,7 @@ class DevPreviewControllerTest {
     void 목록_페이지에_모든_주소가_있다() throws Exception {
         mvc.perform(get("/_dev/preview"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("/_dev/preview/mail/operator-alert.txt?scenario=ai-cost-limit")));
+                .andExpect(content()
+                        .string(containsString("/_dev/preview/mail/operator-alert.txt?scenario=ai-cost-limit")));
     }
 }

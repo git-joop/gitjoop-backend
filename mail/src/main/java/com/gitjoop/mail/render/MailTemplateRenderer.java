@@ -6,8 +6,8 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
@@ -39,8 +39,8 @@ public class MailTemplateRenderer {
         engine.addTemplateResolver(resolver(TemplateMode.TEXT, "*.txt", 2, cacheable));
     }
 
-    private static ClassLoaderTemplateResolver resolver(TemplateMode mode, String pattern, int order,
-                                                        boolean cacheable) {
+    private static ClassLoaderTemplateResolver resolver(
+            TemplateMode mode, String pattern, int order, boolean cacheable) {
         ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("templates/");
         resolver.setTemplateMode(mode);

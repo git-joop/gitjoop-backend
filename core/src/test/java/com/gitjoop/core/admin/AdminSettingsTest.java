@@ -30,7 +30,9 @@ class AdminSettingsTest {
     private static GitjoopProperties properties(Map<String, String> extra) {
         Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.REQUIRED);
         values.putAll(extra);
-        return new Binder(new MapConfigurationPropertySource(values)).bind("gitjoop", GitjoopProperties.class).get();
+        return new Binder(new MapConfigurationPropertySource(values))
+                .bind("gitjoop", GitjoopProperties.class)
+                .get();
     }
 
     private static AdminQueryService service(GitjoopProperties properties, RunEnvironment env, MockEnvironment spring) {
@@ -40,16 +42,24 @@ class AdminSettingsTest {
     @Test
     void 비밀값은_있으면_present이고_DTO_어디에도_값이_없다() {
         GitjoopProperties props = properties(TestGitjoopProperties.asMap(TestGitjoopProperties.SECRETS));
-        AdminSettingsView settings = service(props, RunEnvironment.PRODUCTION, new MockEnvironment()).settings();
+        AdminSettingsView settings =
+                service(props, RunEnvironment.PRODUCTION, new MockEnvironment()).settings();
 
-        assertThat(settings.secrets()).extracting(AdminSecretView::name).containsExactly(
-                "GITHUB_TOKEN", "ANTHROPIC_API_KEY", "RESEND_API_KEY", "RESEND_WEBHOOK_SECRET", "DISCORD_WEBHOOK_URL");
+        assertThat(settings.secrets())
+                .extracting(AdminSecretView::name)
+                .containsExactly(
+                        "GITHUB_TOKEN",
+                        "ANTHROPIC_API_KEY",
+                        "RESEND_API_KEY",
+                        "RESEND_WEBHOOK_SECRET",
+                        "DISCORD_WEBHOOK_URL");
         assertThat(settings.secrets()).allSatisfy(s -> assertThat(s.present()).isTrue());
 
         GitjoopProperties.Secrets s = props.secrets();
         String text = settings.toString() + settings.secrets();
-        for (String secret : new String[] {s.githubToken(), s.anthropicApiKey(), s.resendApiKey(),
-                s.resendWebhookSecret(), s.discordWebhookUrl()}) {
+        for (String secret : new String[] {
+            s.githubToken(), s.anthropicApiKey(), s.resendApiKey(), s.resendWebhookSecret(), s.discordWebhookUrl()
+        }) {
             assertThat(secret).isNotBlank();
             assertThat(text).doesNotContain(secret);
             for (var component : AdminSettingsView.class.getRecordComponents()) {
@@ -68,11 +78,13 @@ class AdminSettingsTest {
 
     @Test
     void 비밀값이_없거나_비었으면_present가_아니다() {
-        GitjoopProperties props = properties(Map.of("gitjoop.secrets.github-token", "  ",
-                "gitjoop.secrets.anthropic-api-key", "x"));
-        AdminSettingsView settings = service(props, RunEnvironment.DEVELOPMENT, new MockEnvironment()).settings();
+        GitjoopProperties props =
+                properties(Map.of("gitjoop.secrets.github-token", "  ", "gitjoop.secrets.anthropic-api-key", "x"));
+        AdminSettingsView settings = service(props, RunEnvironment.DEVELOPMENT, new MockEnvironment())
+                .settings();
 
-        assertThat(settings.secrets()).extracting(AdminSecretView::present)
+        assertThat(settings.secrets())
+                .extracting(AdminSecretView::present)
                 .containsExactly(false, true, false, false, false);
     }
 
@@ -97,8 +109,12 @@ class AdminSettingsTest {
         MockEnvironment spring = new MockEnvironment()
                 .withProperty("gitjoop.schedule.enabled", "false")
                 .withProperty("gitjoop.analyze.deadline-enabled", "false");
-        AdminSettingsView settings = service(properties(Map.of("gitjoop.llm.daily-cost-limit-usd", "1.5",
-                "gitjoop.mail.preview-mode", "false")), RunEnvironment.LOCAL, spring).settings();
+        AdminSettingsView settings = service(
+                        properties(Map.of(
+                                "gitjoop.llm.daily-cost-limit-usd", "1.5", "gitjoop.mail.preview-mode", "false")),
+                        RunEnvironment.LOCAL,
+                        spring)
+                .settings();
 
         assertThat(settings.scheduleEnabled()).isFalse();
         assertThat(settings.deadlineEnabled()).isFalse();
@@ -108,23 +124,25 @@ class AdminSettingsTest {
 
     @ParameterizedTest(name = "{0}, previewMode={1} → {2}")
     @CsvSource({
-            "PRODUCTION, false, true",
-            "PRODUCTION, true, false",
-            "DEVELOPMENT, false, false",
-            "DEVELOPMENT, true, false",
-            "LOCAL, false, false",
-            "LOCAL, true, false"})
-    void 배치_실행_확인은_운영이고_미리보기_모드가_꺼졌을_때만이다(RunEnvironment env, boolean previewMode,
-                                                         boolean expected) {
+        "PRODUCTION, false, true",
+        "PRODUCTION, true, false",
+        "DEVELOPMENT, false, false",
+        "DEVELOPMENT, true, false",
+        "LOCAL, false, false",
+        "LOCAL, true, false"
+    })
+    void 배치_실행_확인은_운영이고_미리보기_모드가_꺼졌을_때만이다(RunEnvironment env, boolean previewMode, boolean expected) {
         GitjoopProperties props = properties(Map.of("gitjoop.mail.preview-mode", String.valueOf(previewMode)));
 
-        assertThat(service(props, env, new MockEnvironment()).batchNeedsConfirmation()).isEqualTo(expected);
+        assertThat(service(props, env, new MockEnvironment()).batchNeedsConfirmation())
+                .isEqualTo(expected);
     }
 
     @ParameterizedTest
     @CsvSource({"PRODUCTION, 운영, true", "DEVELOPMENT, 개발, false", "LOCAL, 로컬, false"})
     void 공통_머리는_실행_환경을_보여_준다(RunEnvironment env, String label, boolean production) {
-        AdminHeaderView header = service(properties(Map.of()), env, new MockEnvironment()).header();
+        AdminHeaderView header =
+                service(properties(Map.of()), env, new MockEnvironment()).header();
 
         assertThat(header).isEqualTo(new AdminHeaderView(env, label, production));
     }

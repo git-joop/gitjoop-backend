@@ -63,7 +63,10 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
 
         for (LocalDate date : List.of(DAY_1, DAY_2)) {
             Expected expected = expectedFromDatabase(date);
-            AdminRunRowView row = runs.rows().stream().filter(r -> r.date().equals(date)).findFirst().orElseThrow();
+            AdminRunRowView row = runs.rows().stream()
+                    .filter(r -> r.date().equals(date))
+                    .findFirst()
+                    .orElseThrow();
             assertThat(row.statusLabel()).isEqualTo("발송 끝");
             assertThat(row.fullCount()).as("%s 전체 소개 수", date).isEqualTo(expected.full());
             assertThat(row.shortCount()).as("%s 짧은 소개 수", date).isEqualTo(expected.shortCount());
@@ -71,8 +74,13 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
             assertThat(row.sendSummary()).as("%s 발송 결과", date).isEqualTo(expected.send());
 
             String rowHtml = rowHtml(html, date);
-            assertThat(rowHtml).contains(row.dateLabel(), "발송 끝",
-                    expected.full() + " / " + expected.shortCount(), expected.cost(), expected.send());
+            assertThat(rowHtml)
+                    .contains(
+                            row.dateLabel(),
+                            "발송 끝",
+                            expected.full() + " / " + expected.shortCount(),
+                            expected.cost(),
+                            expected.send());
         }
         // 첫날은 3위가 짧은 소개(AI 실패)라 둘째 날과 개수가 다르다
         assertThat(expectedFromDatabase(DAY_1).shortCount()).isEqualTo(1);
@@ -91,18 +99,26 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
         int full = (int) count(intros, date, "FULL");
         int shortCount = (int) count(intros, date, "SHORT");
         assertThat(full + shortCount).as("%s 탑10 소개 행", date).isEqualTo(10);
-        BigDecimal cost = jdbc.queryForObject("select coalesce(sum(i.cost_usd), 0) from introduction i"
-                + " join daily_run r on r.id = i.run_id where r.run_date = ?", BigDecimal.class, date);
+        BigDecimal cost = jdbc.queryForObject(
+                "select coalesce(sum(i.cost_usd), 0) from introduction i"
+                        + " join daily_run r on r.id = i.run_id where r.run_date = ?",
+                BigDecimal.class,
+                date);
         assertThat(cost).as("%s AI 비용이 기록됨", date).isPositive();
-        List<Map<String, Object>> deliveries = jdbc.queryForList("select d.recipient_kind, d.status, count(*) as n"
-                + " from delivery d join daily_run r on r.id = d.run_id where r.run_date = ?"
-                + " group by d.recipient_kind, d.status", date);
+        List<Map<String, Object>> deliveries = jdbc.queryForList(
+                "select d.recipient_kind, d.status, count(*) as n"
+                        + " from delivery d join daily_run r on r.id = d.run_id where r.run_date = ?"
+                        + " group by d.recipient_kind, d.status",
+                date);
         // 미리보기 모드(기본값): 운영자 주소 1행만 보냄
         assertThat(deliveries).singleElement().satisfies(d -> {
             assertThat(d).containsEntry("recipient_kind", "OPERATOR").containsEntry("status", "SENT");
         });
         long sent = ((Number) deliveries.getFirst().get("n")).longValue();
-        return new Expected(full, shortCount, "$" + cost.setScale(2, RoundingMode.HALF_UP).toPlainString(),
+        return new Expected(
+                full,
+                shortCount,
+                "$" + cost.setScale(2, RoundingMode.HALF_UP).toPlainString(),
                 "미리보기 " + sent + "통 보냄");
     }
 
@@ -127,17 +143,24 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("admin/run");
         AdminRunDetailView run = page.model("run");
-        assertThat(run.repos()).extracting(AdminRepoView::fullName)
+        assertThat(run.repos())
+                .extracting(AdminRepoView::fullName)
                 .containsExactly(java.util.stream.IntStream.rangeClosed(1, 10)
-                        .mapToObj(AdminAcceptanceSupport::repoOf).toArray(String[]::new));
+                        .mapToObj(AdminAcceptanceSupport::repoOf)
+                        .toArray(String[]::new));
         String html = page.html();
         for (int rank = 1; rank <= 10; rank++) {
             String fullName = repoOf(rank);
-            String raw = jdbc.queryForObject("select i.ai_raw_output from introduction i"
-                    + " join daily_run r on r.id = i.run_id join repository p on p.id = i.repo_id"
-                    + " where r.run_date = ? and p.full_name = ?", String.class, DAY_1, fullName);
+            String raw = jdbc.queryForObject(
+                    "select i.ai_raw_output from introduction i"
+                            + " join daily_run r on r.id = i.run_id join repository p on p.id = i.repo_id"
+                            + " where r.run_date = ? and p.full_name = ?",
+                    String.class,
+                    DAY_1,
+                    fullName);
             assertThat(raw).as("%s AI 원본 출력이 저장됨", fullName).isNotBlank();
-            assertThat(repoBlock(html, rank)).as("%s 행", fullName)
+            assertThat(repoBlock(html, rank))
+                    .as("%s 행", fullName)
                     .contains(fullName)
                     .contains(escaped(raw));
         }
@@ -182,7 +205,8 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
         runTwoDays();
         String fullName = repoOf(1);
         List<LlmRequest> sentForRepo = llm.requests().stream()
-                .filter(r -> r.userPrompt().contains(promptKey(fullName))).toList();
+                .filter(r -> r.userPrompt().contains(promptKey(fullName)))
+                .toList();
         assertThat(sentForRepo).as("둘째 날 실행에서 1위 레포로 보낸 요청").hasSize(1);
 
         Page page = adminGet("/admin/runs/" + DAY_2 + "/repos/owner1/repo1/input");
@@ -190,7 +214,9 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("admin/input");
         AdminAnalysisInputView input = page.model("input");
-        assertThat(input.userPrompt()).contains(fullName).isEqualTo(sentForRepo.getFirst().userPrompt());
+        assertThat(input.userPrompt())
+                .contains(fullName)
+                .isEqualTo(sentForRepo.getFirst().userPrompt());
         assertThat(input.systemPrompt()).isEqualTo(sentForRepo.getFirst().systemPrompt());
         assertThat(page.html()).contains(escaped(input.userPrompt()));
         // 날짜 상세에서 그 화면으로 연결된다

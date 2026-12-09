@@ -51,9 +51,14 @@ class IntroductionResultWriter {
                 return;
             }
             applyUsage(intro, usage);
-            intro.recordAnalysis(output.hook(), output.oneLiner(), output.easyExplanation(),
+            intro.recordAnalysis(
+                    output.hook(),
+                    output.oneLiner(),
+                    output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(), // 근거가 없으면 이유도 없음 (DEC-13)
-                    AnalysisOutput.toJsonArray(evidence), output.detail(), clock.instant());
+                    AnalysisOutput.toJsonArray(evidence),
+                    output.detail(),
+                    clock.instant());
         });
     }
 
@@ -93,9 +98,14 @@ class IntroductionResultWriter {
         List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
         tx.executeWithoutResult(status -> {
             Introduction intro = lockedIntro(job.introId());
-            intro.recordReanalysis(output.hook(), output.oneLiner(), output.easyExplanation(),
+            intro.recordReanalysis(
+                    output.hook(),
+                    output.oneLiner(),
+                    output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(), // 근거가 없으면 이유도 없음 (DEC-13)
-                    AnalysisOutput.toJsonArray(evidence), output.detail(), clock.instant());
+                    AnalysisOutput.toJsonArray(evidence),
+                    output.detail(),
+                    clock.instant());
             addUsage(intro, usage);
         });
     }
@@ -123,13 +133,18 @@ class IntroductionResultWriter {
     }
 
     private void addUsage(Introduction intro, AnalysisUsage usage) {
-        intro.addResponse(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()), usage.cost(),
-                usage.rawOutput(), clock.instant());
+        intro.addResponse(
+                Math.toIntExact(usage.inputTokens()),
+                Math.toIntExact(usage.outputTokens()),
+                usage.cost(),
+                usage.rawOutput(),
+                clock.instant());
     }
 
     /** 그날 대기 행을 모두 마감({@code DEADLINE_PASSED}) 짧은 소개로 바꾼다. 실패 이유는 채우지 않는다. 바꾼 수. */
     int sweepDeadlinePassed(long runId) {
-        return sweepPending(runId, intro -> markShort(intro, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED));
+        return sweepPending(
+                runId, intro -> markShort(intro, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED));
     }
 
     /**
@@ -174,7 +189,11 @@ class IntroductionResultWriter {
     }
 
     private void applyUsage(Introduction intro, AnalysisUsage usage) {
-        intro.recordResponse(Math.toIntExact(usage.inputTokens()), Math.toIntExact(usage.outputTokens()), usage.cost(),
-                usage.rawOutput(), clock.instant());
+        intro.recordResponse(
+                Math.toIntExact(usage.inputTokens()),
+                Math.toIntExact(usage.outputTokens()),
+                usage.cost(),
+                usage.rawOutput(),
+                clock.instant());
     }
 }

@@ -92,7 +92,13 @@ public final class SampleViews {
 
     private List<RepoCardView> fullDay() {
         return List.of(
-                full(1, "▲2", RankTrend.UP, "+3,412", "45.2k", "4년 차",
+                full(
+                        1,
+                        "▲2",
+                        RankTrend.UP,
+                        "+3,412",
+                        "45.2k",
+                        "4년 차",
                         "acme/turbo-lint",
                         "4년 차 린터가 하루 만에 1위로 올라섰어요",
                         "코드를 저장할 때마다 실수를 알려 주는 도구예요.",
@@ -100,7 +106,13 @@ public final class SampleViews {
                         "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
                         "v2.0.0 릴리스 (11/24), README 업데이트",
                         "v2.0에서는 검사 엔진을 새로 썼어요.\n설정 파일 없이도 바로 쓸 수 있어요."),
-                full(2, "▼1", RankTrend.DOWN, "+2,812", "88.1k", "5년 차",
+                full(
+                        2,
+                        "▼1",
+                        RankTrend.DOWN,
+                        "+2,812",
+                        "88.1k",
+                        "5년 차",
                         "bigcorp/fast-db",
                         "백업이 2배 빨라진 데이터베이스",
                         "작은 서버에서도 가볍게 도는 데이터베이스예요.",
@@ -108,14 +120,27 @@ public final class SampleViews {
                         "v2.1.0에서 백업 속도가 2배 빨라졌어요.",
                         "v2.1.0 릴리스 (11/24)",
                         "설정 파일 형식이 바뀌어서 올리기 전에 안내를 읽어야 해요."),
-                full(3, "▲4", RankTrend.UP, "+1,234", "5,678", "생긴 지 6일",
+                full(
+                        3,
+                        "▲4",
+                        RankTrend.UP,
+                        "+1,234",
+                        "5,678",
+                        "생긴 지 6일",
                         "newbie/ai-review",
                         "생긴 지 6일 된 신인이 단숨에 3위로",
                         "터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.",
                         "동료에게 리뷰를 부탁하듯, 명령 한 줄로 AI가 바뀐 코드를 읽고 의견을 줘요.",
-                        null, null,
+                        null,
+                        null,
                         "README에 따르면 사내에서 1년 동안 쓰던 도구를 공개했어요."),
-                full(4, "▲3", RankTrend.UP, "+1,120", "12.4k", "2년 차",
+                full(
+                        4,
+                        "▲3",
+                        RankTrend.UP,
+                        "+1,120",
+                        "12.4k",
+                        "2년 차",
                         "team/doc-gen",
                         "코드 주석이 문서 사이트로",
                         "코드 주석으로 문서 사이트를 만들어 주는 도구예요.",
@@ -123,7 +148,13 @@ public final class SampleViews {
                         "새 버전에서 한국어 검색을 지원하기 시작했어요.",
                         "v3.0.0 릴리스 (11/23), CHANGELOG 업데이트",
                         "검색 색인을 미리 만들어 두어서 큰 문서도 빨리 찾아요."),
-                full(5, "–", RankTrend.SAME, "+980", "3,321", "1년 차",
+                full(
+                        5,
+                        "–",
+                        RankTrend.SAME,
+                        "+980",
+                        "3,321",
+                        "1년 차",
                         "solo/tiny-ui",
                         "파일 하나로 끝나는 UI 모음",
                         "버튼과 입력창을 한 줄로 만드는 UI 모음이에요.",
@@ -132,7 +163,13 @@ public final class SampleViews {
                         "README 업데이트",
                         "의존성이 없어서 파일 하나만 넣으면 돼요."),
                 shortLine(6, "▲1", RankTrend.UP, "+2,104", "88.1k", "6년 차", "classic/steady"),
-                full(7, "▼4", RankTrend.DOWN, "+760", "20.0k", "3년 차",
+                full(
+                        7,
+                        "▼4",
+                        RankTrend.DOWN,
+                        "+760",
+                        "20.0k",
+                        "3년 차",
                         "web/fast-router",
                         "주소만 바꿔도 화면이 바로 바뀌는 라우터",
                         "웹 화면 사이를 오가는 길을 정해 주는 도구예요.",
@@ -140,7 +177,13 @@ public final class SampleViews {
                         "v5.0이 나오면서 설정 코드가 절반으로 줄었어요.",
                         "v5.0.0 릴리스 (11/22)",
                         "예전 설정도 그대로 읽어서 옮기기 쉬워요."),
-                full(8, null, null, "+640", "1,250", "생긴 지 12일",
+                full(
+                        8,
+                        null,
+                        null,
+                        "+640",
+                        "1,250",
+                        "생긴 지 12일",
                         "maker/pixel-art",
                         "그림판처럼 쓰는 픽셀 아트 편집기",
                         "브라우저에서 바로 쓰는 픽셀 아트 편집기예요.",
@@ -148,7 +191,13 @@ public final class SampleViews {
                         "애니메이션 내보내기가 새로 생겼어요.",
                         "CHANGELOG 업데이트",
                         "만든 그림을 GIF로 바로 저장할 수 있어요."),
-                full(9, "–", RankTrend.SAME, "+520", "9,999", "7개월 차",
+                full(
+                        9,
+                        "–",
+                        RankTrend.SAME,
+                        "+520",
+                        "9,999",
+                        "7개월 차",
                         "data/csv-kit",
                         "엑셀 없이 CSV를 다루는 명령어 모음",
                         "터미널에서 CSV 파일을 거르고 합치는 도구예요.",
@@ -156,7 +205,13 @@ public final class SampleViews {
                         "큰 파일을 나눠 읽게 되면서 메모리를 덜 써요.",
                         "README 업데이트",
                         "1GB 넘는 파일도 한 번에 처리해요."),
-                full(10, "▼1", RankTrend.DOWN, "+410", "1000.0k", "9년 차",
+                full(
+                        10,
+                        "▼1",
+                        RankTrend.DOWN,
+                        "+410",
+                        "1000.0k",
+                        "9년 차",
                         "giant/framework",
                         "100만 스타 프레임워크의 새 버전",
                         "웹 서비스를 만드는 데 쓰는 프레임워크예요.",
@@ -184,7 +239,10 @@ public final class SampleViews {
     private DigestView digest(boolean preview, List<RepoCardView> top10) {
         int total = top10.size();
         return new DigestView(
-                DATE, "11월 25일 (수)", "11/25", preview,
+                DATE,
+                "11월 25일 (수)",
+                "11/25",
+                preview,
                 "[깃줍] 11/25 오늘 주운 레포 " + total + "개",
                 top10.getFirst().hook(),
                 total,
@@ -193,31 +251,98 @@ public final class SampleViews {
                 baseUrl + "/archive/" + DATE);
     }
 
-    private RepoCardView full(int rank, String rankChange, RankTrend trend,
-                              String todayStars, String totalStars, String age,
-                              String fullName, String hook, String oneLiner, String easy,
-                              String reason, String evidence, String detail) {
-        return card(CardKind.FULL, rank, rankChange, trend, todayStars, totalStars, age, fullName,
-                hook, oneLiner, easy, reason, evidence, detail);
+    private RepoCardView full(
+            int rank,
+            String rankChange,
+            RankTrend trend,
+            String todayStars,
+            String totalStars,
+            String age,
+            String fullName,
+            String hook,
+            String oneLiner,
+            String easy,
+            String reason,
+            String evidence,
+            String detail) {
+        return card(
+                CardKind.FULL,
+                rank,
+                rankChange,
+                trend,
+                todayStars,
+                totalStars,
+                age,
+                fullName,
+                hook,
+                oneLiner,
+                easy,
+                reason,
+                evidence,
+                detail);
     }
 
-    private RepoCardView shortLine(int rank, String rankChange, RankTrend trend,
-                                   String todayStars, String totalStars, String age, String fullName) {
-        return card(CardKind.SHORT, rank, rankChange, trend, todayStars, totalStars, age, fullName,
-                null, null, null, null, null, null);
+    private RepoCardView shortLine(
+            int rank,
+            String rankChange,
+            RankTrend trend,
+            String todayStars,
+            String totalStars,
+            String age,
+            String fullName) {
+        return card(
+                CardKind.SHORT,
+                rank,
+                rankChange,
+                trend,
+                todayStars,
+                totalStars,
+                age,
+                fullName,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
-    private RepoCardView card(CardKind kind, int rank, String rankChange, RankTrend trend,
-                              String todayStars, String totalStars, String age, String fullName,
-                              String hook, String oneLiner, String easy, String reason,
-                              String evidence, String detail) {
+    private RepoCardView card(
+            CardKind kind,
+            int rank,
+            String rankChange,
+            RankTrend trend,
+            String todayStars,
+            String totalStars,
+            String age,
+            String fullName,
+            String hook,
+            String oneLiner,
+            String easy,
+            String reason,
+            String evidence,
+            String detail) {
         String anchorId = fullName.replace("/", "--");
         return new RepoCardView(
-                kind, fullName, "https://github.com/" + fullName, anchorId,
+                kind,
+                fullName,
+                "https://github.com/" + fullName,
+                anchorId,
                 baseUrl + "/archive/" + DATE + "#" + anchorId,
                 "/repos/" + fullName,
-                rank, rank + "위", rankChange, trend, todayStars, totalStars, age,
-                hook, oneLiner, easy, reason, evidence, detail);
+                rank,
+                rank + "위",
+                rankChange,
+                trend,
+                todayStars,
+                totalStars,
+                age,
+                hook,
+                oneLiner,
+                easy,
+                reason,
+                evidence,
+                detail);
     }
 
     // ── archive (W8) ──────────────────────────────────────────
@@ -226,11 +351,12 @@ public final class SampleViews {
     public ArchiveListView archiveList() {
         String[] weekdays = {"수", "화", "월", "일", "토"};
         String[] headlines = {
-                "4년 차 린터가 하루 만에 1위로 올라섰어요",
-                "오늘의 1위: bigcorp/fast-db",
-                "브라우저를 조종하는 AI가 1위에",
-                "주말에도 꾸준한 데이터베이스",
-                "생긴 지 3일 된 신인의 질주"};
+            "4년 차 린터가 하루 만에 1위로 올라섰어요",
+            "오늘의 1위: bigcorp/fast-db",
+            "브라우저를 조종하는 AI가 1위에",
+            "주말에도 꾸준한 데이터베이스",
+            "생긴 지 3일 된 신인의 질주"
+        };
         List<ArchiveItemView> items = new ArrayList<>();
         for (int i = 0; i < 5; i++) {
             LocalDate date = DATE.minusDays(i);
@@ -262,8 +388,12 @@ public final class SampleViews {
     public RepoPageView repoWithIntro() {
         RepoCardView latest = digestFull().top10().getFirst();
         return new RepoPageView(
-                latest.fullName(), latest.githubUrl(), "45.2k", "4년 차",
-                latest, "11/25",
+                latest.fullName(),
+                latest.githubUrl(),
+                "45.2k",
+                "4년 차",
+                latest,
+                "11/25",
                 List.of(
                         history(DATE, "1위", "전체 소개", latest.anchorId()),
                         history(DATE.minusDays(1), "3위", "짧은 소개", latest.anchorId()),
@@ -275,11 +405,13 @@ public final class SampleViews {
         String fullName = "classic/steady";
         String anchorId = "classic--steady";
         return new RepoPageView(
-                fullName, "https://github.com/" + fullName, "88.1k", "6년 차",
-                null, null,
-                List.of(
-                        history(DATE, "6위", "짧은 소개", anchorId),
-                        history(DATE.minusDays(1), "3위", "짧은 소개", anchorId)));
+                fullName,
+                "https://github.com/" + fullName,
+                "88.1k",
+                "6년 차",
+                null,
+                null,
+                List.of(history(DATE, "6위", "짧은 소개", anchorId), history(DATE.minusDays(1), "3위", "짧은 소개", anchorId)));
     }
 
     public RepoPageView repo(String scenario) {
@@ -291,7 +423,11 @@ public final class SampleViews {
     }
 
     private static IntroHistoryView history(LocalDate date, String rankLabel, String volumeLabel, String anchorId) {
-        return new IntroHistoryView(date, date.getMonthValue() + "/" + date.getDayOfMonth(), rankLabel, volumeLabel,
+        return new IntroHistoryView(
+                date,
+                date.getMonthValue() + "/" + date.getDayOfMonth(),
+                rankLabel,
+                volumeLabel,
                 "/archive/" + date + "#" + anchorId);
     }
 
@@ -325,10 +461,10 @@ public final class SampleViews {
             case SEND_MISSED -> "08:05까지 발송을 시작하지 못했어요. 오늘 메일은 보내지 않아요.";
             case SEND_INTERRUPTED -> "발송 도중 서버가 멈췄어요. 구독자 120명 중 45명에게 보냈고, 남은 구독자에게는 보내지 않아요.";
             case AI_COST_LIMIT -> "오늘 AI 비용이 $5.02로 한도($5)를 넘었어요. 남은 레포 3개는 짧은 소개로 바꿨어요.";
-            case ALL_SHORT -> "오늘 소개 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다."
-                    + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.";
-            case STEP_FAILED -> "FETCHING_DETAIL 단계가 실패했습니다 (IllegalStateException)."
-                    + " 상태를 그대로 두고 다음 tick에서 다시 시도합니다. 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.";
+            case ALL_SHORT -> "오늘 소개 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다." + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.";
+            case STEP_FAILED ->
+                "FETCHING_DETAIL 단계가 실패했습니다 (IllegalStateException)."
+                        + " 상태를 그대로 두고 다음 tick에서 다시 시도합니다. 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.";
         };
         return new OperatorAlertView(type, type.label(), DATE, message);
     }
@@ -362,12 +498,21 @@ public final class SampleViews {
     /** A1: {@code list}(개발, 여러 상태와 실행 중인 행), {@code list-production}(운영), {@code empty}(로컬, 행 없음). */
     public AdminScreen<AdminRunListView> adminRuns(String scenario) {
         return switch (scenario) {
-            case "list" -> new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), null,
-                    new AdminRunListView(adminRows(true), ADMIN_TODAY.toString()));
-            case "list-production" -> new AdminScreen<>(adminHeader(RunEnvironment.PRODUCTION),
-                    AdminNotice.BATCH_STARTED, new AdminRunListView(adminRows(false), ADMIN_TODAY.toString()));
-            case "empty" -> new AdminScreen<>(adminHeader(RunEnvironment.LOCAL), null,
-                    new AdminRunListView(List.of(), ADMIN_TODAY.toString()));
+            case "list" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminRunListView(adminRows(true), ADMIN_TODAY.toString()));
+            case "list-production" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        AdminNotice.BATCH_STARTED,
+                        new AdminRunListView(adminRows(false), ADMIN_TODAY.toString()));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL),
+                        null,
+                        new AdminRunListView(List.of(), ADMIN_TODAY.toString()));
             default -> throw unknown("admin/runs", scenario);
         };
     }
@@ -376,30 +521,140 @@ public final class SampleViews {
         LocalDate d = ADMIN_TODAY;
         return List.of(
                 withRunning
-                        ? adminRow(d, "ANALYZING", "AI 분석 중", true, "성공 (25개)", 4, 0, null, "$0.88", "발송 전",
-                                false, List.of())
-                        : adminRow(d, "SENT", "발송 끝", false, "성공 (25개)", 10, 0, null, "$2.41",
-                                "구독자 128통 보냄", false, List.of()),
-                adminRow(d.minusDays(1), "SENT", "발송 끝", false, "성공 (25개)", 7, 3, "AI 실패 1 · 비용 한도 2",
-                        "$1.23", "구독자 12통 보냄 · 실패 1", false, List.of("AI_COST_LIMIT 07:12")),
-                adminRow(d.minusDays(2), "SENT", "발송 끝 (중단)", false, "성공 (25개)", 9, 1, "상세 수집 실패 1",
-                        "$2.05", "중단 · 구독자 45통 보냄 · 남음 75", false, List.of()),
-                adminRow(d.minusDays(3), "SENT", "발송 끝", false, "성공 (24개)", 10, 0, null, "$2.30",
-                        "미리보기 1통 보냄", true, List.of()),
-                adminRow(d.minusDays(4), "SEND_MISSED", "발송 놓침", false, "성공 (25개)", 6, 4, "마감 4", "$1.70",
-                        "발송 전", true, List.of("STEP_FAILED:ANALYZING 06:12")),
-                adminRow(d.minusDays(5), "COLLECT_FAILED", "수집 실패", false,
-                        "실패: Trending에서 레포 7개만 읽었어요(10개 미만)", 0, 0, null, "$0.00", "발송 전", false,
+                        ? adminRow(
+                                d,
+                                "ANALYZING",
+                                "AI 분석 중",
+                                true,
+                                "성공 (25개)",
+                                4,
+                                0,
+                                null,
+                                "$0.88",
+                                "발송 전",
+                                false,
+                                List.of())
+                        : adminRow(
+                                d,
+                                "SENT",
+                                "발송 끝",
+                                false,
+                                "성공 (25개)",
+                                10,
+                                0,
+                                null,
+                                "$2.41",
+                                "구독자 128통 보냄",
+                                false,
+                                List.of()),
+                adminRow(
+                        d.minusDays(1),
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (25개)",
+                        7,
+                        3,
+                        "AI 실패 1 · 비용 한도 2",
+                        "$1.23",
+                        "구독자 12통 보냄 · 실패 1",
+                        false,
+                        List.of("AI_COST_LIMIT 07:12")),
+                adminRow(
+                        d.minusDays(2),
+                        "SENT",
+                        "발송 끝 (중단)",
+                        false,
+                        "성공 (25개)",
+                        9,
+                        1,
+                        "상세 수집 실패 1",
+                        "$2.05",
+                        "중단 · 구독자 45통 보냄 · 남음 75",
+                        false,
                         List.of()),
-                adminRow(d.minusDays(6), "MISSED", "수집 놓침", false, "수집 전", 0, 0, null, "$0.00", "발송 전",
-                        false, List.of()));
+                adminRow(
+                        d.minusDays(3),
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (24개)",
+                        10,
+                        0,
+                        null,
+                        "$2.30",
+                        "미리보기 1통 보냄",
+                        true,
+                        List.of()),
+                adminRow(
+                        d.minusDays(4),
+                        "SEND_MISSED",
+                        "발송 놓침",
+                        false,
+                        "성공 (25개)",
+                        6,
+                        4,
+                        "마감 4",
+                        "$1.70",
+                        "발송 전",
+                        true,
+                        List.of("STEP_FAILED:ANALYZING 06:12")),
+                adminRow(
+                        d.minusDays(5),
+                        "COLLECT_FAILED",
+                        "수집 실패",
+                        false,
+                        "실패: Trending에서 레포 7개만 읽었어요(10개 미만)",
+                        0,
+                        0,
+                        null,
+                        "$0.00",
+                        "발송 전",
+                        false,
+                        List.of()),
+                adminRow(
+                        d.minusDays(6),
+                        "MISSED",
+                        "수집 놓침",
+                        false,
+                        "수집 전",
+                        0,
+                        0,
+                        null,
+                        "$0.00",
+                        "발송 전",
+                        false,
+                        List.of()));
     }
 
-    private static AdminRunRowView adminRow(LocalDate date, String status, String statusLabel, boolean running,
-                                            String collect, int full, int shortCount, String reasons, String cost,
-                                            String send, boolean preview, List<String> alerts) {
-        return new AdminRunRowView(date, DisplayText.dateLabel(date), "/admin/runs/" + date, status, statusLabel, running,
-                collect, full, shortCount, reasons, cost, send, preview, alerts);
+    private static AdminRunRowView adminRow(
+            LocalDate date,
+            String status,
+            String statusLabel,
+            boolean running,
+            String collect,
+            int full,
+            int shortCount,
+            String reasons,
+            String cost,
+            String send,
+            boolean preview,
+            List<String> alerts) {
+        return new AdminRunRowView(
+                date,
+                DisplayText.dateLabel(date),
+                "/admin/runs/" + date,
+                status,
+                statusLabel,
+                running,
+                collect,
+                full,
+                shortCount,
+                reasons,
+                cost,
+                send,
+                preview,
+                alerts);
     }
 
     /**
@@ -413,50 +668,187 @@ public final class SampleViews {
             case "sent" -> {
                 List<AdminRepoView> repos = new ArrayList<>();
                 for (int rank = 1; rank <= 10; rank++) {
-                    repos.add(adminRepo(date, rank, "acme", "repo-" + rank, "전체 소개", null, null, "DONE",
-                            fullOutput(rank), null, "$0.2" + (rank % 10), "12/2 06:4" + (rank % 10), true));
+                    repos.add(adminRepo(
+                            date,
+                            rank,
+                            "acme",
+                            "repo-" + rank,
+                            "전체 소개",
+                            null,
+                            null,
+                            "DONE",
+                            fullOutput(rank),
+                            null,
+                            "$0.2" + (rank % 10),
+                            "12/2 06:4" + (rank % 10),
+                            true));
                 }
-                AdminRunRowView summary = adminRow(date, "SENT", "발송 끝", false, "성공 (25개)", 10, 0, null,
-                        "$2.45", "미리보기 1통 보냄", true, List.of());
-                yield new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), AdminNotice.REANALYZED,
+                AdminRunRowView summary = adminRow(
+                        date, "SENT", "발송 끝", false, "성공 (25개)", 10, 0, null, "$2.45", "미리보기 1통 보냄", true, List.of());
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.REANALYZED,
                         new AdminRunDetailView(summary, true, repos, "/admin/runs/" + date + "/mail", true, false));
             }
             case "failed" -> {
                 List<AdminRepoView> repos = List.of(
-                        adminRepo(date, 1, "acme", "turbo-lint", "전체 소개", null, null, "DONE", fullOutput(1), null,
-                                "$0.31", "12/2 06:41", true),
-                        adminRepo(date, 2, "byte", "dance-ui", "짧은 소개", "AI 실패", "응답이 REFUSAL로 끝남", "FAILED",
-                                "{\"stop_reason\":\"refusal\"}", "응답이 REFUSAL로 끝남", "$0.12", "12/2 06:42", true),
-                        adminRepo(date, 3, "cloud", "kit", "짧은 소개", "AI 실패", "호출 실패: Read timed out",
-                                "FAILED", null, "호출 실패: Read timed out", null, null, true),
-                        adminRepo(date, 4, "data", "flow", "짧은 소개", "상세 수집 실패", "README를 찾을 수 없음 (404)",
-                                "NOT_REQUIRED", null, null, null, null, false),
-                        adminRepo(date, 5, "edge", "proxy", "짧은 소개", "비용 한도", null, "COST_LIMIT", null, null,
-                                null, null, true),
-                        adminRepo(date, 6, "fast", "query", "짧은 소개", "마감", null, "DEADLINE_PASSED",
-                                "{\"hook\":\"늦게 도착한 응답\"}", null, "$0.29", "12/2 07:51", true));
-                AdminRunRowView summary = adminRow(date, "SENT", "발송 끝", false, "성공 (25개)", 1, 5,
-                        "상세 수집 실패 1 · AI 실패 2 · 마감 1 · 비용 한도 1", "$0.72", "구독자 12통 보냄 · 실패 1", false,
+                        adminRepo(
+                                date,
+                                1,
+                                "acme",
+                                "turbo-lint",
+                                "전체 소개",
+                                null,
+                                null,
+                                "DONE",
+                                fullOutput(1),
+                                null,
+                                "$0.31",
+                                "12/2 06:41",
+                                true),
+                        adminRepo(
+                                date,
+                                2,
+                                "byte",
+                                "dance-ui",
+                                "짧은 소개",
+                                "AI 실패",
+                                "응답이 REFUSAL로 끝남",
+                                "FAILED",
+                                "{\"stop_reason\":\"refusal\"}",
+                                "응답이 REFUSAL로 끝남",
+                                "$0.12",
+                                "12/2 06:42",
+                                true),
+                        adminRepo(
+                                date,
+                                3,
+                                "cloud",
+                                "kit",
+                                "짧은 소개",
+                                "AI 실패",
+                                "호출 실패: Read timed out",
+                                "FAILED",
+                                null,
+                                "호출 실패: Read timed out",
+                                null,
+                                null,
+                                true),
+                        adminRepo(
+                                date,
+                                4,
+                                "data",
+                                "flow",
+                                "짧은 소개",
+                                "상세 수집 실패",
+                                "README를 찾을 수 없음 (404)",
+                                "NOT_REQUIRED",
+                                null,
+                                null,
+                                null,
+                                null,
+                                false),
+                        adminRepo(
+                                date,
+                                5,
+                                "edge",
+                                "proxy",
+                                "짧은 소개",
+                                "비용 한도",
+                                null,
+                                "COST_LIMIT",
+                                null,
+                                null,
+                                null,
+                                null,
+                                true),
+                        adminRepo(
+                                date,
+                                6,
+                                "fast",
+                                "query",
+                                "짧은 소개",
+                                "마감",
+                                null,
+                                "DEADLINE_PASSED",
+                                "{\"hook\":\"늦게 도착한 응답\"}",
+                                null,
+                                "$0.29",
+                                "12/2 07:51",
+                                true));
+                AdminRunRowView summary = adminRow(
+                        date,
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (25개)",
+                        1,
+                        5,
+                        "상세 수집 실패 1 · AI 실패 2 · 마감 1 · 비용 한도 1",
+                        "$0.72",
+                        "구독자 12통 보냄 · 실패 1",
+                        false,
                         List.of("AI_COST_LIMIT 07:12"));
-                yield new AdminScreen<>(adminHeader(RunEnvironment.PRODUCTION), AdminNotice.REANALYZE_AI_FAILED,
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        AdminNotice.REANALYZE_AI_FAILED,
                         new AdminRunDetailView(summary, true, repos, "/admin/runs/" + date + "/mail", true, false));
             }
             case "running" -> {
                 List<AdminRepoView> repos = List.of(
-                        adminRepo(ADMIN_TODAY, 1, "acme", "turbo-lint", "전체 소개", null, null, "DONE", fullOutput(1),
-                                null, "$0.31", "12/3 06:41", false),
-                        adminRepo(ADMIN_TODAY, 2, "byte", "dance-ui", "전체 소개", null, null, "PENDING", null, null,
-                                null, null, false));
-                AdminRunRowView summary = adminRow(ADMIN_TODAY, "ANALYZING", "AI 분석 중", true, "성공 (25개)", 2, 0,
-                        null, "$0.31", "발송 전", false, List.of());
-                yield new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), AdminNotice.BATCH_STARTED,
-                        new AdminRunDetailView(summary, true, repos, "/admin/runs/" + ADMIN_TODAY + "/mail", false,
+                        adminRepo(
+                                ADMIN_TODAY,
+                                1,
+                                "acme",
+                                "turbo-lint",
+                                "전체 소개",
+                                null,
+                                null,
+                                "DONE",
+                                fullOutput(1),
+                                null,
+                                "$0.31",
+                                "12/3 06:41",
+                                false),
+                        adminRepo(
+                                ADMIN_TODAY,
+                                2,
+                                "byte",
+                                "dance-ui",
+                                "전체 소개",
+                                null,
+                                null,
+                                "PENDING",
+                                null,
+                                null,
+                                null,
+                                null,
                                 false));
+                AdminRunRowView summary = adminRow(
+                        ADMIN_TODAY,
+                        "ANALYZING",
+                        "AI 분석 중",
+                        true,
+                        "성공 (25개)",
+                        2,
+                        0,
+                        null,
+                        "$0.31",
+                        "발송 전",
+                        false,
+                        List.of());
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.BATCH_STARTED,
+                        new AdminRunDetailView(
+                                summary, true, repos, "/admin/runs/" + ADMIN_TODAY + "/mail", false, false));
             }
             case "none" -> {
-                AdminRunRowView summary = adminRow(date, null, "기록 없음", false, "수집 전", 0, 0, null, "$0.00",
-                        "발송 전", false, List.of());
-                yield new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), null,
+                AdminRunRowView summary =
+                        adminRow(date, null, "기록 없음", false, "수집 전", 0, 0, null, "$0.00", "발송 전", false, List.of());
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
                         new AdminRunDetailView(summary, false, List.of(), null, false, true));
             }
             default -> throw unknown("admin/run", scenario);
@@ -469,15 +861,39 @@ public final class SampleViews {
                 + "  \"reason\": null,\n  \"evidence_ids\": [],\n  \"detail\": \"자세한 설명\"\n}";
     }
 
-    private static AdminRepoView adminRepo(LocalDate date, int rank, String owner, String name, String volumeLabel,
-                                           String reasonLabel, String reasonDetail, String analysisStatus,
-                                           String rawOutput, String failureReason, String cost, String analyzedAt,
-                                           boolean reanalyzable) {
+    private static AdminRepoView adminRepo(
+            LocalDate date,
+            int rank,
+            String owner,
+            String name,
+            String volumeLabel,
+            String reasonLabel,
+            String reasonDetail,
+            String analysisStatus,
+            String rawOutput,
+            String failureReason,
+            String cost,
+            String analyzedAt,
+            boolean reanalyzable) {
         String fullName = owner + "/" + name;
         String repoUrl = "/admin/runs/" + date + "/repos/" + fullName;
-        return new AdminRepoView(rank, rank + "위", fullName, "https://github.com/" + fullName,
-                owner + "--" + name, volumeLabel, reasonLabel, reasonDetail, analysisStatus, rawOutput, failureReason,
-                cost, analyzedAt, repoUrl + "/input", repoUrl + "/reanalyze", reanalyzable);
+        return new AdminRepoView(
+                rank,
+                rank + "위",
+                fullName,
+                "https://github.com/" + fullName,
+                owner + "--" + name,
+                volumeLabel,
+                reasonLabel,
+                reasonDetail,
+                analysisStatus,
+                rawOutput,
+                failureReason,
+                cost,
+                analyzedAt,
+                repoUrl + "/input",
+                repoUrl + "/reanalyze",
+                reanalyzable);
     }
 
     /** A4: {@code default}(개발, 프롬프트 있음), {@code none}(개발, 상세 수집 실패로 입력 없음). */
@@ -485,13 +901,23 @@ public final class SampleViews {
         LocalDate date = ADMIN_TODAY.minusDays(1);
         String back = "/admin/runs/" + date + "#";
         return switch (scenario) {
-            case "default" -> new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), null,
-                    new AdminAnalysisInputView(date, DisplayText.dateLabel(date), "acme/turbo-lint", back + "acme--turbo-lint",
-                            "너는 GitHub 레포를 한국어로 소개하는 편집자야.\n출력은 JSON 객체 하나로만 답해.",
-                            "레포: acme/turbo-lint\n오늘 순위: 1위\n\n<readme>\n# turbo-lint\n빠른 린터\n</readme>"));
-            case "none" -> new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), null,
-                    new AdminAnalysisInputView(date, DisplayText.dateLabel(date), "data/flow", back + "data--flow",
-                            null, null));
+            case "default" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminAnalysisInputView(
+                                date,
+                                DisplayText.dateLabel(date),
+                                "acme/turbo-lint",
+                                back + "acme--turbo-lint",
+                                "너는 GitHub 레포를 한국어로 소개하는 편집자야.\n출력은 JSON 객체 하나로만 답해.",
+                                "레포: acme/turbo-lint\n오늘 순위: 1위\n\n<readme>\n# turbo-lint\n빠른 린터\n</readme>"));
+            case "none" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminAnalysisInputView(
+                                date, DisplayText.dateLabel(date), "data/flow", back + "data--flow", null, null));
             default -> throw unknown("admin/input", scenario);
         };
     }
@@ -499,20 +925,44 @@ public final class SampleViews {
     /** A5: {@code production}(운영, 미리보기 꺼짐, 비밀값 일부 없음), {@code development}(개발, 미리보기 켜짐). */
     public AdminScreen<AdminSettingsView> adminSettings(String scenario) {
         return switch (scenario) {
-            case "production" -> new AdminScreen<>(adminHeader(RunEnvironment.PRODUCTION), null,
-                    new AdminSettingsView("운영", false, "claude-opus-5-5", "low", "$5.00", true, true,
-                            baseUrl, "operator@example.com", adminSecrets(true, true, true, true, false)));
-            case "development" -> new AdminScreen<>(adminHeader(RunEnvironment.DEVELOPMENT), null,
-                    new AdminSettingsView("개발", true, "claude-opus-5-5", "low", "$1.00", false, false,
-                            "http://localhost:8081", "operator@example.com",
-                            adminSecrets(true, true, false, false, false)));
+            case "production" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        null,
+                        new AdminSettingsView(
+                                "운영",
+                                false,
+                                "claude-opus-5-5",
+                                "low",
+                                "$5.00",
+                                true,
+                                true,
+                                baseUrl,
+                                "operator@example.com",
+                                adminSecrets(true, true, true, true, false)));
+            case "development" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminSettingsView(
+                                "개발",
+                                true,
+                                "claude-opus-5-5",
+                                "low",
+                                "$1.00",
+                                false,
+                                false,
+                                "http://localhost:8081",
+                                "operator@example.com",
+                                adminSecrets(true, true, false, false, false)));
             default -> throw unknown("admin/settings", scenario);
         };
     }
 
-    private static List<AdminSecretView> adminSecrets(boolean github, boolean anthropic, boolean resend,
-                                                      boolean webhook, boolean discord) {
-        return List.of(new AdminSecretView("GITHUB_TOKEN", github),
+    private static List<AdminSecretView> adminSecrets(
+            boolean github, boolean anthropic, boolean resend, boolean webhook, boolean discord) {
+        return List.of(
+                new AdminSecretView("GITHUB_TOKEN", github),
                 new AdminSecretView("ANTHROPIC_API_KEY", anthropic),
                 new AdminSecretView("RESEND_API_KEY", resend),
                 new AdminSecretView("RESEND_WEBHOOK_SECRET", webhook),
@@ -525,9 +975,11 @@ public final class SampleViews {
         if (!scenario.equals("default")) {
             throw unknown("admin/confirm", scenario);
         }
-        return new AdminScreen<>(adminHeader(RunEnvironment.PRODUCTION), null,
-                new AdminConfirmView(date, DisplayText.dateLabel(date), date.toString(), "/admin/batch",
-                        "/admin/runs/" + date));
+        return new AdminScreen<>(
+                adminHeader(RunEnvironment.PRODUCTION),
+                null,
+                new AdminConfirmView(
+                        date, DisplayText.dateLabel(date), date.toString(), "/admin/batch", "/admin/runs/" + date));
     }
 
     private static IllegalArgumentException unknown(String target, String scenario) {

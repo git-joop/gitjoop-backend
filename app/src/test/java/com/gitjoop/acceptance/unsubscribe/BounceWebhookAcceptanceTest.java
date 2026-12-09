@@ -47,8 +47,10 @@ class BounceWebhookAcceptanceTest extends UnsubscribeAcceptanceSupport {
 
         assertThat(exists(READER)).isFalse();
         assertThat(exists(OTHER)).isTrue();
-        assertThat(jdbc.queryForObject("select count(*) from delivery where message_id = ?", Integer.class,
-                mail.messageId())).as("발송 행도 함께 삭제").isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from delivery where message_id = ?", Integer.class, mail.messageId()))
+                .as("발송 행도 함께 삭제")
+                .isZero();
     }
 
     @Test
@@ -172,7 +174,9 @@ class BounceWebhookAcceptanceTest extends UnsubscribeAcceptanceSupport {
 
         String body = bounced(d1, "Transient");
         assertThat(webhook("msg_same", body).getResponse().getStatus()).isEqualTo(200);
-        assertThat(webhook("msg_same", body).getResponse().getStatus()).as("이미 처리한 이벤트도 200").isEqualTo(200);
+        assertThat(webhook("msg_same", body).getResponse().getStatus())
+                .as("이미 처리한 이벤트도 200")
+                .isEqualTo(200);
         acceptedWebhook(body); // 다른 이벤트 ID, 같은 날
         acceptedWebhook(body);
 
@@ -202,7 +206,8 @@ class BounceWebhookAcceptanceTest extends UnsubscribeAcceptanceSupport {
         assertThat(tooOld.getResponse().getStatus()).isEqualTo(401);
         assertThat(noSignature.getResponse().getStatus()).isEqualTo(401);
         assertThat(exists(READER)).isTrue();
-        assertThat(jdbc.queryForObject("select count(*) from processed_webhook_event", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from processed_webhook_event", Integer.class))
+                .isZero();
     }
 
     @Test
@@ -215,6 +220,7 @@ class BounceWebhookAcceptanceTest extends UnsubscribeAcceptanceSupport {
 
         assertThat(exists(READER)).isTrue();
         assertThat(softBounceStreak(READER)).isZero();
-        assertThat(jdbc.queryForObject("select count(*) from processed_webhook_event", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from processed_webhook_event", Integer.class))
+                .isEqualTo(1);
     }
 }

@@ -44,7 +44,8 @@ class CollectFailureAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(status(today())).isEqualTo("COLLECT_FAILED");
         assertThat(dailyMails()).isEmpty();
-        assertThat(sentAlerts()).singleElement()
+        assertThat(sentAlerts())
+                .singleElement()
                 .satisfies(m -> assertThat(m.type()).isEqualTo(AlertType.COLLECT_FAILED));
     }
 

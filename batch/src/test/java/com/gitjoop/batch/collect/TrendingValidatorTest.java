@@ -23,7 +23,8 @@ class TrendingValidatorTest {
 
     @Test
     void 레포_9개는_실패다() {
-        assertThat(TrendingValidator.failureReason(items(9))).hasValueSatisfying(r -> assertThat(r).contains("10개 미만"));
+        assertThat(TrendingValidator.failureReason(items(9)))
+                .hasValueSatisfying(r -> assertThat(r).contains("10개 미만"));
         assertThat(TrendingValidator.failureReason(List.of())).isPresent();
         assertThat(TrendingValidator.failureReason(null)).isPresent();
     }
@@ -41,11 +42,16 @@ class TrendingValidatorTest {
         List<TrendingItem> noToday = items(12);
         noToday.set(3, new TrendingItem(4, "a/b", "설명", "Java", 1, null));
 
-        assertThat(TrendingValidator.failureReason(noName)).hasValueSatisfying(r -> assertThat(r).contains("이름"));
-        assertThat(TrendingValidator.failureReason(blankName)).hasValueSatisfying(r -> assertThat(r).contains("이름"));
-        assertThat(TrendingValidator.failureReason(noRank)).hasValueSatisfying(r -> assertThat(r).contains("순위"));
-        assertThat(TrendingValidator.failureReason(noTotal)).hasValueSatisfying(r -> assertThat(r).contains("총 스타"));
-        assertThat(TrendingValidator.failureReason(noToday)).hasValueSatisfying(r -> assertThat(r).contains("오늘 스타"));
+        assertThat(TrendingValidator.failureReason(noName))
+                .hasValueSatisfying(r -> assertThat(r).contains("이름"));
+        assertThat(TrendingValidator.failureReason(blankName))
+                .hasValueSatisfying(r -> assertThat(r).contains("이름"));
+        assertThat(TrendingValidator.failureReason(noRank))
+                .hasValueSatisfying(r -> assertThat(r).contains("순위"));
+        assertThat(TrendingValidator.failureReason(noTotal))
+                .hasValueSatisfying(r -> assertThat(r).contains("총 스타"));
+        assertThat(TrendingValidator.failureReason(noToday))
+                .hasValueSatisfying(r -> assertThat(r).contains("오늘 스타"));
     }
 
     @Test

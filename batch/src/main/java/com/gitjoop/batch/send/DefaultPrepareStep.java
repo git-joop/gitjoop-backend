@@ -40,8 +40,13 @@ public class DefaultPrepareStep implements PrepareStep {
     private final EntityManager em;
     private final Clock clock;
 
-    public DefaultPrepareStep(DailyRunRepository runs, IntroductionRepository introductions, DigestService digests,
-            GitjoopProperties properties, EntityManager em, Clock clock) {
+    public DefaultPrepareStep(
+            DailyRunRepository runs,
+            IntroductionRepository introductions,
+            DigestService digests,
+            GitjoopProperties properties,
+            EntityManager em,
+            Clock clock) {
         this.runs = runs;
         this.introductions = introductions;
         this.digests = digests;
@@ -53,8 +58,7 @@ public class DefaultPrepareStep implements PrepareStep {
     @Override
     @Transactional
     public void run(long runId) {
-        DailyRun run = runs.findById(runId)
-                .orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
+        DailyRun run = runs.findById(runId).orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
         Instant now = clock.instant();
 
         List<Introduction> intros = introductions.findByRunOrderByRankAsc(run);

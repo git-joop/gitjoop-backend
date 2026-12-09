@@ -25,8 +25,17 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
     // ── F-001 ─────────────────────────────────────────────────────
 
     @ParameterizedTest
-    @ValueSource(strings = {"not-an-email", "user@localhost", "user@@example.test", ".user@example.test",
-            "us..er@example.test", "사용자@example.test", "user@예시.test", ""})
+    @ValueSource(
+            strings = {
+                "not-an-email",
+                "user@localhost",
+                "user@@example.test",
+                ".user@example.test",
+                "us..er@example.test",
+                "사용자@example.test",
+                "user@예시.test",
+                ""
+            })
     void F001_이메일_형식이_아니면_신청되지_않고_안내_문구가_나온다(String email) throws Exception {
         MvcResult result = subscribe(email);
 
@@ -54,7 +63,8 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
         MvcResult result = subscribeWithoutConsent("not-an-email");
 
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
-        assertThat(errors(result)).containsExactlyInAnyOrder(SubscribeError.INVALID_EMAIL, SubscribeError.CONSENT_REQUIRED);
+        assertThat(errors(result))
+                .containsExactlyInAnyOrder(SubscribeError.INVALID_EMAIL, SubscribeError.CONSENT_REQUIRED);
         assertThat(subscriberCount()).isZero();
         assertThat(mailSender.attempts()).isEmpty();
     }
@@ -117,7 +127,8 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
 
         assertThat(newAddress.status()).isEqualTo(303);
         assertThat(newAddress.location()).isEqualTo("/subscribe/sent");
-        assertThat(List.of(pending, active, limited)).allSatisfy(r -> assertThat(r).isEqualTo(newAddress));
+        assertThat(List.of(pending, active, limited))
+                .allSatisfy(r -> assertThat(r).isEqualTo(newAddress));
         // 새 주소와 인증 대기 주소에만 메일이 나갔다 (이미 구독·제한 초과는 보내지 않음)
         assertThat(mailSender.sent().subList(mailsBefore, mailSender.sent().size()))
                 .extracting(m -> m.mail().to())
@@ -151,6 +162,7 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
 
     @SuppressWarnings("unchecked")
     private static java.util.Set<SubscribeError> errors(MvcResult result) {
-        return (java.util.Set<SubscribeError>) result.getModelAndView().getModel().get("errors");
+        return (java.util.Set<SubscribeError>)
+                result.getModelAndView().getModel().get("errors");
     }
 }

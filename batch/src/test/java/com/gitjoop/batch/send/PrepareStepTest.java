@@ -3,9 +3,9 @@ package com.gitjoop.batch.send;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
@@ -36,10 +36,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * BE-013 준비 단계 수용 기준을 실제 DB로 확인한다. 설정값 {@code gitjoop.mail.preview-mode=false}
  * ({@link SendStepTest}와 같은 설정이라 스프링 컨텍스트를 함께 쓴다).
  */
-@SpringBootTest(classes = SendTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
-        TestGitjoopProperties.FROM_ADDRESS, "gitjoop.mail.preview-mode=false",
-        "spring.jpa.hibernate.ddl-auto=validate"})
+@SpringBootTest(
+        classes = SendTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "gitjoop.mail.preview-mode=false",
+            "spring.jpa.hibernate.ddl-auto=validate"
+        })
 @Import(PostgresContainerConfiguration.class)
 class PrepareStepTest {
 
@@ -47,13 +52,26 @@ class PrepareStepTest {
     static final Instant NOW = SendTestApplication.NOW;
     static final Instant EARLIER = NOW.minusSeconds(3600);
 
-    @Autowired PrepareStep prepareStep;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired IntroductionRepository introductions;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    PrepareStep prepareStep;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @BeforeEach
     void clean() {
@@ -72,13 +90,14 @@ class PrepareStepTest {
 
         prepareStep.run(run.getId());
 
-        assertThat(finalVolumes(run)).isEqualTo(Map.of(
-                "ok/one", IntroVolume.FULL,
-                "ai/failed", IntroVolume.SHORT,
-                "ok/three", IntroVolume.FULL,
-                "detail/failed", IntroVolume.SHORT,
-                "deadline/passed", IntroVolume.SHORT,
-                "cost/limit", IntroVolume.SHORT));
+        assertThat(finalVolumes(run))
+                .isEqualTo(Map.of(
+                        "ok/one", IntroVolume.FULL,
+                        "ai/failed", IntroVolume.SHORT,
+                        "ok/three", IntroVolume.FULL,
+                        "detail/failed", IntroVolume.SHORT,
+                        "deadline/passed", IntroVolume.SHORT,
+                        "cost/limit", IntroVolume.SHORT));
     }
 
     @Test
@@ -91,7 +110,8 @@ class PrepareStepTest {
 
         DailyRun prepared = runs.findById(run.getId()).orElseThrow();
         assertThat(prepared.getPreview()).isFalse();
-        assertThat(prepared.getSubject()).isEqualTo(DisplayText.subject("깃줍", TODAY, 2))
+        assertThat(prepared.getSubject())
+                .isEqualTo(DisplayText.subject("깃줍", TODAY, 2))
                 .isEqualTo("[깃줍] 11/30 오늘 주운 레포 2개");
         assertThat(prepared.getPreheader()).isEqualTo("1위 훅");
         assertThat(prepared.getStatus()).as("상태 전이는 스케줄러(BE-012)").isEqualTo(DailyRunStatus.ANALYZING);
@@ -120,8 +140,8 @@ class PrepareStepTest {
     }
 
     /** AI·상세 수집 결과까지 반영된 소개 행. 짧은 소개 사유가 있으면 앞 단계가 바꾼 대로 {@code volume = SHORT}. */
-    private void intro(DailyRun run, String fullName, int rank, AnalysisStatus status, ShortReason shortReason,
-            String hook) {
+    private void intro(
+            DailyRun run, String fullName, int rank, AnalysisStatus status, ShortReason shortReason, String hook) {
         String[] parts = fullName.split("/");
         Repo repo = repos.save(new Repo(parts[0], parts[1], TODAY, EARLIER));
         TrendingSnapshot snapshot = snapshots.findByRun(run).orElseThrow();
@@ -140,10 +160,12 @@ class PrepareStepTest {
     }
 
     private Map<String, IntroVolume> finalVolumes(DailyRun run) {
-        List<Map<String, Object>> rows = jdbc.queryForList("select r.full_name, i.final_volume from introduction i"
-                + " join repository r on r.id = i.repo_id where i.run_id = ?", run.getId());
-        return rows.stream().collect(Collectors.toMap(
-                r -> (String) r.get("full_name"),
-                r -> IntroVolume.valueOf((String) r.get("final_volume"))));
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select r.full_name, i.final_volume from introduction i"
+                        + " join repository r on r.id = i.repo_id where i.run_id = ?",
+                run.getId());
+        return rows.stream()
+                .collect(Collectors.toMap(
+                        r -> (String) r.get("full_name"), r -> IntroVolume.valueOf((String) r.get("final_volume"))));
     }
 }

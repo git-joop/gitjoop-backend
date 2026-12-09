@@ -13,7 +13,9 @@ class TrendingHtmlParserTest {
         List<TrendingItem> items = TrendingHtmlParser.parse(TrendingSamples.read(TrendingSamples.DAILY));
 
         assertThat(items).hasSize(16);
-        assertThat(items).extracting(TrendingItem::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+        assertThat(items)
+                .extracting(TrendingItem::rank)
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         assertThat(items).allSatisfy(item -> {
             assertThat(item.fullName()).matches("[^/\\s]+/[^/\\s]+");
             assertThat(item.description()).isNotBlank();
@@ -21,18 +23,24 @@ class TrendingHtmlParserTest {
             assertThat(item.totalStars()).isPositive();
             assertThat(item.todayStars()).isPositive();
         });
-        assertThat(items.getFirst()).isEqualTo(new TrendingItem(1, "elementalsouls/Claude-BugHunter",
-                "A Claude Code skill bundle for bug hunting and external red-team work - 85 skills, 16 slash commands, "
-                        + "681 disclosed-report patterns curated across 24 core vulnerability classes, "
-                        + "plus enterprise identity + infrastructure attack matrices.",
-                "Python", 27_134, 1_372));
+        assertThat(items.getFirst())
+                .isEqualTo(new TrendingItem(
+                        1,
+                        "elementalsouls/Claude-BugHunter",
+                        "A Claude Code skill bundle for bug hunting and external red-team work - 85 skills, 16 slash commands, "
+                                + "681 disclosed-report patterns curated across 24 core vulnerability classes, "
+                                + "plus enterprise identity + infrastructure attack matrices.",
+                        "Python",
+                        27_134,
+                        1_372));
         assertThat(items.get(1).fullName()).isEqualTo("obra/superpowers");
         assertThat(items.getLast().fullName()).isEqualTo("zhouxiaoka/autoclip");
     }
 
     @Test
     void 레포가_9개인_HTML은_9개만_읽는다() {
-        assertThat(TrendingHtmlParser.parse(TrendingSamples.read(TrendingSamples.NINE_REPOS))).hasSize(9);
+        assertThat(TrendingHtmlParser.parse(TrendingSamples.read(TrendingSamples.NINE_REPOS)))
+                .hasSize(9);
     }
 
     @Test
@@ -62,6 +70,7 @@ class TrendingHtmlParserTest {
 
     @Test
     void 구조가_바뀐_페이지는_빈_목록이다() {
-        assertThat(TrendingHtmlParser.parse("<html><body><div class=\"repo\">x</div></body></html>")).isEmpty();
+        assertThat(TrendingHtmlParser.parse("<html><body><div class=\"repo\">x</div></body></html>"))
+                .isEmpty();
     }
 }

@@ -54,8 +54,12 @@ public class DefaultSelectStep implements SelectStep {
     private final Clock clock;
     private final SelectionRule rule = new SelectionRule();
 
-    public DefaultSelectStep(DailyRunRepository runs, TrendingSnapshotRepository snapshots,
-            TrendingEntryRepository entries, IntroductionRepository introductions, Clock clock) {
+    public DefaultSelectStep(
+            DailyRunRepository runs,
+            TrendingSnapshotRepository snapshots,
+            TrendingEntryRepository entries,
+            IntroductionRepository introductions,
+            Clock clock) {
         this.runs = runs;
         this.snapshots = snapshots;
         this.entries = entries;
@@ -66,12 +70,11 @@ public class DefaultSelectStep implements SelectStep {
     @Override
     @Transactional
     public Result run(long runId) {
-        DailyRun run = runs.findById(runId)
-                .orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
-        TrendingSnapshot todaySnapshot = snapshots.findByRun(run)
+        DailyRun run = runs.findById(runId).orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
+        TrendingSnapshot todaySnapshot = snapshots
+                .findByRun(run)
                 .filter(TrendingSnapshot::isSuccess)
-                .orElseThrow(() -> new IllegalStateException(
-                        "오늘 성공 스냅샷이 없어 선별할 수 없다: " + run.getRunDate()));
+                .orElseThrow(() -> new IllegalStateException("오늘 성공 스냅샷이 없어 선별할 수 없다: " + run.getRunDate()));
         LocalDate today = run.getRunDate();
 
         if (introductions.existsByRun(run)) {
@@ -88,8 +91,8 @@ public class DefaultSelectStep implements SelectStep {
                 .toList();
         LocalDate previousDate = run.getPreviousSuccessRunDate();
 
-        List<RepoFacts> facts = SelectionFacts.compute(todayList,
-                previousDate == null ? Map.of() : ranksOn(previousDate, repoById.keySet()));
+        List<RepoFacts> facts = SelectionFacts.compute(
+                todayList, previousDate == null ? Map.of() : ranksOn(previousDate, repoById.keySet()));
         List<Pick> picks = rule.apply(facts);
 
         Instant now = clock.instant();
@@ -98,7 +101,11 @@ public class DefaultSelectStep implements SelectStep {
             rows.add(toIntroduction(run, repoById.get(pick.facts().repoId()), pick, now));
         }
         introductions.saveAll(rows);
-        log.info("{} 선별 완료: 오늘 목록 {}개 중 소개 {}개 (직전 성공 수집 {})", today, facts.size(), rows.size(),
+        log.info(
+                "{} 선별 완료: 오늘 목록 {}개 중 소개 {}개 (직전 성공 수집 {})",
+                today,
+                facts.size(),
+                rows.size(),
                 previousDate == null ? "없음" : previousDate);
         return Result.SELECTED;
     }
@@ -109,7 +116,8 @@ public class DefaultSelectStep implements SelectStep {
      */
     private Map<Long, Integer> ranksOn(LocalDate date, Set<Long> repoIds) {
         Map<Long, Integer> ranks = new HashMap<>();
-        runs.findByRunDate(date)
+        runs
+                .findByRunDate(date)
                 .flatMap(snapshots::findByRun)
                 .filter(TrendingSnapshot::isSuccess)
                 .map(entries::findBySnapshotOrderByRankAsc)

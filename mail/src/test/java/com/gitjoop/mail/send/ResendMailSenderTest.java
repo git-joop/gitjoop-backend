@@ -141,9 +141,10 @@ class ResendMailSenderTest {
 
     @Test
     void 실패_메시지에는_응답_본문을_넣지_않는다() {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"message\":\"Invalid `to` field: reader@example.com\"}"));
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"message\":\"Invalid `to` field: reader@example.com\"}"));
 
         assertThatThrownBy(() -> sender.send(new OutgoingMail(FROM, "reader@example.com", "s", null, "t", null)))
                 .isInstanceOf(MailSendException.class)
@@ -159,10 +160,11 @@ class ResendMailSenderTest {
 
     @Test
     void 응답이_429이고_Retry_After가_3이면_MailRateLimitedException이고_retryAfter가_3초다() {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, "3")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"rate_limit_exceeded\",\"message\":\"Too many requests\"}"));
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, "3")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"name\":\"rate_limit_exceeded\",\"message\":\"Too many requests\"}"));
 
         assertThatThrownBy(() -> sender.send(plainMail()))
                 .isInstanceOfSatisfying(MailRateLimitedException.class, e -> {
@@ -178,40 +180,44 @@ class ResendMailSenderTest {
         server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         assertThatThrownBy(() -> sender.send(plainMail()))
-                .isInstanceOfSatisfying(MailRateLimitedException.class,
+                .isInstanceOfSatisfying(
+                        MailRateLimitedException.class,
                         e -> assertThat(e.retryAfter()).isEmpty());
     }
 
     @Test
     void Retry_After가_숫자가_아니면_retryAfter가_비어_있다() {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, "Wed, 21 Oct 2026 07:28:00 GMT"));
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, "Wed, 21 Oct 2026 07:28:00 GMT"));
 
         assertThatThrownBy(() -> sender.send(plainMail()))
-                .isInstanceOfSatisfying(MailRateLimitedException.class,
+                .isInstanceOfSatisfying(
+                        MailRateLimitedException.class,
                         e -> assertThat(e.retryAfter()).isEmpty());
     }
 
     @Test
     void 정기_메일_서비스는_MailRateLimitedException을_감싸지_않고_그대로_던진다() {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                .header(HttpHeaders.RETRY_AFTER, "2"));
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header(HttpHeaders.RETRY_AFTER, "2"));
         server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
         assertThatThrownBy(() -> daily.sendToSubscriber(digest, "reader@example.com", "tok-123"))
-                .isInstanceOfSatisfying(MailRateLimitedException.class,
+                .isInstanceOfSatisfying(
+                        MailRateLimitedException.class,
                         e -> assertThat(e.retryAfter()).contains(Duration.ofSeconds(2)));
         assertThatThrownBy(() -> daily.sendPreview(new SampleViews(BASE_URL).digestPreview()))
                 .isInstanceOf(MailRateLimitedException.class);
     }
 
     @Test
-    void 오류_응답이면_상태와_name만_예외_메시지와_로그에_남기고_message_칸과_주소는_남기지_않는다(
-            CapturedOutput output) {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"statusCode\":422,\"name\":\"validation_error\","
-                        + "\"message\":\"Invalid `to` field: someone@example.com is not allowed\"}"));
+    void 오류_응답이면_상태와_name만_예외_메시지와_로그에_남기고_message_칸과_주소는_남기지_않는다(CapturedOutput output) {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"statusCode\":422,\"name\":\"validation_error\","
+                                + "\"message\":\"Invalid `to` field: someone@example.com is not allowed\"}"));
 
         assertThatThrownBy(() -> sender.send(plainMail()))
                 .isExactlyInstanceOf(MailSendException.class)
@@ -229,9 +235,10 @@ class ResendMailSenderTest {
 
     @Test
     void 오류_본문이_JSON이_아니면_상태만_남긴다(CapturedOutput output) {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.BAD_GATEWAY)
-                .contentType(MediaType.TEXT_HTML)
-                .body("<html>bad gateway someone@example.com</html>"));
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY)
+                        .contentType(MediaType.TEXT_HTML)
+                        .body("<html>bad gateway someone@example.com</html>"));
 
         assertThatThrownBy(() -> sender.send(plainMail()))
                 .isExactlyInstanceOf(MailSendException.class)
@@ -242,9 +249,10 @@ class ResendMailSenderTest {
 
     @Test
     void 오류_name의_모양이_이상하면_남기지_않는다() {
-        server.expect(requestTo(RESEND + "/emails")).andRespond(withStatus(HttpStatus.BAD_REQUEST)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"someone@example.com bad\"}"));
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"name\":\"someone@example.com bad\"}"));
 
         assertThatThrownBy(() -> sender.send(plainMail()))
                 .hasMessageEndingWith("HTTP 400")

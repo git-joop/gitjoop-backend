@@ -40,23 +40,44 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import({PostgresContainerConfiguration.class, FakeExternalConfiguration.class})
 public abstract class AcceptanceTest {
 
-    @Autowired protected MutableClock clock;
-    @Autowired protected FakeTrendingClient trending;
-    @Autowired protected FakeGitHubClient github;
-    @Autowired protected FakeLlmClient llm;
-    @Autowired protected RecordingMailSender mailSender;
-    @Autowired protected RecordingOperatorAlerts operatorAlerts;
-    @Autowired protected RecordingPauser pauser;
-    @Autowired protected TestData data;
-    @Autowired protected JdbcTemplate jdbc;
-    @Autowired protected MockMvc mvc;
-    @Autowired private DatabaseCleaner databaseCleaner;
+    @Autowired
+    protected MutableClock clock;
+
+    @Autowired
+    protected FakeTrendingClient trending;
+
+    @Autowired
+    protected FakeGitHubClient github;
+
+    @Autowired
+    protected FakeLlmClient llm;
+
+    @Autowired
+    protected RecordingMailSender mailSender;
+
+    @Autowired
+    protected RecordingOperatorAlerts operatorAlerts;
+
+    @Autowired
+    protected RecordingPauser pauser;
+
+    @Autowired
+    protected TestData data;
+
+    @Autowired
+    protected JdbcTemplate jdbc;
+
+    @Autowired
+    protected MockMvc mvc;
+
+    @Autowired
+    private DatabaseCleaner databaseCleaner;
 
     /** 앱 전체를 띄울 때 넘기는 설정값: 필수 값과 가짜 비밀값 배열을 통째로 넘긴다 (TE-011). */
     @DynamicPropertySource
     static void gitjoopProperties(DynamicPropertyRegistry registry) {
-        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets()).forEach((key, value) ->
-                registry.add(key, () -> value));
+        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets())
+                .forEach((key, value) -> registry.add(key, () -> value));
     }
 
     @BeforeEach

@@ -29,8 +29,8 @@ class MailContentRendererTest {
     @ParameterizedTest
     @EnumSource(AlertType.class)
     void 운영자_알림_제목의_종류_문구는_AlertType_label이다(AlertType type) {
-        RenderedMail mail = contents.operatorAlert(
-                new OperatorAlertView(type, type.label(), LocalDate.of(2026, 11, 5), "내용"));
+        RenderedMail mail =
+                contents.operatorAlert(new OperatorAlertView(type, type.label(), LocalDate.of(2026, 11, 5), "내용"));
 
         assertThat(mail.subject()).isEqualTo("[깃줍 운영] " + type.label() + " 11/5");
         assertThat(mail.html()).isNull();
@@ -52,10 +52,13 @@ class MailContentRendererTest {
 
         assertThat(mail.subject()).isEqualTo(digest.subject());
         // 실제 템플릿(FE-004) 문구: 숨은 preheader, 날짜, 수신 거부 링크
-        assertThat(mail.html()).contains(digest.preheader(), digest.dateLabel(),
-                "href=\"" + BASE_URL + "/unsubscribe?token=t\"", "수신 거부");
-        assertThat(mail.text()).contains("깃줍 · " + digest.dateLabel(),
-                "수신 거부: " + BASE_URL + "/unsubscribe?token=t");
+        assertThat(mail.html())
+                .contains(
+                        digest.preheader(),
+                        digest.dateLabel(),
+                        "href=\"" + BASE_URL + "/unsubscribe?token=t\"",
+                        "수신 거부");
+        assertThat(mail.text()).contains("깃줍 · " + digest.dateLabel(), "수신 거부: " + BASE_URL + "/unsubscribe?token=t");
     }
 
     @Test
@@ -65,15 +68,15 @@ class MailContentRendererTest {
         assertThat(mail.subject()).isEqualTo("[깃줍] 구독 인증을 완료해 주세요");
         // 실제 템플릿(FE-004) 문구와 인증 주소
         assertThat(mail.html()).contains("href=\"" + BASE_URL + "/subscribe/verify?token=v\"", "구독 확인");
-        assertThat(mail.text()).contains("깃줍 구독 인증", "\"구독 확인\" 버튼",
-                BASE_URL + "/subscribe/verify?token=v", "24시간");
+        assertThat(mail.text()).contains("깃줍 구독 인증", "\"구독 확인\" 버튼", BASE_URL + "/subscribe/verify?token=v", "24시간");
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void 템플릿에_02_architecture_6_4의_모델을_넘긴다() {
         MailTemplateRenderer renderer = mock(MailTemplateRenderer.class);
-        when(renderer.render(org.mockito.ArgumentMatchers.anyString(), anyMap())).thenReturn("x");
+        when(renderer.render(org.mockito.ArgumentMatchers.anyString(), anyMap()))
+                .thenReturn("x");
         MailContentRenderer c = new MailContentRenderer(renderer, MailTestSupport.site(), MailTestSupport.theme());
         DigestView digest = samples.digestPreview();
         ArgumentCaptor<Map<String, Object>> model = ArgumentCaptor.forClass(Map.class);
@@ -88,7 +91,8 @@ class MailContentRendererTest {
 
         c.verification(BASE_URL + "/subscribe/verify?token=v");
         verify(renderer).render(eq("mail/verify.txt"), model.capture());
-        assertThat(model.getValue()).containsEntry("verifyUrl", BASE_URL + "/subscribe/verify?token=v")
+        assertThat(model.getValue())
+                .containsEntry("verifyUrl", BASE_URL + "/subscribe/verify?token=v")
                 .containsKeys("site", "theme");
 
         OperatorAlertView alert = samples.alert(AlertType.AI_COST_LIMIT);

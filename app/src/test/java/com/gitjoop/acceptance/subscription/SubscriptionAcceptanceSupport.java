@@ -27,7 +27,8 @@ abstract class SubscriptionAcceptanceSupport extends AcceptanceTest {
     /** 받은 응답 중 비교할 부분: 상태 코드, 이동 주소, 본문 (F-002). */
     record Response(int status, String location, String body) {
         static Response of(MvcResult result) throws Exception {
-            return new Response(result.getResponse().getStatus(),
+            return new Response(
+                    result.getResponse().getStatus(),
                     result.getResponse().getHeader("Location"),
                     result.getResponse().getContentAsString());
         }
@@ -72,8 +73,7 @@ abstract class SubscriptionAcceptanceSupport extends AcceptanceTest {
         Matcher m = MailLinks.VERIFY_URL.matcher(sent.mail().text());
         assertThat(m.find()).as("인증 메일 텍스트 본문에 인증 주소가 있다").isTrue();
         String token = m.group(1);
-        assertThat(sent.mail().html()).as("인증 메일 HTML 본문에도 같은 인증 주소가 있다")
-                .contains(VERIFY_URL_PREFIX + token);
+        assertThat(sent.mail().html()).as("인증 메일 HTML 본문에도 같은 인증 주소가 있다").contains(VERIFY_URL_PREFIX + token);
         return token;
     }
 

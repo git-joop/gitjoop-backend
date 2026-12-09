@@ -32,17 +32,22 @@ class ScheduleConfigurationTest {
 
     @Test
     void true로_켜면_등록된다() {
-        context.withPropertyValues("gitjoop.schedule.enabled=true").run(ctx ->
-                assertThat(ctx.getBeansOfType(ScheduledTaskHolder.class).values())
-                        .flatMap(ScheduledTaskHolder::getScheduledTasks).hasSize(2));
+        context.withPropertyValues("gitjoop.schedule.enabled=true")
+                .run(ctx -> assertThat(
+                                ctx.getBeansOfType(ScheduledTaskHolder.class).values())
+                        .flatMap(ScheduledTaskHolder::getScheduledTasks)
+                        .hasSize(2));
     }
 
     @Test
     void false로_끄면_Scheduled_작업이_하나도_등록되지_않는다() {
         context.withPropertyValues("gitjoop.schedule.enabled=false").run(ctx -> {
-            assertThat(ctx).doesNotHaveBean(DailyBatchScheduler.class).doesNotHaveBean(PendingSubscriptionCleanup.class);
+            assertThat(ctx)
+                    .doesNotHaveBean(DailyBatchScheduler.class)
+                    .doesNotHaveBean(PendingSubscriptionCleanup.class);
             assertThat(ctx.getBeansOfType(ScheduledTaskHolder.class).values())
-                    .flatMap(ScheduledTaskHolder::getScheduledTasks).isEmpty();
+                    .flatMap(ScheduledTaskHolder::getScheduledTasks)
+                    .isEmpty();
         });
     }
 }

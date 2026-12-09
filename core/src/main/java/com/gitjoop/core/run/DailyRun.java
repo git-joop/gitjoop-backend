@@ -58,8 +58,7 @@ public class DailyRun {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected DailyRun() {
-    }
+    protected DailyRun() {}
 
     public DailyRun(LocalDate runDate, DailyRunStatus status, Instant now) {
         this.runDate = runDate;
@@ -175,5 +174,4 @@ public class DailyRun {
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
-
 }

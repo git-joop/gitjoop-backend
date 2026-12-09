@@ -34,18 +34,25 @@ import org.springframework.web.client.RestClient;
  */
 class MailSendConfigurationTest {
 
-    @TempDir Path outbox;
+    @TempDir
+    Path outbox;
 
     private final RestClient.Builder resendBuilder = RestClient.builder();
     /** 기대 요청이 없는 가짜 Resend. 요청이 오면 실패한다. */
-    private final MockRestServiceServer resend = MockRestServiceServer.bindTo(resendBuilder).build();
+    private final MockRestServiceServer resend =
+            MockRestServiceServer.bindTo(resendBuilder).build();
 
     private ApplicationContextRunner runner() {
         SubscriberRepository subscribers = mock(SubscriberRepository.class);
         when(subscribers.findByUnsubscribeToken(anyString())).thenReturn(Optional.empty());
         return new ApplicationContextRunner()
-                .withUserConfiguration(CoreConfiguration.class, ThemeConfiguration.class, MailSendConfiguration.class,
-                        MailTemplateRenderer.class, MailContentRenderer.class, DailyMailService.class,
+                .withUserConfiguration(
+                        CoreConfiguration.class,
+                        ThemeConfiguration.class,
+                        MailSendConfiguration.class,
+                        MailTemplateRenderer.class,
+                        MailContentRenderer.class,
+                        DailyMailService.class,
                         VerificationMailSender.class)
                 .withBean(SubscriberRepository.class, () -> subscribers)
                 .withBean(RestClient.Builder.class, () -> resendBuilder)
@@ -63,13 +70,13 @@ class MailSendConfigurationTest {
             SampleViews samples = new SampleViews("https://gitjoop.test");
             context.getBean(DailyMailService.class).sendPreview(samples.digestPreview());
             context.getBean(DailyMailService.class).sendToSubscriber(samples.digestFull(), "r@example.com", "t");
-            context.getBean(VerificationMailPort.class).sendVerificationMail("n@example.com",
-                    "https://gitjoop.test/subscribe/verify?token=v");
+            context.getBean(VerificationMailPort.class)
+                    .sendVerificationMail("n@example.com", "https://gitjoop.test/subscribe/verify?token=v");
 
             assertThat(files("*.meta.txt")).hasSize(3);
             assertThat(files("*.html")).hasSize(3);
-            assertThat(files("*.txt")).hasSize(6);  // .txt 3 + .meta.txt 3 (운영자 알림은 메일이 아님, BE-031)
-            resend.verify();                        // Resend 요청 없음
+            assertThat(files("*.txt")).hasSize(6); // .txt 3 + .meta.txt 3 (운영자 알림은 메일이 아님, BE-031)
+            resend.verify(); // Resend 요청 없음
         });
     }
 
@@ -77,7 +84,8 @@ class MailSendConfigurationTest {
     void local이_아닌_프로필에서_RESEND_API_KEY가_비어_있으면_시작되지_않는다() {
         runner().withPropertyValues("gitjoop.secrets.resend-api-key=").run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause()
+            assertThat(context.getStartupFailure())
+                    .rootCause()
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("RESEND_API_KEY");
         });
@@ -115,7 +123,8 @@ class MailSendConfigurationTest {
         runner().withPropertyValues("spring.profiles.active=dev", "gitjoop.secrets.resend-api-key=re_dev_secret_123")
                 .run(context -> {
                     assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure()).rootCause()
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
                             .isInstanceOf(IllegalStateException.class)
                             .hasMessageContaining("RESEND_API_KEY")
                             .hasMessageNotContaining("re_dev_secret_123");

@@ -61,8 +61,8 @@ public class DevPreviewController {
     /**
      * 템플릿 경로 → 시나리오 목록과, 웹 템플릿이면 모델 만들기({@code model}), 메일이면 본문 만들기({@code mailBody}).
      */
-    private record Entry(List<String> scenarios, BiConsumer<String, Map<String, Object>> model,
-                         Function<String, String> mailBody) {}
+    private record Entry(
+            List<String> scenarios, BiConsumer<String, Map<String, Object>> model, Function<String, String> mailBody) {}
 
     private void add(String template, List<String> scenarios, BiConsumer<String, Map<String, Object>> model) {
         entries.put(template, new Entry(scenarios, model, null));
@@ -79,7 +79,9 @@ public class DevPreviewController {
         });
         add("pages/subscribe-sent", List.of(DEFAULT), (s, m) -> {});
         add("pages/verify", List.of(DEFAULT), (s, m) -> m.put("token", "sample-verify-token"));
-        add("pages/verify-done", List.of("preview-mode", "live"),
+        add(
+                "pages/verify-done",
+                List.of("preview-mode", "live"),
                 (s, m) -> m.put("previewMode", s.equals("preview-mode")));
         add("pages/verify-expired", List.of(DEFAULT), (s, m) -> {});
         add("pages/unsubscribe", List.of(DEFAULT), (s, m) -> m.put("token", "sample-unsubscribe-token"));
@@ -101,8 +103,11 @@ public class DevPreviewController {
         addAdmin("admin/confirm", "confirm", List.of(DEFAULT), samples::adminConfirm);
     }
 
-    private void addAdmin(String template, String modelName, List<String> scenarios,
-                          Function<String, SampleViews.AdminScreen<?>> screen) {
+    private void addAdmin(
+            String template,
+            String modelName,
+            List<String> scenarios,
+            Function<String, SampleViews.AdminScreen<?>> screen) {
         add(template, scenarios, (s, m) -> {
             SampleViews.AdminScreen<?> x = screen.apply(s);
             m.put("admin", x.admin());
@@ -113,11 +118,24 @@ public class DevPreviewController {
 
     private void registerMails() {
         List<String> digestScenarios = List.of("full", "preview", "small");
-        addMail("mail/daily.html", digestScenarios, s -> mailRenderer.daily(samples.digest(s), unsubscribeUrl()).html());
-        addMail("mail/daily.txt", digestScenarios, s -> mailRenderer.daily(samples.digest(s), unsubscribeUrl()).text());
-        addMail("mail/verify.html", List.of(DEFAULT), s -> mailRenderer.verification(verifyUrl()).html());
-        addMail("mail/verify.txt", List.of(DEFAULT), s -> mailRenderer.verification(verifyUrl()).text());
-        addMail("mail/operator-alert.txt",
+        addMail(
+                "mail/daily.html",
+                digestScenarios,
+                s -> mailRenderer.daily(samples.digest(s), unsubscribeUrl()).html());
+        addMail(
+                "mail/daily.txt",
+                digestScenarios,
+                s -> mailRenderer.daily(samples.digest(s), unsubscribeUrl()).text());
+        addMail(
+                "mail/verify.html",
+                List.of(DEFAULT),
+                s -> mailRenderer.verification(verifyUrl()).html());
+        addMail(
+                "mail/verify.txt",
+                List.of(DEFAULT),
+                s -> mailRenderer.verification(verifyUrl()).text());
+        addMail(
+                "mail/operator-alert.txt",
                 Arrays.stream(AlertType.values()).map(SampleViews::scenarioName).toList(),
                 s -> mailRenderer.operatorAlert(samples.alert(s)).text());
     }
@@ -145,29 +163,35 @@ public class DevPreviewController {
             html.append("<li>").append(HtmlUtils.htmlEscape(template)).append(": ");
             for (String scenario : entry.scenarios()) {
                 String url = PREFIX + "/" + template + "?scenario=" + scenario;
-                html.append("<a href=\"").append(HtmlUtils.htmlEscape(url)).append("\">")
-                        .append(HtmlUtils.htmlEscape(scenario)).append("</a> ");
+                html.append("<a href=\"")
+                        .append(HtmlUtils.htmlEscape(url))
+                        .append("\">")
+                        .append(HtmlUtils.htmlEscape(scenario))
+                        .append("</a> ");
             }
             html.append("</li>");
         });
         html.append("</ul></body></html>");
-        return ResponseEntity.ok().contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
+        return ResponseEntity.ok()
+                .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
                 .body(html.toString());
     }
 
     @GetMapping(PREFIX + "/**")
-    public Object preview(HttpServletRequest request,
-                          @RequestParam(name = "scenario", required = false) String scenario,
-                          Model model) {
-        String template = request.getRequestURI().substring(request.getContextPath().length() + PREFIX.length() + 1);
+    public Object preview(
+            HttpServletRequest request,
+            @RequestParam(name = "scenario", required = false) String scenario,
+            Model model) {
+        String template =
+                request.getRequestURI().substring(request.getContextPath().length() + PREFIX.length() + 1);
         Entry entry = entries.get(template);
         if (entry == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "미리 보기 템플릿이 없습니다: " + template);
         }
         String chosen = scenario == null ? entry.scenarios().getFirst() : scenario;
         if (!entry.scenarios().contains(chosen)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-                    template + "에 '" + chosen + "' 시나리오가 없습니다. 가능한 값: " + entry.scenarios());
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, template + "에 '" + chosen + "' 시나리오가 없습니다. 가능한 값: " + entry.scenarios());
         }
         if (entry.mailBody() != null) {
             MediaType type = template.endsWith(".txt") ? MediaType.TEXT_PLAIN : MediaType.TEXT_HTML;

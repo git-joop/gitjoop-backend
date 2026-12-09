@@ -24,23 +24,29 @@ import org.springframework.context.annotation.Import;
  * 처리되지 않은 예외는 500 + {@code error/500} HTML. DB는 쓰지 않으므로 JPA·Flyway 자동 설정을 끄고,
  * 서비스 목은 {@link WebSliceTest.ControllerServiceMocks} 한 곳의 목록을 같이 쓴다(컨트롤러를 더하는 티켓이 이 파일을 고치지 않게).
  */
-@SpringBootTest(classes = WebTestApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+@SpringBootTest(
+        classes = WebTestApplication.class,
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
-                "spring.autoconfigure.exclude="
-                        + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
-                        + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
-                        + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
-                        + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration",
-                "gitjoop.public-base-url=https://gitjoop.test",
-                "gitjoop.mail.operator-address=operator@gitjoop.test",
-                "gitjoop.mail.from-address=hello@gitjoop.test",
-                "gitjoop.admin.port=0"})
+            "spring.autoconfigure.exclude="
+                    + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+                    + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
+                    + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration,"
+                    + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration",
+            "gitjoop.public-base-url=https://gitjoop.test",
+            "gitjoop.mail.operator-address=operator@gitjoop.test",
+            "gitjoop.mail.from-address=hello@gitjoop.test",
+            "gitjoop.admin.port=0"
+        })
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @WebSliceTest.ControllerServiceMocks
 class ErrorPageServerTest {
 
-    @LocalServerPort int port;
-    @Autowired ArchiveQueryService archive;
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    ArchiveQueryService archive;
 
     final HttpClient http = HttpClient.newHttpClient();
 
@@ -73,14 +79,16 @@ class ErrorPageServerTest {
 
     private HttpResponse<String> get(String path, String accept) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .header("Accept", accept).GET().build();
+                .header("Accept", accept)
+                .GET()
+                .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     /** 템플릿은 프론트엔드(FE-002·FE-003)가 채우므로 내용 대신 HTML인지만 본다(모델 값은 ErrorPageControllerTest). */
     private static void assertHtml(HttpResponse<String> response) {
-        assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
-                type -> assertThat(type).startsWith("text/html"));
+        assertThat(response.headers().firstValue("Content-Type"))
+                .hasValueSatisfying(type -> assertThat(type).startsWith("text/html"));
         assertThat(response.body()).contains("<html").doesNotStartWith("{");
     }
 }

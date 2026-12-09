@@ -96,7 +96,8 @@ class IntroductionTest {
         assertThat(i.effectiveVolume()).isEqualTo(IntroVolume.FULL);
 
         assertThat(Introduction.effectiveVolume(null, IntroVolume.SHORT)).isEqualTo(IntroVolume.SHORT);
-        assertThat(Introduction.effectiveVolume(IntroVolume.SHORT, IntroVolume.FULL)).isEqualTo(IntroVolume.SHORT);
+        assertThat(Introduction.effectiveVolume(IntroVolume.SHORT, IntroVolume.FULL))
+                .isEqualTo(IntroVolume.SHORT);
         assertThat(Introduction.effectiveVolume(null, null)).isNull();
     }
 

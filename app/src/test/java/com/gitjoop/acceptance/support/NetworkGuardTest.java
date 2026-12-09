@@ -35,7 +35,8 @@ class NetworkGuardTest {
 
     @Test
     void HttpURLConnection_외부_요청을_기록하고_막는다() throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) URI.create("http://github.com/trending").toURL().openConnection();
+        HttpURLConnection conn = (HttpURLConnection)
+                URI.create("http://github.com/trending").toURL().openConnection();
         conn.setConnectTimeout(2_000);
 
         assertThatThrownBy(conn::getResponseCode).isInstanceOf(IOException.class);
@@ -44,8 +45,10 @@ class NetworkGuardTest {
 
     @Test
     void JDK_HttpClient_외부_요청을_기록하고_막는다() {
-        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
-        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/a/b")).build();
+        HttpClient client =
+                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/a/b"))
+                .build();
 
         assertThatThrownBy(() -> client.send(request, HttpResponse.BodyHandlers.discarding()))
                 .isInstanceOf(IOException.class);
@@ -55,7 +58,7 @@ class NetworkGuardTest {
     @Test
     void 루프백_연결은_기록하지_않는다() throws Exception {
         try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
-             Socket socket = new Socket("localhost", server.getLocalPort())) {
+                Socket socket = new Socket("localhost", server.getLocalPort())) {
             assertThat(socket.isConnected()).isTrue();
         }
         assertThat(guard.externalRequests()).isEmpty();

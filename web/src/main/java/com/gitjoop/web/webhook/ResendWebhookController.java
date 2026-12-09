@@ -47,10 +47,11 @@ class ResendWebhookController {
     }
 
     @PostMapping("/webhooks/resend")
-    ResponseEntity<Void> receive(@RequestHeader(name = ID, required = false) String id,
-                                 @RequestHeader(name = TIMESTAMP, required = false) String timestamp,
-                                 @RequestHeader(name = SIGNATURE, required = false) String signature,
-                                 @RequestBody(required = false) String body) {
+    ResponseEntity<Void> receive(
+            @RequestHeader(name = ID, required = false) String id,
+            @RequestHeader(name = TIMESTAMP, required = false) String timestamp,
+            @RequestHeader(name = SIGNATURE, required = false) String signature,
+            @RequestBody(required = false) String body) {
         if (!verifier.verify(id, timestamp, signature, body)) {
             log.warn("Resend 웹훅 서명 검증 실패{}", verifier.enabled() ? "" : " (웹훅 비밀값 없음: 모든 요청 거절)");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();

@@ -24,12 +24,14 @@ public final class MailTestSupport {
         Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.REQUIRED);
         values.put("gitjoop.mail.from-address", FROM);
         return new Binder(new MapConfigurationPropertySource(values))
-                .bind("gitjoop", GitjoopProperties.class).get();
+                .bind("gitjoop", GitjoopProperties.class)
+                .get();
     }
 
     public static SiteView site() {
         GitjoopProperties p = properties();
-        return new SiteView(p.site().name(), p.publicBaseUrl(), p.site().contact(), p.site().mailProcessor());
+        return new SiteView(
+                p.site().name(), p.publicBaseUrl(), p.site().contact(), p.site().mailProcessor());
     }
 
     public static ThemeView theme() {

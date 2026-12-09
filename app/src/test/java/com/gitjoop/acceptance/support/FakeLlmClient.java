@@ -25,8 +25,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class FakeLlmClient implements LlmClient {
 
     /** 동작 하나. */
-    public record Behavior(String text, StopReason stopReason, long inputTokens, long outputTokens,
-                           boolean fail, Duration sleep, Duration advanceClock) {
+    public record Behavior(
+            String text,
+            StopReason stopReason,
+            long inputTokens,
+            long outputTokens,
+            boolean fail,
+            Duration sleep,
+            Duration advanceClock) {
 
         public static final String DEFAULT_TEXT = "{}";
 
@@ -106,7 +112,9 @@ public class FakeLlmClient implements LlmClient {
     }
 
     public long requestsContaining(String text) {
-        return requests.stream().filter(r -> r.userPrompt() != null && r.userPrompt().contains(text)).count();
+        return requests.stream()
+                .filter(r -> r.userPrompt() != null && r.userPrompt().contains(text))
+                .count();
     }
 
     @Override

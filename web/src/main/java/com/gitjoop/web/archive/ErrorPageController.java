@@ -51,6 +51,7 @@ class ErrorPageController implements ErrorController {
             return status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR;
         }
         return request.getAttribute(RequestDispatcher.ERROR_EXCEPTION) != null
-                ? HttpStatus.INTERNAL_SERVER_ERROR : HttpStatus.NOT_FOUND;
+                ? HttpStatus.INTERNAL_SERVER_ERROR
+                : HttpStatus.NOT_FOUND;
     }
 }

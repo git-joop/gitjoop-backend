@@ -21,7 +21,9 @@ class SampleViewsTest {
 
         assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL).hasSize(9);
-        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.SHORT).singleElement()
+        assertThat(d.top10())
+                .filteredOn(c -> c.kind() == CardKind.SHORT)
+                .singleElement()
                 .satisfies(c -> {
                     assertThat(c.rank()).isBetween(2, 9); // 중간 순위
                     assertThat(c.hook()).isNull();
@@ -34,13 +36,19 @@ class SampleViewsTest {
     void full에는_reason_없는_카드와_순위_변화_없는_카드가_있다() {
         DigestView d = samples.digestFull();
 
-        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL && c.reason() == null).singleElement()
+        assertThat(d.top10())
+                .filteredOn(c -> c.kind() == CardKind.FULL && c.reason() == null)
+                .singleElement()
                 .satisfies(c -> {
                     assertThat(c.evidenceText()).isNull();
                     assertThat(c.hook()).isNotNull();
-                    assertThat(c.rankChange()).as("reason 없는 카드와 순위 변화 없는 카드는 다른 카드").isNotNull();
+                    assertThat(c.rankChange())
+                            .as("reason 없는 카드와 순위 변화 없는 카드는 다른 카드")
+                            .isNotNull();
                 });
-        assertThat(d.top10()).filteredOn(c -> c.rankChange() == null).singleElement()
+        assertThat(d.top10())
+                .filteredOn(c -> c.rankChange() == null)
+                .singleElement()
                 .satisfies(c -> assertThat(c.trend()).isNull());
         assertThat(d.top10()).allSatisfy(c -> assertThat(c.trend() == null).isEqualTo(c.rankChange() == null));
     }
@@ -54,7 +62,8 @@ class SampleViewsTest {
         assertThat(d.preheader()).isEqualTo(d.top10().getFirst().hook());
         assertThat(d.pageUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25");
         assertThat(d.top10().getFirst().detailUrl())
-                .isEqualTo("https://gitjoop.test/archive/2026-11-25#" + d.top10().getFirst().anchorId());
+                .isEqualTo("https://gitjoop.test/archive/2026-11-25#"
+                        + d.top10().getFirst().anchorId());
     }
 
     @Test
@@ -72,7 +81,9 @@ class SampleViewsTest {
 
         assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL).hasSize(3);
-        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.SHORT).hasSize(7)
+        assertThat(d.top10())
+                .filteredOn(c -> c.kind() == CardKind.SHORT)
+                .hasSize(7)
                 .allSatisfy(c -> assertThat(c.hook()).isNull());
         assertThat(d.totalCount()).isEqualTo(10);
     }
@@ -82,7 +93,8 @@ class SampleViewsTest {
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         assertThat(samples.home("none")).isNull();
         assertThat(samples.archive("list").items()).hasSize(5);
-        assertThat(samples.repo("with-intro").history()).extracting(h -> h.volumeLabel())
+        assertThat(samples.repo("with-intro").history())
+                .extracting(h -> h.volumeLabel())
                 .containsOnly("전체 소개", "짧은 소개");
         assertThat(samples.archive("empty").items()).isEmpty();
         assertThat(samples.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);

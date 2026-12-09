@@ -24,6 +24,7 @@ final class AdminText {
 
     /** 행이 없는 날의 상태 라벨. */
     static final String NO_RECORD = "기록 없음";
+
     static final String NOT_COLLECTED = "수집 전";
     static final String NOT_SENT = "발송 전";
     static final String ZERO_COST = "$0.00";
@@ -122,7 +123,8 @@ final class AdminText {
             if (!any) {
                 continue;
             }
-            StringBuilder part = new StringBuilder(kindLabel(kind)).append(' ').append(sent).append("통 보냄");
+            StringBuilder part =
+                    new StringBuilder(kindLabel(kind)).append(' ').append(sent).append("통 보냄");
             if (failed > 0) {
                 part.append(SEPARATOR).append("실패 ").append(failed);
             }

@@ -2,8 +2,8 @@ package com.gitjoop.core.view.archive;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
@@ -46,8 +46,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PostgresContainerConfiguration.class, ArchiveQueryServiceTest.Beans.class,
-        DigestLoader.class, DigestAssembler.class, DigestService.class, ArchiveQueryService.class})
+@Import({
+    PostgresContainerConfiguration.class,
+    ArchiveQueryServiceTest.Beans.class,
+    DigestLoader.class,
+    DigestAssembler.class,
+    DigestService.class,
+    ArchiveQueryService.class
+})
 class ArchiveQueryServiceTest {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -66,9 +72,14 @@ class ArchiveQueryServiceTest {
         }
     }
 
-    @Autowired EntityManager em;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired ArchiveQueryService service;
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ArchiveQueryService service;
 
     private final Map<LocalDate, TrendingSnapshot> snapshots = new HashMap<>();
     private Repo a;
@@ -97,10 +108,17 @@ class ArchiveQueryServiceTest {
         return repo;
     }
 
-    private Introduction intro(DailyRun run, Repo repo, int rank, IntroVolume volume,
-                               boolean top10, boolean noPreviousRank, int todayStars, int totalStars) {
-        em.persist(new TrendingEntry(snapshots.get(run.getRunDate()), repo, rank, "desc", "Java",
-                totalStars, todayStars));
+    private Introduction intro(
+            DailyRun run,
+            Repo repo,
+            int rank,
+            IntroVolume volume,
+            boolean top10,
+            boolean noPreviousRank,
+            int todayStars,
+            int totalStars) {
+        em.persist(
+                new TrendingEntry(snapshots.get(run.getRunDate()), repo, rank, "desc", "Java", totalStars, todayStars));
         Introduction i = new Introduction(run, repo, rank, volume, NOW);
         i.setTop10(top10);
         i.setPreviousRank(noPreviousRank ? null : rank + 1);
@@ -206,7 +224,8 @@ class ArchiveQueryServiceTest {
 
         DigestView d25 = service.digest(nov(25)).orElseThrow();
         assertThat(d25.top10()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a", "o/d");
-        assertThat(d25.top10()).extracting(RepoCardView::kind)
+        assertThat(d25.top10())
+                .extracting(RepoCardView::kind)
                 .containsExactly(CardKind.SHORT, CardKind.FULL, CardKind.SHORT);
         RepoCardView a25 = d25.top10().get(1);
         assertThat(a25.hook()).as("final_volume이 없으면 현재 분량").isEqualTo("a hook 2026-11-25");
@@ -222,8 +241,7 @@ class ArchiveQueryServiceTest {
         assertThat(page.totalStars()).isEqualTo("45.2k");
         assertThat(page.ageLabel()).isEqualTo("4년 차");
         assertThat(page.history()).extracting(IntroHistoryView::date).containsExactly(nov(25), nov(24), nov(20));
-        assertThat(page.history()).extracting(IntroHistoryView::volumeLabel)
-                .containsExactly("전체 소개", "짧은 소개", "전체 소개");
+        assertThat(page.history()).extracting(IntroHistoryView::volumeLabel).containsExactly("전체 소개", "짧은 소개", "전체 소개");
         assertThat(page.history()).extracting(IntroHistoryView::rankLabel).containsExactly("2위", "3위", "1위");
         assertThat(page.history().getFirst().shortDateLabel()).isEqualTo("11/25");
         assertThat(page.history().getFirst().url()).isEqualTo("/archive/2026-11-25#o--a");
@@ -251,7 +269,10 @@ class ArchiveQueryServiceTest {
 
     @Test
     void 레포_이름은_대소문자를_구분하지_않는다() {
-        assertThat(service.repoPage("O", "A")).get().extracting(RepoPageView::fullName).isEqualTo("o/a");
+        assertThat(service.repoPage("O", "A"))
+                .get()
+                .extracting(RepoPageView::fullName)
+                .isEqualTo("o/a");
     }
 
     /** owner가 이름의 대소문자만 바꿔 레포 행이 2개가 된 경우: 결과가 정해진다. */
@@ -263,9 +284,21 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.repoPage("o", "a")).get().extracting(RepoPageView::fullName).as("똑같은 이름").isEqualTo("o/a");
-        assertThat(service.repoPage("o", "A")).get().extracting(RepoPageView::fullName).as("똑같은 이름").isEqualTo("o/A");
-        assertThat(service.repoPage("O", "A")).get().extracting(RepoPageView::fullName).as("나중에 만든 행").isEqualTo("o/A");
+        assertThat(service.repoPage("o", "a"))
+                .get()
+                .extracting(RepoPageView::fullName)
+                .as("똑같은 이름")
+                .isEqualTo("o/a");
+        assertThat(service.repoPage("o", "A"))
+                .get()
+                .extracting(RepoPageView::fullName)
+                .as("똑같은 이름")
+                .isEqualTo("o/A");
+        assertThat(service.repoPage("O", "A"))
+                .get()
+                .extracting(RepoPageView::fullName)
+                .as("나중에 만든 행")
+                .isEqualTo("o/A");
     }
 
     /** 수용 기준: W10은 가장 최근 공개된 날(이 레포가 Trending에 있었던 SENT 날)의 총 스타를 쓴다. */
@@ -282,7 +315,9 @@ class ArchiveQueryServiceTest {
 
         RepoPageView page = service.repoPage("o", "a").orElseThrow();
         assertThat(page.totalStars()).isEqualTo("47.0k");
-        assertThat(page.history()).extracting(IntroHistoryView::date).as("이력은 소개 행만")
+        assertThat(page.history())
+                .extracting(IntroHistoryView::date)
+                .as("이력은 소개 행만")
                 .containsExactly(nov(25), nov(24), nov(20));
     }
 
@@ -297,7 +332,10 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.repoPage("o", "e")).get().extracting(RepoPageView::totalStars).isNull();
+        assertThat(service.repoPage("o", "e"))
+                .get()
+                .extracting(RepoPageView::totalStars)
+                .isNull();
     }
 
     @Test
@@ -310,6 +348,9 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.digest(nov(27))).get().extracting(DigestView::preheader).isEqualTo("오늘의 1위: o/z");
+        assertThat(service.digest(nov(27)))
+                .get()
+                .extracting(DigestView::preheader)
+                .isEqualTo("오늘의 1위: o/z");
     }
 }

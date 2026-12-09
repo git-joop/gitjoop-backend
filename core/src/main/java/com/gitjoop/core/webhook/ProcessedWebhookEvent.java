@@ -25,8 +25,7 @@ public class ProcessedWebhookEvent {
     @Column(name = "processed_at", nullable = false)
     private Instant processedAt;
 
-    protected ProcessedWebhookEvent() {
-    }
+    protected ProcessedWebhookEvent() {}
 
     public ProcessedWebhookEvent(String eventId, String eventType, Instant processedAt) {
         this.eventId = eventId;

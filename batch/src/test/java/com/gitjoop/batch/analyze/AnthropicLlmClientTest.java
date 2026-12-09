@@ -59,12 +59,15 @@ class AnthropicLlmClientTest {
     }
 
     AnthropicLlmClient client() {
-        return new AnthropicLlmClient(AnthropicOkHttpClient.builder()
-                .baseUrl("http://localhost:" + server.getAddress().getPort())
-                .apiKey("test-anthropic-key")
-                .maxRetries(0)
-                .timeout(Duration.ofSeconds(10))
-                .build(), "claude-opus-5-5", "low");
+        return new AnthropicLlmClient(
+                AnthropicOkHttpClient.builder()
+                        .baseUrl("http://localhost:" + server.getAddress().getPort())
+                        .apiKey("test-anthropic-key")
+                        .maxRetries(0)
+                        .timeout(Duration.ofSeconds(10))
+                        .build(),
+                "claude-opus-5-5",
+                "low");
     }
 
     static String message(String stopReason, String text) {
@@ -76,8 +79,22 @@ class AnthropicLlmClientTest {
     }
 
     LlmRequest request() {
-        return new AnalysisPrompt(20_000).request(new AnalysisInput("octo/cat", java.time.LocalDate.of(2026, 11, 25), 1,
-                null, null, null, 10, 20, null, "# README", false, null, null, List.of()));
+        return new AnalysisPrompt(20_000)
+                .request(new AnalysisInput(
+                        "octo/cat",
+                        java.time.LocalDate.of(2026, 11, 25),
+                        1,
+                        null,
+                        null,
+                        null,
+                        10,
+                        20,
+                        null,
+                        "# README",
+                        false,
+                        null,
+                        null,
+                        List.of()));
     }
 
     @Test
@@ -133,8 +150,10 @@ class AnthropicLlmClientTest {
         nextRequestId.set("req_011CTestRequestId");
         nextBody.set("{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}");
 
-        assertThatThrownBy(() -> client().complete(request())).isInstanceOf(LlmClientException.class)
-                .hasMessageContaining("request-id req_011CTestRequestId").hasMessageContaining("HTTP 529");
+        assertThatThrownBy(() -> client().complete(request()))
+                .isInstanceOf(LlmClientException.class)
+                .hasMessageContaining("request-id req_011CTestRequestId")
+                .hasMessageContaining("HTTP 529");
     }
 
     @Test
@@ -142,7 +161,8 @@ class AnthropicLlmClientTest {
         nextStatus.set(500);
         nextBody.set("{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"boom\"}}");
 
-        assertThatThrownBy(() -> client().complete(request())).isInstanceOf(LlmClientException.class)
+        assertThatThrownBy(() -> client().complete(request()))
+                .isInstanceOf(LlmClientException.class)
                 .hasMessageContaining("request-id 없음");
     }
 
@@ -150,9 +170,14 @@ class AnthropicLlmClientTest {
     void 설정의_클라이언트는_재시도를_끈다() {
         nextStatus.set(500);
         nextBody.set("{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"boom\"}}");
-        AnthropicLlmClient configured = new AnthropicLlmClient(AnthropicOkHttpClient.builder()
-                .baseUrl("http://localhost:" + server.getAddress().getPort())
-                .apiKey("k").maxRetries(0).build(), "claude-opus-5-5", "low");
+        AnthropicLlmClient configured = new AnthropicLlmClient(
+                AnthropicOkHttpClient.builder()
+                        .baseUrl("http://localhost:" + server.getAddress().getPort())
+                        .apiKey("k")
+                        .maxRetries(0)
+                        .build(),
+                "claude-opus-5-5",
+                "low");
 
         assertThatThrownBy(() -> configured.complete(request())).isInstanceOf(LlmClientException.class);
         assertThat(hits).hasValue(1);
@@ -161,9 +186,11 @@ class AnthropicLlmClientTest {
     @Test
     void ANTHROPIC_API_KEY가_비면_클라이언트를_만들지_않는다() {
         assertThatThrownBy(() -> AnthropicLlmClientConfiguration.requireApiKey(null))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ANTHROPIC_API_KEY");
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ANTHROPIC_API_KEY");
         assertThatThrownBy(() -> AnthropicLlmClientConfiguration.requireApiKey("  "))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("ANTHROPIC_API_KEY");
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ANTHROPIC_API_KEY");
         assertThat(AnthropicLlmClientConfiguration.requireApiKey("k")).isEqualTo("k");
     }
 
@@ -175,8 +202,8 @@ class AnthropicLlmClientTest {
         assertThat(response.outputTokens()).isZero();
         assertThat(response.stopReason()).isEqualTo(LlmResponse.StopReason.END_TURN);
         JsonNode json = JSON.readTree(response.text());
-        assertThat(json.propertyNames()).containsExactlyInAnyOrder(
-                "hook", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail");
+        assertThat(json.propertyNames())
+                .containsExactlyInAnyOrder("hook", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail");
         assertThat(AnalysisOutput.parse(response.text())).isPresent();
     }
 }

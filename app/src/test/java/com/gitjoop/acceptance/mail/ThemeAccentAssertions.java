@@ -59,15 +59,21 @@ final class ThemeAccentAssertions {
 
     /** 웹 첫 화면의 라이트 {@code :root}에 {@code --accent: accent}가 있고, site.css가 그 변수로 칠한다. */
     static void assertWebUsesAccent(MockMvc mvc, String accent, String notAccent) throws Exception {
-        String home = mvc.perform(get("/")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String home = mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
         Matcher root = LIGHT_ROOT.matcher(home);
         assertThat(root.find()).as("공통 <head>의 :root 블록").isTrue();
         assertThat(root.group(1)).contains("--accent: " + accent + ";").doesNotContain(notAccent);
         assertThat(home).contains("class=\"logo__dot\"");
 
-        String css = mvc.perform(get("/site.css")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String css = mvc.perform(get("/site.css"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
         assertThat(css).doesNotContainPattern("#[0-9a-fA-F]{3,8}\\b");
         assertThat(cssRule(css, ".logo__dot")).contains("var(--accent)");
         assertThat(css).contains("var(--accent)");
@@ -77,9 +83,11 @@ final class ThemeAccentAssertions {
     static void assertMailUsesAccent(OutgoingMail mail, String accent, String notAccent) {
         String html = mail.html();
         assertThat(html).as("로고 점").containsPattern("<span style=\"color:" + Pattern.quote(accent) + ";\">•</span>");
-        assertThat(html).as("GitHub 이름 링크")
+        assertThat(html)
+                .as("GitHub 이름 링크")
                 .contains("style=\"color:" + accent + ";text-decoration:none;\">owner1/repo1 ↗</a>");
-        assertThat(html).as("자세히 보기·지난 메일 모아 보기·짧은 소개 이름 링크")
+        assertThat(html)
+                .as("자세히 보기·지난 메일 모아 보기·짧은 소개 이름 링크")
                 .contains("color:" + accent + ";text-decoration:none;font-weight:bold;");
         assertThat(html).as("왜 주목받나요? 테두리").contains("border-left:3px solid " + accent + ";");
         assertThat(html.toLowerCase()).doesNotContain(notAccent.toLowerCase());

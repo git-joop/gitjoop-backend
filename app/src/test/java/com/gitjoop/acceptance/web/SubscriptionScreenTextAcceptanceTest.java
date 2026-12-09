@@ -109,8 +109,15 @@ class SubscriptionScreenTextAcceptanceTest extends WebAcceptanceSupport {
         int form = main.indexOf("<form");
         assertThat(form).as("확인 폼").isGreaterThanOrEqualTo(0);
         String formHtml = main.substring(form, main.indexOf("</form>", form));
-        assertThat(formHtml).contains("method=\"post\"", "action=\"/subscribe/verify\"",
-                "type=\"hidden\"", "name=\"token\"", "value=\"" + token + "\"", "type=\"submit\"", "구독 확인");
+        assertThat(formHtml)
+                .contains(
+                        "method=\"post\"",
+                        "action=\"/subscribe/verify\"",
+                        "type=\"hidden\"",
+                        "name=\"token\"",
+                        "value=\"" + token + "\"",
+                        "type=\"submit\"",
+                        "구독 확인");
         assertThat(main).doesNotContain("구독이 완료됐어요");
 
         Page w4 = perform(post("/subscribe/verify").param("token", token));

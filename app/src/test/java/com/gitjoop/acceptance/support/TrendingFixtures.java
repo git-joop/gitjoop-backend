@@ -30,8 +30,15 @@ public final class TrendingFixtures {
     public static List<TrendingItem> blankStars() {
         List<TrendingItem> list = new ArrayList<>(normal());
         TrendingItem fifth = list.get(4);
-        list.set(4, new TrendingItem(fifth.rank(), fifth.fullName(), fifth.description(), fifth.language(),
-                null, fifth.todayStars()));
+        list.set(
+                4,
+                new TrendingItem(
+                        fifth.rank(),
+                        fifth.fullName(),
+                        fifth.description(),
+                        fifth.language(),
+                        null,
+                        fifth.todayStars()));
         return List.copyOf(list);
     }
 
@@ -47,7 +54,12 @@ public final class TrendingFixtures {
 
     /** 이름을 정한 항목 (다른 날과 같은 레포를 만들 때). */
     public static TrendingItem item(int rank, String fullName) {
-        return new TrendingItem(rank, fullName, "Description of " + fullName,
-                rank % 2 == 0 ? "Java" : "TypeScript", 10_000 - rank * 100, 1_000 - rank * 10);
+        return new TrendingItem(
+                rank,
+                fullName,
+                "Description of " + fullName,
+                rank % 2 == 0 ? "Java" : "TypeScript",
+                10_000 - rank * 100,
+                1_000 - rank * 10);
     }
 }

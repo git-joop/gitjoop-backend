@@ -25,21 +25,32 @@ import org.springframework.test.web.servlet.MockMvc;
  * 테스트에서는 Boot가 Docker Compose를 건너뛰므로 DB는 Testcontainers가 대신한다.
  * 시나리오 전체는 web 모듈의 DevPreviewControllerTest가 확인한다.
  */
-@SpringBootTest(properties = {
-        "gitjoop.schedule.enabled=false", // local은 원래 꺼져 있지만 앱 전체 테스트 규칙대로 명시 (gitjoop-docs#58)
-        // 개발자 셸에 RESEND_WEBHOOK_SECRET이 export돼 있어도 "비밀값 없음"을 확인하도록 명시적으로 비운다 (BE-009)
-        "gitjoop.secrets.resend-webhook-secret=",
-        "gitjoop.secrets.discord-webhook-url="}) // BE-031: local은 웹훅 주소 없이 뜬다
+@SpringBootTest(
+        properties = {
+            "gitjoop.schedule.enabled=false", // local은 원래 꺼져 있지만 앱 전체 테스트 규칙대로 명시 (gitjoop-docs#58)
+            // 개발자 셸에 RESEND_WEBHOOK_SECRET이 export돼 있어도 "비밀값 없음"을 확인하도록 명시적으로 비운다 (BE-009)
+            "gitjoop.secrets.resend-webhook-secret=",
+            "gitjoop.secrets.discord-webhook-url="
+        }) // BE-031: local은 웹훅 주소 없이 뜬다
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
 @Import(PostgresContainerConfiguration.class)
 class LocalProfileApplicationTest {
 
-    @Autowired MockMvc mvc;
-    @Autowired LlmClient llmClient;
-    @Autowired AnalyzeStep analyzeStep;
-    @Autowired org.springframework.core.env.Environment env;
-    @Autowired com.gitjoop.core.port.OperatorAlertPort operatorAlerts;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    LlmClient llmClient;
+
+    @Autowired
+    AnalyzeStep analyzeStep;
+
+    @Autowired
+    org.springframework.core.env.Environment env;
+
+    @Autowired
+    com.gitjoop.core.port.OperatorAlertPort operatorAlerts;
 
     /** BE-031: local은 DISCORD_WEBHOOK_URL 없이 뜨고 운영자 알림을 파일로 저장한다(디스코드 요청 0건). */
     @Test
@@ -64,7 +75,9 @@ class LocalProfileApplicationTest {
         assertThat(env.getProperty("gitjoop.secrets.resend-webhook-secret", "")).isBlank();
         mvc.perform(post("/webhooks/resend")
                         .header("svix-id", "msg_local")
-                        .header("svix-timestamp", String.valueOf(java.time.Instant.now().getEpochSecond()))
+                        .header(
+                                "svix-timestamp",
+                                String.valueOf(java.time.Instant.now().getEpochSecond()))
                         .header("svix-signature", "v1,AAAA")
                         .contentType("application/json")
                         .content("{\"type\":\"email.complained\",\"data\":{}}"))
@@ -73,12 +86,14 @@ class LocalProfileApplicationTest {
 
     @ParameterizedTest
     @CsvSource({
-            "pages/home, latest",
-            "pages/archive-detail, full",
-            "mail/daily.html, preview",
-            "mail/daily.txt, full",
-            "mail/operator-alert.txt, ai-cost-limit"})
+        "pages/home, latest",
+        "pages/archive-detail, full",
+        "mail/daily.html, preview",
+        "mail/daily.txt, full",
+        "mail/operator-alert.txt, ai-cost-limit"
+    })
     void 미리_보기_주소가_200이다(String template, String scenario) throws Exception {
-        mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario)).andExpect(status().isOk());
+        mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
+                .andExpect(status().isOk());
     }
 }

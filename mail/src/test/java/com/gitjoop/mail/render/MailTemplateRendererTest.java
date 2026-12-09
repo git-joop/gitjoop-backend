@@ -35,12 +35,19 @@ class MailTemplateRendererTest {
     @Test
     void 메일_템플릿이_모두_렌더링된다() {
         SiteView site = new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc.");
-        Map<String, Object> daily = Map.of("digest", digest, "unsubscribeUrl", "https://gitjoop.test/unsubscribe?token=t",
-                "site", site, "theme", theme);
-        Map<String, Object> verify = Map.of("verifyUrl", "https://gitjoop.test/subscribe/verify?token=v",
-                "site", site, "theme", theme);
-        Map<String, Object> alert = Map.of("alert", new SampleViews("https://gitjoop.test").alert("collect-failed"),
-                "site", site);
+        Map<String, Object> daily = Map.of(
+                "digest",
+                digest,
+                "unsubscribeUrl",
+                "https://gitjoop.test/unsubscribe?token=t",
+                "site",
+                site,
+                "theme",
+                theme);
+        Map<String, Object> verify =
+                Map.of("verifyUrl", "https://gitjoop.test/subscribe/verify?token=v", "site", site, "theme", theme);
+        Map<String, Object> alert =
+                Map.of("alert", new SampleViews("https://gitjoop.test").alert("collect-failed"), "site", site);
         assertThat(renderer.render("mail/daily.html", daily)).contains(digest.preheader());
         assertThat(renderer.render("mail/daily.txt", daily)).contains(digest.dateLabel());
         assertThat(renderer.render("mail/verify.html", verify)).contains("구독 인증");

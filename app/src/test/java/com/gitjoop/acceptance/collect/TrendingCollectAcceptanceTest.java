@@ -76,10 +76,10 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(day.collect()).isEqualTo(CollectStep.Result.SUCCESS);
         assertThat(count("repository")).isEqualTo(13);
         assertThat(jdbc.queryForObject(
-                "select first_seen_date from repository where full_name = 'owner1/repo1'", LocalDate.class))
+                        "select first_seen_date from repository where full_name = 'owner1/repo1'", LocalDate.class))
                 .isEqualTo(D2);
         assertThat(jdbc.queryForObject(
-                "select first_seen_date from repository where full_name = 'owner13/repo13'", LocalDate.class))
+                        "select first_seen_date from repository where full_name = 'owner13/repo13'", LocalDate.class))
                 .isEqualTo(D3);
         assertThat(jdbc.queryForMap("""
                 select e.description, e.language, e.total_stars, e.today_stars from trending_entry e
@@ -111,20 +111,32 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
 
     @Test
     void F015_오늘_스타_수가_빈_항목이_있으면_실패다() {
-        assertFailed(runDay(D3, replaceAt(6, i -> new TrendingItem(i.rank(), i.fullName(), i.description(),
-                i.language(), i.totalStars(), null))));
+        assertFailed(runDay(
+                D3,
+                replaceAt(
+                        6,
+                        i -> new TrendingItem(
+                                i.rank(), i.fullName(), i.description(), i.language(), i.totalStars(), null))));
     }
 
     @Test
     void F015_이름이_빈_항목이_있으면_실패다() {
-        assertFailed(runDay(D3, replaceAt(2, i -> new TrendingItem(i.rank(), " ", i.description(),
-                i.language(), i.totalStars(), i.todayStars()))));
+        assertFailed(runDay(
+                D3,
+                replaceAt(
+                        2,
+                        i -> new TrendingItem(
+                                i.rank(), " ", i.description(), i.language(), i.totalStars(), i.todayStars()))));
     }
 
     @Test
     void F015_순위가_빈_항목이_있으면_실패다() {
-        assertFailed(runDay(D3, replaceAt(3, i -> new TrendingItem(null, i.fullName(), i.description(),
-                i.language(), i.totalStars(), i.todayStars()))));
+        assertFailed(runDay(
+                D3,
+                replaceAt(
+                        3,
+                        i -> new TrendingItem(
+                                null, i.fullName(), i.description(), i.language(), i.totalStars(), i.todayStars()))));
     }
 
     @Test
@@ -155,10 +167,14 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
         // 11/23 성공(10개), 11/24 실패(9개 — 이름만 보면 11/25와 같은 레포), 11/25 성공
         List<TrendingItem> d1 = TrendingFixtures.items(10);
         List<TrendingItem> d2 = List.of(
-                TrendingFixtures.item(1, "fresh1/a"), TrendingFixtures.item(2, "fresh2/b"),
-                TrendingFixtures.item(3, "fresh3/c"), TrendingFixtures.item(4, "fresh4/d"),
-                TrendingFixtures.item(5, "fresh5/e"), TrendingFixtures.item(6, "fresh6/f"),
-                TrendingFixtures.item(7, "fresh7/g"), TrendingFixtures.item(8, "fresh8/h"),
+                TrendingFixtures.item(1, "fresh1/a"),
+                TrendingFixtures.item(2, "fresh2/b"),
+                TrendingFixtures.item(3, "fresh3/c"),
+                TrendingFixtures.item(4, "fresh4/d"),
+                TrendingFixtures.item(5, "fresh5/e"),
+                TrendingFixtures.item(6, "fresh6/f"),
+                TrendingFixtures.item(7, "fresh7/g"),
+                TrendingFixtures.item(8, "fresh8/h"),
                 TrendingFixtures.item(9, "fresh9/i"));
         List<TrendingItem> d3 = new ArrayList<>(TrendingFixtures.items(10));
         d3.set(9, TrendingFixtures.item(10, "fresh1/a")); // 실패한 날 1위로 '보였던' 레포
@@ -169,14 +185,18 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
         Day day3 = runDay(D3, d3);
 
         assertThat(day3.collect()).isEqualTo(CollectStep.Result.SUCCESS);
-        assertThat(jdbc.queryForObject("select previous_success_run_date from daily_run where id = ?",
-                LocalDate.class, day3.runId())).isEqualTo(D1);
+        assertThat(jdbc.queryForObject(
+                        "select previous_success_run_date from daily_run where id = ?", LocalDate.class, day3.runId()))
+                .isEqualTo(D1);
         Map<String, Map<String, Object>> intros = introductions(day3.runId());
-        assertThat(intros.get("fresh1/a").get("previous_rank")).as("실패한 날의 순위는 직전 순위가 아니다").isNull();
+        assertThat(intros.get("fresh1/a").get("previous_rank"))
+                .as("실패한 날의 순위는 직전 순위가 아니다")
+                .isNull();
         assertThat(intros.get("owner1/repo1").get("previous_rank")).isEqualTo(1);
         // 실패한 날의 레포는 repository 행도 만들지 않았다가 11/25에 처음 생긴다
-        assertThat(jdbc.queryForObject("select first_seen_date from repository where full_name = 'fresh1/a'",
-                LocalDate.class)).isEqualTo(D3);
+        assertThat(jdbc.queryForObject(
+                        "select first_seen_date from repository where full_name = 'fresh1/a'", LocalDate.class))
+                .isEqualTo(D3);
     }
 
     // ──────────────────────────────────────────────────────
@@ -184,16 +204,17 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
     private void assertFailed(Day day) {
         assertThat(day.collect()).isEqualTo(CollectStep.Result.FAILED);
         assertThat(trending.calls()).as("재시도 없음 (F-016)").isEqualTo(1);
-        Map<String, Object> snapshot = jdbc.queryForMap(
-                "select success, failure_reason from trending_snapshot where run_id = ?", day.runId());
+        Map<String, Object> snapshot =
+                jdbc.queryForMap("select success, failure_reason from trending_snapshot where run_id = ?", day.runId());
         assertThat(snapshot.get("success")).isEqualTo(false);
         assertThat((String) snapshot.get("failure_reason")).isNotBlank();
         assertThat(entryCount(day.runId())).isZero();
         assertThat(jdbc.queryForObject("""
                 select count(*) from trending_entry e join trending_snapshot s on s.id = e.snapshot_id
                 where s.run_id = ?""", Integer.class, day.runId())).isZero();
-        assertThat(jdbc.queryForObject("select count(*) from introduction where run_id = ?", Integer.class,
-                day.runId())).isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from introduction where run_id = ?", Integer.class, day.runId()))
+                .isZero();
         trending.reset(); // 다음 날 호출 수를 다시 센다
     }
 

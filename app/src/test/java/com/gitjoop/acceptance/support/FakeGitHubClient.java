@@ -29,8 +29,12 @@ public class FakeGitHubClient implements GitHubClient {
 
         /** 기본 응답: 2026-01-01 생성, README 있음, CHANGELOG·릴리스 없음. */
         public static RepoResponse of(String fullName) {
-            return new RepoResponse(new GitHubRepoInfo(fullName, "Description of " + fullName,
-                    Instant.parse("2026-01-01T00:00:00Z"), 1_000), "# " + fullName + "\n\nREADME", null, List.of());
+            return new RepoResponse(
+                    new GitHubRepoInfo(
+                            fullName, "Description of " + fullName, Instant.parse("2026-01-01T00:00:00Z"), 1_000),
+                    "# " + fullName + "\n\nREADME",
+                    null,
+                    List.of());
         }
 
         public RepoResponse withReadme(String readme) {
@@ -46,8 +50,11 @@ public class FakeGitHubClient implements GitHubClient {
         }
 
         public RepoResponse withCreatedAt(Instant createdAt) {
-            return new RepoResponse(new GitHubRepoInfo(info.fullName(), info.description(), createdAt,
-                    info.stargazersCount()), readme, changelog, releases);
+            return new RepoResponse(
+                    new GitHubRepoInfo(info.fullName(), info.description(), createdAt, info.stargazersCount()),
+                    readme,
+                    changelog,
+                    releases);
         }
     }
 

@@ -27,8 +27,13 @@ class SubscribePageProbeController {
     static final String TYPED_EMAIL = "typed@example.com";
     static final String CONTACT = "help@gitjoop.test";
     /** meta.noindex = true인 화면 (W3~W7, 02-architecture.md §6.1). */
-    static final Set<String> NOINDEX = Set.of("pages/subscribe-sent", "pages/verify", "pages/verify-done",
-            "pages/verify-expired", "pages/unsubscribe", "pages/unsubscribe-done");
+    static final Set<String> NOINDEX = Set.of(
+            "pages/subscribe-sent",
+            "pages/verify",
+            "pages/verify-done",
+            "pages/verify-expired",
+            "pages/unsubscribe",
+            "pages/unsubscribe-done");
 
     private final SiteView site;
     private final SampleViews samples;
@@ -58,9 +63,15 @@ class SubscribePageProbeController {
             }
             case "pages/verify", "pages/unsubscribe" -> model.addAttribute("token", TOKEN);
             case "pages/verify-done" -> model.addAttribute("previewMode", scenario.equals("preview-mode"));
-            case "pages/privacy" -> model.addAttribute("site", new SiteView(site.name(), site.baseUrl(),
-                    scenario.equals("no-contact") ? "" : CONTACT, site.mailProcessor()));
-            case "pages/verify-expired", "pages/unsubscribe-done", "error/404", "error/500" -> { }
+            case "pages/privacy" ->
+                model.addAttribute(
+                        "site",
+                        new SiteView(
+                                site.name(),
+                                site.baseUrl(),
+                                scenario.equals("no-contact") ? "" : CONTACT,
+                                site.mailProcessor()));
+            case "pages/verify-expired", "pages/unsubscribe-done", "error/404", "error/500" -> {}
             default -> throw new IllegalArgumentException(template);
         }
         return template;

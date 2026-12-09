@@ -13,7 +13,8 @@ record AnalysisUsage(long inputTokens, long outputTokens, BigDecimal cost, Strin
 
     /** 응답 토큰 수와 백만 토큰당 가격({@code gitjoop.llm.*-price-per-mtok})으로 비용을 계산한다. */
     static AnalysisUsage of(LlmResponse response, GitjoopProperties.Llm prices) {
-        BigDecimal cost = prices.inputPricePerMtok().multiply(BigDecimal.valueOf(response.inputTokens()))
+        BigDecimal cost = prices.inputPricePerMtok()
+                .multiply(BigDecimal.valueOf(response.inputTokens()))
                 .add(prices.outputPricePerMtok().multiply(BigDecimal.valueOf(response.outputTokens())))
                 .divide(MILLION, 6, RoundingMode.HALF_UP);
         return new AnalysisUsage(response.inputTokens(), response.outputTokens(), cost, response.text());

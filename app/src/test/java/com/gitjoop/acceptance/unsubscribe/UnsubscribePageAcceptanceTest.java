@@ -32,14 +32,19 @@ class UnsubscribePageAcceptanceTest extends UnsubscribeAcceptanceSupport {
 
         MvcResult first = mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
         // 메일 보안 프로그램이 링크를 미리 여는 경우
-        MvcResult second = mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
+        MvcResult second =
+                mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
 
         for (MvcResult opened : new MvcResult[] {first, second}) {
             assertThat(opened.getResponse().getStatus()).isEqualTo(200);
             assertThat(viewName(opened)).isEqualTo("pages/unsubscribe");
             String html = opened.getResponse().getContentAsString();
-            assertThat(html).as("버튼(POST /unsubscribe) 폼").contains("method=\"post\"").contains("action=\"/unsubscribe\"")
-                    .contains("value=\"" + token + "\"").contains("수신 거부</button>");
+            assertThat(html)
+                    .as("버튼(POST /unsubscribe) 폼")
+                    .contains("method=\"post\"")
+                    .contains("action=\"/unsubscribe\"")
+                    .contains("value=\"" + token + "\"")
+                    .contains("수신 거부</button>");
         }
         assertThat(exists("reader@example.com")).as("링크를 열기만 해서는 해지되지 않는다").isTrue();
     }
@@ -52,21 +57,24 @@ class UnsubscribePageAcceptanceTest extends UnsubscribeAcceptanceSupport {
         sendDailyMail(DAY1);
         String token = unsubscribeTokenOf(onlyDailyMail("reader@example.com"));
 
-        MvcResult pressed = mvc.perform(post("/unsubscribe").param("token", token)).andReturn();
+        MvcResult pressed =
+                mvc.perform(post("/unsubscribe").param("token", token)).andReturn();
 
         assertThat(pressed.getResponse().getStatus()).isEqualTo(303);
         assertThat(pressed.getResponse().getHeader("Location")).isEqualTo("/unsubscribe/done");
         assertThat(exists("reader@example.com")).as("수신 거부한 주소는 삭제된다").isFalse();
         assertThat(exists("other@example.com")).as("다른 구독자는 그대로").isTrue();
-        assertThat(jdbc.queryForObject("select count(*) from subscriber where email = ?", Integer.class,
-                "reader@example.com")).isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from subscriber where email = ?", Integer.class, "reader@example.com"))
+                .isZero();
 
         MvcResult done = mvc.perform(get("/unsubscribe/done")).andReturn();
         assertThat(done.getResponse().getStatus()).isEqualTo(200);
         assertThat(viewName(done)).isEqualTo("pages/unsubscribe-done");
 
         // 같은 링크를 다시 열면 확인 페이지가 아니라 완료 화면(W7)이고, 아무것도 바뀌지 않는다
-        MvcResult reopened = mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
+        MvcResult reopened =
+                mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
         assertThat(reopened.getResponse().getStatus()).isEqualTo(200);
         assertThat(viewName(reopened)).isEqualTo("pages/unsubscribe-done");
         assertThat(subscriberCount()).isEqualTo(1);
@@ -88,7 +96,8 @@ class UnsubscribePageAcceptanceTest extends UnsubscribeAcceptanceSupport {
         assertThat(jdbc.queryForObject("""
                 select count(*) from delivery d join daily_run r on r.id = d.run_id
                 where r.run_date = ? and d.recipient_kind = 'SUBSCRIBER'""", Integer.class, DAY2))
-                .as("다음 날 발송 행은 남은 구독자 1명뿐").isEqualTo(1);
+                .as("다음 날 발송 행은 남은 구독자 1명뿐")
+                .isEqualTo(1);
     }
 
     @Test
@@ -97,7 +106,8 @@ class UnsubscribePageAcceptanceTest extends UnsubscribeAcceptanceSupport {
         Subscriber pending = data.pendingSubscriber("pending@example.com", "unused-hash", Duration.ofHours(24));
         String token = pending.getUnsubscribeToken();
 
-        MvcResult opened = mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
+        MvcResult opened =
+                mvc.perform(get("/unsubscribe").param("token", token)).andReturn();
         assertThat(viewName(opened)).isEqualTo("pages/unsubscribe");
         assertThat(exists("pending@example.com")).isTrue();
 
@@ -110,8 +120,10 @@ class UnsubscribePageAcceptanceTest extends UnsubscribeAcceptanceSupport {
     void unknownTokenDeletesNothing() throws Exception {
         data.activeSubscriber("reader@example.com");
 
-        MvcResult opened = mvc.perform(get("/unsubscribe").param("token", "unknown-token")).andReturn();
-        MvcResult pressed = mvc.perform(post("/unsubscribe").param("token", "unknown-token")).andReturn();
+        MvcResult opened =
+                mvc.perform(get("/unsubscribe").param("token", "unknown-token")).andReturn();
+        MvcResult pressed = mvc.perform(post("/unsubscribe").param("token", "unknown-token"))
+                .andReturn();
 
         assertThat(opened.getResponse().getStatus()).isEqualTo(200);
         assertThat(viewName(opened)).isEqualTo("pages/unsubscribe-done");

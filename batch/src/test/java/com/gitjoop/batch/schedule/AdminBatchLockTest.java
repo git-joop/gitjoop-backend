@@ -47,25 +47,49 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * BE-040 수용 기준: 날짜 잠금·관리 배치 실행·끝난 날 다시 열기·08:05 처리·실행기 닫기. 가짜 단계({@link FakeSteps})와 실제 DB로
  * 상태 전이를 보고, 관리 실행은 실제 실행기(플랫폼 스레드 1개)로 돌린다(동기 실행기라고 적은 테스트만 동기).
  */
-@SpringBootTest(classes = RunnerTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
-        TestGitjoopProperties.FROM_ADDRESS, "spring.jpa.hibernate.ddl-auto=validate"})
+@SpringBootTest(
+        classes = RunnerTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "spring.jpa.hibernate.ddl-auto=validate"
+        })
 @Import(PostgresContainerConfiguration.class)
 class AdminBatchLockTest {
 
     static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
     static final Duration WAIT = Duration.ofSeconds(10);
 
-    @Autowired DailyBatchRunner runner;
-    @Autowired DailyRunTransitions transitions;
-    @Autowired DailyRunRepository runs;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired RepoRepository repos;
-    @Autowired IntroductionRepository introductions;
-    @Autowired DigestService digests;
-    @Autowired StepLog steps;
-    @Autowired MutableClock clock;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    DailyBatchRunner runner;
+
+    @Autowired
+    DailyRunTransitions transitions;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    DigestService digests;
+
+    @Autowired
+    StepLog steps;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     final List<AdminBatchService> services = new ArrayList<>();
 
@@ -82,8 +106,16 @@ class AdminBatchLockTest {
     }
 
     private AdminBatchService admin(AdminBatchExecutor executor) {
-        AdminBatchService service = new AdminBatchService(runner, transitions, executor, mock(Reanalyzer.class), repos,
-                introductions, digests, mock(DailyMailService.class), clock);
+        AdminBatchService service = new AdminBatchService(
+                runner,
+                transitions,
+                executor,
+                mock(Reanalyzer.class),
+                repos,
+                introductions,
+                digests,
+                mock(DailyMailService.class),
+                clock);
         services.add(service);
         return service;
     }
@@ -182,7 +214,8 @@ class AdminBatchLockTest {
         assertThat(steps.steps()).containsExactly("collect", "select", "detail", "analyze", "prepare", "send");
         assertThat(steps.analyzeDeadlines).as("관리 실행은 07:50 마감을 보지 않는다").containsExactly(false);
         assertThat(steps.alerts).isEmpty();
-        assertThat(admin.startDailyBatch(TODAY.minusDays(1))).as("끝나면 다른 날짜를 실행할 수 있다")
+        assertThat(admin.startDailyBatch(TODAY.minusDays(1)))
+                .as("끝나면 다른 날짜를 실행할 수 있다")
                 .isEqualTo(BatchStartResult.STARTED);
         awaitIdle();
     }
@@ -373,9 +406,12 @@ class AdminBatchLockTest {
         at(TODAY, "09:00");
 
         assertThat(transitions.reopenFinished(missed.getId(), clock.instant())).isTrue();
-        assertThat(runs.findById(missed.getId()).orElseThrow().getCollectStartedAt()).isEqualTo(clock.instant());
+        assertThat(runs.findById(missed.getId()).orElseThrow().getCollectStartedAt())
+                .isEqualTo(clock.instant());
 
-        assertThat(transitions.reopenFinished(missed.getId(), clock.instant())).as("COLLECTING은 열지 않음").isFalse();
+        assertThat(transitions.reopenFinished(missed.getId(), clock.instant()))
+                .as("COLLECTING은 열지 않음")
+                .isFalse();
         DailyRun sent = row(TODAY.minusDays(1), DailyRunStatus.SENT);
         TrendingSnapshot ok = new TrendingSnapshot(sent, true, 25, clock.instant());
         snapshots.save(ok);
@@ -399,7 +435,7 @@ class AdminBatchLockTest {
         steps.collectResult = com.gitjoop.batch.collect.CollectStep.Result.SUCCESS;
         assertThat(admin.startDailyBatch(TODAY)).isEqualTo(BatchStartResult.STARTED);
         assertThat(status(TODAY)).isEqualTo(DailyRunStatus.SENT);
-        assertThat(steps.steps()).containsExactly("collect", "collect",
-                "collect", "select", "detail", "analyze", "prepare", "send");
+        assertThat(steps.steps())
+                .containsExactly("collect", "collect", "collect", "select", "detail", "analyze", "prepare", "send");
     }
 }

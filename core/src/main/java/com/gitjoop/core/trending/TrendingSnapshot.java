@@ -31,8 +31,7 @@ public class TrendingSnapshot {
     @Column(name = "collected_at", nullable = false)
     private Instant collectedAt;
 
-    protected TrendingSnapshot() {
-    }
+    protected TrendingSnapshot() {}
 
     public TrendingSnapshot(DailyRun run, boolean success, int entryCount, Instant collectedAt) {
         this.run = run;
@@ -84,5 +83,4 @@ public class TrendingSnapshot {
     public void setCollectedAt(Instant collectedAt) {
         this.collectedAt = collectedAt;
     }
-
 }

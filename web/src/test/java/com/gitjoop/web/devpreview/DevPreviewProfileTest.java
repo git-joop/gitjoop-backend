@@ -12,7 +12,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebSliceTest
 class DevPreviewProfileTest {
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
 
     @Test
     void local이_아니면_404다() throws Exception {

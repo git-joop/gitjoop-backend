@@ -2,9 +2,9 @@ package com.gitjoop.core.run;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
@@ -32,11 +32,20 @@ class PublicDayQueryTest {
 
     private static final Instant NOW = Instant.parse("2026-11-29T00:00:00Z");
 
-    @Autowired EntityManager em;
-    @Autowired DailyRunRepository runs;
-    @Autowired IntroductionRepository introductions;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired RepoRepository repos;
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    RepoRepository repos;
 
     private Repo repo;
     private Repo other;
@@ -78,18 +87,23 @@ class PublicDayQueryTest {
 
     @Test
     void 가장_최근_공개된_날과_그날이_공개됐는지() {
-        assertThat(runs.findLatestPublic()).get().extracting(DailyRun::getRunDate).isEqualTo(nov(22));
+        assertThat(runs.findLatestPublic())
+                .get()
+                .extracting(DailyRun::getRunDate)
+                .isEqualTo(nov(22));
         assertThat(runs.findPublicByRunDate(nov(20))).isPresent();
         assertThat(runs.findPublicByRunDate(nov(21))).isEmpty();
         assertThat(runs.findPublicByRunDate(nov(23))).isEmpty();
-        assertThat(runs.findPublicDaySummaries()).extracting(PublicDaySummary::runDate)
+        assertThat(runs.findPublicDaySummaries())
+                .extracting(PublicDaySummary::runDate)
                 .containsExactly(nov(22), nov(20));
     }
 
     @Test
     void 레포의_공개된_소개_이력은_최신순이다() {
         Repo found = repos.findByFullName("acme/turbo").orElseThrow();
-        assertThat(introductions.findPublicByRepo(found)).extracting(i -> i.getRun().getRunDate())
+        assertThat(introductions.findPublicByRepo(found))
+                .extracting(i -> i.getRun().getRunDate())
                 .containsExactly(nov(22), nov(20));
     }
 
@@ -108,13 +122,16 @@ class PublicDayQueryTest {
         Repo found = repos.findByFullName("acme/turbo").orElseThrow();
         Repo second = repos.findByFullName("acme/other").orElseThrow();
 
-        assertThat(introductions.findByRunOrderByRankAsc(run)).singleElement()
+        assertThat(introductions.findByRunOrderByRankAsc(run))
+                .singleElement()
                 .satisfies(i -> assertThat(i.getRepo().getFullName()).isEqualTo("acme/turbo"));
         assertThat(introductions.findOfRunForRepo(run, found)).hasSize(1);
         assertThat(introductions.findOfRunForRepo(run, second)).isEmpty();
         assertThat(entries.findOfRun(run)).hasSize(2);
-        assertThat(entries.findOfRunForRepo(run, second)).singleElement()
-                .extracting(TrendingEntry::getRank).isEqualTo(2);
+        assertThat(entries.findOfRunForRepo(run, second))
+                .singleElement()
+                .extracting(TrendingEntry::getRank)
+                .isEqualTo(2);
         assertThat(entries.findFirstRankFullName(run)).contains("acme/turbo");
     }
 
@@ -122,10 +139,14 @@ class PublicDayQueryTest {
     void 이름은_대소문자를_가리지_않고_똑같은_이름을_먼저_고른다() {
         em.persist(new Repo("Acme", "Turbo", nov(2), NOW));
         em.flush();
-        assertThat(repos.findBestByFullNameIgnoreCase("ACME/TURBO")).get()
-                .extracting(Repo::getFullName).isEqualTo("Acme/Turbo"); // 나중에 만든 행
-        assertThat(repos.findBestByFullNameIgnoreCase("acme/turbo")).get()
-                .extracting(Repo::getFullName).isEqualTo("acme/turbo"); // 똑같은 이름
+        assertThat(repos.findBestByFullNameIgnoreCase("ACME/TURBO"))
+                .get()
+                .extracting(Repo::getFullName)
+                .isEqualTo("Acme/Turbo"); // 나중에 만든 행
+        assertThat(repos.findBestByFullNameIgnoreCase("acme/turbo"))
+                .get()
+                .extracting(Repo::getFullName)
+                .isEqualTo("acme/turbo"); // 똑같은 이름
         assertThat(repos.findBestByFullNameIgnoreCase("acme/none")).isEmpty();
     }
 }

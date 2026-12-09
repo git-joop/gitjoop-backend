@@ -53,8 +53,7 @@ public class Subscriber {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected Subscriber() {
-    }
+    protected Subscriber() {}
 
     public Subscriber(String email, String unsubscribeToken, Instant consentedAt) {
         this.email = email;
@@ -163,5 +162,4 @@ public class Subscriber {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
-
 }

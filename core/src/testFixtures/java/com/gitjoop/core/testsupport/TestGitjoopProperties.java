@@ -19,6 +19,7 @@ public final class TestGitjoopProperties {
 
     /** 테스트 공개 주소(기준 주소). 테스트 코드에서 이 글자는 여기 한 곳에만 둔다 (TE-011). */
     public static final String PUBLIC_BASE_URL_VALUE = "https://gitjoop.test";
+
     public static final String OPERATOR_ADDRESS_VALUE = "operator@gitjoop.test";
     public static final String FROM_ADDRESS_VALUE = "hello@gitjoop.test";
 
@@ -36,19 +37,24 @@ public final class TestGitjoopProperties {
      * 배열을 통째로 넘기므로, 배열에 더하기만 하면 그 테스트들은 고치지 않아도 새 값을 받는다 (TE-011).
      */
     public static final String RESEND_API_KEY = "gitjoop.secrets.resend-api-key=test-resend-key";
+
     public static final String GITHUB_TOKEN = "gitjoop.secrets.github-token=test-github-token";
     public static final String ANTHROPIC_API_KEY = "gitjoop.secrets.anthropic-api-key=test-anthropic-key";
 
     /** Resend 웹훅 비밀값({@code whsec_<base64>}, BE-009). 서명한 가짜 웹훅은 {@link #RESEND_WEBHOOK_SECRET_VALUE}로 만든다. */
     public static final String RESEND_WEBHOOK_SECRET_VALUE = "whsec_Z2l0am9vcC10ZXN0LXdlYmhvb2stc2VjcmV0LTAx";
-    public static final String RESEND_WEBHOOK_SECRET = "gitjoop.secrets.resend-webhook-secret=" + RESEND_WEBHOOK_SECRET_VALUE;
+
+    public static final String RESEND_WEBHOOK_SECRET =
+            "gitjoop.secrets.resend-webhook-secret=" + RESEND_WEBHOOK_SECRET_VALUE;
 
     /** 운영자 알림 디스코드 웹훅 주소 (BE-031). 로그·예외에 이 값(특히 {@code discord.test})이 없는지 확인할 때 쓴다. */
     public static final String DISCORD_WEBHOOK_URL_VALUE = "https://discord.test/api/webhooks/1/test";
+
     public static final String DISCORD_WEBHOOK_URL = "gitjoop.secrets.discord-webhook-url=" + DISCORD_WEBHOOK_URL_VALUE;
 
-    public static final String[] SECRETS = {RESEND_API_KEY, GITHUB_TOKEN, ANTHROPIC_API_KEY, RESEND_WEBHOOK_SECRET,
-            DISCORD_WEBHOOK_URL};
+    public static final String[] SECRETS = {
+        RESEND_API_KEY, GITHUB_TOKEN, ANTHROPIC_API_KEY, RESEND_WEBHOOK_SECRET, DISCORD_WEBHOOK_URL
+    };
 
     private TestGitjoopProperties() {}
 

@@ -31,13 +31,18 @@ class AdminReanalyzeAcceptanceTest extends AdminAcceptanceSupport {
         llm.forPrompt(promptKey(repoOf(2)), Behavior.stop(StopReason.REFUSAL));
         runBatch(DAY);
         assertThat(status(DAY)).isEqualTo("SENT");
-        assertThat(jdbc.queryForObject("select i.short_reason from introduction i join repository p on p.id = i.repo_id"
-                + " where p.full_name = ?", String.class, repoOf(2))).isEqualTo("AI_FAILED");
+        assertThat(jdbc.queryForObject(
+                        "select i.short_reason from introduction i join repository p on p.id = i.repo_id"
+                                + " where p.full_name = ?",
+                        String.class,
+                        repoOf(2)))
+                .isEqualTo("AI_FAILED");
         llm.reset();
     }
 
     private String archive() throws Exception {
-        MvcResult result = mvc.perform(get("/archive/" + DAY).header(HttpHeaders.HOST, "localhost")).andReturn();
+        MvcResult result = mvc.perform(get("/archive/" + DAY).header(HttpHeaders.HOST, "localhost"))
+                .andReturn();
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         return result.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
@@ -58,10 +63,12 @@ class AdminReanalyzeAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(page.status()).isEqualTo(303);
         assertThat(page.location()).isEqualTo("/admin/runs/" + DAY + "?notice=REANALYZED#owner2--repo2");
         assertThat(follow(page).html()).contains("다시 분석했어요");
-        assertThat(llm.requests()).singleElement()
+        assertThat(llm.requests())
+                .singleElement()
                 .satisfies(r -> assertThat(r.userPrompt()).contains(promptKey(repoOf(2))));
         assertThat(archive()).as("웹 아카이브에 반영").contains(NEW_HOOK);
-        assertThat(mailSender.sent()).as("이미 보낸 메일(가짜 MailSender 기록)은 그대로, 새 메일도 없음")
+        assertThat(mailSender.sent())
+                .as("이미 보낸 메일(가짜 MailSender 기록)은 그대로, 새 메일도 없음")
                 .isEqualTo(sentBefore);
         assertThat(sentBefore).allSatisfy(m -> assertThat(m.mail().html()).doesNotContain(NEW_HOOK));
     }
@@ -71,8 +78,10 @@ class AdminReanalyzeAcceptanceTest extends AdminAcceptanceSupport {
     void reanalyzeOverCostLimit() throws Exception {
         sentDayWithShortRepo();
         // 하루 비용 한도는 기본값 $5. 그날 1위 소개 행의 비용을 한도보다 크게 만든다
-        jdbc.update("update introduction set cost_usd = 6 where rank = 1 and run_id ="
-                + " (select id from daily_run where run_date = ?)", DAY);
+        jdbc.update(
+                "update introduction set cost_usd = 6 where rank = 1 and run_id ="
+                        + " (select id from daily_run where run_date = ?)",
+                DAY);
         llm.forPrompt(promptKey(repoOf(2)), Behavior.success(analysis(NEW_HOOK)));
 
         Page page = adminPost(REANALYZE_URL);

@@ -31,18 +31,18 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.view()).isEqualTo("pages/privacy");
         String main = page.main();
         assertThat(main).contains("<h1>개인정보 처리방침</h1>");
-        assertThat(main).containsSubsequence("수집 항목", "이용 목적", "보관 기간", "처리 위탁", "국외 이전",
-                "제3자 제공", "이용자 권리", "문의처");
-        assertThat(main).contains(
-                "이메일 주소, 수집·이용 동의 일시",
-                "인증 메일, 정기 메일",
-                "수신 거부하면 바로 삭제해요",
-                "24시간 안에 인증하지 않은 신청은 삭제해요",
-                "일시 반송이 3일 연속이면 삭제해요",
-                "Resend, Inc.",
-                "미국",
-                "제3자에게 제공하지 않아요",
-                "수신 거부");
+        assertThat(main).containsSubsequence("수집 항목", "이용 목적", "보관 기간", "처리 위탁", "국외 이전", "제3자 제공", "이용자 권리", "문의처");
+        assertThat(main)
+                .contains(
+                        "이메일 주소, 수집·이용 동의 일시",
+                        "인증 메일, 정기 메일",
+                        "수신 거부하면 바로 삭제해요",
+                        "24시간 안에 인증하지 않은 신청은 삭제해요",
+                        "일시 반송이 3일 연속이면 삭제해요",
+                        "Resend, Inc.",
+                        "미국",
+                        "제3자에게 제공하지 않아요",
+                        "수신 거부");
         assertThat(main).doesNotContain("매일" + " 메일"); // 옛 용어가 없다 (BE-017, gitjoop-docs#78. 나눠 쓴 것은 git grep 0건 기준 때문)
     }
 
@@ -74,8 +74,7 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         screens.put("W4a 구독 확인", perform(get("/subscribe/verify").param("token", verifyToken)));
         screens.put("W4 인증 완료", perform(post("/subscribe/verify").param("token", verifyToken)));
         screens.put("W5 인증 만료·무효", perform(get("/subscribe/verify").param("token", "unknown")));
-        screens.put("W6 수신 거부 확인",
-                perform(get("/unsubscribe").param("token", subscriber.getUnsubscribeToken())));
+        screens.put("W6 수신 거부 확인", perform(get("/unsubscribe").param("token", subscriber.getUnsubscribeToken())));
         screens.put("W7 수신 거부 완료", open("/unsubscribe/done"));
         screens.put("W8 아카이브 목록", open("/archive"));
         screens.put("W9 아카이브 날짜별 상세", open("/archive/" + DAY));
@@ -83,13 +82,16 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         screens.put("W11 개인정보 처리방침", open("/privacy"));
         screens.put("W12 없는 날짜", open("/archive/2020-01-01"));
         screens.put("W12 없는 레포", open("/repos/nobody/nothing"));
-        screens.put("404 어느 경로에도 맞지 않는 주소",
-                perform(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
+        screens.put(
+                "404 어느 경로에도 맞지 않는 주소",
+                perform(get("/error")
+                        .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
                         .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/no/such/page")));
-        screens.put("405 (그 밖의 4xx)",
-                perform(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 405)));
-        screens.put("500 서버 오류",
-                perform(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500)
+        screens.put("405 (그 밖의 4xx)", perform(get("/error").requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 405)));
+        screens.put(
+                "500 서버 오류",
+                perform(get("/error")
+                        .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 500)
                         .requestAttr(RequestDispatcher.ERROR_EXCEPTION, new IllegalStateException("boom"))));
 
         Map<String, String> expectedViews = Map.ofEntries(

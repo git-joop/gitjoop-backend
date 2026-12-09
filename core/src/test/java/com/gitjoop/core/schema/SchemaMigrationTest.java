@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
@@ -55,17 +55,38 @@ class SchemaMigrationTest {
     private static final Instant NOW = Instant.parse("2026-11-24T20:00:00Z");
     private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
 
-    @Autowired JdbcTemplate jdbc;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired RepoDetailSnapshotRepository details;
-    @Autowired ReleaseRepository releases;
-    @Autowired IntroductionRepository intros;
-    @Autowired SubscriberRepository subscribers;
-    @Autowired DeliveryRepository deliveries;
-    @Autowired ProcessedWebhookEventRepository webhookEvents;
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    RepoDetailSnapshotRepository details;
+
+    @Autowired
+    ReleaseRepository releases;
+
+    @Autowired
+    IntroductionRepository intros;
+
+    @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    DeliveryRepository deliveries;
+
+    @Autowired
+    ProcessedWebhookEventRepository webhookEvents;
 
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
@@ -76,14 +97,23 @@ class SchemaMigrationTest {
     @Test
     void Flyway_V1이_적용된다() {
         // 뒤 티켓의 마이그레이션(V{yyyy}_{MM}_{dd}_{HHmm}, 05-tickets §3.2)이 더해지므로 V1이 처음이고 실패한 것이 없는지만 본다
-        assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank",
-                String.class)).startsWith("1");
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success",
-                Integer.class)).isZero();
+        assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank", String.class))
+                .startsWith("1");
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success", Integer.class))
+                .isZero();
         assertThat(jdbc.queryForList(
-                "select table_name from information_schema.tables where table_schema = 'public'", String.class))
-                .contains("daily_run", "trending_snapshot", "trending_entry", "repository", "repo_detail_snapshot",
-                        "release", "introduction", "subscriber", "delivery", "processed_webhook_event");
+                        "select table_name from information_schema.tables where table_schema = 'public'", String.class))
+                .contains(
+                        "daily_run",
+                        "trending_snapshot",
+                        "trending_entry",
+                        "repository",
+                        "repo_detail_snapshot",
+                        "release",
+                        "introduction",
+                        "subscriber",
+                        "delivery",
+                        "processed_webhook_event");
     }
 
     @Test
@@ -95,8 +125,8 @@ class SchemaMigrationTest {
         RepoDetailSnapshot detail = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
         detail.setReadme("# turbo-lint");
         details.saveAndFlush(detail);
-        releases.saveAndFlush(new Release(repo, "v2.0.0", "v2.0.0", "notes", "https://github.com/acme/turbo-lint",
-                NOW, NOW));
+        releases.saveAndFlush(
+                new Release(repo, "v2.0.0", "v2.0.0", "notes", "https://github.com/acme/turbo-lint", NOW, NOW));
         Introduction intro = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
         intro.setCostUsd(new BigDecimal("0.123456"));
         intros.saveAndFlush(intro);
@@ -104,17 +134,24 @@ class SchemaMigrationTest {
         deliveries.saveAndFlush(Delivery.forSubscriber(run, subscriber, NOW));
         webhookEvents.saveAndFlush(new ProcessedWebhookEvent("msg_1", "email.bounced", NOW));
 
-        assertThat(runs.findByRunDate(DAY)).get().extracting(DailyRun::getStatus).isEqualTo(DailyRunStatus.COLLECTING);
+        assertThat(runs.findByRunDate(DAY))
+                .get()
+                .extracting(DailyRun::getStatus)
+                .isEqualTo(DailyRunStatus.COLLECTING);
         assertThat(repos.findByFullName("acme/turbo-lint")).isPresent();
         assertThat(entries.findBySnapshotOrderByRankAsc(snapshot)).hasSize(1);
-        assertThat(details.findByRepoAndRun(repo, run)).get().extracting(RepoDetailSnapshot::getReadme)
+        assertThat(details.findByRepoAndRun(repo, run))
+                .get()
+                .extracting(RepoDetailSnapshot::getReadme)
                 .isEqualTo("# turbo-lint");
         assertThat(intros.findOfRunForRepo(run, repo)).singleElement().satisfies(i -> {
             assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
             assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
             assertThat(i.getCostUsd()).isEqualByComparingTo("0.123456");
         });
-        assertThat(deliveries.findAll()).filteredOn(d -> d.getRun().getId().equals(run.getId())).hasSize(1);
+        assertThat(deliveries.findAll())
+                .filteredOn(d -> d.getRun().getId().equals(run.getId()))
+                .hasSize(1);
         assertThat(webhookEvents.existsById("msg_1")).isTrue();
     }
 
@@ -128,14 +165,17 @@ class SchemaMigrationTest {
         intro.failAnalysis("응답이 MAX_TOKENS로 끝남", NOW);
         intros.saveAndFlush(intro);
 
-        assertThat(jdbc.queryForMap("select ai_raw_output, ai_failure_reason from introduction where id = ?",
-                intro.getId())).containsEntry("ai_raw_output", body)
+        assertThat(jdbc.queryForMap(
+                        "select ai_raw_output, ai_failure_reason from introduction where id = ?", intro.getId()))
+                .containsEntry("ai_raw_output", body)
                 .containsEntry("ai_failure_reason", "응답이 MAX_TOKENS로 끝남");
 
-        Introduction empty = intros.saveAndFlush(new Introduction(run, repos.saveAndFlush(
-                new Repo("acme", "none", DAY, NOW)), 2, IntroVolume.FULL, NOW));
-        assertThat(jdbc.queryForMap("select ai_raw_output, ai_failure_reason from introduction where id = ?",
-                empty.getId())).containsEntry("ai_raw_output", null).containsEntry("ai_failure_reason", null);
+        Introduction empty = intros.saveAndFlush(new Introduction(
+                run, repos.saveAndFlush(new Repo("acme", "none", DAY, NOW)), 2, IntroVolume.FULL, NOW));
+        assertThat(jdbc.queryForMap(
+                        "select ai_raw_output, ai_failure_reason from introduction where id = ?", empty.getId()))
+                .containsEntry("ai_raw_output", null)
+                .containsEntry("ai_failure_reason", null);
     }
 
     @Test
@@ -172,7 +212,8 @@ class SchemaMigrationTest {
 
         jdbc.update("delete from subscriber where id = ?", s.getId());
 
-        assertThat(jdbc.queryForObject("select count(*) from delivery", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from delivery", Integer.class))
+                .isZero();
     }
 
     @Test
@@ -192,10 +233,21 @@ class SchemaMigrationTest {
         String status = constraint("ck_daily_run_status");
         String shortReason = constraint("ck_introduction_short_reason");
 
-        assertThat(status).doesNotContain("BASELINE")
-                .contains("COLLECTING", "COLLECT_FAILED", "MISSED", "SELECTING", "FETCHING_DETAIL", "ANALYZING",
-                        "READY", "SENDING", "SENT", "SEND_MISSED");
-        assertThat(shortReason).doesNotContain("CAP_EXCEEDED")
+        assertThat(status)
+                .doesNotContain("BASELINE")
+                .contains(
+                        "COLLECTING",
+                        "COLLECT_FAILED",
+                        "MISSED",
+                        "SELECTING",
+                        "FETCHING_DETAIL",
+                        "ANALYZING",
+                        "READY",
+                        "SENDING",
+                        "SENT",
+                        "SEND_MISSED");
+        assertThat(shortReason)
+                .doesNotContain("CAP_EXCEEDED")
                 .contains("DETAIL_FAILED", "AI_FAILED", "DEADLINE_PASSED", "COST_LIMIT");
     }
 
@@ -213,8 +265,8 @@ class SchemaMigrationTest {
         Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
         Introduction intro = intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
 
-        assertThatThrownBy(() -> jdbc.update("update introduction set short_reason = 'CAP_EXCEEDED' where id = ?",
-                intro.getId()))
+        assertThatThrownBy(() -> jdbc.update(
+                        "update introduction set short_reason = 'CAP_EXCEEDED' where id = ?", intro.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -222,13 +274,21 @@ class SchemaMigrationTest {
     void V16_1_적용_뒤에는_쓰지_않는_선별_칸과_CHANGE_분량이_없다() {
         assertThat(jdbc.queryForList("select version from flyway_schema_history where success", String.class))
                 .contains("16.1");
-        assertThat(columns("introduction")).doesNotContain("is_new_entry", "is_reentry", "already_introduced",
-                        "prev_appearance_start", "prev_appearance_end", "prev_best_rank", "top10_streak_days",
+        assertThat(columns("introduction"))
+                .doesNotContain(
+                        "is_new_entry",
+                        "is_reentry",
+                        "already_introduced",
+                        "prev_appearance_start",
+                        "prev_appearance_end",
+                        "prev_best_rank",
+                        "top10_streak_days",
                         "change_summary")
                 .contains("rank", "previous_rank", "planned_volume", "volume", "final_volume");
         assertThat(columns("repository")).doesNotContain("last_full_intro_date").contains("first_seen_date");
-        for (String name : new String[] {"ck_introduction_planned_volume", "ck_introduction_volume",
-                "ck_introduction_final_volume"}) {
+        for (String name :
+                new String[] {"ck_introduction_planned_volume", "ck_introduction_volume", "ck_introduction_final_volume"
+                }) {
             assertThat(constraint(name)).doesNotContain("CHANGE").contains("FULL", "SHORT");
         }
     }
@@ -240,8 +300,8 @@ class SchemaMigrationTest {
         Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
         Introduction intro = intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
 
-        assertThatThrownBy(() -> jdbc.update("update introduction set " + column + " = 'CHANGE' where id = ?",
-                intro.getId()))
+        assertThatThrownBy(() ->
+                        jdbc.update("update introduction set " + column + " = 'CHANGE' where id = ?", intro.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -254,23 +314,32 @@ class SchemaMigrationTest {
         assertThat(columnType("release", "html_url")).isEqualTo("text");
         assertThat(columnType("repo_detail_snapshot", "latest_release_tag")).isEqualTo("text");
 
-        assertThat(jdbc.queryForObject("select indexdef from pg_indexes where schemaname = 'public'"
-                + " and tablename = 'repository' and indexname = 'ix_repository_full_name_lower'", String.class))
+        assertThat(jdbc.queryForObject(
+                        "select indexdef from pg_indexes where schemaname = 'public'"
+                                + " and tablename = 'repository' and indexname = 'ix_repository_full_name_lower'",
+                        String.class))
                 .contains("lower((full_name)::text)");
     }
 
     private String columnType(String table, String column) {
-        return jdbc.queryForObject("select data_type from information_schema.columns"
-                + " where table_schema = 'public' and table_name = ? and column_name = ?", String.class, table, column);
+        return jdbc.queryForObject(
+                "select data_type from information_schema.columns"
+                        + " where table_schema = 'public' and table_name = ? and column_name = ?",
+                String.class,
+                table,
+                column);
     }
 
     private java.util.List<String> columns(String table) {
-        return jdbc.queryForList("select column_name from information_schema.columns"
-                + " where table_schema = 'public' and table_name = ?", String.class, table);
+        return jdbc.queryForList(
+                "select column_name from information_schema.columns"
+                        + " where table_schema = 'public' and table_name = ?",
+                String.class,
+                table);
     }
 
     private String constraint(String name) {
-        return jdbc.queryForObject("select pg_get_constraintdef(oid) from pg_constraint where conname = ?",
-                String.class, name);
+        return jdbc.queryForObject(
+                "select pg_get_constraintdef(oid) from pg_constraint where conname = ?", String.class, name);
     }
 }

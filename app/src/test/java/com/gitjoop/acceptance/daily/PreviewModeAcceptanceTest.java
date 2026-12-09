@@ -34,8 +34,10 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
             assertThat(m.mail().to()).isEqualTo(OPERATOR);
             assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
         });
-        assertThat(count("select count(*) from delivery where recipient_kind = 'OPERATOR'")).isEqualTo(1);
-        assertThat(count("select count(*) from delivery where recipient_kind = 'SUBSCRIBER'")).isZero();
+        assertThat(count("select count(*) from delivery where recipient_kind = 'OPERATOR'"))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from delivery where recipient_kind = 'SUBSCRIBER'"))
+                .isZero();
 
         // 설정을 끄고 다시 시작한 앱으로 다음 날
         mailSender.reset();
@@ -44,7 +46,8 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         runWholeDay(previewOff, day2);
 
         assertThat(runRow(day2)).containsEntry("preview", false);
-        assertThat(dailyMailsTo("alice@example.com")).singleElement()
+        assertThat(dailyMailsTo("alice@example.com"))
+                .singleElement()
                 .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/26 오늘 주운 레포 10개"));
         assertThat(dailyMailsTo("bob@example.com")).hasSize(1);
         assertThat(dailyMailsTo(OPERATOR)).isEmpty();
@@ -78,7 +81,8 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         tickAt(previewOff, LocalTime.of(8, 0));
 
         assertThat(status(today())).isEqualTo("SENT");
-        assertThat(dailyMails()).singleElement()
+        assertThat(dailyMails())
+                .singleElement()
                 .satisfies(m -> assertThat(m.mail().to()).isEqualTo(OPERATOR));
         assertThat(dailyMailsTo("alice@example.com")).isEmpty();
 

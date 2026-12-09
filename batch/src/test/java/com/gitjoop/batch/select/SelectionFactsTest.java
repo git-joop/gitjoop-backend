@@ -16,17 +16,15 @@ class SelectionFactsTest {
         List<RepoFacts> facts = SelectionFacts.compute(
                 List.of(new TodayEntry(1, 1), new TodayEntry(10, 10), new TodayEntry(11, 11)), Map.of());
 
-        assertThat(facts).containsExactly(
-                new RepoFacts(1, 1, null),
-                new RepoFacts(10, 10, null),
-                new RepoFacts(11, 11, null));
+        assertThat(facts)
+                .containsExactly(new RepoFacts(1, 1, null), new RepoFacts(10, 10, null), new RepoFacts(11, 11, null));
     }
 
     @Test
     void 직전_순위는_직전_성공_수집의_순위다() {
         // §4.2 예: 11/24 3위, 11/25 성공 수집 → 11/25의 직전 순위 3
-        List<RepoFacts> facts = SelectionFacts.compute(List.of(new TodayEntry(7, 1), new TodayEntry(8, 2)),
-                Map.of(7L, 3));
+        List<RepoFacts> facts =
+                SelectionFacts.compute(List.of(new TodayEntry(7, 1), new TodayEntry(8, 2)), Map.of(7L, 3));
 
         assertThat(facts.get(0).previousRank()).isEqualTo(3);
         assertThat(facts.get(1).previousRank()).isNull(); // 직전 수집에 없음

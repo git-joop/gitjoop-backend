@@ -30,6 +30,7 @@ public record GitjoopProperties(
          */
         @NotBlank @Pattern(regexp = PUBLIC_BASE_URL_PATTERN, message = "https://로 시작해야 합니다 (localhost·127.0.0.1만 http:// 허용)")
         String publicBaseUrl,
+
         @Valid @NotNull @DefaultValue Site site,
         @Valid @NotNull @DefaultValue Mail mail,
         @Valid @NotNull @DefaultValue Schedule schedule,
@@ -44,8 +45,7 @@ public record GitjoopProperties(
             "https://[^/\\s?#]+(/\\S*)?|http://(localhost|127\\.0\\.0\\.1)(:\\d+)?(/\\S*)?";
 
     /** {@code 주소} 또는 {@code 이름 <주소>}. */
-    static final String FROM_ADDRESS_PATTERN =
-            "[^<>\\s@]+@[^<>\\s@]+|[^<>]*[^<>\\s]\\s*<[^<>\\s@]+@[^<>\\s@]+>";
+    static final String FROM_ADDRESS_PATTERN = "[^<>\\s@]+@[^<>\\s@]+|[^<>]*[^<>\\s]\\s*<[^<>\\s@]+@[^<>\\s@]+>";
 
     /** Opus 5.5가 받는 effort 값 (01-backend-setup.md §6.1, 2026-11-30 확인). */
     static final String EFFORT_PATTERN = "low|medium|high|xhigh|max";
@@ -68,8 +68,7 @@ public record GitjoopProperties(
             /** 운영자 주소 1개 (필수). */
             @NotBlank @Email String operatorAddress,
             /** 보내는 주소 (필수). {@code 주소} 또는 {@code 이름 <주소>} 형식 (예: "깃줍 <hello@example.com>"). */
-            @NotBlank @Pattern(regexp = FROM_ADDRESS_PATTERN, message = "'주소' 또는 '이름 <주소>' 형식이어야 합니다")
-            String fromAddress) {}
+            @NotBlank @Pattern(regexp = FROM_ADDRESS_PATTERN, message = "'주소' 또는 '이름 <주소>' 형식이어야 합니다") String fromAddress) {}
 
     /** 배치 시각. 모두 Asia/Seoul 기준 (DEC-11, F-014, F-025). */
     public record Schedule(
@@ -80,8 +79,8 @@ public record GitjoopProperties(
     public record Llm(
             @NotBlank @DefaultValue("claude-opus-5-5") String model,
             /** low·medium·high·xhigh·max 중 하나. 오타면 07시대 첫 AI 호출이 아니라 앱 시작에서 실패한다. */
-            @NotBlank @Pattern(regexp = EFFORT_PATTERN, message = "low·medium·high·xhigh·max 중 하나여야 합니다")
-            @DefaultValue("low") String effort,
+            @NotBlank @Pattern(regexp = EFFORT_PATTERN, message = "low·medium·high·xhigh·max 중 하나여야 합니다") @DefaultValue("low")
+            String effort,
             /** 입력 단가 (100만 토큰당 USD). 기본값은 claude-opus-5-5 값. */
             @NotNull @PositiveOrZero @DefaultValue("4") BigDecimal inputPricePerMtok,
             /** 출력 단가 (100만 토큰당 USD). 기본값은 claude-opus-5-5 값. */
@@ -93,7 +92,8 @@ public record GitjoopProperties(
 
     public record Subscription(
             /** 인증 만료 (F-003). 0보다 커야 한다. */
-            @NotNull @DurationMin(nanos = 1) @DefaultValue("24h") Duration verificationTtl,
+            @NotNull @DurationMin(nanos = 1) @DefaultValue("24h")
+            Duration verificationTtl,
             /** 같은 주소로 하루에 보내는 인증 메일 수 (F-027, DEC-16). */
             @Positive @DefaultValue("3") int dailyVerificationMailLimit) {}
 
@@ -103,7 +103,8 @@ public record GitjoopProperties(
 
     public record Theme(
             /** 테마 파일 위치 (DEC-19). */
-            @NotBlank @DefaultValue("classpath:theme/theme.yml") String location) {}
+            @NotBlank @DefaultValue("classpath:theme/theme.yml")
+            String location) {}
 
     /**
      * 비밀값 (01-backend-setup.md §6.2). 환경 변수로만 받는다.

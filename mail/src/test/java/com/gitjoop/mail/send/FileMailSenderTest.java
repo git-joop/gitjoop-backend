@@ -14,14 +14,21 @@ import org.junit.jupiter.api.io.TempDir;
 
 class FileMailSenderTest {
 
-    @TempDir Path dir;
+    @TempDir
+    Path dir;
+
     private final Clock clock = Clock.fixed(Instant.parse("2026-11-24T23:00:00Z"), ZoneId.of("Asia/Seoul"));
 
     @Test
     void HTML_텍스트_메타를_파일로_저장한다() throws IOException {
         FileMailSender sender = new FileMailSender(dir.resolve("mail"), clock);
 
-        MailSendResult result = sender.send(new OutgoingMail("from@x.test", "to@x.test", "제목", "<p>본문</p>", "본문",
+        MailSendResult result = sender.send(new OutgoingMail(
+                "from@x.test",
+                "to@x.test",
+                "제목",
+                "<p>본문</p>",
+                "본문",
                 Map.of("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")));
 
         assertThat(result.messageId()).startsWith("20261125-080000-000-");
@@ -36,8 +43,10 @@ class FileMailSenderTest {
     void 텍스트만_있는_메일은_HTML_파일을_쓰지_않고_ID가_겹치지_않는다() {
         FileMailSender sender = new FileMailSender(dir, clock);
 
-        String first = sender.send(new OutgoingMail("f", "t", "s", null, "a", null)).messageId();
-        String second = sender.send(new OutgoingMail("f", "t", "s", null, "b", null)).messageId();
+        String first =
+                sender.send(new OutgoingMail("f", "t", "s", null, "a", null)).messageId();
+        String second =
+                sender.send(new OutgoingMail("f", "t", "s", null, "b", null)).messageId();
 
         assertThat(first).isNotEqualTo(second);
         assertThat(dir.resolve(first + ".html")).doesNotExist();

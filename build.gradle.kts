@@ -2,10 +2,12 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {
     id("org.springframework.boot") version "4.2.0" apply false
+    id("com.diffplug.spotless") version "8.12.0" apply false
 }
 
 subprojects {
     apply(plugin = "java-library")
+    apply(plugin = "com.diffplug.spotless")
 
     group = "com.gitjoop"
     version = "0.0.1-SNAPSHOT"
@@ -29,6 +31,14 @@ subprojects {
 
         "testImplementation"("org.springframework.boot:spring-boot-starter-test")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    }
+
+    extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension> {
+        java {
+            palantirJavaFormat("2.103.0")
+            removeUnusedImports()
+            formatAnnotations()
+        }
     }
 
     tasks.withType<JavaCompile>().configureEach {

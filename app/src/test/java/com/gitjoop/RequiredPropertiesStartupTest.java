@@ -73,8 +73,10 @@ class RequiredPropertiesStartupTest {
     @Test
     void 필수_값과_가짜_비밀값을_모두_받는다() {
         try (ConfigurableApplicationContext context = app().run(args(requiredAndSecrets()))) {
-            requiredAndSecrets().forEach((key, value) ->
-                    assertThat(context.getEnvironment().getProperty(key)).as(key).isEqualTo(value));
+            requiredAndSecrets()
+                    .forEach((key, value) -> assertThat(context.getEnvironment().getProperty(key))
+                            .as(key)
+                            .isEqualTo(value));
         }
     }
 

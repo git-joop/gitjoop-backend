@@ -17,8 +17,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.AlertType;
 import java.net.ConnectException;
-import java.nio.charset.StandardCharsets;
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -49,7 +49,8 @@ class DiscordOperatorAlertSenderTest {
     static final Logger callerLog = LoggerFactory.getLogger("test.caller");
 
     private final RestClient.Builder builder = RestClient.builder();
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    private final MockRestServiceServer server =
+            MockRestServiceServer.bindTo(builder).build();
     private final JsonMapper json = JsonMapper.builder().build();
 
     private DiscordOperatorAlertSender sender() {
@@ -64,15 +65,15 @@ class DiscordOperatorAlertSenderTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.allowed_mentions.parse").isArray())
                 .andExpect(jsonPath("$.allowed_mentions.parse").isEmpty())
-                .andExpect(request -> body.set(((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8)))
+                .andExpect(
+                        request -> body.set(((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8)))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
 
         sender().sendAlert(AlertType.COLLECT_FAILED, DEC_2, "Trending 수집에 실패했습니다. @everyone");
 
         server.verify();
         JsonNode node = json.readTree(body.get());
-        assertThat(node.get("content").asString())
-                .isEqualTo("[깃줍 운영] 수집 실패 12/2\n\nTrending 수집에 실패했습니다. @everyone");
+        assertThat(node.get("content").asString()).isEqualTo("[깃줍 운영] 수집 실패 12/2\n\nTrending 수집에 실패했습니다. @everyone");
         assertThat(node.get("content").asString().lines().findFirst()).hasValue("[깃줍 운영] 수집 실패 12/2");
         assertThat(node.get("allowed_mentions").get("parse").size()).isZero();
     }
@@ -81,7 +82,8 @@ class DiscordOperatorAlertSenderTest {
     void 내용이_2000자를_넘으면_content는_2000자이고_말줄임표로_끝난다() {
         AtomicReference<String> body = new AtomicReference<>();
         server.expect(once(), requestTo(WEBHOOK))
-                .andExpect(request -> body.set(((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8)))
+                .andExpect(
+                        request -> body.set(((MockClientHttpRequest) request).getBodyAsString(StandardCharsets.UTF_8)))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
 
         sender().sendAlert(AlertType.STEP_FAILED, DEC_2, "가".repeat(3_000));
@@ -95,7 +97,8 @@ class DiscordOperatorAlertSenderTest {
         String exact = OperatorAlertContent.of("깃줍", AlertType.ALL_SHORT, DEC_2, "");
         String message = "나".repeat(OperatorAlertContent.MAX_LENGTH - exact.length());
         assertThat(OperatorAlertContent.of("깃줍", AlertType.ALL_SHORT, DEC_2, message))
-                .hasSize(2_000).doesNotContain("…");
+                .hasSize(2_000)
+                .doesNotContain("…");
     }
 
     @Test
@@ -106,7 +109,9 @@ class DiscordOperatorAlertSenderTest {
         callerLog.error("운영자 알림을 보내지 못함", thrown); // 부르는 쪽처럼 스택과 함께 남겨 본다
 
         server.verify(); // 요청 1번
-        assertThat(thrown).isInstanceOf(OperatorAlertException.class).hasMessageContaining("HTTP 500")
+        assertThat(thrown)
+                .isInstanceOf(OperatorAlertException.class)
+                .hasMessageContaining("HTTP 500")
                 .hasNoCause();
         assertThat(thrown.getMessage()).doesNotContain(SECRET_HOST);
         assertThat(output.getAll()).contains("HTTP 500").doesNotContain(SECRET_HOST);
@@ -121,7 +126,9 @@ class DiscordOperatorAlertSenderTest {
         callerLog.error("운영자 알림을 보내지 못함", thrown);
 
         server.verify();
-        assertThat(thrown).isInstanceOf(OperatorAlertException.class).hasNoCause()
+        assertThat(thrown)
+                .isInstanceOf(OperatorAlertException.class)
+                .hasNoCause()
                 .hasMessageContaining("ResourceAccessException ← ConnectException");
         assertThat(thrown.getMessage()).doesNotContain(SECRET_HOST);
         assertThat(output.getAll()).doesNotContain(SECRET_HOST);
@@ -129,7 +136,8 @@ class DiscordOperatorAlertSenderTest {
 
     @Test
     void 타임아웃도_예외이고_주소가_없다() {
-        server.expect(once(), requestTo(WEBHOOK)).andRespond(withException(new SocketTimeoutException("Read timed out")));
+        server.expect(once(), requestTo(WEBHOOK))
+                .andRespond(withException(new SocketTimeoutException("Read timed out")));
 
         assertThatThrownBy(() -> sender().sendAlert(AlertType.SEND_INTERRUPTED, DEC_2, "내용"))
                 .isInstanceOf(OperatorAlertException.class)
@@ -143,7 +151,8 @@ class DiscordOperatorAlertSenderTest {
         server.expect(once(), requestTo(WEBHOOK)).andRespond(withTooManyRequests());
 
         assertThatThrownBy(() -> sender().sendAlert(AlertType.AI_COST_LIMIT, DEC_2, "내용"))
-                .isInstanceOf(OperatorAlertException.class).hasMessageContaining("HTTP 429");
+                .isInstanceOf(OperatorAlertException.class)
+                .hasMessageContaining("HTTP 429");
         server.verify();
     }
 
@@ -151,13 +160,15 @@ class DiscordOperatorAlertSenderTest {
     void 웹훅_주소가_비었거나_https가_아니면_만들어지지_않고_메시지에_값이_없다() {
         for (String bad : new String[] {null, "", "  "}) {
             assertThatThrownBy(() -> new DiscordOperatorAlertSender(builder, bad, "깃줍"))
-                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("DISCORD_WEBHOOK_URL");
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("DISCORD_WEBHOOK_URL");
         }
         assertThatThrownBy(() -> new DiscordOperatorAlertSender(builder, "http://discord.test/api/webhooks/1/x", "깃줍"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("https://")
                 .hasMessageNotContaining(SECRET_HOST);
-        assertThatCode(() -> new DiscordOperatorAlertSender(builder, WEBHOOK, "깃줍")).doesNotThrowAnyException();
+        assertThatCode(() -> new DiscordOperatorAlertSender(builder, WEBHOOK, "깃줍"))
+                .doesNotThrowAnyException();
     }
 
     @Test

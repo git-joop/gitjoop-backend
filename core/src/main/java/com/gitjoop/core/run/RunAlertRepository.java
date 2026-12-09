@@ -29,7 +29,9 @@ public interface RunAlertRepository extends JpaRepository<RunAlert, RunAlert.Key
     /** {@code insert … on conflict do nothing}. 넣은 행 수(0 또는 1). */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Modifying
-    @Query(value = "insert into run_alert (run_id, alert_key, alerted_at) values (:runId, :key, :at)"
-            + " on conflict do nothing", nativeQuery = true)
+    @Query(
+            value = "insert into run_alert (run_id, alert_key, alerted_at) values (:runId, :key, :at)"
+                    + " on conflict do nothing",
+            nativeQuery = true)
     int insertIfAbsent(@Param("runId") long runId, @Param("key") String key, @Param("at") Instant at);
 }

@@ -31,8 +31,8 @@ public class DigestService {
      * (02-architecture.md §2.3 단계 5). 순서가 바뀌면 미리보기 날의 {@code DigestView.preview}가 false로 나온다.
      */
     public DigestView build(DailyRun run) {
-        return assembler.assemble(run.getRunDate(), Boolean.TRUE.equals(run.getPreview()), loader.load(run),
-                trendingFirst(run));
+        return assembler.assemble(
+                run.getRunDate(), Boolean.TRUE.equals(run.getPreview()), loader.load(run), trendingFirst(run));
     }
 
     /** 그날 Trending 1위 레포 이름. 수집 값이 없으면 null. */

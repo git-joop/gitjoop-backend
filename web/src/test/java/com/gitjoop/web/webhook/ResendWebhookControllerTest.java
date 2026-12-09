@@ -31,9 +31,14 @@ class ResendWebhookControllerTest {
 
     static final String BODY = "{\"type\":\"email.bounced\",\"data\":{\"email_id\":\"e-1\"}}";
 
-    @Autowired MockMvc mvc;
-    @Autowired ResendWebhookVerifier verifier;
-    @Autowired BounceService bounces;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ResendWebhookVerifier verifier;
+
+    @Autowired
+    BounceService bounces;
 
     private static MockHttpServletRequestBuilder webhook(String id) {
         return post("/webhooks/resend")
@@ -49,14 +54,18 @@ class ResendWebhookControllerTest {
         given(verifier.verify("msg_1", "1764460800", "v1,sig", BODY)).willReturn(false);
         given(verifier.enabled()).willReturn(true);
 
-        mvc.perform(webhook("msg_1")).andExpect(status().isUnauthorized()).andExpect(content().string(""));
+        mvc.perform(webhook("msg_1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string(""));
 
         verify(bounces, never()).handle(anyString(), anyString());
     }
 
     @Test
     void 서명_헤더가_없으면_401이다() throws Exception {
-        mvc.perform(post("/webhooks/resend").contentType(MediaType.APPLICATION_JSON).content(BODY))
+        mvc.perform(post("/webhooks/resend")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY))
                 .andExpect(status().isUnauthorized());
 
         verify(verifier).verify(null, null, null, BODY);
@@ -69,14 +78,17 @@ class ResendWebhookControllerTest {
         given(verifier.verify("msg_1", "1764460800", "v1,sig", BODY)).willReturn(true);
         given(bounces.handle("msg_1", BODY)).willReturn(result);
 
-        mvc.perform(webhook("msg_1")).andExpect(status().isOk()).andExpect(content().string(""));
+        mvc.perform(webhook("msg_1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
 
         verify(bounces).handle("msg_1", BODY);
     }
 
     @Test
     void 서명은_맞지만_본문을_읽을_수_없으면_400이다() throws Exception {
-        given(verifier.verify(anyString(), anyString(), anyString(), anyString())).willReturn(true);
+        given(verifier.verify(anyString(), anyString(), anyString(), anyString()))
+                .willReturn(true);
         given(bounces.handle(anyString(), any())).willThrow(new InvalidWebhookPayloadException("x", null));
 
         mvc.perform(webhook("msg_1")).andExpect(status().isBadRequest());
@@ -85,7 +97,8 @@ class ResendWebhookControllerTest {
     @Test
     void 이벤트_ID가_저장할_수_있는_길이를_넘으면_400이고_처리하지_않는다() throws Exception {
         String longId = "m".repeat(ResendWebhookController.MAX_EVENT_ID_LENGTH + 1);
-        given(verifier.verify(anyString(), anyString(), anyString(), anyString())).willReturn(true);
+        given(verifier.verify(anyString(), anyString(), anyString(), anyString()))
+                .willReturn(true);
 
         mvc.perform(webhook(longId)).andExpect(status().isBadRequest());
 

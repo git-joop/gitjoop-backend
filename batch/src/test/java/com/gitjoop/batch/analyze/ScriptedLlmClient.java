@@ -4,8 +4,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Function;
 
 /** 테스트용 LLM. 사용자 프롬프트에 레포 이름이 들어 있으면 그 레포의 동작을 쓰고, 받은 요청을 기록한다. */
@@ -33,12 +33,16 @@ class ScriptedLlmClient implements LlmClient {
     }
 
     long requestsFor(String fullName) {
-        return requests.stream().filter(r -> r.userPrompt().contains("- 이름: " + fullName + "\n")).count();
+        return requests.stream()
+                .filter(r -> r.userPrompt().contains("- 이름: " + fullName + "\n"))
+                .count();
     }
 
     LlmRequest requestFor(String fullName) {
-        return requests.stream().filter(r -> r.userPrompt().contains("- 이름: " + fullName + "\n"))
-                .reduce((first, second) -> second).orElseThrow(); // 가장 최근 요청
+        return requests.stream()
+                .filter(r -> r.userPrompt().contains("- 이름: " + fullName + "\n"))
+                .reduce((first, second) -> second)
+                .orElseThrow(); // 가장 최근 요청
     }
 
     @Override

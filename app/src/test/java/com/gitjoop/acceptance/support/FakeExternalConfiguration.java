@@ -41,7 +41,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 public class FakeExternalConfiguration {
 
     static final Set<String> FAKE_BEAN_NAMES = Set.of(
-            "fakeTrendingClient", "fakeGitHubClient", "fakeLlmClient", "recordingMailSender", "recordingOperatorAlerts");
+            "fakeTrendingClient",
+            "fakeGitHubClient",
+            "fakeLlmClient",
+            "recordingMailSender",
+            "recordingOperatorAlerts");
     static final List<Class<?>> REPLACED_TYPES = List.of(
             TrendingClient.class, GitHubClient.class, LlmClient.class, MailSender.class, OperatorAlertPort.class);
 

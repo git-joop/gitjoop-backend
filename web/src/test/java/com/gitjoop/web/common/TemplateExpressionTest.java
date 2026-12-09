@@ -17,15 +17,18 @@ import org.thymeleaf.context.Context;
 @WebSliceTest
 class TemplateExpressionTest {
 
-    @Autowired ITemplateEngine engine;
-    @Autowired ThemeView theme;
+    @Autowired
+    ITemplateEngine engine;
+
+    @Autowired
+    ThemeView theme;
 
     @Test
     void record_필드를_이름으로_읽는다() {
         DigestView digest = new SampleViews("https://gitjoop.test").digestFull();
 
-        String html = engine.process("probe/digest",
-                new Context(Locale.KOREAN, Map.of("digest", digest, "theme", theme)));
+        String html =
+                engine.process("probe/digest", new Context(Locale.KOREAN, Map.of("digest", digest, "theme", theme)));
 
         assertThat(html).contains("<p id=\"hook\">" + digest.top10().getFirst().hook() + "</p>");
         assertThat(html).contains("<p id=\"kind\">SHORT</p>");

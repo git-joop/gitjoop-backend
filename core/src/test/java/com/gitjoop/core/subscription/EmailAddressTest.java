@@ -11,22 +11,40 @@ class EmailAddressTest {
 
     @ParameterizedTest
     @CsvSource({
-            "reader@example.com, reader@example.com",
-            "'  Reader@Example.COM ', reader@example.com",
-            "first.last+tag@mail.example.co.kr, first.last+tag@mail.example.co.kr",
-            "a_b-c@sub-domain.example.io, a_b-c@sub-domain.example.io"})
+        "reader@example.com, reader@example.com",
+        "'  Reader@Example.COM ', reader@example.com",
+        "first.last+tag@mail.example.co.kr, first.last+tag@mail.example.co.kr",
+        "a_b-c@sub-domain.example.io, a_b-c@sub-domain.example.io"
+    })
     void 형식이_맞으면_소문자로_정규화한다(String raw, String expected) {
         assertThat(EmailAddress.normalize(raw)).contains(expected);
     }
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {
-            " ", "reader", "reader@", "@example.com", "reader@example", "reader@@example.com",
-            "re ader@example.com", "reader@exa mple.com", ".reader@example.com", "reader.@example.com",
-            "rea..der@example.com", "reader@-example.com", "reader@example-.com", "reader@example..com",
-            "reader@example.com.", "리더@example.com", "reader@예시.kr",
-            "\u212Aim@example.com", "reader@exampl\u212A.com", "r\u00e9sum\u00e9@example.com"})
+    @ValueSource(
+            strings = {
+                " ",
+                "reader",
+                "reader@",
+                "@example.com",
+                "reader@example",
+                "reader@@example.com",
+                "re ader@example.com",
+                "reader@exa mple.com",
+                ".reader@example.com",
+                "reader.@example.com",
+                "rea..der@example.com",
+                "reader@-example.com",
+                "reader@example-.com",
+                "reader@example..com",
+                "reader@example.com.",
+                "리더@example.com",
+                "reader@예시.kr",
+                "\u212Aim@example.com",
+                "reader@exampl\u212A.com",
+                "r\u00e9sum\u00e9@example.com"
+            })
     void 형식이_틀리면_빈_값이다(String raw) {
         assertThat(EmailAddress.normalize(raw)).isEmpty();
     }

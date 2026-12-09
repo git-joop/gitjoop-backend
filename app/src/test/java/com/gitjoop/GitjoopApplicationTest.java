@@ -29,31 +29,38 @@ class GitjoopApplicationTest {
 
     @DynamicPropertySource
     static void gitjoopProperties(DynamicPropertyRegistry registry) {
-        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets()).forEach((key, value) ->
-                registry.add(key, () -> value));
+        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets())
+                .forEach((key, value) -> registry.add(key, () -> value));
     }
 
-    @Autowired JdbcTemplate jdbc;
-    @Autowired MockMvc mvc;
-    @Autowired org.springframework.core.env.Environment env;
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    org.springframework.core.env.Environment env;
 
     @Test
     void Flyway_V1을_적용하고_validate를_통과해_뜬다() {
         assertThat(env.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         // 뒤 티켓의 마이그레이션(V{티켓}_{순번}, 05-tickets.md §3.2)이 더해지므로 V1부터 모두 성공했는지만 본다
-        assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank",
-                String.class)).startsWith("1");
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success",
-                Integer.class)).isZero();
+        assertThat(jdbc.queryForList("select version from flyway_schema_history order by installed_rank", String.class))
+                .startsWith("1");
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where not success", Integer.class))
+                .isZero();
     }
 
     @Test
     void 필수_값과_가짜_비밀값을_모두_받는다() {
-        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets()).forEach((key, value) ->
-                assertThat(env.getProperty(key)).as(key).isEqualTo(value));
+        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets())
+                .forEach(
+                        (key, value) -> assertThat(env.getProperty(key)).as(key).isEqualTo(value));
     }
 
-    @Autowired com.gitjoop.batch.analyze.LlmClient llmClient;
+    @Autowired
+    com.gitjoop.batch.analyze.LlmClient llmClient;
 
     @Test
     void 기본_프로필에서는_실제_Claude_클라이언트가_쓰인다() {

@@ -23,8 +23,8 @@ public class MailSendConfiguration {
 
     @Bean
     @Profile({"local", "dev"})
-    public MailSender fileMailSender(MailSendProperties properties, Clock clock, GitjoopProperties gitjoop,
-                                     Environment environment) {
+    public MailSender fileMailSender(
+            MailSendProperties properties, Clock clock, GitjoopProperties gitjoop, Environment environment) {
         if (RunEnvironment.of(environment) == RunEnvironment.DEVELOPMENT) {
             rejectResendApiKey(gitjoop.secrets().resendApiKey());
         }
@@ -41,11 +41,11 @@ public class MailSendConfiguration {
 
     @Bean
     @Profile("!local & !dev")
-    public MailSender resendMailSender(ObjectProvider<RestClient.Builder> builders,
-                                       GitjoopProperties gitjoop, MailSendProperties properties) {
+    public MailSender resendMailSender(
+            ObjectProvider<RestClient.Builder> builders, GitjoopProperties gitjoop, MailSendProperties properties) {
         // 받은 빌더를 바꾸지 않도록 복제해 Resend 전용 타임아웃을 넣는다 (전역 spring.http.clients.* 대신)
-        RestClient.Builder builder = builders.getIfAvailable(RestClient::builder).clone()
-                .requestFactory(ResendMailSender.requestFactory());
+        RestClient.Builder builder =
+                builders.getIfAvailable(RestClient::builder).clone().requestFactory(ResendMailSender.requestFactory());
         return new ResendMailSender(builder, gitjoop.secrets().resendApiKey(), properties.resendBaseUrl());
     }
 }

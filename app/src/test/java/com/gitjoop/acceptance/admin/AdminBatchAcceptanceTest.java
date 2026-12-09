@@ -29,7 +29,9 @@ class AdminBatchAcceptanceTest extends AdminAcceptanceSupport {
 
         assertThat(redirect.location()).isEqualTo("/admin/runs/" + YESTERDAY + "?notice=BATCH_STARTED");
         assertThat(status(YESTERDAY)).isEqualTo("SENT");
-        assertThat(dailyMails()).singleElement().satisfies(m -> assertThat(m.mail().to()).isEqualTo(OPERATOR));
+        assertThat(dailyMails())
+                .singleElement()
+                .satisfies(m -> assertThat(m.mail().to()).isEqualTo(OPERATOR));
         assertThat(dailyMailsTo("alice@example.com")).isEmpty();
         assertThat(dailyMailsTo("bob@example.com")).isEmpty();
         Page detail = follow(redirect);
@@ -76,15 +78,20 @@ class AdminBatchAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(again.location()).isEqualTo("/admin/runs/" + YESTERDAY + "?notice=BATCH_STARTED");
         assertThat(status(YESTERDAY)).isEqualTo("SENT");
         assertThat(follow(again).html()).contains("발송 끝");
-        assertThat(dailyMails()).singleElement().satisfies(m -> assertThat(m.mail().to()).isEqualTo(OPERATOR));
-        assertThat(count("select count(*) from daily_run where run_date = ?", YESTERDAY)).isEqualTo(1);
+        assertThat(dailyMails())
+                .singleElement()
+                .satisfies(m -> assertThat(m.mail().to()).isEqualTo(OPERATOR));
+        assertThat(count("select count(*) from daily_run where run_date = ?", YESTERDAY))
+                .isEqualTo(1);
     }
 
     @Test
     @DisplayName("F-037: 시계를 그날 07:50 이후로 두고 실행해도 소개에 DEADLINE_PASSED가 없다 (관리 실행은 07:50 마감 없음)")
     void noDeadlineForAdminRun() throws Exception {
         AdminSettingsView settings = adminGet("/admin/settings").model("settings");
-        assertThat(settings.deadlineEnabled()).as("이 앱은 07:50 마감 설정이 켜져 있다 (정기 배치는 마감을 본다)").isTrue();
+        assertThat(settings.deadlineEnabled())
+                .as("이 앱은 07:50 마감 설정이 켜져 있다 (정기 배치는 마감을 본다)")
+                .isTrue();
         givenNormalDay();
         clock.set(TODAY, LocalTime.of(9, 0));
 
@@ -93,8 +100,10 @@ class AdminBatchAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(status(TODAY)).isEqualTo("SENT");
         String intros = "select count(*) from introduction i join daily_run r on r.id = i.run_id where r.run_date = ?";
         assertThat(count(intros, TODAY)).isEqualTo(10);
-        assertThat(count(intros + " and i.short_reason = 'DEADLINE_PASSED'", TODAY)).isZero();
-        assertThat(count(intros + " and coalesce(i.final_volume, i.volume) = 'FULL'", TODAY)).isEqualTo(10);
+        assertThat(count(intros + " and i.short_reason = 'DEADLINE_PASSED'", TODAY))
+                .isZero();
+        assertThat(count(intros + " and coalesce(i.final_volume, i.volume) = 'FULL'", TODAY))
+                .isEqualTo(10);
         assertThat(adminGet("/admin/runs/" + TODAY).html()).doesNotContain(">마감<");
     }
 

@@ -17,7 +17,9 @@ class SelectionRuleTest {
     final SelectionRule rule = new SelectionRule();
 
     static List<RepoFacts> ranks(int count) {
-        return IntStream.rangeClosed(1, count).mapToObj(r -> new RepoFacts(100 + r, r, null)).toList();
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(r -> new RepoFacts(100 + r, r, null))
+                .toList();
     }
 
     @Test
@@ -46,7 +48,8 @@ class SelectionRuleTest {
         List<RepoFacts> shuffled = new ArrayList<>(ranks(12));
         Collections.reverse(shuffled);
 
-        assertThat(rule.apply(shuffled)).extracting(p -> p.facts().rank())
+        assertThat(rule.apply(shuffled))
+                .extracting(p -> p.facts().rank())
                 .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
     }
 

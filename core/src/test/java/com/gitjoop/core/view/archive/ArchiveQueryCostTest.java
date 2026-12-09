@@ -2,8 +2,8 @@ package com.gitjoop.core.view.archive;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
@@ -48,14 +48,21 @@ import org.springframework.context.annotation.Import;
  *   <li>digest 조립 중 {@code release.body}를 읽지 않는다(실행 SQL에 {@code body} 칸이 없음).</li>
  * </ul>
  */
-@DataJpaTest(properties = {
-        "spring.jpa.properties.hibernate.generate_statistics=true",
-        "spring.jpa.properties.hibernate.session_factory.statement_inspector="
-                + "com.gitjoop.core.view.archive.ArchiveQueryCostTest$SqlRecorder"
-})
+@DataJpaTest(
+        properties = {
+            "spring.jpa.properties.hibernate.generate_statistics=true",
+            "spring.jpa.properties.hibernate.session_factory.statement_inspector="
+                    + "com.gitjoop.core.view.archive.ArchiveQueryCostTest$SqlRecorder"
+        })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PostgresContainerConfiguration.class, ArchiveQueryCostTest.Beans.class,
-        DigestLoader.class, DigestAssembler.class, DigestService.class, ArchiveQueryService.class})
+@Import({
+    PostgresContainerConfiguration.class,
+    ArchiveQueryCostTest.Beans.class,
+    DigestLoader.class,
+    DigestAssembler.class,
+    DigestService.class,
+    ArchiveQueryService.class
+})
 class ArchiveQueryCostTest {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -87,9 +94,14 @@ class ArchiveQueryCostTest {
         }
     }
 
-    @Autowired EntityManager em;
-    @Autowired ArchiveQueryService service;
-    @Autowired DigestService digests;
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    ArchiveQueryService service;
+
+    @Autowired
+    DigestService digests;
 
     private final List<Repo> repos = new ArrayList<>();
     private int nextDay;
@@ -133,7 +145,7 @@ class ArchiveQueryCostTest {
                     continue;
                 }
                 IntroVolume volume = switch (shape) {
-                    case 1 -> IntroVolume.SHORT;          // 1위 짧은 소개: hook이 있어도 쓰지 않음
+                    case 1 -> IntroVolume.SHORT; // 1위 짧은 소개: hook이 있어도 쓰지 않음
                     default -> rank % 2 == 1 ? IntroVolume.FULL : IntroVolume.SHORT;
                 };
                 Introduction i = new Introduction(run, repo, rank, volume, NOW);
@@ -149,8 +161,8 @@ class ArchiveQueryCostTest {
             }
         }
         // 공개되지 않는 날: 목록에 나오지 않음
-        for (DailyRunStatus status : List.of(DailyRunStatus.SEND_MISSED, DailyRunStatus.ANALYZING,
-                DailyRunStatus.COLLECT_FAILED)) {
+        for (DailyRunStatus status :
+                List.of(DailyRunStatus.SEND_MISSED, DailyRunStatus.ANALYZING, DailyRunStatus.COLLECT_FAILED)) {
             DailyRun run = new DailyRun(FIRST_DAY.plusDays(nextDay++), status, NOW);
             em.persist(run);
             em.persist(new Introduction(run, repos.getFirst(), 1, IntroVolume.FULL, NOW));
@@ -161,18 +173,21 @@ class ArchiveQueryCostTest {
 
     /** 바뀌기 전 방식: 공개된 날마다 digest 전체를 조립해 목록 한 줄을 만든다. */
     private List<ArchiveItemView> legacyArchive() {
-        return em.createQuery("select r from DailyRun r where r.status = :status order by r.runDate desc",
-                        DailyRun.class)
+        return em
+                .createQuery(
+                        "select r from DailyRun r where r.status = :status order by r.runDate desc", DailyRun.class)
                 .setParameter("status", DailyRunStatus.SENT)
-                .getResultList().stream()
+                .getResultList()
+                .stream()
                 .map(digests::build)
-                .map(d -> new ArchiveItemView(d.date(), d.dateLabel(), "/archive/" + d.date(),
-                        d.preheader(), d.totalCount()))
+                .map(d -> new ArchiveItemView(
+                        d.date(), d.dateLabel(), "/archive/" + d.date(), d.preheader(), d.totalCount()))
                 .toList();
     }
 
     private Statistics statistics() {
-        Statistics stats = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        Statistics stats =
+                em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         stats.clear();
         return stats;
     }
@@ -188,7 +203,8 @@ class ArchiveQueryCostTest {
         assertThat(expected).hasSize(30);
         assertThat(actual).containsExactlyElementsOf(expected);
         // 여러 모양이 실제로 섞였는지
-        assertThat(actual).extracting(ArchiveItemView::headline)
+        assertThat(actual)
+                .extracting(ArchiveItemView::headline)
                 .anyMatch(h -> h == null)
                 .anyMatch(h -> h != null && h.startsWith("오늘의 1위: "))
                 .anyMatch(h -> h != null && h.contains(" hook "))
@@ -227,10 +243,10 @@ class ArchiveQueryCostTest {
         i.setReason("새 릴리스가 나왔어요");
         i.setEvidenceIds("[\"release:v2.0.0\",\"readme\"]");
         em.persist(i);
-        em.persist(new Release(repo, "v2.0.0", "v2.0.0", "아주 긴 릴리스 본문", null,
-                Instant.parse("2026-09-30T16:00:00Z"), NOW));
-        em.persist(new Release(repo, "v1.0.0", "v1.0.0", "근거에 없는 릴리스", null,
-                Instant.parse("2026-01-01T00:00:00Z"), NOW));
+        em.persist(
+                new Release(repo, "v2.0.0", "v2.0.0", "아주 긴 릴리스 본문", null, Instant.parse("2026-09-30T16:00:00Z"), NOW));
+        em.persist(
+                new Release(repo, "v1.0.0", "v1.0.0", "근거에 없는 릴리스", null, Instant.parse("2026-01-01T00:00:00Z"), NOW));
         em.flush();
         em.clear();
 
@@ -240,7 +256,9 @@ class ArchiveQueryCostTest {
 
         assertThat(digest.top10().getFirst().evidenceText()).isEqualTo("v2.0.0 릴리스 (10/1), README 업데이트");
         assertThat(sql).as("릴리스는 읽음").anyMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
-        assertThat(sql).as("body 칸 없음").noneMatch(s -> BODY_COLUMN.matcher(s.toLowerCase(Locale.ROOT)).find());
+        assertThat(sql)
+                .as("body 칸 없음")
+                .noneMatch(s -> BODY_COLUMN.matcher(s.toLowerCase(Locale.ROOT)).find());
     }
 
     @Test
@@ -263,8 +281,7 @@ class ArchiveQueryCostTest {
         SqlRecorder.SQL.clear();
         DigestView digest = digests.build(run);
 
-        assertThat(digest.top10()).extracting(c -> c.evidenceText())
-                .containsExactly("저장된 근거", "README 업데이트");
+        assertThat(digest.top10()).extracting(c -> c.evidenceText()).containsExactly("저장된 근거", "README 업데이트");
         assertThat(SqlRecorder.SQL).noneMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
     }
 }

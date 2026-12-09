@@ -23,7 +23,8 @@ class BatchCodeRulesTest {
         assertThat(MAIN).isDirectory();
         for (String pkg : List.of("select", "schedule", "detail", "collect")) {
             for (Path file : javaFiles(MAIN.resolve(pkg))) {
-                assertThat(read(file)).as(file.toString())
+                assertThat(read(file))
+                        .as(file.toString())
                         .doesNotContain("createQuery(")
                         .doesNotContain("createNativeQuery(")
                         .doesNotContain("createNamedQuery(");
@@ -33,16 +34,20 @@ class BatchCodeRulesTest {
 
     @Test
     void 클래스_이름_사슬_복사본이_없다() {
-        assertThat(javaFiles(MAIN)).isNotEmpty()
-                .allSatisfy(file -> assertThat(read(file)).as(file.toString())
-                        .doesNotContain("static String describe(Throwable"));
+        assertThat(javaFiles(MAIN))
+                .isNotEmpty()
+                .allSatisfy(file ->
+                        assertThat(read(file)).as(file.toString()).doesNotContain("static String describe(Throwable"));
     }
 
     @Test
     void 단계_인터페이스_Javadoc에_CancellationException_계약이_있다() {
-        for (String step : List.of("collect/CollectStep", "detail/DetailStep", "analyze/AnalyzeStep", "send/SendStep")) {
+        for (String step :
+                List.of("collect/CollectStep", "detail/DetailStep", "analyze/AnalyzeStep", "send/SendStep")) {
             String source = read(MAIN.resolve(step + ".java"));
-            assertThat(source).as(step).containsPattern("@throws\\s+(java\\.util\\.concurrent\\.)?CancellationException");
+            assertThat(source)
+                    .as(step)
+                    .containsPattern("@throws\\s+(java\\.util\\.concurrent\\.)?CancellationException");
         }
     }
 

@@ -23,7 +23,8 @@ class AdminBatchConfirmAcceptanceTest extends AdminAcceptanceSupport {
 
     private static final LocalDate YESTERDAY = LocalDate.of(2026, 11, 24);
 
-    @Autowired private GitjoopProperties properties;
+    @Autowired
+    private GitjoopProperties properties;
 
     @Test
     @DisplayName("F-037: 미리보기 모드를 끈 앱에서 confirm 없이 POST하면 확인 화면이고 메일 0통, confirm=yes로 다시 POST하면 활성 구독자마다 1통")

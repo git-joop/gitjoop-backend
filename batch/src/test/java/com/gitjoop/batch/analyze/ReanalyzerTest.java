@@ -42,30 +42,64 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * 성공이면 전체 소개로 바꾸고, 실패면 소개 내용·분량은 그대로 두고 실패 이유·본문만 바꾸며, 비용은 더한다.
  * 날짜 잠금·그날 상태·결과 enum은 {@code batch.admin}의 테스트가 본다.
  */
-@SpringBootTest(classes = LlmAnalyzeStepTest.App.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
-        "gitjoop.analyze.concurrency=1"})
+@SpringBootTest(
+        classes = LlmAnalyzeStepTest.App.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "gitjoop.analyze.concurrency=1"
+        })
 @Import(PostgresContainerConfiguration.class)
 class ReanalyzerTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 11, 24);
     static final String REFUSED = "거절합니다";
 
-    @Autowired LlmAnalyzeStep step;
-    @Autowired ScriptedLlmClient llm;
-    @Autowired MutableClock clock;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired IntroductionRepository introductions;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired RepoDetailSnapshotRepository details;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired GitjoopProperties properties;
-    @Autowired AnalysisInputLoader inputs;
-    @Autowired IntroductionResultWriter writer;
-    @Autowired CostLimitAlerter costs;
-    @Autowired LlmAnalyzeStepTest.RecordingAlerts alerts;
+    @Autowired
+    LlmAnalyzeStep step;
+
+    @Autowired
+    ScriptedLlmClient llm;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    RepoDetailSnapshotRepository details;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    GitjoopProperties properties;
+
+    @Autowired
+    AnalysisInputLoader inputs;
+
+    @Autowired
+    IntroductionResultWriter writer;
+
+    @Autowired
+    CostLimitAlerter costs;
+
+    @Autowired
+    LlmAnalyzeStepTest.RecordingAlerts alerts;
 
     Reanalyzer reanalyzer;
     DailyRun run;
@@ -85,9 +119,13 @@ class ReanalyzerTest {
     Introduction pending(String fullName, int rank, boolean detailSuccess) {
         String[] parts = fullName.split("/");
         Repo repo = repos.save(new Repo(parts[0], parts[1], DAY, clock.instant()));
-        entries.save(new TrendingEntry(snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go",
-                10_000, 100));
-        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, DetailScope.FULL, detailSuccess,
+        entries.save(new TrendingEntry(
+                snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go", 10_000, 100));
+        RepoDetailSnapshot d = new RepoDetailSnapshot(
+                repo,
+                run,
+                DetailScope.FULL,
+                detailSuccess,
                 ZonedDateTime.of(DAY.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
         d.setReadme("# " + fullName);
         details.save(d);
@@ -102,8 +140,7 @@ class ReanalyzerTest {
 
     static LlmResponse response(String hook, LlmResponse.StopReason stop, long in, long out) {
         String text = stop == LlmResponse.StopReason.END_TURN ? """
-                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"evidenceIds":[],"detail":"새 자세히"}"""
-                .formatted(hook) : REFUSED;
+                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"evidenceIds":[],"detail":"새 자세히"}""".formatted(hook) : REFUSED;
         return new LlmResponse(text, stop, in, out);
     }
 
@@ -211,7 +248,9 @@ class ReanalyzerTest {
         jdbc.update("update introduction set cost_usd = ? where id = ?", limit, intro.getId());
         assertThat(reanalyzer.overCostLimit(run.getId())).isFalse();
 
-        jdbc.update("update introduction set cost_usd = ? where id = ?", limit.add(new BigDecimal("0.000001")),
+        jdbc.update(
+                "update introduction set cost_usd = ? where id = ?",
+                limit.add(new BigDecimal("0.000001")),
                 intro.getId());
         assertThat(reanalyzer.overCostLimit(run.getId())).isTrue();
     }

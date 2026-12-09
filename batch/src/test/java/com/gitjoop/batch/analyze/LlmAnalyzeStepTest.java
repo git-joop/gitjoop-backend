@@ -6,9 +6,9 @@ import com.gitjoop.batch.detail.DetailHistory;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.repo.DetailScope;
@@ -65,9 +65,14 @@ import org.springframework.transaction.PlatformTransactionManager;
  * BE-005 수용 기준: AI 분석 단계. 실제 postgres:18(Flyway V1), 기록하는 가짜 LLM, 바꿀 수 있는 Clock으로 확인한다.
  * 동시 호출 수를 1로 두어 비용 한도·마감 순서를 결정적으로 만든다. 동시 호출 경로는 {@link #step(int)}로 따로 만든 단계로 본다.
  */
-@SpringBootTest(classes = LlmAnalyzeStepTest.App.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
-        "gitjoop.analyze.concurrency=1"})
+@SpringBootTest(
+        classes = LlmAnalyzeStepTest.App.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "gitjoop.analyze.concurrency=1"
+        })
 @Import(PostgresContainerConfiguration.class)
 class LlmAnalyzeStepTest {
 
@@ -78,8 +83,14 @@ class LlmAnalyzeStepTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     @AutoConfigurationPackage(basePackages = "com.gitjoop.core")
-    @Import({CoreConfiguration.class, DetailHistory.class, AnalysisInputLoader.class, IntroductionResultWriter.class,
-            CostLimitAlerter.class, LlmAnalyzeStep.class})
+    @Import({
+        CoreConfiguration.class,
+        DetailHistory.class,
+        AnalysisInputLoader.class,
+        IntroductionResultWriter.class,
+        CostLimitAlerter.class,
+        LlmAnalyzeStep.class
+    })
     static class App {
 
         @Bean
@@ -117,24 +128,59 @@ class LlmAnalyzeStepTest {
         }
     }
 
-    @Autowired LlmAnalyzeStep step;
-    @Autowired ScriptedLlmClient llm;
-    @Autowired RecordingAlerts alerts;
-    @Autowired MutableClock clock;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired IntroductionRepository introductions;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired RepoDetailSnapshotRepository details;
-    @Autowired ReleaseRepository releases;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired GitjoopProperties properties;
-    @Autowired AnalysisInputLoader inputs;
-    @Autowired IntroductionResultWriter writer;
-    @Autowired CostLimitAlerter costs;
-    @Autowired EntityManager em;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired
+    LlmAnalyzeStep step;
+
+    @Autowired
+    ScriptedLlmClient llm;
+
+    @Autowired
+    RecordingAlerts alerts;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    RepoDetailSnapshotRepository details;
+
+    @Autowired
+    ReleaseRepository releases;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    GitjoopProperties properties;
+
+    @Autowired
+    AnalysisInputLoader inputs;
+
+    @Autowired
+    IntroductionResultWriter writer;
+
+    @Autowired
+    CostLimitAlerter costs;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
     LlmAnalyzeStep step(int concurrency) {
@@ -148,8 +194,8 @@ class LlmAnalyzeStepTest {
 
     /** 취소 뒤 정리를 기다리는 시간({@code cancelGrace})까지 정한 단계. */
     LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled, Duration cancelGrace) {
-        return new LlmAnalyzeStep(llm, inputs, writer, costs, properties, clock, concurrency, deadlineEnabled,
-                cancelGrace);
+        return new LlmAnalyzeStep(
+                llm, inputs, writer, costs, properties, clock, concurrency, deadlineEnabled, cancelGrace);
     }
 
     @BeforeEach
@@ -182,12 +228,16 @@ class LlmAnalyzeStepTest {
     }
 
     /** 오늘 목록 항목 + 성공한 상세 수집(06:00) + 대기 중인 전체 소개 행. */
-    Introduction pending(DailyRun run, String fullName, int rank, Integer previousRank,
-                         Consumer<RepoDetailSnapshot> detail) {
+    Introduction pending(
+            DailyRun run, String fullName, int rank, Integer previousRank, Consumer<RepoDetailSnapshot> detail) {
         Repo repo = repo(fullName);
         TrendingSnapshot snapshot = snapshots.findByRun(run).orElseThrow();
         entries.save(new TrendingEntry(snapshot, repo, rank, fullName + " 설명", "Rust", 50_000 + rank, 1_000 + rank));
-        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true,
+        RepoDetailSnapshot d = new RepoDetailSnapshot(
+                repo,
+                run,
+                DetailScope.FULL,
+                true,
                 ZonedDateTime.of(run.getRunDate().atTime(6, 0), KST).toInstant());
         d.setReadme("# " + fullName + "\nREADME 본문");
         detail.accept(d);
@@ -203,8 +253,8 @@ class LlmAnalyzeStepTest {
     }
 
     void release(String fullName, String tag, String publishedAt) {
-        releases.save(new Release(repo(fullName), tag, tag, tag + " 릴리스 노트", null, Instant.parse(publishedAt),
-                clock.instant()));
+        releases.save(new Release(
+                repo(fullName), tag, tag, tag + " 릴리스 노트", null, Instant.parse(publishedAt), clock.instant()));
     }
 
     Introduction reload(Introduction intro) {
@@ -230,10 +280,20 @@ class LlmAnalyzeStepTest {
 
         LlmRequest request = llm.requestFor("octo/cat");
         assertThat(request.userPrompt())
-                .contains("- 오늘 순위: 3위", "- 직전 순위: 없음 (순위 변화 없음)", "- 설명: octo/cat 설명", "- 주 언어: Rust",
-                        "- 오늘 받은 스타: 1,003", "- 총 스타: 50,003", "- GitHub 생성일: 2026-11-18 (오늘 기준 6일 전)",
+                .contains(
+                        "- 오늘 순위: 3위",
+                        "- 직전 순위: 없음 (순위 변화 없음)",
+                        "- 설명: octo/cat 설명",
+                        "- 주 언어: Rust",
+                        "- 오늘 받은 스타: 1,003",
+                        "- 총 스타: 50,003",
+                        "- GitHub 생성일: 2026-11-18 (오늘 기준 6일 전)",
                         "## README\n<readme>\n# octo/cat\nREADME 본문\n</readme>",
-                        "최근 정식 릴리스 최대 3개", "### v4.0.0", "### v3.0.0", "### v2.0.0", "v4.0.0 릴리스 노트",
+                        "최근 정식 릴리스 최대 3개",
+                        "### v4.0.0",
+                        "### v3.0.0",
+                        "### v2.0.0",
+                        "v4.0.0 릴리스 노트",
                         "- release:v4.0.0\n- release:v3.0.0\n- release:v2.0.0\n")
                 .doesNotContain("v1.0.0", "README 바뀐 부분", "CHANGELOG", "- readme", "▲", "▼");
         // 연속 탑10 일수는 planning/03 §4.4에서 빠졌다 (gitjoop-docs 86ca320)
@@ -250,17 +310,20 @@ class LlmAnalyzeStepTest {
             d.setReadmeDiff("--- README (직전)\n+++ README (오늘)\n+새 기능 설명");
             d.setChangelogAdded("## 2.0.0\n- 새 기능");
         });
-        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");            // 직전 상세 수집 전
-        release("octo/cat", "v2.0.0", "2026-11-24T12:00:00Z");            // 직전(11/24 06:00) 이후 ~ 오늘 06:00
+        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z"); // 직전 상세 수집 전
+        release("octo/cat", "v2.0.0", "2026-11-24T12:00:00Z"); // 직전(11/24 06:00) 이후 ~ 오늘 06:00
 
         step.run(day2.getId());
 
         LlmRequest request = llm.requestFor("octo/cat");
         assertThat(request.userPrompt())
-                .contains("- 직전 순위: 5위 (순위 변화: ▲3)",
+                .contains(
+                        "- 직전 순위: 5위 (순위 변화: ▲3)",
                         "## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)\n<readme_diff>\n--- README (직전)",
-                        "+새 기능 설명", "## CHANGELOG 추가분 (직전 상세 수집 이후)\n<changelog_added>\n## 2.0.0\n- 새 기능\n</changelog_added>",
-                        "직전 상세 수집 이후 나온 새 정식 릴리스", "### v2.0.0",
+                        "+새 기능 설명",
+                        "## CHANGELOG 추가분 (직전 상세 수집 이후)\n<changelog_added>\n## 2.0.0\n- 새 기능\n</changelog_added>",
+                        "직전 상세 수집 이후 나온 새 정식 릴리스",
+                        "### v2.0.0",
                         "- release:v2.0.0\n- readme\n- changelog\n")
                 .doesNotContain("v1.0.0");
         assertReasonRequestedWithoutChangeSummary(request);
@@ -292,11 +355,14 @@ class LlmAnalyzeStepTest {
     }
 
     static void assertReasonRequestedWithoutChangeSummary(LlmRequest request) {
-        assertThat(request.jsonSchema()).contains("\"reason\"")
-                .contains("\"required\": [\"hook\", \"oneLiner\", \"easyExplanation\", \"reason\", \"evidenceIds\", \"detail\"]");
+        assertThat(request.jsonSchema())
+                .contains("\"reason\"")
+                .contains(
+                        "\"required\": [\"hook\", \"oneLiner\", \"easyExplanation\", \"reason\", \"evidenceIds\", \"detail\"]");
         assertThat(request.systemPrompt()).contains("- reason:");
         assertThat(request.systemPrompt() + request.jsonSchema() + request.userPrompt())
-                .doesNotContainIgnoringCase("changeSummary").doesNotContain("change_summary");
+                .doesNotContainIgnoringCase("changeSummary")
+                .doesNotContain("change_summary");
     }
 
     // ── 저장 ───────────────────────────────────────────────
@@ -323,8 +389,14 @@ class LlmAnalyzeStepTest {
         step.run(day2.getId());
 
         String prompt = llm.requestFor("octo/cat").userPrompt();
-        assertThat(prompt).contains("최신 릴리스 5개만 넣었어요. 전체 7개",
-                        "### v1.7.0", "### v1.6.0", "### v1.5.0", "### v1.4.0", "### v1.3.0",
+        assertThat(prompt)
+                .contains(
+                        "최신 릴리스 5개만 넣었어요. 전체 7개",
+                        "### v1.7.0",
+                        "### v1.6.0",
+                        "### v1.5.0",
+                        "### v1.4.0",
+                        "### v1.3.0",
                         "- release:v1.7.0\n- release:v1.6.0\n- release:v1.5.0\n- release:v1.4.0\n- release:v1.3.0\n")
                 .doesNotContain("v1.2.0", "v1.1.0");
         // v1.2.0(6번째)·v1.1.0(7번째)은 프롬프트에 넣지 않았으므로 근거로 저장하지 않는다
@@ -411,7 +483,9 @@ class LlmAnalyzeStepTest {
         Introduction maxTokens = pending(run, "fail/max", 4);
         Introduction emptyObject = pending(run, "fail/empty", 5);
         Introduction ok = pending(run, "good/repo", 6);
-        llm.on("fail/error", r -> { throw new LlmClientException("500"); });
+        llm.on("fail/error", r -> {
+            throw new LlmClientException("500");
+        });
         llm.on("fail/text", r -> ScriptedLlmClient.ok("죄송하지만 JSON이 아니에요"));
         llm.on("fail/refusal", r -> new LlmResponse("", LlmResponse.StopReason.REFUSAL, 100, 0));
         llm.on("fail/max", r -> new LlmResponse("{\"hook\":\"잘", LlmResponse.StopReason.MAX_TOKENS, 100, 16_000));
@@ -470,8 +544,8 @@ class LlmAnalyzeStepTest {
     }
 
     LlmAnalyzeStep stepWith(IntroductionResultWriter w) {
-        return new LlmAnalyzeStep(llm, inputs, w, costs, properties, clock, 1, true,
-                LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+        return new LlmAnalyzeStep(
+                llm, inputs, w, costs, properties, clock, 1, true, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
     }
 
     @Test
@@ -498,7 +572,8 @@ class LlmAnalyzeStepTest {
         Introduction next = pending(run, "octo/next", 2);
 
         // 저장 오류가 나는 사이 07:50이 지난다 → 다음 행은 호출 전에 마감, 남은 broken은 단계 끝 정리
-        stepWith(failingSaveFor("octo/broken", () -> clock.set(DAY1, LocalTime.of(7, 50)))).run(run.getId());
+        stepWith(failingSaveFor("octo/broken", () -> clock.set(DAY1, LocalTime.of(7, 50))))
+                .run(run.getId());
 
         assertThat(llm.requests).hasSize(1);
         for (Introduction intro : List.of(broken, next)) {
@@ -525,8 +600,12 @@ class LlmAnalyzeStepTest {
 
         assertThat(llm.requests).hasSize(3);
         List<Introduction> saved = intros.stream().map(this::reload).toList();
-        assertThat(saved).filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.DONE).hasSize(3);
-        assertThat(saved).filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.COST_LIMIT).hasSize(3)
+        assertThat(saved)
+                .filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.DONE)
+                .hasSize(3);
+        assertThat(saved)
+                .filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.COST_LIMIT)
+                .hasSize(3)
                 .allSatisfy(i -> {
                     assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
                     assertThat(i.getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
@@ -536,7 +615,8 @@ class LlmAnalyzeStepTest {
         assertThat(alerts.sent).hasSize(1);
         assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
         assertThat(alerts.sent.getFirst().date()).isEqualTo(DAY1);
-        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt())
+                .isNotNull();
 
         // 같은 날 다시 불려 대기 행이 또 있어도(재시작 등) 호출하지 않고, 알림도 다시 보내지 않는다
         Introduction late = pending(run, "octo/late", 7);
@@ -551,7 +631,7 @@ class LlmAnalyzeStepTest {
         DailyRun run = run(DAY1);
         Introduction a = pending(run, "octo/a", 1);
         Introduction b = pending(run, "octo/b", 2);
-        llm.on("octo/a", r -> costing(500_000));   // $2
+        llm.on("octo/a", r -> costing(500_000)); // $2
         llm.on("octo/b", r -> costing(1_000_000)); // $4 → 누적 $6, 뒤에 레포 없음
 
         step.run(run.getId());
@@ -562,7 +642,8 @@ class LlmAnalyzeStepTest {
         assertThat(alerts.sent).hasSize(1);
         assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
         assertThat(alerts.sent.getFirst().date()).isEqualTo(DAY1);
-        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt())
+                .isNotNull();
 
         // 같은 날 다시 불려도(대기 행 없음) 다시 보내지 않는다
         step.run(run.getId());
@@ -580,7 +661,8 @@ class LlmAnalyzeStepTest {
         step.run(run.getId());
 
         assertThat(alerts.attempts).isEqualTo(1);
-        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt()).isNotNull();
+        assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt())
+                .isNotNull();
     }
 
     @Test
@@ -589,7 +671,7 @@ class LlmAnalyzeStepTest {
         Introduction first = pending(run, "octo/a", 1);
         Introduction second = pending(run, "octo/b", 2);
         llm.on("octo/a", r -> costing(1_250_000)); // 정확히 $5
-        llm.on("octo/b", r -> costing(0));         // 누적은 $5 그대로 (단계 끝 확인도 넘지 않음)
+        llm.on("octo/b", r -> costing(0)); // 누적은 $5 그대로 (단계 끝 확인도 넘지 않음)
 
         step.run(run.getId());
 
@@ -671,7 +753,9 @@ class LlmAnalyzeStepTest {
             assertThat(i.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
             assertThat(i.getAiFailureReason()).isNull();
         });
-        assertThat(reload(failedDetail).getAiFailureReason()).as("상세 수집 실패도 AI 실패가 아님").isNull();
+        assertThat(reload(failedDetail).getAiFailureReason())
+                .as("상세 수집 실패도 AI 실패가 아님")
+                .isNull();
         assertThat(reload(failedDetail).getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED); // 건드리지 않음
     }
 
@@ -708,8 +792,9 @@ class LlmAnalyzeStepTest {
             assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
             assertThat(i.getShortReason()).isNull();
         });
-        assertThat(jdbc.queryForObject("select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'",
-                Integer.class)).isZero();
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from introduction where analysis_status = 'DEADLINE_PASSED'", Integer.class))
+                .isZero();
     }
 
     @Test
@@ -1029,8 +1114,7 @@ class LlmAnalyzeStepTest {
         Introduction saved = reload(late);
         assertThat(saved.getCostUsd()).isEqualByComparingTo("0.04"); // 10000 × $4/M
         assertThat(saved.getInputTokens()).isEqualTo(10_000);
-        assertThat(saved.getAiRawOutput()).as("늦게 온 응답의 본문도 비용과 함께 남김 (F-036)")
-                .isEqualTo(ScriptedLlmClient.VALID);
+        assertThat(saved.getAiRawOutput()).as("늦게 온 응답의 본문도 비용과 함께 남김 (F-036)").isEqualTo(ScriptedLlmClient.VALID);
         assertThat(saved.getAiFailureReason()).isNull();
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
         assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);

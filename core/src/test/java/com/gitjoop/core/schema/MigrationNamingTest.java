@@ -19,8 +19,8 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
  */
 class MigrationNamingTest {
 
-    private static final List<String> LEGACY = List.of("V1__init.sql", "V15_1__remove_baseline_and_cap.sql",
-            "V16_1__drop_unused_selection_columns.sql");
+    private static final List<String> LEGACY =
+            List.of("V1__init.sql", "V15_1__remove_baseline_and_cap.sql", "V16_1__drop_unused_selection_columns.sql");
     private static final Pattern TIMESTAMP_VERSION = Pattern.compile(
             "V20\\d{2}_(0[1-9]|1[0-2])_(0[1-9]|[12]\\d|3[01])_([01]\\d|2[0-3])[0-5]\\d__[a-z0-9_]+\\.sql");
 
@@ -30,7 +30,8 @@ class MigrationNamingTest {
         List<String> names = Arrays.stream(resources).map(Resource::getFilename).toList();
 
         assertThat(names).containsAll(LEGACY).contains("V2026_11_30_0031__widen_text_columns.sql");
-        assertThat(names).filteredOn(name -> !LEGACY.contains(name))
+        assertThat(names)
+                .filteredOn(name -> !LEGACY.contains(name))
                 .allMatch(name -> TIMESTAMP_VERSION.matcher(name).matches());
     }
 
@@ -39,11 +40,14 @@ class MigrationNamingTest {
         // Gradle 테스트의 작업 폴더는 core 모듈이다
         Path appResources = Path.of("..", "app", "src", "main", "resources");
         try (Stream<Path> files = Files.list(appResources)) {
-            List<Path> ymls = files.filter(p -> p.getFileName().toString().matches("application.*\\.ya?ml")).toList();
+            List<Path> ymls = files.filter(p -> p.getFileName().toString().matches("application.*\\.ya?ml"))
+                    .toList();
             assertThat(ymls).isNotEmpty();
             for (Path yml : ymls) {
-                assertThat(Files.readString(yml)).doesNotContainIgnoringCase("out-of-order")
-                        .doesNotContainIgnoringCase("outOfOrder").doesNotContainIgnoringCase("out_of_order");
+                assertThat(Files.readString(yml))
+                        .doesNotContainIgnoringCase("out-of-order")
+                        .doesNotContainIgnoringCase("outOfOrder")
+                        .doesNotContainIgnoringCase("out_of_order");
             }
         }
     }

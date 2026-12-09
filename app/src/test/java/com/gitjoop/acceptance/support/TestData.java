@@ -2,9 +2,9 @@ package com.gitjoop.acceptance.support;
 
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
@@ -42,14 +42,29 @@ public class TestData {
     /** 만든 하루 실행과 스냅샷의 ID. */
     public record SnapshotRef(long runId, long snapshotId, LocalDate date) {}
 
-    @Autowired private MutableClock clock;
-    @Autowired private TransactionTemplate tx;
-    @Autowired private DailyRunRepository runs;
-    @Autowired private TrendingSnapshotRepository snapshots;
-    @Autowired private TrendingEntryRepository entries;
-    @Autowired private RepoRepository repos;
-    @Autowired private IntroductionRepository introductions;
-    @Autowired private SubscriberRepository subscribers;
+    @Autowired
+    private MutableClock clock;
+
+    @Autowired
+    private TransactionTemplate tx;
+
+    @Autowired
+    private DailyRunRepository runs;
+
+    @Autowired
+    private TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    private TrendingEntryRepository entries;
+
+    @Autowired
+    private RepoRepository repos;
+
+    @Autowired
+    private IntroductionRepository introductions;
+
+    @Autowired
+    private SubscriberRepository subscribers;
 
     // ── 하루 실행 ───────────────────────────────────────────────
 
@@ -71,10 +86,16 @@ public class TestData {
     public SnapshotRef successfulSnapshot(LocalDate date, DailyRunStatus status, List<TrendingItem> items) {
         return tx.execute(s -> {
             DailyRun run = runs.save(new DailyRun(date, status, clock.instant()));
-            TrendingSnapshot snapshot = snapshots.save(new TrendingSnapshot(run, true, items.size(), collectedAt(date)));
+            TrendingSnapshot snapshot =
+                    snapshots.save(new TrendingSnapshot(run, true, items.size(), collectedAt(date)));
             for (TrendingItem item : items) {
                 Repo repo = findOrCreateRepo(item.fullName(), date);
-                entries.save(new TrendingEntry(snapshot, repo, item.rank(), item.description(), item.language(),
+                entries.save(new TrendingEntry(
+                        snapshot,
+                        repo,
+                        item.rank(),
+                        item.description(),
+                        item.language(),
                         Objects.requireNonNull(item.totalStars(), "totalStars"),
                         Objects.requireNonNull(item.todayStars(), "todayStars")));
             }
@@ -99,7 +120,8 @@ public class TestData {
      */
     public List<SnapshotRef> successfulSnapshotsUntilYesterday(int daysAgo, List<TrendingItem> items) {
         LocalDate today = clock.today();
-        return java.util.stream.IntStream.rangeClosed(1, daysAgo).map(i -> daysAgo - i + 1)
+        return java.util.stream.IntStream.rangeClosed(1, daysAgo)
+                .map(i -> daysAgo - i + 1)
                 .mapToObj(d -> successfulSnapshot(today.minusDays(d), items))
                 .toList();
     }
@@ -115,8 +137,8 @@ public class TestData {
      * 그 실행의 소개 1개. 레포가 없으면 만든다(first_seen_date = 그 실행 날짜).
      * 분량은 계획·현재 모두 {@code volume}. 나머지 칸은 {@code customizer}로 채운다.
      */
-    public Introduction introduction(long runId, String fullName, int rank, IntroVolume volume,
-                                     Consumer<Introduction> customizer) {
+    public Introduction introduction(
+            long runId, String fullName, int rank, IntroVolume volume, Consumer<Introduction> customizer) {
         return tx.execute(s -> {
             DailyRun run = runs.findById(runId).orElseThrow();
             Repo repo = findOrCreateRepo(fullName, run.getRunDate());
@@ -179,8 +201,8 @@ public class TestData {
             if (slash <= 0 || slash == fullName.length() - 1) {
                 throw new IllegalArgumentException("owner/name 형식이 아님: " + fullName);
             }
-            return repos.save(new Repo(fullName.substring(0, slash), fullName.substring(slash + 1), firstSeenDate,
-                    clock.instant()));
+            return repos.save(new Repo(
+                    fullName.substring(0, slash), fullName.substring(slash + 1), firstSeenDate, clock.instant()));
         });
     }
 
@@ -189,6 +211,7 @@ public class TestData {
     }
 
     private static String randomToken() {
-        return UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
+        return UUID.randomUUID().toString().replace("-", "")
+                + UUID.randomUUID().toString().replace("-", "");
     }
 }

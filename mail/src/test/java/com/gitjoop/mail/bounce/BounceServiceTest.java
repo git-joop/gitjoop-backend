@@ -35,21 +35,35 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * BE-009 반송 처리 수용 기준을 실제 DB(postgres:18, Flyway)로 확인한다. 웹훅마다 커밋하므로 테스트 트랜잭션을 쓰지 않는다.
  */
-@SpringBootTest(classes = BounceTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
-        TestGitjoopProperties.FROM_ADDRESS, TestGitjoopProperties.RESEND_WEBHOOK_SECRET,
-        "spring.jpa.hibernate.ddl-auto=validate"})
+@SpringBootTest(
+        classes = BounceTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            TestGitjoopProperties.RESEND_WEBHOOK_SECRET,
+            "spring.jpa.hibernate.ddl-auto=validate"
+        })
 @Import(PostgresContainerConfiguration.class)
 class BounceServiceTest {
 
     static final LocalDate DAY1 = LocalDate.of(2026, 11, 24);
     static final Instant NOW = BounceTestApplication.NOW;
 
-    @Autowired BounceService service;
-    @Autowired SubscriberRepository subscribers;
-    @Autowired DeliveryRepository deliveries;
-    @Autowired DailyRunRepository runs;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    BounceService service;
+
+    @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    DeliveryRepository deliveries;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     private final AtomicInteger seq = new AtomicInteger();
 
@@ -72,7 +86,9 @@ class BounceServiceTest {
         assertThat(result).isEqualTo(WebhookResult.DELETED);
         assertThat(subscribers.findById(a.getId())).isEmpty();
         assertThat(subscribers.findById(b.getId())).isPresent();
-        assertThat(deliveries.findAll()).extracting(d -> d.getSubscriber().getId()).containsExactly(b.getId());
+        assertThat(deliveries.findAll())
+                .extracting(d -> d.getSubscriber().getId())
+                .containsExactly(b.getId());
     }
 
     @Test
@@ -80,7 +96,8 @@ class BounceServiceTest {
         Subscriber a = active("a@example.com");
         String messageId = sent(a, DAY1);
 
-        assertThat(service.handle(nextId(), complained(messageId, "a@example.com"))).isEqualTo(WebhookResult.DELETED);
+        assertThat(service.handle(nextId(), complained(messageId, "a@example.com")))
+                .isEqualTo(WebhookResult.DELETED);
         assertThat(subscribers.findById(a.getId())).isEmpty();
     }
 
@@ -100,8 +117,8 @@ class BounceServiceTest {
     void 발송_행이_없는_영구_반송이_구독자보다_먼저_생긴_이벤트면_구독자가_남고_기록만_한다() {
         Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
 
-        WebhookResult result = service.handle("msg_old_bounce",
-                bouncedAt("verify-mail-id", "again@example.com", "2026-11-30T08:59:59.999Z", null));
+        WebhookResult result = service.handle(
+                "msg_old_bounce", bouncedAt("verify-mail-id", "again@example.com", "2026-11-30T08:59:59.999Z", null));
 
         assertThat(result).isEqualTo(WebhookResult.RECORDED);
         assertThat(subscribers.findById(again.getId())).isPresent();
@@ -113,8 +130,8 @@ class BounceServiceTest {
     void 발송_행이_없는_영구_반송이_구독자보다_나중에_생긴_이벤트면_지금처럼_삭제한다() {
         Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
 
-        assertThat(service.handle(nextId(),
-                bouncedAt("verify-mail-id", "again@example.com", "2026-11-30T09:00:00.001Z", null)))
+        assertThat(service.handle(
+                        nextId(), bouncedAt("verify-mail-id", "again@example.com", "2026-11-30T09:00:00.001Z", null)))
                 .isEqualTo(WebhookResult.DELETED);
         assertThat(subscribers.findById(again.getId())).isEmpty();
     }
@@ -134,11 +151,11 @@ class BounceServiceTest {
     void data_created_at이_없으면_최상위_created_at으로_비교한다() {
         Subscriber again = subscriberCreatedAt("again@example.com", Instant.parse("2026-11-30T09:00:00Z"));
 
-        assertThat(service.handle(nextId(),
-                bouncedAt("verify-mail-id", "again@example.com", null, "2026-11-30T08:00:00.000Z")))
+        assertThat(service.handle(
+                        nextId(), bouncedAt("verify-mail-id", "again@example.com", null, "2026-11-30T08:00:00.000Z")))
                 .isEqualTo(WebhookResult.RECORDED);
-        assertThat(service.handle(nextId(),
-                bouncedAt("verify-mail-id", "again@example.com", null, "2026-11-30T10:00:00.000Z")))
+        assertThat(service.handle(
+                        nextId(), bouncedAt("verify-mail-id", "again@example.com", null, "2026-11-30T10:00:00.000Z")))
                 .isEqualTo(WebhookResult.DELETED);
         assertThat(subscribers.findById(again.getId())).isEmpty();
     }
@@ -209,7 +226,8 @@ class BounceServiceTest {
     void 서로_다른_날의_일시_반송_3번이면_삭제된다() {
         Subscriber a = active("a@example.com");
 
-        assertThat(service.handle(nextId(), transientBounce(sent(a, DAY1)))).isEqualTo(WebhookResult.SOFT_BOUNCE_COUNTED);
+        assertThat(service.handle(nextId(), transientBounce(sent(a, DAY1))))
+                .isEqualTo(WebhookResult.SOFT_BOUNCE_COUNTED);
         assertThat(streak(a)).isEqualTo(1);
         assertThat(service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(1)))))
                 .isEqualTo(WebhookResult.SOFT_BOUNCE_COUNTED);
@@ -228,7 +246,8 @@ class BounceServiceTest {
         service.handle(nextId(), transientBounce(sent(a, DAY1.plusDays(1))));
         assertThat(streak(a)).isEqualTo(2);
 
-        assertThat(service.handle(nextId(), delivered(sent(a, DAY1.plusDays(2))))).isEqualTo(WebhookResult.STREAK_RESET);
+        assertThat(service.handle(nextId(), delivered(sent(a, DAY1.plusDays(2)))))
+                .isEqualTo(WebhookResult.STREAK_RESET);
         assertThat(streak(a)).isZero();
 
         // 다시 1부터 센다: 3번째 일시 반송이 와도 연속은 1이라 삭제되지 않는다
@@ -335,10 +354,14 @@ class BounceServiceTest {
                 .isEqualTo(WebhookResult.RECORDED);
 
         assertThat(streak(a)).isZero();
-        assertThat(jdbc.queryForList("select event_id || '|' || event_type from processed_webhook_event order by 1",
-                String.class)).containsExactly("msg_sent|email.sent", "msg_undetermined|email.bounced");
-        assertThat(jdbc.queryForObject("select count(*) from information_schema.columns"
-                + " where table_name = 'processed_webhook_event'", Integer.class)).isEqualTo(3);
+        assertThat(jdbc.queryForList(
+                        "select event_id || '|' || event_type from processed_webhook_event order by 1", String.class))
+                .containsExactly("msg_sent|email.sent", "msg_undetermined|email.bounced");
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from information_schema.columns"
+                                + " where table_name = 'processed_webhook_event'",
+                        Integer.class))
+                .isEqualTo(3);
     }
 
     @Test
@@ -369,7 +392,9 @@ class BounceServiceTest {
 
     /** 그날 그 구독자에게 보낸 발송 행을 만들고 메시지 ID를 돌려준다. */
     private String sent(Subscriber subscriber, LocalDate day) {
-        DailyRun run = runs.findAll().stream().filter(r -> r.getRunDate().equals(day)).findFirst()
+        DailyRun run = runs.findAll().stream()
+                .filter(r -> r.getRunDate().equals(day))
+                .findFirst()
                 .orElseGet(() -> runs.save(new DailyRun(day, DailyRunStatus.SENT, NOW)));
         Delivery d = Delivery.forSubscriber(run, subscriber, NOW);
         String messageId = "re-" + day + "-" + subscriber.getId() + "-" + seq.incrementAndGet();
@@ -418,7 +443,8 @@ class BounceServiceTest {
 
     /** Resend 웹훅 본문 모양 (https://resend.com/docs/dashboard/webhooks/event-types). */
     static String event(String type, String messageId, String to, String bounceType) {
-        String bounce = bounceType == null ? ""
+        String bounce = bounceType == null
+                ? ""
                 : ",\"bounce\":{\"message\":\"x\",\"subType\":\"General\",\"type\":\"" + bounceType + "\"}";
         String recipients = to == null ? "[]" : "[\"" + to + "\"]";
         return "{\"type\":\"" + type + "\",\"created_at\":\"2026-11-30T00:00:00.000Z\",\"data\":{"

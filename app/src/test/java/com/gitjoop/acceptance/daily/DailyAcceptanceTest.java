@@ -60,24 +60,59 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
     /** 1위 레포의 hook (F-031 미리보기 문구 확인용). */
     static final String FIRST_HOOK = "1위 레포를 한 줄로 설명하는 hook";
 
-    @Autowired protected DailyBatchRunner runner;
-    @Autowired protected CollectStep collectStep;
-    @Autowired protected SelectStep selectStep;
-    @Autowired protected DetailStep detailStep;
-    @Autowired protected AnalyzeStep analyzeStep;
-    @Autowired protected PrepareStep prepareStep;
-    @Autowired protected SendStep sendStep;
-    @Autowired protected DailyRunTransitions transitions;
-    @Autowired protected OperatorAlertPort alerts;
-    @Autowired protected GitjoopProperties properties;
-    @Autowired private DailyRunRepository runs;
-    @Autowired private IntroductionRepository introductions;
-    @Autowired private DigestService digests;
-    @Autowired private RunAlertRepository runAlerts;
-    @Autowired private SubscriberRepository subscriberRepository;
-    @Autowired private MailContentRenderer mailContents;
-    @Autowired private EntityManager em;
-    @Autowired private PlatformTransactionManager transactionManager;
+    @Autowired
+    protected DailyBatchRunner runner;
+
+    @Autowired
+    protected CollectStep collectStep;
+
+    @Autowired
+    protected SelectStep selectStep;
+
+    @Autowired
+    protected DetailStep detailStep;
+
+    @Autowired
+    protected AnalyzeStep analyzeStep;
+
+    @Autowired
+    protected PrepareStep prepareStep;
+
+    @Autowired
+    protected SendStep sendStep;
+
+    @Autowired
+    protected DailyRunTransitions transitions;
+
+    @Autowired
+    protected OperatorAlertPort alerts;
+
+    @Autowired
+    protected GitjoopProperties properties;
+
+    @Autowired
+    private DailyRunRepository runs;
+
+    @Autowired
+    private IntroductionRepository introductions;
+
+    @Autowired
+    private DigestService digests;
+
+    @Autowired
+    private RunAlertRepository runAlerts;
+
+    @Autowired
+    private SubscriberRepository subscriberRepository;
+
+    @Autowired
+    private MailContentRenderer mailContents;
+
+    @Autowired
+    private EntityManager em;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     // ── 준비 ─────────────────────────────────────────────────
 
@@ -139,8 +174,19 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
     }
 
     DailyBatchRunner runner(AnalyzeStep analyze, PrepareStep prepare, SendStep send) {
-        return new DailyBatchRunner(collectStep, selectStep, detailStep, analyze, prepare, send, transitions, alerts,
-                runAlerts, digests, clock, properties);
+        return new DailyBatchRunner(
+                collectStep,
+                selectStep,
+                detailStep,
+                analyze,
+                prepare,
+                send,
+                transitions,
+                alerts,
+                runAlerts,
+                digests,
+                clock,
+                properties);
     }
 
     /** 설정의 미리보기 값만 바꾼 {@link DefaultPrepareStep}. 실제 빈처럼 한 트랜잭션에서 돈다. */
@@ -157,8 +203,16 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
      */
     SendStep sendStepWith(MailSender sender) {
         DailyMailService mail = new DailyMailService(mailContents, sender, properties, subscriberRepository);
-        return new DefaultSendStep(runs, digests, mail, em, clock, transactionManager, pauser,
-                defaultSendSetting("DEFAULT_MAX_PER_SECOND"), defaultSendSetting("DEFAULT_RATE_LIMIT_RETRIES"));
+        return new DefaultSendStep(
+                runs,
+                digests,
+                mail,
+                em,
+                clock,
+                transactionManager,
+                pauser,
+                defaultSendSetting("DEFAULT_MAX_PER_SECOND"),
+                defaultSendSetting("DEFAULT_RATE_LIMIT_RETRIES"));
     }
 
     /** {@link DefaultSendStep}의 설정 기본값(패키지 밖에서 보이지 않는 상수). main 코드는 고치지 않으므로 읽어 온다. */
@@ -168,17 +222,27 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     private GitjoopProperties withPreview(boolean previewMode) {
         GitjoopProperties p = properties;
-        GitjoopProperties.Mail mail = new GitjoopProperties.Mail(previewMode, p.mail().operatorAddress(),
-                p.mail().fromAddress());
-        return new GitjoopProperties(p.publicBaseUrl(), p.site(), mail, p.schedule(), p.llm(), p.subscription(),
-                p.bounce(), p.theme(), p.secrets());
+        GitjoopProperties.Mail mail = new GitjoopProperties.Mail(
+                previewMode, p.mail().operatorAddress(), p.mail().fromAddress());
+        return new GitjoopProperties(
+                p.publicBaseUrl(),
+                p.site(),
+                mail,
+                p.schedule(),
+                p.llm(),
+                p.subscription(),
+                p.bounce(),
+                p.theme(),
+                p.secrets());
     }
 
     // ── 확인 ─────────────────────────────────────────────────
 
     /** 정기 메일(미리보기 포함). 운영자 알림은 빼고. */
     List<SentMail> dailyMails() {
-        return mailSender.sent().stream().filter(m -> m.mail().subject().startsWith(SITE_SUBJECT_PREFIX)).toList();
+        return mailSender.sent().stream()
+                .filter(m -> m.mail().subject().startsWith(SITE_SUBJECT_PREFIX))
+                .toList();
     }
 
     List<SentMail> dailyMailsTo(String email) {
@@ -196,7 +260,9 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     /** 메일로 나간 운영자 알림(제목 {@code [깃줍 운영] …}). BE-031부터 늘 0통이어야 한다. */
     List<SentMail> alertMails() {
-        return mailSender.sent().stream().filter(m -> m.mail().subject().startsWith(ALERT_SUBJECT_PREFIX)).toList();
+        return mailSender.sent().stream()
+                .filter(m -> m.mail().subject().startsWith(ALERT_SUBJECT_PREFIX))
+                .toList();
     }
 
     Map<String, Object> runRow(LocalDate date) {
