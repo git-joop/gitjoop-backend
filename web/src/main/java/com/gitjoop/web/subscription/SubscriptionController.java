@@ -79,7 +79,7 @@ class SubscriptionController {
             return redirect("/subscribe/sent");
         }
         ModelAndView mav = page(SUBSCRIBE)
-                .addObject("form", new SubscribeForm(email == null ? "" : email, consented))
+                .addObject("form", new SubscribeForm(email == null ? "" : email, consented, result.errors()))
                 .addObject("errors", result.errors());
         mav.setStatus(HttpStatus.BAD_REQUEST);
         return mav;

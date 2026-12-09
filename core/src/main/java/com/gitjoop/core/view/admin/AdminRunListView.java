@@ -8,4 +8,9 @@ import java.util.List;
  * @param rows       최신순, 최근 60행
  * @param todayValue 실행 폼 날짜 기본값·최댓값 "2026-12-03" (KST 오늘)
  */
-public record AdminRunListView(List<AdminRunRowView> rows, String todayValue) {}
+public record AdminRunListView(List<AdminRunRowView> rows, String todayValue) {
+
+    public boolean hasRunning() {
+        return rows.stream().anyMatch(AdminRunRowView::running);
+    }
+}
