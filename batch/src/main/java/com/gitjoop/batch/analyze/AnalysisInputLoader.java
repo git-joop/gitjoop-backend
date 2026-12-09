@@ -18,10 +18,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * AI 분석 입력 조립 (02-architecture.md §2.3, F-023, F-024). 대상은 그날 소개 행 중 {@code analysis_status = PENDING}인
- * 행만이고, 순위·이력으로 대상을 다시 고르지 않는다(§2.6). 조회는 core 리포지토리 메서드로 한다(§3).
- */
 @Component
 class AnalysisInputLoader {
 
@@ -47,12 +43,10 @@ class AnalysisInputLoader {
         this.prompt = new AnalysisPrompt(properties.llm().maxInputChars());
     }
 
-    /** 그날 행. 없으면 {@link IllegalArgumentException}. */
     DailyRun run(long runId) {
         return Objects.requireNonNull(tx.execute(status -> loadRun(runId)));
     }
 
-    /** 그날 대기 행마다 할 일을 만든다 (순위순). */
     List<AnalysisJob> jobs(long runId) {
         return Objects.requireNonNull(tx.execute(status -> {
             DailyRun run = loadRun(runId);
@@ -62,10 +56,6 @@ class AnalysisInputLoader {
         }));
     }
 
-    /**
-     * 소개 행 1개의 할 일(분석 상태와 상관없이). 그날 그 레포의 상세 수집이 성공하지 않았으면 빈 값 (관리 페이지 A4·다시 분석,
-     * 02-architecture.md §6.5). 대기 행에 만드는 {@link #jobs}와 같은 입력·프롬프트다.
-     */
     Optional<AnalysisJob> jobWithDetail(long introId) {
         return Objects.requireNonNull(tx.execute(status -> introductions
                 .findById(introId)
@@ -85,7 +75,6 @@ class AnalysisInputLoader {
         return runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("daily_run이 없습니다: " + runId));
     }
 
-    /** 소개 행 1개의 입력. 트랜잭션 안에서 부른다. */
     AnalysisInput input(DailyRun run, Introduction intro) {
         Repo repo = intro.getRepo();
         Optional<TrendingEntry> entry =

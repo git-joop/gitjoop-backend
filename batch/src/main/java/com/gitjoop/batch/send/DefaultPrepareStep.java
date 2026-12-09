@@ -16,18 +16,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 5단계 메일 준비 (02-architecture.md §2.3, DEC-12, F-007, F-031). 한 트랜잭션에서:
- *
- * <ol>
- *   <li>소개 행마다 최종 분량 확정: {@code final_volume} = 그 시점의 {@code volume} ({@code FULL} 또는 {@code SHORT}).
- *       AI 실패·마감·한도·상세 수집 실패로 짧은 소개가 된 행은 앞 단계가 이미 {@code volume = SHORT}로 바꿔 두었다.</li>
- *   <li>{@code daily_run.preview}를 설정값({@code gitjoop.mail.preview-mode})으로 고정. 이미 고정돼 있으면 그대로 둔다.
- *       준비가 다시 불려도(§2.3: 준비 뒤 {@code READY} 전에 멈춘 경우) 처음 고정한 값이 그날 대상이다.</li>
- *   <li>{@link DigestService}로 제목·미리보기 문구를 만들어 {@code daily_run}에 저장(BE-006). preview를 먼저 고정해야 한다.</li>
- * </ol>
- * 상태 전이는 스케줄러(BE-012)가 한다.
- */
 @Service
 public class DefaultPrepareStep implements PrepareStep {
 

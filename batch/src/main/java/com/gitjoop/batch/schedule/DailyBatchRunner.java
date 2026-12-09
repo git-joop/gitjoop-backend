@@ -45,55 +45,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/**
- * 하루 배치의 순서와 상태 전이 (02-architecture.md §2.2·§2.3, BE-012). 단계는 결과만 돌려주고, 상태를 바꾸고 운영자 알림을
- * 보내는 것은 이 클래스뿐이다({@link DailyRunTransitions}로 바꿈).
- *
- * <p>상태는 <b>지금 실행 중이거나 다음에 실행할 단계</b>다. 단계가 끝나면 상태를 다음 단계 이름으로 바꿔 커밋하고 다음 단계를 부른다.
- * 그래서 몇 번을 불러도(tick 반복, 재시작) 같은 상태의 단계를 다시 부를 뿐이고 단계는 멱등이다.
- *
- * <ul>
- *   <li>{@link #checkClock()}: 시각 규칙. 05:00~05:04에 오늘 행이 없으면 {@code COLLECTING}으로 만들고, 05:05 이후에도
- *       없으면 {@code MISSED} + {@code COLLECT_MISSED} 알림. 08:05 이후에 {@code COLLECTING}~{@code READY}이면
- *       {@code SEND_MISSED} + 알림.</li>
- *   <li>{@link #advanceToday()}: 오늘 행의 상태에 맞는 단계를 차례로 부른다. {@code READY}는 08:00~08:04에만 발송으로 넘어간다.</li>
- *   <li>{@link #recoverInterruptedSend()}: 앱 시작 때 {@code SENDING}인 행이 있으면(날짜와 상관없이) 발송 단계를 다시 부르지 않고
- *       {@code SENT} + {@code send_interrupted = true} + {@code SEND_INTERRUPTED} 알림.</li>
- *   <li>{@link #runDay(LocalDate)}: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다(local 관리용 명령, 관리 페이지 배치 실행).
- *       07:50 마감을 보지 않는다(F-037, 01-backend-setup.md §5.1).</li>
- * </ul>
- *
- * <p><b>날짜 잠금</b> (02-architecture.md §2.1·§6.5, F-037). 같은 날짜의 단계는 앱 안에서 한 번에 하나만 돈다. 정기 배치
- * ({@link #advanceToday()}), 관리용 명령·관리 배치 실행({@link #runDay}), 다시 분석은 그 날짜를 먼저 잡아야
- * ({@link #tryLock}) 단계를 부르고 끝나면 놓는다({@link #unlock}). 잠금은 잡은 쪽({@link LockOwner})을 함께 기억한다.
- * 시각 규칙의 행 만들기는 잠금을 보지 않는다(조건부 전이로 겹침을 막음). 08:05 {@code SEND_MISSED}는 오늘 날짜를
- * {@link LockOwner#ADMIN_BATCH}가 잡고 있을 때만 건너뛴다(정기 배치가 잡고 있으면 그대로 바꿈). 잠금은 메모리에만 있다
- * (두 앱 사이의 잠금은 OPEN-14).
- *
- * 끝 상태 알림은 상태를 끝 상태로 바꾼 쪽만(조건부 전이에 성공한 쪽만) 보내므로 하루 1통이다. 새 알림 2종({@code ALL_SHORT},
- * {@code STEP_FAILED}, DEC-26)은 {@code run_alert}에 먼저 기록·커밋하고 넣었을 때만 보낸다. 보내기에 실패해도 다시 보내지 않는다(로그만).
- *
- * <p>단계가 {@link CancellationException}을 던지면(앱 종료 등 인터럽트) 상태를 바꾸지 않고 알림도 보내지 않는다. 그 밖의 예외는
- * 수집 단계면 수집 실패로 보고(재시도 없음, F-016), 다른 단계면 상태를 그대로 두고 다음 tick에서 같은 단계를 다시 부른다.
- * 선별·상세 수집·AI 분석(메일 준비 포함) 단계는 그날 그 단계의 첫 실패 때 {@code STEP_FAILED} 알림 1통을 보낸다. 같은 run·같은
- * 상태의 연속 실패 로그는 첫 번째만 스택과 함께 error, 이후는 스택 없이 횟수만 warn 한 줄이다(횟수는 메모리, BE-031).
- * 발송 단계가 예외로 끝나면 발송 도중 중단과 같이 처리한다.
- *
- * <p>{@code ANALYZING → READY}로 바꾼 뒤 그날 소개가 1개 이상이고 전체 소개가 0개면 {@code ALL_SHORT} 알림 1통(발송은 막지 않음).
- */
 @Component
 public class DailyBatchRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DailyBatchRunner.class);
 
-    /** 05:00 수집, 08:00 발송 시작의 허용 시간 (DEC-11). 05:04·08:04까지 시작하면 정상. */
     static final Duration START_GRACE = Duration.ofMinutes(5);
 
-    /** 08:05에 이 상태면 {@code SEND_MISSED} (§2.3). */
     static final Set<DailyRunStatus> NOT_YET_SENDING =
             EnumSet.of(COLLECTING, SELECTING, FETCHING_DETAIL, ANALYZING, READY);
 
-    /** 예외로 끝나면 그날 첫 실패 때 {@code STEP_FAILED} 알림을 보내는 상태 (02-architecture.md §2.3·§2.4, DEC-26 ②). */
     static final Set<DailyRunStatus> STEP_FAILED_ALERT = EnumSet.of(SELECTING, FETCHING_DETAIL, ANALYZING);
 
     static final String ALL_SHORT_KEY = "ALL_SHORT";
@@ -113,20 +74,14 @@ public class DailyBatchRunner {
     private final LocalTime collectAt;
     private final LocalTime sendAt;
 
-    /** 날짜 잠금을 잡은 쪽 (02-architecture.md §6.5). */
     public enum LockOwner {
-        /** 정기 배치(tick의 작업 스레드, {@link #advanceToday()}). */
         SCHEDULED,
-        /** 관리용 명령·관리 페이지 배치 실행({@link #runDay}). */
         ADMIN_BATCH,
-        /** 관리 페이지 다시 분석. */
         REANALYZE
     }
 
-    /** 지금 단계를 돌리는 날짜와 잡은 쪽. {@code locks}로 지킨다(08:05 판단과 잠금 잡기가 엇갈리지 않게). */
     private final Map<LocalDate, LockOwner> locks = new HashMap<>();
 
-    /** 같은 run·같은 상태의 연속 실패 횟수 (로그 요약용). 메모리에만 두므로 앱을 다시 시작하면 처음부터 센다. */
     private FailureStreak streak;
 
     private record FailureStreak(long runId, DailyRunStatus status, int count) {}
@@ -159,52 +114,35 @@ public class DailyBatchRunner {
         this.sendAt = properties.schedule().sendAt();
     }
 
-    // ── 날짜 잠금 ────────────────────────────────────────────────────
-
-    /**
-     * 그 날짜를 잡는다. 이미 누가 잡고 있으면 잡지 않는다.
-     *
-     * @return 잡았으면 {@code true}
-     */
     public boolean tryLock(LocalDate runDate, LockOwner owner) {
         synchronized (locks) {
             return locks.putIfAbsent(runDate, owner) == null;
         }
     }
 
-    /** 그 날짜를 {@code owner}가 잡고 있으면 놓는다. 다른 쪽이 잡고 있으면 아무것도 하지 않는다. */
     public void unlock(LocalDate runDate, LockOwner owner) {
         synchronized (locks) {
             locks.remove(runDate, owner);
         }
     }
 
-    /** 지금 단계를 돌리는 날짜(잡은 쪽과 상관없이). 없으면 빈 집합. 돌려준 집합은 고칠 수 없는 복사본이다. */
     public Set<LocalDate> runningDates() {
         synchronized (locks) {
             return Set.copyOf(locks.keySet());
         }
     }
 
-    /** 그 날짜를 잡은 쪽. 잡은 쪽이 없으면 {@code null}. */
     LockOwner lockOwner(LocalDate runDate) {
         synchronized (locks) {
             return locks.get(runDate);
         }
     }
 
-    /** 시각 규칙을 보고 오늘 배치를 할 수 있는 데까지 진행한다. 몇 번 불러도 각 단계는 하루 1번만 끝까지 돈다. */
     public void tick() {
         checkClock();
         advanceToday();
     }
 
-    // ── 시각 규칙 ────────────────────────────────────────────────────
-
-    /**
-     * 오늘 행 만들기({@code COLLECTING}/{@code MISSED})와 08:05 {@code SEND_MISSED}. 단계는 부르지 않는다. 행 만들기는 날짜
-     * 잠금을 보지 않고, 08:05 처리는 오늘 날짜를 관리 배치 실행({@link LockOwner#ADMIN_BATCH})이 잡고 있으면 하지 않는다.
-     */
     public void checkClock() {
         Instant now = clock.instant();
         LocalDateTime local = LocalDateTime.ofInstant(now, CoreConfiguration.ZONE);
@@ -231,12 +169,11 @@ public class DailyBatchRunner {
             return;
         }
         if (sendWindowClosed(today, local)) {
-            // 판단과 전이는 잠금을 쥔 채 한다: 관리 배치 실행이 날짜를 잡고 끝난 날을 다시 연 뒤에 SEND_MISSED로 덮지 않게.
-            // 알림(외부 호출)은 잠금 밖에서 보낸다.
             DailyRunStatus before;
             synchronized (locks) {
+                // 관리 배치 실행이 다시 연 날을 SEND_MISSED로 덮지 않게 판단과 전이를 잠금 안에서 한다.
                 if (locks.get(today) == LockOwner.ADMIN_BATCH) {
-                    return; // 관리 페이지가 오늘을 다시 돌리는 중 (§2.3 08:05)
+                    return;
                 }
                 before = transitions.transition(run.get().getId(), NOT_YET_SENDING, SEND_MISSED, now);
             }
@@ -265,12 +202,6 @@ public class DailyBatchRunner {
                 sendAt.plus(START_GRACE) + "까지 발송을 시작하지 못했습니다(그때 상태 " + before + "). 그날 메일은 보내지 않습니다.");
     }
 
-    // ── 앱 시작 ──────────────────────────────────────────────────────
-
-    /**
-     * 앱 시작 때 한 번 부른다. {@code SENDING}인 행은 날짜와 상관없이(어제 발송 중에 멈추고 다음 날 시작해도) 발송 도중 중단으로
-     * 끝낸다(§2.2, gitjoop-docs#60).
-     */
     public void recoverInterruptedSend() {
         Instant now = clock.instant();
         for (DailyRun run : transitions.findAllByStatus(SENDING)) {
@@ -285,12 +216,6 @@ public class DailyBatchRunner {
         }
     }
 
-    // ── 단계 진행 ────────────────────────────────────────────────────
-
-    /**
-     * 오늘 행이 있으면 상태에 맞는 단계를 차례로 부른다. 시각 규칙(08:00~08:04 발송, 08:05 놓침, 07:50 마감)을 지킨다.
-     * 오늘 날짜를 잡지 못하면(관리 실행·다시 분석이 도는 중) 단계를 부르지 않는다.
-     */
     public void advanceToday() {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
         Optional<DailyRun> run = transitions.find(today);
@@ -308,13 +233,6 @@ public class DailyBatchRunner {
         }
     }
 
-    /**
-     * 관리용 명령: 시각 규칙 없이 그 날짜의 배치를 끝까지 돈다. 행이 없으면 {@code COLLECTING}으로 만든다. 이미 끝 상태인 날은
-     * 아무것도 하지 않는다. 07:50 마감을 보지 않는다. 그 날짜를 {@link LockOwner#ADMIN_BATCH}로 잡고 돌고 끝나면 놓는다. 잡지
-     * 못하면(정기 배치·다른 실행이 도는 중) 단계를 부르지 않고 지금 상태를 돌려준다.
-     *
-     * @return 마친 뒤 상태. 날짜를 잡지 못했고 그날 행도 없으면 {@code null}
-     */
     public DailyRunStatus runDay(LocalDate runDate) {
         if (!tryLock(runDate, LockOwner.ADMIN_BATCH)) {
             log.warn("{} 날짜를 다른 실행({})이 잡고 있어 단계를 부르지 않는다", runDate, lockOwner(runDate));
@@ -327,12 +245,6 @@ public class DailyBatchRunner {
         }
     }
 
-    /**
-     * {@link #runDay}와 같고, 날짜는 부르는 쪽이 이미 {@link LockOwner#ADMIN_BATCH}로 잡고 있다(관리 페이지 배치 실행이
-     * 요청 스레드에서 잡고 실행 스레드에서 부름). 잠금은 놓지 않는다(잡은 쪽이 놓음).
-     *
-     * @throws IllegalStateException 그 날짜를 {@link LockOwner#ADMIN_BATCH}가 잡고 있지 않을 때
-     */
     public DailyRunStatus runDayLocked(LocalDate runDate) {
         if (lockOwner(runDate) != LockOwner.ADMIN_BATCH) {
             throw new IllegalStateException("관리 배치 실행이 날짜를 잡고 있지 않다: " + runDate);
@@ -342,9 +254,6 @@ public class DailyBatchRunner {
         return transitions.findById(run.getId()).map(DailyRun::getStatus).orElseThrow();
     }
 
-    /**
-     * @param timed {@code true}면 시각 규칙(07:50 마감 포함)을 지킨다. {@code false}면 시각과 상관없이 끝까지 간다(관리용 명령).
-     */
     private void advance(long runId, boolean timed) {
         while (!Thread.currentThread().isInterrupted()) {
             DailyRun run = transitions.findById(runId).orElse(null);
@@ -376,7 +285,6 @@ public class DailyBatchRunner {
         }
     }
 
-    /** 단계 예외: 로그(연속 실패는 요약)와 그날 그 단계의 첫 실패 알림. 상태는 그대로 두고 다음 tick에서 다시 부른다. */
     private void stepFailed(DailyRun run, DailyRunStatus status, RuntimeException e) {
         int count = countFailure(run.getId(), status);
         String causes = LogSafe.describe(e);
@@ -403,7 +311,6 @@ public class DailyBatchRunner {
         return count;
     }
 
-    /** 그 상태의 단계가 예외 없이 끝나면 연속 실패 횟수를 지운다. */
     private synchronized void clearStreak(long runId, DailyRunStatus status) {
         FailureStreak s = streak;
         if (s != null && s.runId() == runId && s.status() == status) {
@@ -411,13 +318,12 @@ public class DailyBatchRunner {
         }
     }
 
-    /** 상태에 맞는 단계를 부르고 다음 상태로 바꾼다. 다음 단계로 계속 가면 {@code true}. */
     private boolean step(DailyRun run, DailyRunStatus status, boolean timed) {
         long id = run.getId();
         return switch (status) {
             case COLLECTING -> collect(run);
             case SELECTING -> {
-                selectStep.run(id); // 결과는 SELECTED 하나뿐이라 보지 않는다 (gitjoop-docs#46)
+                selectStep.run(id);
                 yield transitions.transition(id, SELECTING, FETCHING_DETAIL, clock.instant());
             }
             case FETCHING_DETAIL -> {
@@ -425,7 +331,7 @@ public class DailyBatchRunner {
                 yield transitions.transition(id, FETCHING_DETAIL, ANALYZING, clock.instant());
             }
             case ANALYZING -> {
-                analyzeStep.run(id, timed); // 정기 배치만 07:50 마감을 본다 (BE-005, F-037)
+                analyzeStep.run(id, timed);
                 prepareStep.run(id);
                 boolean ready = transitions.transition(id, ANALYZING, READY, clock.instant());
                 if (ready) {
@@ -434,7 +340,7 @@ public class DailyBatchRunner {
                 yield ready;
             }
             case READY -> send(run, timed);
-            default -> false; // SENDING(앱 시작 때만 처리)과 끝 상태
+            default -> false;
         };
     }
 
@@ -463,15 +369,15 @@ public class DailyBatchRunner {
         if (timed
                 && LocalDateTime.ofInstant(now, CoreConfiguration.ZONE)
                         .isBefore(run.getRunDate().atTime(sendAt))) {
-            return false; // 08:00 전. 다음 tick에서 다시 본다
+            return false;
         }
         if (!transitions.transition(run.getId(), READY, SENDING, now)) {
             return false;
         }
         try {
-            sendStep.run(run.getId()); // 결과 값은 보지 않는다 (gitjoop-docs#51)
+            sendStep.run(run.getId());
         } catch (CancellationException e) {
-            throw e; // SENDING 그대로. 다시 시작하면 발송 도중 중단으로 끝낸다
+            throw e;
         } catch (RuntimeException e) {
             log.error("{} 발송 단계 예외. 발송 도중 중단으로 끝낸다", run.getRunDate(), e);
             finishInterrupted(run, clock.instant(), "발송 단계가 오류로 멈췄습니다.");
@@ -481,10 +387,6 @@ public class DailyBatchRunner {
         return false;
     }
 
-    /**
-     * {@code READY}가 된 날: 소개가 1개 이상이고 전체 소개({@code FULL})가 0개면 {@code ALL_SHORT} 알림 1통 (DEC-26 ①).
-     * 확인이 실패해도 발송 흐름은 막지 않는다(로그만).
-     */
     private void checkAllShort(DailyRun run) {
         try {
             DailyRun ready = transitions.findById(run.getId()).orElse(run);
@@ -504,7 +406,6 @@ public class DailyBatchRunner {
         }
     }
 
-    /** {@code run_alert}에 먼저 기록·커밋하고, 넣었을 때만 보낸다. 보내기에 실패해도 기록은 남아 다시 보내지 않는다. */
     private void alertOnce(DailyRun run, String key, AlertType type, String message) {
         boolean first;
         try {

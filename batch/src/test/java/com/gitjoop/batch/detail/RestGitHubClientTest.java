@@ -77,6 +77,43 @@ class RestGitHubClientTest {
     }
 
     @Test
+    void 루트에_CHANGELOG_후보가_여럿이면_md를_먼저_그다음_이름순으로_고른다() {
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/"))
+                .andRespond(withSuccess("""
+                        [{"name":"changelog.txt","path":"changelog.txt","type":"file"},
+                         {"name":"CHANGELOG","path":"CHANGELOG","type":"file"},
+                         {"name":"Changelog.md","path":"Changelog.md","type":"file"}]""", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/Changelog.md"))
+                .andRespond(withSuccess("md", MediaType.TEXT_PLAIN));
+        server.expect(requestTo(BASE + "/repos/octo/dog/contents/"))
+                .andRespond(withSuccess("""
+                        [{"name":"changelog.txt","path":"changelog.txt","type":"file"},
+                         {"name":"CHANGELOG","path":"CHANGELOG","type":"file"}]""", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/repos/octo/dog/contents/CHANGELOG"))
+                .andRespond(withSuccess("plain", MediaType.TEXT_PLAIN));
+
+        assertThat(client.fetchChangelog("octo", "cat")).contains("md");
+        assertThat(client.fetchChangelog("octo", "dog")).contains("plain");
+        server.verify();
+    }
+
+    @Test
+    void 응답에_charset이_없어도_README와_CHANGELOG를_UTF_8로_읽는다() {
+        byte[] korean = "# 고양이\n- 한글".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        server.expect(requestTo(BASE + "/repos/octo/cat/readme"))
+                .andRespond(withSuccess(korean, MediaType.APPLICATION_OCTET_STREAM));
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/"))
+                .andRespond(withSuccess("""
+                        [{"name":"CHANGELOG.md","path":"CHANGELOG.md","type":"file"}]""", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/CHANGELOG.md"))
+                .andRespond(withSuccess(korean, MediaType.APPLICATION_OCTET_STREAM));
+
+        assertThat(client.fetchReadme("octo", "cat")).contains("# 고양이\n- 한글");
+        assertThat(client.fetchChangelog("octo", "cat")).contains("# 고양이\n- 한글");
+        server.verify();
+    }
+
+    @Test
     void CHANGELOG가_없으면_정상으로_비어_있다() {
         server.expect(requestTo(BASE + "/repos/octo/cat/contents/"))
                 .andRespond(withSuccess("""

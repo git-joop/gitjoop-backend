@@ -33,29 +33,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Component;
 
-/**
- * 관리 페이지의 실행 (02-architecture.md §6.5 "실행", F-037~F-039). {@link AdminBatchPort} 구현.
- *
- * <ul>
- *   <li><b>배치 실행</b>: 요청 스레드에서 날짜를 {@link LockOwner#ADMIN_BATCH}로 잡고, 끝난 날이면 다시 연 뒤
- *       {@link AdminBatchExecutor}에서 {@link DailyBatchRunner#runDayLocked}(시각 규칙·07:50 마감 없이 끝까지)를 돌린다.
- *       관리 실행은 앱 전체에서 한 번에 하나다. 실행이 끝나거나 예외가 나면 날짜를 놓는다.</li>
- *   <li><b>다시 분석</b>: 날짜를 {@link LockOwner#REANALYZE}로 잡고 요청 스레드에서 AI를 1번 부른다({@link Reanalyzer}).
- *       운영자 알림은 보내지 않는다.</li>
- *   <li><b>미리보기 다시 보내기</b>: 그날 메일을 지금 다시 조립해 운영자 주소에만 1통. {@code delivery} 행을 만들지 않는다.
- *       이 클래스는 이메일을 다루는 코드로 보고, 예외 로그는 클래스 이름 사슬만 남긴다(§4.3).</li>
- * </ul>
- * 앱이 닫힐 때({@link #destroy()}) 실행기를 먼저 닫는다: 이 빈이 DB·단계 빈보다 먼저 닫히므로 실행 중인 단계가 DB를 쓰는 동안
- * 인터럽트하고 기다릴 수 있다.
- */
 @Component
 public class AdminBatchService implements AdminBatchPort, DisposableBean {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBatchService.class);
 
-    /** 이미 발송했거나 발송 중인 날 (배치 실행 거절). */
     static final Set<DailyRunStatus> ALREADY_SENT = Set.of(SENT, SENDING);
-    /** 다시 분석할 수 있는 그날 상태 (F-038). */
     static final Set<DailyRunStatus> REANALYZABLE = Set.of(SENT, SEND_MISSED);
 
     private final DailyBatchRunner runner;
@@ -68,7 +51,6 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
     private final DailyMailService mail;
     private final Clock clock;
 
-    /** 지금 도는 관리 배치 실행의 날짜. 없으면 null. {@code this}로 지킨다. */
     private LocalDate adminRunning;
 
     public AdminBatchService(
@@ -92,8 +74,6 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         this.clock = clock;
     }
 
-    // ── 배치 실행 (F-037) ─────────────────────────────────────
-
     @Override
     public BatchStartResult startDailyBatch(LocalDate date) {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
@@ -110,13 +90,13 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
                         : BatchStartResult.OTHER_DATE_RUNNING;
             }
             if (!runner.tryLock(date, LockOwner.ADMIN_BATCH)) {
-                return BatchStartResult.ALREADY_RUNNING; // 정기 배치·다시 분석이 그 날짜를 돌리는 중
+                return BatchStartResult.ALREADY_RUNNING;
             }
             adminRunning = date;
         }
         boolean handedOff = false;
         try {
-            // 잡은 뒤 상태를 다시 읽어 판단한다 (잡기 전에 정기 배치가 발송까지 갔을 수 있음)
+            // 잡기 전에 정기 배치가 발송까지 갔을 수 있어 잡은 뒤 상태를 다시 읽는다.
             Optional<DailyRun> run = transitions.find(date);
             if (run.isPresent() && ALREADY_SENT.contains(run.get().getStatus())) {
                 return BatchStartResult.ALREADY_SENT;
@@ -137,7 +117,6 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         }
     }
 
-    /** 실행 스레드에서 돈다. 끝나거나 예외가 나면 날짜를 놓는다. */
     private void runDay(LocalDate date) {
         try {
             DailyRunStatus status = runner.runDayLocked(date);
@@ -170,8 +149,6 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         return runner.runningDates();
     }
 
-    // ── 다시 분석 (F-038) ─────────────────────────────────────
-
     @Override
     public ReanalyzeResult reanalyze(LocalDate date, String fullName) {
         Optional<DailyRun> run = transitions.find(date);
@@ -190,7 +167,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
             return ReanalyzeResult.BATCH_RUNNING;
         }
         try {
-            // 잡은 뒤 다시 확인: 잡기 전에 관리 배치 실행이 끝난 날을 다시 열었을 수 있음
+            // 잡기 전에 관리 배치 실행이 끝난 날을 다시 열었을 수 있어 잡은 뒤 다시 확인한다.
             DailyRunStatus status = transitions
                     .findById(run.get().getId())
                     .map(DailyRun::getStatus)
@@ -210,14 +187,11 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         }
     }
 
-    /** 그날 그 레포(대소문자 무시)의 소개 행. 이름은 관리 조회 서비스와 같은 방법으로 찾는다. */
     private Optional<Introduction> introOf(DailyRun run, String fullName) {
         return repos.findBestByFullNameIgnoreCase(fullName)
                 .flatMap(repo ->
                         introductions.findOfRunForRepo(run, repo).stream().findFirst());
     }
-
-    // ── 미리보기 다시 보내기 (F-039) ──────────────────────────
 
     @Override
     public PreviewResendResult resendPreview(LocalDate date) {
@@ -233,12 +207,10 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
             log.info("미리보기 다시 보내기: {} 운영자 주소로 1통", date);
             return PreviewResendResult.SENT;
         } catch (RuntimeException e) {
-            log.warn("미리보기 다시 보내기 실패: {} ({})", date, LogSafe.describe(e)); // 주소가 든 메시지는 남기지 않음 (§4.3)
+            log.warn("미리보기 다시 보내기 실패: {} ({})", date, LogSafe.describe(e));
             return PreviewResendResult.FAILED;
         }
     }
-
-    // ── AI 입력 (A4) ──────────────────────────────────────────
 
     @Override
     public Optional<AdminPrompt> analysisInput(LocalDate date, String fullName) {
@@ -249,9 +221,9 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
                 .map(request -> new AdminPrompt(AnalysisPrompt.SYSTEM_PROMPT, request.userPrompt()));
     }
 
-    /** 앱 종료: 관리 배치 실행 스레드를 인터럽트하고 최대 30초 기다린다. */
     @Override
     public void destroy() {
+        // 이 빈이 DB·단계 빈보다 먼저 닫혀야 실행 중인 단계를 인터럽트하고 기다릴 수 있다.
         executor.close();
     }
 }

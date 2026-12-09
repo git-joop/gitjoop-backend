@@ -83,6 +83,19 @@ class AnalysisPromptTest {
     }
 
     @Test
+    void 발행일이_같은_릴리스는_입력_순서대로_넣는다() {
+        Instant same = Instant.parse("2026-11-24T00:00:00Z");
+        List<AnalysisInput.ReleaseNote> releases = List.of(
+                new AnalysisInput.ReleaseNote("v2.0.0", null, same, "b"),
+                new AnalysisInput.ReleaseNote("v1.0.0", null, same, "a"),
+                new AnalysisInput.ReleaseNote("v3.0.0", null, same, "c"));
+
+        assertThat(AnalysisPrompt.releasesInPrompt(withReleases(releases)))
+                .extracting(AnalysisInput.ReleaseNote::tag)
+                .containsExactly("v2.0.0", "v1.0.0", "v3.0.0");
+    }
+
+    @Test
     void 릴리스가_5개_이하면_개수_표기가_없다() {
         for (int count : new int[] {0, 1, 5}) {
             AnalysisInput in = withReleases(IntStream.rangeClosed(1, count)

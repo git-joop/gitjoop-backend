@@ -17,6 +17,7 @@ import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.digest.DigestService;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
@@ -169,6 +170,27 @@ class SendStepTest {
         assertThatThrownBy(() -> sendStep.run(run.getId())).isInstanceOf(IllegalStateException.class);
         assertThat(deliveriesOf(run)).isEmpty();
         assertThat(mail.sent()).isEmpty();
+    }
+
+    @Test
+    void 메일_내용을_만들지_못하면_발송_행을_만들지_않아_다시_실행하면_모두_보낸다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        DigestService broken = new DigestService(null, null, null) {
+            @Override
+            public DigestView build(DailyRun r) {
+                throw new IllegalStateException("테스트: 내용 조립 실패");
+            }
+        };
+        SendStep failing = new DefaultSendStep(runs, broken, mail, em, clock, transactionManager, pauser, 5, 3);
+
+        assertThatThrownBy(() -> failing.run(run.getId())).isInstanceOf(IllegalStateException.class);
+        assertThat(deliveriesOf(run)).isEmpty();
+        assertThat(mail.attempts()).isEmpty();
+
+        assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(2, 0, 0));
+        assertThat(mail.sent()).containsExactly("a@example.com", "b@example.com");
     }
 
     // ── 최대 1번 ───────────────────────────────────────────────────────────
@@ -533,6 +555,27 @@ class SendStepTest {
 
         sendStep.run(run.getId()); // 다시 불려도 "보내는 중" 행은 다시 보내지 않는다
         assertThat(mail.sent()).containsExactly("b@example.com", "c@example.com");
+    }
+
+    @Test
+    void 발송_속도_대기_중_인터럽트되면_다음_행은_보내는_중이_아니라_대기로_남는다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        pauser.interruptNextPause();
+
+        try {
+            assertThatThrownBy(() -> sendStep.run(run.getId())).isInstanceOf(CancellationException.class);
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertThat(mail.sent()).containsExactly("a@example.com");
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of("a@example.com", DeliveryStatus.SENT, "b@example.com", DeliveryStatus.PENDING));
+
+        sendStep.run(run.getId());
+        assertThat(mail.sent()).containsExactly("a@example.com", "b@example.com");
     }
 
     @Test

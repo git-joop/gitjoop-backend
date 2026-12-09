@@ -11,10 +11,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
-/**
- * {@code local} 전용 가짜 {@link GitHubClient} (05-tickets.md §3.2, 01-backend-setup.md §6.2).
- * GitHub에 요청하지 않고, 어떤 레포든 고정된 기본 정보·README·정식 릴리스 1개를 돌려준다. CHANGELOG는 없다.
- */
 @Component
 @Profile("local")
 public class LocalGitHubClient implements GitHubClient {

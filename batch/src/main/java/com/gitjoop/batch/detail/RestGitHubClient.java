@@ -14,23 +14,12 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * {@link RestClient}로 GitHub REST API를 직접 부른다 (01-backend-setup.md §4.2).
- * 레포 기본 정보, README, 루트 CHANGELOG, 릴리스만 가져온다.
- *
- * <ul>
- *   <li>README·CHANGELOG가 없으면(404) {@link Optional#empty()}.
- *   <li>그 밖의 HTTP 오류·네트워크 오류·응답을 읽을 수 없음은 {@link GitHubClientException}.
- * </ul>
- */
 class RestGitHubClient implements GitHubClient {
 
     static final String API_VERSION = "2022-11-28";
     static final String JSON = "application/vnd.github+json";
     static final String RAW = "application/vnd.github.raw+json";
-    /** 한 번에 받는 릴리스 수. 직전 상세 수집(하루 전) 이후 릴리스와 최근 3개를 고르기에 충분하다. */
     static final int RELEASES_PER_PAGE = 30;
-    /** 루트 CHANGELOG 파일 이름 (대소문자 무시). */
     static final Pattern CHANGELOG_NAME = Pattern.compile("(?i)changelog(\\.(md|markdown|txt|rst|adoc))?");
 
     private final RestClient restClient;
@@ -92,7 +81,6 @@ class RestGitHubClient implements GitHubClient {
                 .filter(c -> "file".equals(c.type())
                         && c.name() != null
                         && CHANGELOG_NAME.matcher(c.name()).matches())
-                // CHANGELOG.md를 먼저, 그다음 이름순
                 .min(Comparator.comparing(
                                 (ContentJson c) -> !c.name().toLowerCase().endsWith(".md"))
                         .thenComparing(ContentJson::name));
@@ -136,12 +124,10 @@ class RestGitHubClient implements GitHubClient {
                 .toList();
     }
 
-    /** README·CHANGELOG 원문은 응답에 charset이 없어도 UTF-8로 읽는다 (기본값 ISO-8859-1이면 한글이 깨짐). */
     private static String utf8(byte[] bytes) {
         return new String(bytes, StandardCharsets.UTF_8);
     }
 
-    /** 404면 비어 있음(정상), 그 밖의 실패는 예외. */
     private <T> Optional<T> optional(String owner, String name, String what, Fetch<T> fetch) {
         try {
             return Optional.ofNullable(fetch.get());
