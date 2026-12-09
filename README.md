@@ -8,10 +8,28 @@
 ## 개발 환경
 
 - Java 25 (Gradle toolchain이 없으면 자동으로 받습니다), Docker
-- 빌드·테스트: `./gradlew build` (DB 테스트는 Testcontainers로 `postgres:18`을 띄웁니다)
+- 빌드·테스트·코드 규칙 검사: `./gradlew check` (DB 테스트는 Testcontainers로 `postgres:18`을 띄웁니다). 규칙은 gitjoop-docs `design/06-code-rules.md`
+- 클론마다 한 번 커밋 전 비밀값 검사(gitleaks) hook을 켭니다. worktree도 같은 설정을 씁니다.
+
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+
+  `.githooks/pre-commit`이 스테이징한 내용을 `gitleaks git --pre-commit --staged`로 검사합니다. gitleaks 8.30.1 실행 파일이 없으면 Docker 이미지 `ghcr.io/gitleaks/gitleaks:v8.30.1`을 씁니다(둘 다 없으면 커밋이 멈춥니다).
 - 로컬 실행: `./gradlew :app:bootRun --args='--spring.profiles.active=local'`
   - 루트 `compose.yaml`의 `postgres:18`이 함께 뜨고, Flyway가 스키마를 만든 뒤 JPA가 검증(`ddl-auto: validate`)합니다.
   - 8080 포트가 사용 중이면 `--server.port=18080`을 덧붙입니다.
+
+## CI
+
+`.github/workflows/ci.yml`이 main 대상 PR과 main 푸시에서 두 작업을 돌립니다. 둘 다 통과해야 머지합니다.
+
+| 작업 | 하는 일 |
+| --- | --- |
+| `check` | `./gradlew check`: 테스트, 코드 규칙 검사, 마이그레이션 검사(`:core:checkMigrationsUnchanged`). 실패하면 테스트 보고서(`**/build/reports/tests/`)를 아티팩트 `test-reports`로 올립니다. |
+| `gitleaks` | `gitleaks git --redact`로 히스토리 전체의 비밀값을 검사합니다. 테스트용 가짜 값 3곳은 `.gitleaksignore`에 지문으로 적혀 있고, 새 탐지는 지문을 더하지 않고 값을 고칩니다. |
+
+마이그레이션 검사는 `core/src/main/resources/db/migration/`에서 이미 main에 들어간 파일을 고치거나 지우거나 이름을 바꾸면 실패합니다(새 파일 추가만 허용). PR·로컬에서는 `git merge-base HEAD origin/main`과, main 푸시에서는 `HEAD^`와 비교하고, `origin/main`이 없는 클론에서는 "비교 기준 없음"을 출력하고 넘어갑니다.
 
 ## 모듈
 

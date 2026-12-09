@@ -1,0 +1,44 @@
+#!/bin/sh
+set -u
+
+GITLEAKS_VERSION=8.30.1
+B10='[B-10] 비밀값은 커밋하지 않습니다. 값을 지우고 환경 변수·deploy/*.env로 옮기세요. 테스트용 가짜 값이면 test-로 시작하는 짧은 값으로 바꾸세요. (design/06-code-rules.md B-10)'
+
+top=$(git rev-parse --show-toplevel) || exit 1
+cd "$top" || exit 1
+log=$(mktemp) || exit 1
+trap 'rm -f "$log"' EXIT
+
+if command -v gitleaks >/dev/null 2>&1 && gitleaks version 2>/dev/null | grep -qx "v\{0,1\}$GITLEAKS_VERSION"; then
+    gitleaks git --pre-commit --staged --redact --verbose --no-color . >"$log" 2>&1
+    status=$?
+elif command -v docker >/dev/null 2>&1; then
+    common=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
+    index_env=""
+    if [ -n "${GIT_INDEX_FILE:-}" ]; then
+        case "$GIT_INDEX_FILE" in
+            /*) index_env="GIT_INDEX_FILE=$GIT_INDEX_FILE" ;;
+            *) index_env="GIT_INDEX_FILE=$top/$GIT_INDEX_FILE" ;;
+        esac
+    fi
+    docker run --rm --user "$(id -u):$(id -g)" \
+        -v "$top:$top" -v "$common:$common" -w "$top" \
+        ${index_env:+-e "$index_env"} \
+        "ghcr.io/gitleaks/gitleaks:v$GITLEAKS_VERSION" \
+        git --pre-commit --staged --redact --verbose --no-color . >"$log" 2>&1
+    status=$?
+else
+    echo "[B-10] gitleaks $GITLEAKS_VERSION 실행 파일이나 Docker가 있어야 커밋 전 비밀값 검사를 돌릴 수 있습니다. 둘 중 하나를 설치하세요. (design/06-code-rules.md B-10)" >&2
+    exit 1
+fi
+
+if [ "$status" -ne 0 ]; then
+    cat "$log" >&2
+    echo "$B10" >&2
+    exit "$status"
+fi
+if grep -q ' ERR ' "$log"; then
+    cat "$log" >&2
+    echo "[B-10] gitleaks가 검사를 끝내지 못했습니다. 위 오류를 고친 뒤 다시 커밋하세요. (design/06-code-rules.md B-10)" >&2
+    exit 1
+fi
