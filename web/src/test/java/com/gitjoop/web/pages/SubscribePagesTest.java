@@ -161,6 +161,18 @@ class SubscribePagesTest {
     }
 
     @Test
+    void W2_구독_폼은_POST_subscribe이고_브라우저_검사로_이메일_형식과_동의를_요구한다() throws Exception {
+        org.jsoup.nodes.Element form =
+                org.jsoup.Jsoup.parse(render("pages/subscribe", "blank")).selectFirst("form.subscribe-form");
+        assertThat(form).isNotNull();
+        assertThat(form.attr("method")).isEqualTo("post");
+        assertThat(form.attr("action")).isEqualTo("/subscribe");
+        assertThat(form.select("input[type=email][name=email][required]")).hasSize(1);
+        assertThat(form.select("input[type=checkbox][name=consent][value=true][required]"))
+                .hasSize(1);
+    }
+
+    @Test
     void W3은_입력한_이메일_주소를_보여주지_않는다() throws Exception {
         String html = render("pages/subscribe-sent", "default");
         assertThat(html).doesNotContain(SubscribePageProbeController.TYPED_EMAIL, "@example.com");

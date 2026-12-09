@@ -293,6 +293,30 @@ class ArchivePagesTest {
     }
 
     @Test
+    void W1_짧은_구독_폼도_브라우저_검사로_이메일_형식과_동의를_요구한다() throws Exception {
+        org.jsoup.nodes.Element form =
+                org.jsoup.Jsoup.parse(render("home", "latest")).selectFirst("form.subscribe-form");
+        assertThat(form).isNotNull();
+        assertThat(form.attr("action")).isEqualTo("/subscribe");
+        assertThat(form.select("input[type=email][name=email][required]")).hasSize(1);
+        assertThat(form.select("input[type=checkbox][name=consent][value=true][required]"))
+                .hasSize(1);
+    }
+
+    @Test
+    void W8_list는_모든_날짜를_한_페이지에_보이고_페이지_나눔과_미리보기_표시가_없다() throws Exception {
+        org.jsoup.nodes.Document html = org.jsoup.Jsoup.parse(render("archive-list", "list"));
+        List<String> links = html.select("main a[href^=/archive/]").eachAttr("href");
+        assertThat(links)
+                .containsExactlyElementsOf(samples.archiveList().items().stream()
+                        .map(item -> item.url())
+                        .toList());
+        assertThat(html.select("a[href*=page=], a[rel=next], a[rel=prev], nav.pagination"))
+                .isEmpty();
+        assertThat(html.select("main").text()).doesNotContain("미리보기", "다음 페이지", "이전 페이지");
+    }
+
+    @Test
     void W10_no_intro는_빈_상태_문구와_이력만_보여준다() throws Exception {
         String html = render("repo", "no-intro");
         var repo = samples.repoNoIntro();

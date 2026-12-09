@@ -109,6 +109,15 @@ class CommonFragmentsTest {
     }
 
     @Test
+    void 꼬리_첫_줄은_서비스_이름과_소개_한_줄이다() throws Exception {
+        String footer = block(page(""), "footer", "site-footer");
+        assertThat(footer)
+                .contains(
+                        "<p class=\"site-footer__about\"><strong>깃줍</strong> · GitHub Trending에서 주운 레포를 아침 8시에 한국어 메일로 보내 드려요.</p>");
+        assertThat(footer.indexOf("site-footer__about")).isLessThan(footer.indexOf("site-footer__links"));
+    }
+
+    @Test
     void 유형_배지_조각과_스타일이_없다() throws Exception {
         // FE-005: 유형 배지(탑10·신규·재등장)는 지웠다 (04-ui-design.md §4.2, §6)
         assertThat(WebAssets.FRAGMENTS.resolve("badge.html")).doesNotExist();

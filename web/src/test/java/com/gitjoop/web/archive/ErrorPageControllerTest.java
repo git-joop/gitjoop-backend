@@ -82,6 +82,12 @@ class ErrorPageControllerTest {
     }
 
     @Test
+    void 그_밖의_4xx도_상태_코드를_유지한_error_404다() throws Exception {
+        MvcResult error = mvc.perform(errorDispatch(400, "/archive", null)).andReturn();
+        expectPage(error, 400, "error/404", NOT_FOUND_META);
+    }
+
+    @Test
     void 오류_경로를_직접_열면_404다() throws Exception {
         MvcResult result =
                 mvc.perform(get("/error").accept(MediaType.TEXT_HTML)).andReturn();
