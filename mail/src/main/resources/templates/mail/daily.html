@@ -1,13 +1,4 @@
 <!DOCTYPE html>
-<!--/*
-  정기 메일 HTML (FE-004·FE-005, 04-ui-design.md §4, 03-frontend-stack.md §4).
-  구조: 머리말 → "오늘의 탑10" 섹션 하나 → 꼬리말 (§4.1).
-  모델: digest, unsubscribeUrl, site, theme (02-architecture.md §6.4).
-  - 표 레이아웃, 본문 폭 600px(좁은 화면에서는 100%), 인라인 스타일만. 스타일 블록·외부 CSS·이미지 없음.
-  - 색·글꼴은 theme 값만 쓴다(라이트 고정). 색 코드·글꼴 이름을 직접 쓰지 않는다 (DEC-19).
-  - 메일에는 easyExplanation·근거 문구·detail을 쓰지 않는다 (DEC-2).
-  - 카드 조각은 mail/fragments/cards.html. 색은 theme.light['토큰'], 글꼴은 theme.fontMail.
-*/-->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
 <meta charset="UTF-8">
@@ -27,13 +18,11 @@
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
              th:style="|width:100%;max-width:600px;background-color:${theme.light['bg']};font-family:${theme.fontMail};color:${theme.light['text']};|">
 
-        <!--/* 미리보기 메일 띠 (DEC-4, F-007): digest.preview일 때만 */-->
         <tr th:if="${digest.preview}">
           <td th:style="|padding:10px 16px;background-color:${theme.light['preview-bg'] ?: theme.light['surface']};color:${theme.light['preview-text'] ?: theme.light['text']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:center;border-radius:6px;|"
               th:attr="bgcolor=${theme.light['preview-bg'] ?: theme.light['surface']}">미리보기 메일이에요 · 구독자에게는 발송되지 않았어요</td>
         </tr>
 
-        <!--/* ① 머리말 */-->
         <tr>
           <td style="padding:20px 4px 16px 4px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
@@ -59,12 +48,10 @@
           </td>
         </tr>
 
-        <!--/* 레포가 하나도 없는 날 (정상 흐름에서는 보내지 않지만 비어 보이지 않게) */-->
         <tr th:if="${digest.empty}">
           <td th:style="|padding:24px 16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-muted']};text-align:center;|">오늘은 주울 게 없었어요</td>
         </tr>
 
-        <!--/* ② 오늘의 탑10: 그날 소개 행 전부(digest.top10), 순위순. 전체 소개 카드와 짧은 소개 한 줄이 순위대로 섞인다 (§4.1) */-->
         <tr th:if="${!#lists.isEmpty(digest.top10)}">
           <td style="padding:8px 0 0 0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
@@ -78,7 +65,6 @@
           </td>
         </tr>
 
-        <!--/* ③ 꼬리말 */-->
         <tr>
           <td th:style="|padding:28px 4px 8px 4px;border-top:1px solid ${theme.light['border']};font-family:${theme.fontMail};font-size:13px;line-height:1.7;color:${theme.light['text-muted']};|">
             <p style="margin:0 0 8px 0;"><a th:href="${digest.archiveUrl}"

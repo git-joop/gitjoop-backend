@@ -8,28 +8,25 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # 스키마는 Flyway(core의 db/migration)가 만들고 JPA는 검증만 한다 (01-backend-setup.md §2)
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration
   docker:
     compose:
-      # 기본은 끔. local 프로필에서만 켠다.
       enabled: false
   threads:
     virtual:
       enabled: true
 
-# 깃줍 설정 (core의 GitjoopProperties). 필수 값이 비면 앱이 시작되지 않는다.
 gitjoop:
-  public-base-url: ${GITJOOP_PUBLIC_BASE_URL:}       # 필수
+  public-base-url: ${GITJOOP_PUBLIC_BASE_URL:}
   site:
     name: 깃줍
-    contact: ${GITJOOP_SITE_CONTACT:}                  # OPEN-10 결정 전, 비워 둘 수 있음
+    contact: ${GITJOOP_SITE_CONTACT:}
   mail:
     preview-mode: ${GITJOOP_PREVIEW_MODE:true}
-    operator-address: ${GITJOOP_OPERATOR_ADDRESS:}     # 필수, 1개
-    from-address: ${GITJOOP_FROM_ADDRESS:}             # 필수
+    operator-address: ${GITJOOP_OPERATOR_ADDRESS:}
+    from-address: ${GITJOOP_FROM_ADDRESS:}
   schedule:
     collect-at: "05:00"
     analyze-deadline: "07:50"
@@ -45,10 +42,9 @@ gitjoop:
     daily-verification-mail-limit: 3
   bounce:
     soft-bounce-delete-threshold: 3
-  # 비밀값은 환경 변수로만 받는다 (01-backend-setup.md §6.2)
   secrets:
     github-token: ${GITHUB_TOKEN:}
     anthropic-api-key: ${ANTHROPIC_API_KEY:}
     resend-api-key: ${RESEND_API_KEY:}
     resend-webhook-secret: ${RESEND_WEBHOOK_SECRET:}
-    discord-webhook-url: ${DISCORD_WEBHOOK_URL:}         # 운영자 알림 (DEC-26). local이 아니면 필수, https://
+    discord-webhook-url: ${DISCORD_WEBHOOK_URL:}

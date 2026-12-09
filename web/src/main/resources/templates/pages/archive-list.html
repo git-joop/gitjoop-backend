@@ -1,10 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<!--/*
-  W8 아카이브 날짜별 목록 (04-ui-design.md §7.5, F-011). 경로 GET /archive, 모델: archive(items 최신순), site, theme, meta.
-  날짜별 한 줄: 날짜(W9 링크) · 레포 수 · headline(= 메일 미리보기 문구, AI가 쓴 hook일 수 있어 th:text).
-  미리보기로 보낸 날도 따로 표시하지 않는다(DEC-12). 페이지 나눔 없음.
-*/-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
