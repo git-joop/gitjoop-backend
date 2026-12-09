@@ -8,6 +8,7 @@ plugins {
 subprojects {
     apply(plugin = "java-library")
     apply(plugin = "com.diffplug.spotless")
+    apply(plugin = "checkstyle")
 
     group = "com.gitjoop"
     version = "0.0.1-SNAPSHOT"
@@ -38,6 +39,19 @@ subprojects {
             palantirJavaFormat("2.103.0")
             removeUnusedImports()
             formatAnnotations()
+        }
+    }
+
+    extensions.configure<CheckstyleExtension> {
+        toolVersion = "14.5.0"
+        configFile = rootProject.file("config/checkstyle/main.xml")
+        maxWarnings = 0
+        maxErrors = 0
+    }
+
+    tasks.withType<Checkstyle>().configureEach {
+        if (name != "checkstyleMain") {
+            configFile = rootProject.file("config/checkstyle/test.xml")
         }
     }
 
