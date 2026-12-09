@@ -12,14 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * 한 번에 비우고 ID를 1부터 다시 시작한다({@code truncate … restart identity cascade}). 표 목록은 처음 비울 때 한 번 읽는다.
  * 테스트마다 비울 표를 따로 적지 않으므로 표가 늘어도 고칠 곳이 없다.
  *
- * <pre>
- * &#64;Autowired JdbcTemplate jdbc;
- *
- * &#64;BeforeEach
- * void clean() {
- *     new DatabaseCleaner(jdbc).clean();
- * }
- * </pre>
+ * <p>{@code @BeforeEach}에서 {@code new DatabaseCleaner(jdbc).clean()}을 부른다.
  * 테스트 트랜잭션 안에서 부르면 그 트랜잭션 안에서 비운다(같은 {@code DataSource}의 접속을 쓴다).
  */
 public final class DatabaseCleaner {

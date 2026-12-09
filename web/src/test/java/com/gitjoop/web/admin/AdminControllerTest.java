@@ -412,4 +412,13 @@ class AdminControllerTest {
     private static PageMeta meta(String screenName) {
         return new PageMeta(screenName + " · 관리 · 깃줍", DESCRIPTION, true);
     }
+
+    @Test
+    void 리다이렉트_주소에는_모델_속성을_붙이지_않는다() throws Exception {
+        given(batch.startDailyBatch(DAY)).willReturn(BatchStartResult.STARTED);
+
+        mvc.perform(adminPost("/admin/batch").param("date", "2026-12-01").param("notice", "REANALYZED"))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string(HttpHeaders.LOCATION, "/admin/runs/2026-12-01?notice=BATCH_STARTED"));
+    }
 }

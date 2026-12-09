@@ -104,4 +104,16 @@ class ResendWebhookControllerTest {
 
         verify(bounces, never()).handle(anyString(), anyString());
     }
+
+    @Test
+    void 이벤트_ID가_200자면_처리한다() throws Exception {
+        String id = "m".repeat(200);
+        given(verifier.verify(anyString(), anyString(), anyString(), anyString()))
+                .willReturn(true);
+        given(bounces.handle(id, BODY)).willReturn(WebhookResult.RECORDED);
+
+        mvc.perform(webhook(id)).andExpect(status().isOk());
+
+        verify(bounces).handle(id, BODY);
+    }
 }

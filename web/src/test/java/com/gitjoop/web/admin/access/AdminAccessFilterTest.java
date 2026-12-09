@@ -106,6 +106,16 @@ class AdminAccessFilterTest {
         assertThat(probe.calls).containsExactly("GET /admin/probe");
     }
 
+    @Test
+    void 관리_포트로_온_겹친_슬래시_경로도_관리_경로로_보고_Host를_검사한다() throws Exception {
+        mvc.perform(admin(get("/admin/probe"), "evil.example:9090").with(request -> {
+                    request.setRequestURI("//admin//probe");
+                    return request;
+                }))
+                .andExpect(status().isForbidden());
+        assertThat(probe.calls).isEmpty();
+    }
+
     // ── 관리 포트: Host 검사 ───────────────────────────────────────
 
     @Test

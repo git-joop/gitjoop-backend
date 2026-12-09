@@ -27,8 +27,11 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -45,6 +48,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
             "spring.jpa.hibernate.ddl-auto=validate"
         })
 @Import(PostgresContainerConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class BounceServiceTest {
 
     static final LocalDate DAY1 = LocalDate.of(2026, 11, 24);
@@ -374,6 +378,32 @@ class BounceServiceTest {
     }
 
     // ── 준비 ───────────────────────────────────────────────────────────
+
+    @Test
+    void 반송_처리_로그에는_구독자_ID만_쓰고_주소는_쓰지_않는다(CapturedOutput output) {
+        Subscriber a = active("logged-a@example.com");
+        Subscriber b = active("logged-b@example.com");
+        String messageId = sent(a, DAY1);
+
+        service.handle(nextId(), bounced(messageId, "logged-a@example.com", "Permanent"));
+        service.handle(nextId(), bounced("verify-mail-id", "logged-b@example.com", "Permanent"));
+
+        assertThat(output.getAll())
+                .contains("subscriberId=" + a.getId())
+                .contains("subscriberId=" + b.getId())
+                .doesNotContain("logged-a@example.com")
+                .doesNotContain("logged-b@example.com");
+    }
+
+    @Test
+    void 이벤트_ID는_200자까지_저장한다() {
+        String id = "m".repeat(200);
+
+        assertThat(service.handle(id, event("email.sent", "none", "a@example.com", null)))
+                .isEqualTo(WebhookResult.RECORDED);
+        assertThat(jdbc.queryForList("select event_id from processed_webhook_event", String.class))
+                .containsExactly(id);
+    }
 
     private Subscriber active(String email) {
         Subscriber s = new Subscriber(email, "tok-" + email, NOW);

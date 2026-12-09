@@ -267,4 +267,26 @@ class ResendMailSenderTest {
                     .hasMessageContaining("RESEND_API_KEY");
         }
     }
+
+    @Test
+    void Retry_After가_음수면_retryAfter가_비어_있다() {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header(HttpHeaders.RETRY_AFTER, "-1"));
+
+        assertThatThrownBy(() -> sender.send(plainMail()))
+                .isInstanceOfSatisfying(
+                        MailRateLimitedException.class,
+                        e -> assertThat(e.retryAfter()).isEmpty());
+    }
+
+    @Test
+    void HTTP_응답이_아닌_실패는_예외_종류만_남긴다() {
+        server.expect(requestTo(RESEND + "/emails")).andRespond(request -> {
+            throw new java.io.IOException("connection reset for someone@example.com");
+        });
+
+        assertThatThrownBy(() -> sender.send(plainMail()))
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasMessage("Resend 발송 요청이 실패했습니다: ResourceAccessException");
+    }
 }

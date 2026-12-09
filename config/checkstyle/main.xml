@@ -13,6 +13,17 @@
         <property name="message" value="[G-1] 검사를 끄지 않습니다. 코드를 고치거나, 규칙이 맞지 않으면 설계에 이슈로 물으세요. (design/06-code-rules.md G-1)"/>
     </module>
 
+    <module name="RegexpMultiline">
+        <property name="id" value="C-1-block"/>
+        <property name="format" value="^[ \t]*/\*(?![^\n]*\*/)"/>
+        <property name="message" value="[C-1] 운영 코드 주석은 한 줄만 씁니다. 설명은 지우고, 지켜야 할 동작은 테스트로, 결정의 이유는 설계 문서로 옮기세요. (design/06-code-rules.md C-1)"/>
+    </module>
+    <module name="RegexpMultiline">
+        <property name="id" value="C-1-lines"/>
+        <property name="format" value="^[ \t]*//[^\n]*\r?\n[ \t]*//"/>
+        <property name="message" value="[C-1] 운영 코드 주석은 한 줄만 씁니다. 설명은 지우고, 지켜야 할 동작은 테스트로, 결정의 이유는 설계 문서로 옮기세요. (design/06-code-rules.md C-1)"/>
+    </module>
+
     <module name="TreeWalker">
         <module name="SuppressWarnings">
             <property name="id" value="G-1"/>
@@ -23,6 +34,21 @@
             <property name="id" value="B-6"/>
             <property name="illegalClassNames" value="Exception, Throwable, java.lang.Exception, java.lang.Throwable"/>
             <message key="illegal.catch" value="[B-6] catch (Exception)·catch (Throwable) 대신 catch (RuntimeException e)나 검사 예외 이름을 적어 잡으세요. (design/06-code-rules.md B-6)"/>
+        </module>
+        <module name="TodoComment">
+            <property name="id" value="C-2"/>
+            <property name="format" value="\b(BE|FE|TE)-\d+|\bF-\d{3}|\bDEC-\d+|§"/>
+            <message key="todo.match" value="[C-2] 운영 코드 주석에 티켓·요구사항·문서 번호를 쓰지 않습니다. 번호는 커밋·PR에, 지켜야 할 동작은 테스트에 두세요. (design/06-code-rules.md C-2)"/>
+        </module>
+        <module name="TodoComment">
+            <property name="id" value="C-3-todo"/>
+            <property name="format" value="TODO(?!\(#\d+\))|FIXME|XXX"/>
+            <message key="todo.match" value="[C-3] TODO는 TODO(#이슈번호)로 쓰고, 주석 처리한 코드는 지우고(이력은 git에 있음), 템플릿 주석은 &lt;!--/* */--&gt;만 씁니다. (design/06-code-rules.md C-3)"/>
+        </module>
+        <module name="TodoComment">
+            <property name="id" value="C-3-code"/>
+            <property name="format" value="^[\s*/]*(import |return |if \()|[;{]\s*$|(^[\s*/]*|[;{}]\s*)\}\s*$"/>
+            <message key="todo.match" value="[C-3] TODO는 TODO(#이슈번호)로 쓰고, 주석 처리한 코드는 지우고(이력은 git에 있음), 템플릿 주석은 &lt;!--/* */--&gt;만 씁니다. (design/06-code-rules.md C-3)"/>
         </module>
     </module>
 </module>
