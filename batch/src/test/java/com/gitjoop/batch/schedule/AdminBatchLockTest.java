@@ -286,7 +286,44 @@ class AdminBatchLockTest {
         assertThat(runner.runningDates()).isEmpty();
     }
 
+    @Test
+    void BE_053_다시_분석이_그날_날짜를_잡고_있으면_관리_실행은_ALREADY_RUNNING이고_끝난_날을_다시_열지_않는다() {
+        AdminBatchService admin = admin(AdminBatchExecutor.sync());
+        at(TODAY, "10:00");
+        DailyRun missed = row(TODAY.minusDays(1), DailyRunStatus.SEND_MISSED);
+        assertThat(runner.tryLock(missed.getRunDate(), LockOwner.REANALYZE)).isTrue();
+        try {
+            assertThat(admin.startDailyBatch(missed.getRunDate())).isEqualTo(BatchStartResult.ALREADY_RUNNING);
+            assertThat(status(missed.getRunDate())).isEqualTo(DailyRunStatus.SEND_MISSED);
+            assertThat(runner.runningDates()).containsExactly(missed.getRunDate());
+        } finally {
+            runner.unlock(missed.getRunDate(), LockOwner.REANALYZE);
+        }
+        assertThat(steps.calls).isEmpty();
+        assertThat(admin.startDailyBatch(missed.getRunDate()))
+                .as("다시 분석이 끝나면 실행할 수 있다")
+                .isEqualTo(BatchStartResult.STARTED);
+        assertThat(status(missed.getRunDate())).isEqualTo(DailyRunStatus.SENT);
+    }
+
     // ── 08:05 ────────────────────────────────────────────────────────
+
+    @Test
+    void BE_053_다시_분석이_오늘_날짜를_잡고_있어도_08시05분_checkClock은_SEND_MISSED로_바꾼다() {
+        at(TODAY, "05:00");
+        row(TODAY, DailyRunStatus.ANALYZING);
+        assertThat(runner.tryLock(TODAY, LockOwner.REANALYZE)).isTrue();
+        try {
+            at(TODAY, "08:05");
+            runner.checkClock();
+        } finally {
+            runner.unlock(TODAY, LockOwner.REANALYZE);
+        }
+
+        assertThat(status(TODAY)).isEqualTo(DailyRunStatus.SEND_MISSED);
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_MISSED);
+        assertThat(steps.calls).isEmpty();
+    }
 
     @Test
     void 관리_배치_실행이_오늘_SEND_MISSED_날을_다시_도는_동안_08시10분_checkClock은_상태를_바꾸지_않고_알림도_없다() {
