@@ -8,10 +8,6 @@ import org.jsoup.nodes.Document;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/**
- * 실제 GitHub Trending daily 전체 목록을 jsoup으로 받는다 (01-backend-setup.md §4.1).
- * 요청은 1번만 하고 실패해도 다시 하지 않는다 (F-016). {@code local} 프로필에서는 만들어지지 않는다.
- */
 @Component
 @Profile("!local")
 public class JsoupTrendingClient implements TrendingClient {
@@ -26,7 +22,6 @@ public class JsoupTrendingClient implements TrendingClient {
         this(DAILY_URL);
     }
 
-    /** 테스트용: 받을 주소를 바꾼다. */
     JsoupTrendingClient(String url) {
         this.url = url;
     }

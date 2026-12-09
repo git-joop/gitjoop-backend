@@ -8,18 +8,12 @@ import com.github.difflib.patch.Patch;
 import java.util.ArrayList;
 import java.util.List;
 
-/** README 바뀐 부분·CHANGELOG 추가분 계산 (F-022). 줄 단위로 비교한다. */
 final class TextChanges {
 
-    /** README 바뀐 부분 앞뒤로 보여 줄 줄 수. */
     static final int README_CONTEXT_LINES = 2;
 
     private TextChanges() {}
 
-    /**
-     * README 바뀐 부분을 unified diff 형식(`-` 지운 줄, `+` 더한 줄, 앞뒤 {@value #README_CONTEXT_LINES}줄)으로 돌려준다.
-     * 바뀐 것이 없으면 {@code null}.
-     */
     static String readmeDiff(String before, String after) {
         List<String> a = lines(before);
         List<String> b = lines(after);
@@ -32,10 +26,6 @@ final class TextChanges {
         return String.join("\n", unified);
     }
 
-    /**
-     * CHANGELOG에 더해진 줄(새로 들어간 줄과 고쳐진 줄의 새 내용)을 원래 순서대로 돌려준다.
-     * 지우기만 했거나 바뀐 것이 없으면 {@code null}.
-     */
     static String changelogAdded(String before, String after) {
         Patch<String> patch = DiffUtils.diff(lines(before), lines(after));
         List<String> added = new ArrayList<>();

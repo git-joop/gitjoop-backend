@@ -8,11 +8,6 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 
-/**
- * GitHub Trending 페이지 HTML → {@link TrendingItem} 목록 (planning/03 §4.1).
- * 페이지에서 읽지 못한 값은 null로 두고 버리지 않는다. 성공 판단은 {@link TrendingValidator}가 한다.
- * 순위는 페이지에 숫자로 나오지 않으므로 목록 안의 위치(1부터)다.
- */
 public final class TrendingHtmlParser {
 
     private static final Pattern FULL_NAME = Pattern.compile("^/?([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$");

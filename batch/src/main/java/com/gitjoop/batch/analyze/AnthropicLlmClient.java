@@ -15,18 +15,6 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Anthropic 공식 Java SDK로 Claude를 부르는 {@link LlmClient} (01-backend-setup.md §5.1, DEC-7, DEC-23).
- *
- * <ul>
- *   <li>모델·{@code effort}는 설정값. {@code effort}는 항상 명시한다.
- *   <li>정형 출력: 요청의 JSON 스키마를 {@code output_config.format}으로 보낸다.
- *   <li>재시도 없음: 클라이언트는 {@code maxRetries(0)}으로 만든다 ({@link AnthropicLlmClientConfiguration}).
- *   <li>서버 측 거절 대체 모델(fallbacks)은 쓰지 않는다. {@code refusal}은 짧은 소개로 저장한다 (F-024, DEC-14).
- * </ul>
- * SDK 오류는 모두 {@link LlmClientException}으로 바꾼다. 응답이 온 오류는 예외 메시지에 응답의 요청 ID({@code request-id})를
- * 넣는다 (BE-023). 호출 실패 로그는 {@link LlmAnalyzeStep}이 이 메시지로 남긴다.
- */
 public class AnthropicLlmClient implements LlmClient {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -62,7 +50,6 @@ public class AnthropicLlmClient implements LlmClient {
                 text, stop, message.usage().inputTokens(), message.usage().outputTokens());
     }
 
-    /** 실패 메시지. 응답이 온 오류({@link AnthropicServiceException})는 HTTP 상태와 요청 ID(있으면)를 함께 적는다. */
     static String failureMessage(AnthropicException e) {
         if (e instanceof AnthropicServiceException service) {
             String requestId = service.requestId().filter(id -> !id.isBlank()).orElse("없음");

@@ -327,6 +327,25 @@ class GitHubDetailStepTest {
     }
 
     @Test
+    void 직전에_CHANGELOG가_없었으면_오늘_새로_생겨도_추가분이_없다() {
+        FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
+        cat.readme = "# 고양이";
+        cat.changelog = null;
+        DailyRun day1 = runOn(DAY1);
+        intro(day1, "octo/cat", IntroVolume.FULL);
+        step.run(day1.getId());
+
+        cat.changelog = "# Changelog\n## 1.0.0\n- 처음";
+        DailyRun day2 = runOn(DAY2);
+        intro(day2, "octo/cat", IntroVolume.FULL);
+        step.run(day2.getId());
+
+        RepoDetailSnapshot snapshot = snapshot("octo/cat", day2);
+        assertThat(snapshot.getChangelog()).isEqualTo(cat.changelog);
+        assertThat(snapshot.getChangelogAdded()).isNull();
+    }
+
+    @Test
     void 바뀐_것이_없으면_변화가_없다() {
         DailyRun day1 = runOn(DAY1);
         intro(day1, "octo/cat", IntroVolume.FULL);

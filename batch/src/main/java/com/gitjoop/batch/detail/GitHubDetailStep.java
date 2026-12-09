@@ -30,32 +30,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * 3단계 상세 수집·변화 계산 (02-architecture.md §2.3, F-019, F-021, F-022, F-024).
- *
- * <ul>
- *   <li>대상 = 그날 소개 행이 있는 레포 전부. 분량과 상관없이 범위 {@link DetailScope#FULL}(기본 정보·README·루트
- *       CHANGELOG·릴리스)로 수집한다. 누구를 수집할지 스스로 고르지 않는다 (02-architecture.md §2.5, §2.6).
- *   <li>릴리스는 정식 릴리스만(draft·pre-release 제외). 새 릴리스 = 직전 상세 수집 시각 이후 발행. 기록이 없으면 최근 3개.
- *   <li>README·CHANGELOG는 README를 받은 직전 상세 수집과 비교해 바뀐 부분·추가분을 저장한다.
- *   <li>상세 수집이 실패하면(README 없음·GitHub 오류) 짧은 소개(사유 {@link ShortReason#DETAIL_FAILED}).
- *       CHANGELOG가 없는 것은 정상. 성공하면 소개 행의 분량은 바꾸지 않는다.
- * </ul>
- *
- * <p>GitHub 요청은 트랜잭션 밖에서 하고, 레포마다 결과(상세 수집 기록·릴리스·소개 행)를 한 트랜잭션으로 저장한다.
- * 다시 실행하면 그날 상세 수집 기록이 이미 있는 레포는 건너뛴다.
- *
- * <p>중단과 실패 격리 (02-architecture.md §2.3, BE-018):
- * <ul>
- *   <li>레포를 시작하기 전, 그리고 GitHub 오류를 실패로 기록하기 전에 인터럽트 표시를 본다. 켜져 있으면 그 레포와 남은
- *       레포를 저장하지 않고 {@link CancellationException}을 던진다(표시는 그대로). 앱 종료 때 HTTP 클라이언트가
- *       인터럽트를 {@link GitHubClientException}으로 바꿔 던지므로 GitHub 오류로 보면 안 된다.
- *   <li>레포 하나에서 예기치 못한 {@link RuntimeException}이 나면 그 레포의 저장 트랜잭션은 버리고 새 트랜잭션으로
- *       실패 기록(사유 {@code 예기치 못한 오류 (클래스 이름 사슬)})과 짧은 소개를 저장한 뒤 다음 레포로 간다.
- *       실패 기록마저 실패하면 그 예외를 던진다(다음 tick에 다시).
- * </ul>
- * {@code daily_run} 상태 전이는 스케줄러(BE-012)가 한다.
- */
 @Component
 public class GitHubDetailStep implements DetailStep {
 
@@ -124,7 +98,6 @@ public class GitHubDetailStep implements DetailStep {
         }
     }
 
-    /** 인터럽트로 중단. 인터럽트 표시는 건드리지 않는다. */
     private static CancellationException cancelled(Target target, Throwable cause) {
         CancellationException e = new CancellationException(
                 "상세 수집 단계가 인터럽트되어 중단됨: " + target.runDate() + " (" + target.owner() + "/" + target.name() + "부터 남음)");
@@ -134,7 +107,6 @@ public class GitHubDetailStep implements DetailStep {
         return e;
     }
 
-    /** 예기치 못한 오류로 실패한 레포: 실패 기록과 짧은 소개만 저장한다 (02-architecture.md §2.3 항목 하나의 실패). */
     private void saveUnexpectedFailure(Target target, RuntimeException e) {
         DailyRun run = runs.getReferenceById(target.runId());
         Repo repo = repos.findById(target.repoId()).orElseThrow();
@@ -145,7 +117,6 @@ public class GitHubDetailStep implements DetailStep {
         markDetailFailed(intro);
     }
 
-    /** 그날 소개 행 중 아직 상세 수집 기록이 없는 것. */
     private List<Target> targets(long runId) {
         DailyRun run =
                 runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("daily_run이 없습니다: " + runId));
@@ -194,6 +165,7 @@ public class GitHubDetailStep implements DetailStep {
             }
             return new Fetched(null, formal, toKeep, info, readme.get(), changelog.orElse(null), clock.instant());
         } catch (GitHubClientException e) {
+            // 앱 종료 때 HTTP 클라이언트가 인터럽트를 GitHubClientException으로 바꿔 던진다.
             if (Thread.currentThread().isInterrupted()) {
                 throw cancelled(target, e);
             }
@@ -202,7 +174,6 @@ public class GitHubDetailStep implements DetailStep {
         }
     }
 
-    /** 정식 릴리스(draft·pre-release 제외, 발행일 있음)만 최신순으로. */
     static List<GitHubRelease> formalReleases(List<GitHubRelease> all) {
         return all.stream()
                 .filter(r -> !r.draft() && !r.prerelease() && r.publishedAt() != null && r.tag() != null)
@@ -225,7 +196,6 @@ public class GitHubDetailStep implements DetailStep {
         if (snapshot.isSuccess() && fetched.readme() != null && previousTexts.isPresent()) {
             Texts before = previousTexts.get();
             snapshot.setReadmeDiff(TextChanges.readmeDiff(before.readme(), fetched.readme()));
-            // 직전에 CHANGELOG가 없었으면 비교할 것이 없으므로 추가분도 없다 (새로 만든 파일 전체를 추가분으로 보지 않음)
             if (before.changelog() != null && fetched.changelog() != null) {
                 snapshot.setChangelogAdded(TextChanges.changelogAdded(before.changelog(), fetched.changelog()));
             }
@@ -246,7 +216,6 @@ public class GitHubDetailStep implements DetailStep {
         }
     }
 
-    /** 상세 수집 실패 → 짧은 소개(사유 {@link ShortReason#DETAIL_FAILED}). 이미 짧은 소개면 그대로 둔다. */
     private void markDetailFailed(Introduction intro) {
         if (intro.getVolume() != IntroVolume.SHORT) {
             intro.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, clock.instant());
@@ -267,13 +236,6 @@ public class GitHubDetailStep implements DetailStep {
 
     private record Texts(String readme, String changelog) {}
 
-    /**
-     * GitHub에서 받은 것. 범위는 항상 {@link DetailScope#FULL}이다.
-     *
-     * @param failureReason 실패 사유, 성공이면 null
-     * @param formal        정식 릴리스 전부 (최신순)
-     * @param toKeep        저장할 릴리스: 새 릴리스, 기록이 없으면 최근 3개. 실패면 비어 있음
-     */
     private record Fetched(
             String failureReason,
             List<GitHubRelease> formal,

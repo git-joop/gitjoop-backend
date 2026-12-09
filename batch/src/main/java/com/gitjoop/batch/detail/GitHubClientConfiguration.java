@@ -9,11 +9,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-/**
- * 실제 {@link GitHubClient} 빈 (01-backend-setup.md §4.2, §6.2).
- * {@code local}이 아닌 프로필에서만 만들어지고, 만들어질 때 {@code GITHUB_TOKEN}을 검증한다.
- * 비어 있으면 앱이 시작되지 않는다. {@code local}은 {@link LocalGitHubClient}를 쓴다.
- */
 @Configuration(proxyBeanMethods = false)
 @Profile("!local")
 public class GitHubClientConfiguration {
@@ -27,14 +22,14 @@ public class GitHubClientConfiguration {
         String token = requireToken(properties.secrets().githubToken());
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(CONNECT_TIMEOUT)
-                .followRedirects(HttpClient.Redirect.NORMAL) // 이름이 바뀐 레포는 301로 옮겨 준다
+                // 이름이 바뀐 레포는 GitHub가 301로 옮겨 준다.
+                .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(READ_TIMEOUT);
         return new RestGitHubClient(builder.requestFactory(requestFactory), BASE_URL, token);
     }
 
-    /** 빈 문자열도 빠진 것으로 본다 (01-backend-setup.md §6.2). */
     static String requireToken(String token) {
         if (token == null || token.isBlank()) {
             throw new IllegalStateException(

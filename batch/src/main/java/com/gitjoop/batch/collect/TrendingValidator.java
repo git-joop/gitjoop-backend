@@ -5,18 +5,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * 수집 성공 판단 (F-015, planning/03 §4.1).
- * 레포가 {@value #MIN_COUNT}개 미만이거나 이름·순위·스타 수(총 스타, 오늘 스타)가 빈 항목이 있으면 실패다.
- * 같은 순위·같은 레포가 두 번 나오는 목록도 페이지 구조가 바뀐 것으로 보고 실패로 둔다.
- */
 public final class TrendingValidator {
 
     public static final int MIN_COUNT = 10;
 
     private TrendingValidator() {}
 
-    /** 실패면 실패 이유, 성공이면 빈 값. */
     public static Optional<String> failureReason(List<TrendingItem> items) {
         if (items == null || items.size() < MIN_COUNT) {
             return Optional.of("레포가 " + MIN_COUNT + "개 미만: " + (items == null ? 0 : items.size()) + "개");

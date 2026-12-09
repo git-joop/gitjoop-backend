@@ -27,21 +27,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 2단계 선별 (02-architecture.md §2.3, §2.6, §4.2). 사실 계산({@link SelectionFacts}) → 선별 규칙({@link SelectionRule})
- * → 소개 행 저장. 이 클래스는 누구를 어떤 분량으로 소개할지 판단하지 않고 규칙 결과를 그대로 저장한다.
- *
- * <ul>
- *   <li>직전 순위는 {@code daily_run.previous_success_run_date}(수집 단계가 채운 직전 성공 스냅샷 날짜)의 성공 스냅샷에서
- *       읽는다. 그 날짜를 다시 계산하지 않는다(§2.3 "다른 단계는 읽기만", §3 조회의 자리). 실패한 날은 그 칸에 들어가지
- *       않으므로 비교에 쓰이지 않는다 (F-015).</li>
- *   <li>그 칸이 {@code null}이면(과거 성공 스냅샷이 없는 첫 성공 수집한 날 등) 같은 흐름이고 직전 순위는 모두 {@code null}.</li>
- *   <li>연속 탑10 일수는 계산하지 않는다(필요하면 Trending 기록으로 다시 계산, §2.6).</li>
- *   <li>한 트랜잭션에서 소개 행을 모두 만든다. 그날 소개 행이 이미 있으면 아무것도 하지 않는다(재실행 멱등).</li>
- *   <li>상태 전이({@code daily_run.status})는 스케줄러(BE-012)가 결과를 보고 한다.</li>
- *   <li>{@code daily_run.previous_success_run_date}는 수집 단계(BE-002)가 채우는 칸이라 읽기만 한다 (§2.3).</li>
- * </ul>
- */
 @Service
 public class DefaultSelectStep implements SelectStep {
 
@@ -110,10 +95,6 @@ public class DefaultSelectStep implements SelectStep {
         return Result.SELECTED;
     }
 
-    /**
-     * 그날 성공 스냅샷의 레포 ID → 순위. 오늘 목록에 있는 레포만 남긴다. 그날 행이나 성공 스냅샷이 없으면 빈 맵
-     * (직전 순위 모두 {@code null}).
-     */
     private Map<Long, Integer> ranksOn(LocalDate date, Set<Long> repoIds) {
         Map<Long, Integer> ranks = new HashMap<>();
         runs
@@ -128,7 +109,6 @@ public class DefaultSelectStep implements SelectStep {
         return ranks;
     }
 
-    /** 규칙 결과를 소개 행으로. */
     private static Introduction toIntroduction(DailyRun run, Repo repo, Pick pick, Instant now) {
         RepoFacts f = pick.facts();
         Introduction intro = new Introduction(run, repo, f.rank(), pick.plannedVolume(), now);

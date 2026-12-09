@@ -8,10 +8,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
-/**
- * {@code local} 전용 가짜 {@link LlmClient} (05-tickets.md §3.2, 01-backend-setup.md §6.2).
- * Claude에 요청하지 않고, 전체 소개 JSON 스키마에 맞는 고정 응답 하나를 토큰 수 0으로 돌려준다.
- */
 @Component
 @Profile("local")
 public class LocalLlmClient implements LlmClient {
