@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,6 +52,12 @@ final class TemplateRules {
             "rank", "fragments/rank.html",
             "subscribe-form", "fragments/subscribe-form.html");
 
+    static final Pattern CLASS_ATTRIBUTE = Pattern.compile("(?:data-)?th[:-]class(?:append)?");
+    static final Pattern CLASS_LITERAL = Pattern.compile("'([^']*)'");
+    static final Pattern VARIABLE_EXPRESSION = Pattern.compile("[$*#@~]\\{[^}]*}");
+    static final Pattern CLASS_WORD = Pattern.compile("(?<![\\w.-])[A-Za-z_][\\w-]*(?![\\w.(-])");
+    static final Pattern DECLARATION_AT_RULE =
+            Pattern.compile("@(?:-[a-z]+-)?(?:font-face|keyframes|page|property|counter-style|font-feature-values)\\b");
     static final Pattern PARSER_COMMENT = Pattern.compile("(?s)<!--.*?-->");
     static final Pattern CSS_COMMENT = Pattern.compile("(?s)/\\*.*?\\*/");
     static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])");
@@ -173,14 +180,38 @@ final class TemplateRules {
         if (!fragmentFile && html.contains("th:fragment=")) {
             out.add(at(FS4, path + " (th:fragment)"));
         }
-        for (Element e : Jsoup.parse(html).select("[class]")) {
-            for (String cls : e.classNames()) {
-                String home = PART_FILES.get(cls);
-                if (home != null && !home.equals(path)) {
-                    out.add(at(FS4, path + " (class=\"" + cls + "\"는 " + home + "에만)"));
+        for (Element e : Jsoup.parse(html).getAllElements()) {
+            for (Attribute attribute : e.attributes()) {
+                String name = attribute.getKey();
+                Set<String> classes = name.equals("class")
+                        ? e.classNames()
+                        : CLASS_ATTRIBUTE.matcher(name).matches() ? literalClasses(attribute.getValue()) : Set.of();
+                for (String cls : classes) {
+                    String home = PART_FILES.get(cls);
+                    if (home != null && !home.equals(path)) {
+                        out.add(at(FS4, path + " (" + name + "=\"" + cls + "\"는 " + home + "에만)"));
+                    }
                 }
             }
         }
+        return out;
+    }
+
+    /** {@code th:class}·{@code th:classappend} 식에 글자로 적힌 클래스: {@code '…'} 안의 낱말과 {@code ${…}} 밖에 따옴표 없이 쓴 낱말. */
+    static Set<String> literalClasses(String expression) {
+        Set<String> out = new LinkedHashSet<>();
+        Matcher literal = CLASS_LITERAL.matcher(expression);
+        while (literal.find()) {
+            out.addAll(List.of(literal.group(1).trim().split("\\s+")));
+        }
+        String bare = VARIABLE_EXPRESSION
+                .matcher(CLASS_LITERAL.matcher(expression).replaceAll(" "))
+                .replaceAll(" ");
+        Matcher word = CLASS_WORD.matcher(bare);
+        while (word.find()) {
+            out.add(word.group());
+        }
+        out.remove("");
         return out;
     }
 
@@ -258,7 +289,10 @@ final class TemplateRules {
 
     // ── CSS 검사 ──────────────────────────────────────────────
 
-    /** CSS 규칙 하나: 선택자(또는 @규칙 머리), 선언 블록, 감싼 미디어 쿼리(없으면 빈 글자). */
+    /**
+     * CSS 규칙 하나: 선택자(또는 선언을 담는 @규칙 머리), 선언 블록, 바로 감싼 @규칙 머리(없으면 빈 글자). {@code @media}·{@code
+     * @supports}·{@code @layer}·{@code @container} 등 규칙을 담는 @규칙은 안으로 들어가 읽는다.
+     */
     record CssRule(String selector, String body, String media) {}
 
     static List<CssRule> rules(String css) {
@@ -274,7 +308,8 @@ final class TemplateRules {
             if (open < 0) {
                 return;
             }
-            String prelude = css.substring(i, open).trim();
+            String prelude = css.substring(i, open);
+            prelude = prelude.substring(prelude.lastIndexOf(';') + 1).trim();
             int depth = 0;
             int close = open;
             for (; close < css.length(); close++) {
@@ -285,7 +320,7 @@ final class TemplateRules {
                 }
             }
             String body = css.substring(open + 1, Math.min(close, css.length()));
-            if (prelude.startsWith("@media")) {
+            if (prelude.startsWith("@") && !DECLARATION_AT_RULE.matcher(prelude).lookingAt()) {
                 parse(body, prelude, out);
             } else {
                 out.add(new CssRule(prelude, body, media));

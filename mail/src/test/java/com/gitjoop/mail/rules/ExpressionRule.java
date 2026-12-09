@@ -17,12 +17,15 @@ final class ExpressionRule {
     static final String MESSAGE = "[FS-1] 템플릿에서 판정·계산하지 않습니다(%s). 서버의 화면용 데이터(core.view record)에 값을 더해 달라고"
             + " 설계에 요청하고, 템플릿은 그 값을 그대로 쓰세요. (design/06-code-rules.md FS-1)";
 
-    static final Pattern TH_ATTRIBUTE = Pattern.compile("(?<![\\w-])(?:data-)?th[:-]([a-zA-Z-]+)\\s*=\\s*\"([^\"]*)\"");
+    static final Pattern TH_ATTRIBUTE =
+            Pattern.compile("(?<![\\w-])(?:data-)?th[:-]([a-zA-Z-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))");
     static final Pattern INLINE = Pattern.compile("(?s)\\[\\[(.*?)]]|\\[\\((.*?)\\)]");
     static final Pattern PARSER_COMMENT = Pattern.compile("(?s)<!--/\\*.*?\\*/-->");
     static final Pattern METHOD_CALL = Pattern.compile("(#?[A-Za-z_][\\w.]*)\\s*\\(");
     static final Pattern COMPARISON = Pattern.compile("==|!=|<=|>=|<|>|\\b(?:eq|ne|lt|gt|le|ge)\\b");
     static final Pattern LOGIC = Pattern.compile("\\b(?:and|or|not)\\b|&&|\\|\\|");
+    static final Pattern TYPE_OR_REGEX = Pattern.compile("\\b(?:instanceof|matches)\\b");
+    static final Pattern PARAMETER_NAME = Pattern.compile("^\\s*[\\w-]+\\s*=(?!=)");
     static final Pattern EACH_PREFIX = Pattern.compile("^\\s*\\w+(?:\\s*,\\s*\\w+)?\\s*:");
     static final List<String> NO_EXPRESSION = List.of("fragment", "remove", "inline", "block");
 
@@ -35,7 +38,7 @@ final class ExpressionRule {
         Matcher attr = TH_ATTRIBUTE.matcher(text);
         while (attr.find()) {
             String name = attr.group(1);
-            String value = attr.group(2);
+            String value = attributeValue(attr);
             String where = file + ": th:" + name + "=\"" + value.replaceAll("\\s+", " ") + "\"";
             if (name.equals("with")) {
                 out.add(message(where, "th:with"));
@@ -66,6 +69,17 @@ final class ExpressionRule {
         return out;
     }
 
+    /** 큰따옴표·작은따옴표·따옴표 없는 속성 값. 따옴표 없는 값 끝의 {@code /}({@code />})는 뺀다. */
+    static String attributeValue(Matcher attr) {
+        if (attr.group(2) != null) {
+            return attr.group(2);
+        }
+        if (attr.group(3) != null) {
+            return attr.group(3);
+        }
+        return attr.group(4).replaceFirst("/$", "");
+    }
+
     static String message(String where, String reason) {
         return MESSAGE.formatted(where + " — " + reason);
     }
@@ -84,7 +98,7 @@ final class ExpressionRule {
     static List<String> reasons(String expression) {
         List<String> reasons = new ArrayList<>();
         List<String> inner = new ArrayList<>();
-        String outer = mask(expression, inner);
+        String outer = mask(expression, inner, reasons);
         check(outer, reasons);
         for (String in : inner) {
             String body = maskLiterals(in);
@@ -113,6 +127,10 @@ final class ExpressionRule {
         if (LOGIC.matcher(code).find()) {
             reasons.add("and·or·not");
         }
+        Matcher typeOrRegex = TYPE_OR_REGEX.matcher(code);
+        while (typeOrRegex.find()) {
+            reasons.add("판정 연산자 " + typeOrRegex.group());
+        }
         Matcher cmp = COMPARISON.matcher(code);
         while (cmp.find()) {
             String before = code.substring(0, cmp.start()).trim();
@@ -129,6 +147,31 @@ final class ExpressionRule {
         if (code.matches("(?s).*[-*/%].*")) {
             reasons.add("계산(- * / %)");
         }
+        if (hasArithmeticPlus(code)) {
+            reasons.add("글자 잇기가 아닌 +");
+        }
+    }
+
+    /** 글자 잇기({@code 'a' + x}, 한쪽이 글자 S)가 아니거나 {@code [ ]} 안에 있는 {@code +}가 있는지. */
+    static boolean hasArithmeticPlus(String code) {
+        int bracket = 0;
+        for (int j = 0; j < code.length(); j++) {
+            char c = code.charAt(j);
+            if (c == '[') {
+                bracket++;
+            } else if (c == ']') {
+                bracket--;
+            } else if (c == '+') {
+                String before = code.substring(0, j).stripTrailing();
+                String after = code.substring(j + 1).stripLeading();
+                boolean literal =
+                        before.endsWith(" S") || before.equals("S") || after.startsWith("S ") || after.equals("S");
+                if (bracket > 0 || !literal) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** {@code ?:}(기본값)·{@code ?.}를 뺀 3항 {@code ?}의 수. */
@@ -147,9 +190,11 @@ final class ExpressionRule {
 
     /**
      * 식의 바깥 모양: {@code ${…}}·{@code *{…}}는 X로 바꾸고 안쪽을 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
-     * #{…}}와 글자({@code '…'}, {@code |…|})는 S로 바꾸되 그 안의 {@code ${…}}도 {@code inner}에 모은다.
+     * #{…}}와 글자({@code '…'}, {@code |…|})는 S로 바꾸되 그 안의 {@code ${…}}도 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
+     * #{…}}의 괄호 인자({@code ~{f :: x(인자)}}, {@code @{/p(이름=인자)}})는 {@code ${…}} 밖 모양도 {@code reasons}에 검사한다. {@code |…|}의
+     * {@code ${…}} 밖은 글자라 검사하지 않는다.
      */
-    static String mask(String expr, List<String> inner) {
+    static String mask(String expr, List<String> inner, List<String> reasons) {
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < expr.length()) {
@@ -162,7 +207,10 @@ final class ExpressionRule {
                 i = end + 1;
             } else if ((c == '@' || c == '~' || c == '#') && next == '{') {
                 int end = closing(expr, i + 1);
-                mask(expr.substring(i + 2, end), inner);
+                String shape = mask(expr.substring(i + 2, end), inner, reasons);
+                for (String argument : arguments(shape)) {
+                    check(argument, reasons);
+                }
                 out.append(" S ");
                 i = end + 1;
             } else if (c == '\'') {
@@ -172,7 +220,7 @@ final class ExpressionRule {
             } else if (c == '|') {
                 int end = expr.indexOf('|', i + 1);
                 end = end < 0 ? expr.length() : end;
-                mask(expr.substring(i + 1, end), inner);
+                mask(expr.substring(i + 1, end), inner, reasons);
                 out.append(" S ");
                 i = end + 1;
             } else {
@@ -181,6 +229,24 @@ final class ExpressionRule {
             }
         }
         return out.toString();
+    }
+
+    /** 바깥 모양에서 맨 바깥 괄호 안의 인자들(쉼표로 나누고 {@code 이름=}을 뺀 것). */
+    static List<String> arguments(String shape) {
+        List<String> out = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int j = 0; j < shape.length(); j++) {
+            char c = shape.charAt(j);
+            if (c == '(' && depth++ == 0) {
+                start = j + 1;
+            } else if (c == ')' && depth > 0 && --depth == 0) {
+                for (String piece : splitTopLevel(shape.substring(start, j), ',')) {
+                    out.add(PARAMETER_NAME.matcher(piece).replaceFirst(""));
+                }
+            }
+        }
+        return out;
     }
 
     /** {@code ${…}} 안쪽의 글자 {@code '…'}를 S로 바꾼 것. */

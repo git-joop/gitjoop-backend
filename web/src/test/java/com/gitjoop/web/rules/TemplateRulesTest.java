@@ -133,6 +133,15 @@ class TemplateRulesTest {
                     "<p th:attr=\"aria-invalid=${a == 'x'} ? 'true' : null\">",
                     "<p th:text=\"${a} ? 'x' : (${b} ? 'y' : 'z')\">",
                     "[# th:if=\"${kind == 'FULL'}\"]x[/]",
+                    "<p th:if='${a and b}'>",
+                    "<p th:if=${a.b.isEmpty()}>",
+                    "<div th:replace=\"~{fragments/card :: full-card(${a} == 'b')}\"></div>",
+                    "<div th:replace=\"~{fragments/card :: full-card(${a} and ${b})}\"></div>",
+                    "<a th:href=\"@{/archive(page=${a.page} - 1)}\">",
+                    "<p th:if=\"${a instanceof b}\">",
+                    "<p th:if=\"${a.name matches 'x'}\">",
+                    "<p th:text=\"${a.count + 1}\">",
+                    "<p th:text=\"${a['x' + b]}\">",
                     "<style th:inline=\"css\">a { b: [(${#strings.trim(theme.fontWeb)})]; }</style>"
                 })
         void FS_1(String template) {
@@ -148,7 +157,8 @@ class TemplateRulesTest {
                     + " th:href=\"@{${run.summary.url} + '/preview-mail'}\">"
                     + "<p th:if=\"${!#lists.isEmpty(digest.top10)}\" th:each=\"card : ${digest.top10}\""
                     + " th:text=\"|★ ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|\">"
-                    + "<div th:replace=\"~{fragments/card :: full-card(${card})}\"></div>[[${site.name}]]";
+                    + "<div th:replace=\"~{fragments/card :: full-card(${card})}\"></div>[[${site.name}]]"
+                    + "<p th:if='${card.full}'></p><a th:href=\"@{/archive/{date}(date=${digest.date})}\"></a>";
             assertThat(TemplateRules.fs1("pages/example.html", ok)).isEmpty();
         }
 
@@ -171,6 +181,17 @@ class TemplateRulesTest {
                             "pages/archive-detail.html", "<section th:fragment=\"digest(digest)\"></section>"),
                     TemplateRules.FS4);
             failsWith(TemplateRules.fs4("pages/repo.html", "<article class=\"card\"></article>"), TemplateRules.FS4);
+            failsWith(
+                    TemplateRules.fs4("pages/repo.html", "<article th:class=\"'card'\"></article>"), TemplateRules.FS4);
+            failsWith(
+                    TemplateRules.fs4("pages/repo.html", "<p th:classappend=\"${a.b} ? 'rank'\"></p>"),
+                    TemplateRules.FS4);
+            failsWith(TemplateRules.fs4("pages/repo.html", "<p th:classappend=\"card\"></p>"), TemplateRules.FS4);
+            failsWith(
+                    TemplateRules.fs4("pages/repo.html", "<form data-th-class=\"'subscribe-form'\"></form>"),
+                    TemplateRules.FS4);
+            assertThat(TemplateRules.fs4("pages/repo.html", "<p th:classappend=\"${card.full} ? 'is-running'\"></p>"))
+                    .isEmpty();
         }
 
         @Test
@@ -185,6 +206,16 @@ class TemplateRulesTest {
                     TemplateRules.FS5_SPLIT);
             failsWith(TemplateRules.fs5Css("site.css", "h1 { margin: 0; }"), TemplateRules.FS5_SPLIT);
             failsWith(TemplateRules.fs5Css("site.css", ":root { --radius: 4px; }"), TemplateRules.FS5_SPLIT);
+            failsWith(
+                    TemplateRules.fs5Css("site.css", "@supports (display: grid) { #main .card { margin: 0; } }"),
+                    TemplateRules.FS5);
+            failsWith(
+                    TemplateRules.fs5Css("base.css", "@layer base { .page { padding: 0; } }"), TemplateRules.FS5_SPLIT);
+            failsWith(
+                    TemplateRules.fs5Css("site.css", "@container (min-width: 1px) { h1 { margin: 0; } }"),
+                    TemplateRules.FS5_SPLIT);
+            assertThat(TemplateRules.fs5Css("site.css", "@layer a, b;\n.card { margin: 0; }"))
+                    .isEmpty();
         }
 
         @Test

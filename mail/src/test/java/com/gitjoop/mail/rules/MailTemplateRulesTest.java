@@ -101,6 +101,15 @@ class MailTemplateRulesTest {
                     "<tr th:if=\"${digest.totalCount == 0}\">",
                     "<span th:style=\"|color:${trendName == 'UP' ? c['up'] : (trendName == 'DOWN' ? c['down'] : c['x'])};|\">",
                     "[# th:if=\"${card.kind.name() == 'FULL'}\"]x[/]",
+                    "<td th:if='${a and b}'>",
+                    "<td th:if=${a.b.isEmpty()}>",
+                    "<td th:replace=\"~{fragments/card :: full-card(${a} == 'b')}\"></td>",
+                    "<td th:replace=\"~{fragments/card :: full-card(${a} and ${b})}\"></td>",
+                    "<a th:href=\"@{/archive(page=${a.page} - 1)}\">",
+                    "<td th:if=\"${a instanceof b}\">",
+                    "<td th:if=\"${a.name matches 'x'}\">",
+                    "<td th:text=\"${a.count + 1}\">",
+                    "<td th:text=\"${a['x' + b]}\">",
                     "[[${#strings.toUpperCase(site.name)}]]"
                 })
         void FS_1(String template) {
@@ -112,7 +121,8 @@ class MailTemplateRulesTest {
             String ok = "<td th:style=\"|color:${theme.light['preview-text'] ?: theme.light['text']};|\""
                     + " th:attr=\"bgcolor=${theme.light['bg']}\">"
                     + "<p th:style=\"|margin:${card.hook != null ? '0' : '10px'} 0;|\" th:if=\"${card.full}\">"
-                    + "[# th:if=\"${digest.empty}\"]x[/][# th:each=\"card : ${digest.top10}\"][[${card.rankLabel}]][/]";
+                    + "[# th:if=\"${digest.empty}\"]x[/][# th:each=\"card : ${digest.top10}\"][[${card.rankLabel}]][/]"
+                    + "<td th:if='${card.full}'></td><a th:href=\"@{${card.url}(utm=${site.name})}\"></a>";
             assertThat(MailTemplateRules.fs1("mail/example.html", ok)).isEmpty();
         }
 
