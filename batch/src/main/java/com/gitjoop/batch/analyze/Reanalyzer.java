@@ -33,8 +33,12 @@ public class Reanalyzer {
     private final CostLimitAlerter costs;
     private final GitjoopProperties properties;
 
-    Reanalyzer(LlmClient llm, AnalysisInputLoader inputs, IntroductionResultWriter writer, CostLimitAlerter costs,
-               GitjoopProperties properties) {
+    Reanalyzer(
+            LlmClient llm,
+            AnalysisInputLoader inputs,
+            IntroductionResultWriter writer,
+            CostLimitAlerter costs,
+            GitjoopProperties properties) {
         this.llm = llm;
         this.inputs = inputs;
         this.writer = writer;
@@ -62,8 +66,7 @@ public class Reanalyzer {
      */
     public Outcome reanalyze(long introId) {
         AnalysisJob job = inputs.jobWithDetail(introId)
-                .orElseThrow(() -> new IllegalStateException("다시 분석할 입력이 없습니다(상세 수집 실패 또는 소개 행 없음): "
-                        + introId));
+                .orElseThrow(() -> new IllegalStateException("다시 분석할 입력이 없습니다(상세 수집 실패 또는 소개 행 없음): " + introId));
         LlmResponse response;
         try {
             response = llm.complete(job.request());

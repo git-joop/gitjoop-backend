@@ -23,8 +23,8 @@ public class DailyBatchScheduler implements DisposableBean {
     private static final Logger log = LoggerFactory.getLogger(DailyBatchScheduler.class);
 
     private final DailyBatchRunner runner;
-    private final ExecutorService worker =
-            Executors.newSingleThreadExecutor(Thread.ofPlatform().name("daily-batch").factory());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(
+            Thread.ofPlatform().name("daily-batch").factory());
     private final AtomicBoolean running = new AtomicBoolean();
     private volatile boolean recovered;
 

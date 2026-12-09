@@ -12,12 +12,12 @@ import com.gitjoop.web.common.CommonModelAttributes;
  */
 class ArchivePages {
 
-    static final String HOME = "pages/home";                    // W1
-    static final String ARCHIVE_LIST = "pages/archive-list";    // W8
+    static final String HOME = "pages/home"; // W1
+    static final String ARCHIVE_LIST = "pages/archive-list"; // W8
     static final String ARCHIVE_DETAIL = "pages/archive-detail"; // W9
-    static final String REPO = "pages/repo";                    // W10
-    static final String PRIVACY = "pages/privacy";              // W11
-    static final String NOT_FOUND = "error/404";                // W12
+    static final String REPO = "pages/repo"; // W10
+    static final String PRIVACY = "pages/privacy"; // W11
+    static final String NOT_FOUND = "error/404"; // W12
     static final String SERVER_ERROR = "error/500";
 
     static final String NOT_FOUND_TITLE = "주울 게 없는 곳이에요";

@@ -41,8 +41,13 @@ class BounceServiceFailureTest {
         doThrow(original).when(entityManager).persist(any());
         GitjoopProperties properties = mock(GitjoopProperties.class, RETURNS_DEEP_STUBS);
         when(properties.bounce().softBounceDeleteThreshold()).thenReturn(3);
-        service = new BounceService(processed, mock(DeliveryRepository.class), mock(SubscriberRepository.class),
-                entityManager, txManager, Clock.fixed(Instant.parse("2026-11-30T00:00:00Z"), ZoneOffset.UTC),
+        service = new BounceService(
+                processed,
+                mock(DeliveryRepository.class),
+                mock(SubscriberRepository.class),
+                entityManager,
+                txManager,
+                Clock.fixed(Instant.parse("2026-11-30T00:00:00Z"), ZoneOffset.UTC),
                 properties);
     }
 

@@ -18,11 +18,11 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
     private static final LocalDate SEND_MISSED_DAY = LocalDate.of(2026, 11, 19);
     private static final LocalDate MISSED_DAY = LocalDate.of(2026, 11, 20);
-    private static final LocalDate DAY_1 = LocalDate.of(2026, 11, 21);     // 공개 (토)
+    private static final LocalDate DAY_1 = LocalDate.of(2026, 11, 21); // 공개 (토)
     private static final LocalDate FAILED_DAY = LocalDate.of(2026, 11, 22); // 수집 실패
     private static final LocalDate PREVIEW_DAY = LocalDate.of(2026, 11, 23); // 미리보기로 보낸 날 (월)
-    private static final LocalDate DAY_3 = LocalDate.of(2026, 11, 24);     // 공개 (화)
-    private static final LocalDate TODAY = LocalDate.of(2026, 11, 25);     // 진행 중 (READY)
+    private static final LocalDate DAY_3 = LocalDate.of(2026, 11, 24); // 공개 (화)
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 25); // 진행 중 (READY)
 
     private static final Pattern ARCHIVE_LINK = Pattern.compile("href=\"/archive/(\\d{4}-\\d{2}-\\d{2})\"");
     private static final Pattern ANCHOR = Pattern.compile("id=\"(owner\\d+--repo\\d+)\"");
@@ -82,8 +82,8 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         Page list = open("/archive");
 
         assertThat(list.all(ARCHIVE_LINK))
-                .doesNotContain(FAILED_DAY.toString(), MISSED_DAY.toString(), SEND_MISSED_DAY.toString(),
-                        TODAY.toString());
+                .doesNotContain(
+                        FAILED_DAY.toString(), MISSED_DAY.toString(), SEND_MISSED_DAY.toString(), TODAY.toString());
         assertThat(list.main()).doesNotContain("11월 22일", "11월 20일", "11월 19일", "11월 25일");
         for (LocalDate hidden : List.of(FAILED_DAY, MISSED_DAY, SEND_MISSED_DAY, TODAY)) {
             Page detail = open("/archive/" + hidden);
@@ -113,8 +113,10 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         // 1~10위가 순위순으로 한 번씩 (전체 소개 카드와 짧은 소개 한 줄이 섞임). 11위 아래는 없다.
-        assertThat(page.all(ANCHOR)).containsExactlyElementsOf(
-                IntStream.rangeClosed(1, 10).mapToObj(WebAcceptanceSupport::anchorOf).toList());
+        assertThat(page.all(ANCHOR))
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, 10)
+                        .mapToObj(WebAcceptanceSupport::anchorOf)
+                        .toList());
         assertThat(page.main()).contains("오늘 주운 레포 10개", "오늘의 탑10");
         assertThat(page.html()).doesNotContain(repoOf(11));
         // 섹션은 "오늘의 탑10" 하나 (#41로 새로 등장·계속 머무는 섹션 삭제)
@@ -132,17 +134,22 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         Page page = open("/archive/" + DAY_3);
         String card = page.block(anchorOf(2), anchorOf(3));
 
-        assertThat(card).contains(
-                repoOf(2) + " hook " + DAY_3,
-                repoOf(2) + " 한 줄 소개 " + DAY_3,
-                "https://github.com/" + repoOf(2),
-                "★ 오늘 +980 · 총 9,800",
-                // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 자세한 분석(접힘)
-                "쉽게 말하면", repoOf(2) + " 쉬운 설명 " + DAY_3,
-                "왜 주목받나요?", repoOf(2) + " 주목받는 이유 " + DAY_3,
-                "근거: README 업데이트, CHANGELOG 업데이트",
-                "<details", "자세한 분석 펼치기", repoOf(2) + " 자세한 분석 " + DAY_3,
-                "href=\"/repos/" + repoOf(2) + "\"");
+        assertThat(card)
+                .contains(
+                        repoOf(2) + " hook " + DAY_3,
+                        repoOf(2) + " 한 줄 소개 " + DAY_3,
+                        "https://github.com/" + repoOf(2),
+                        "★ 오늘 +980 · 총 9,800",
+                        // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 자세한 분석(접힘)
+                        "쉽게 말하면",
+                        repoOf(2) + " 쉬운 설명 " + DAY_3,
+                        "왜 주목받나요?",
+                        repoOf(2) + " 주목받는 이유 " + DAY_3,
+                        "근거: README 업데이트, CHANGELOG 업데이트",
+                        "<details",
+                        "자세한 분석 펼치기",
+                        repoOf(2) + " 자세한 분석 " + DAY_3,
+                        "href=\"/repos/" + repoOf(2) + "\"");
         assertThat(card).doesNotContain("<details class=\"intro-detail\" open");
     }
 

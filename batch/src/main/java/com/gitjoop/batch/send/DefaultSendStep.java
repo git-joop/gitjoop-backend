@@ -64,6 +64,7 @@ public class DefaultSendStep implements SendStep {
      * 같은 팀의 다른 호출(인증 메일·운영자 알림)과 나눠 쓰므로 절반으로 여유를 둔다.
      */
     static final int DEFAULT_MAX_PER_SECOND = 5;
+
     static final int DEFAULT_RATE_LIMIT_RETRIES = 3;
     static final long DEFAULT_RETRY_AFTER_SECONDS = 1;
     static final long MAX_RETRY_AFTER_SECONDS = 10;
@@ -79,14 +80,29 @@ public class DefaultSendStep implements SendStep {
     private final Pauser pauser;
     /** 메일 서비스 호출 사이 최소 간격. */
     private final Duration callInterval;
+
     private final int rateLimitRetries;
 
     @Autowired
-    public DefaultSendStep(DailyRunRepository runs, DigestService digests, DailyMailService mail, EntityManager em,
-            Clock clock, PlatformTransactionManager transactionManager, ObjectProvider<Pauser> pauser,
+    public DefaultSendStep(
+            DailyRunRepository runs,
+            DigestService digests,
+            DailyMailService mail,
+            EntityManager em,
+            Clock clock,
+            PlatformTransactionManager transactionManager,
+            ObjectProvider<Pauser> pauser,
             @Value("${gitjoop.send.max-per-second:" + DEFAULT_MAX_PER_SECOND + "}") int maxPerSecond,
             @Value("${gitjoop.send.rate-limit-retries:" + DEFAULT_RATE_LIMIT_RETRIES + "}") int rateLimitRetries) {
-        this(runs, digests, mail, em, clock, transactionManager, pauser.getIfAvailable(Pauser::system), maxPerSecond,
+        this(
+                runs,
+                digests,
+                mail,
+                em,
+                clock,
+                transactionManager,
+                pauser.getIfAvailable(Pauser::system),
+                maxPerSecond,
                 rateLimitRetries);
     }
 
@@ -94,14 +110,34 @@ public class DefaultSendStep implements SendStep {
      * 설정 기본값(초당 {@value #DEFAULT_MAX_PER_SECOND}통, 429 재시도 {@value #DEFAULT_RATE_LIMIT_RETRIES}번)과
      * 실제 기다리는 도구.
      */
-    public DefaultSendStep(DailyRunRepository runs, DigestService digests, DailyMailService mail, EntityManager em,
-            Clock clock, PlatformTransactionManager transactionManager) {
-        this(runs, digests, mail, em, clock, transactionManager, Pauser.system(), DEFAULT_MAX_PER_SECOND,
+    public DefaultSendStep(
+            DailyRunRepository runs,
+            DigestService digests,
+            DailyMailService mail,
+            EntityManager em,
+            Clock clock,
+            PlatformTransactionManager transactionManager) {
+        this(
+                runs,
+                digests,
+                mail,
+                em,
+                clock,
+                transactionManager,
+                Pauser.system(),
+                DEFAULT_MAX_PER_SECOND,
                 DEFAULT_RATE_LIMIT_RETRIES);
     }
 
-    public DefaultSendStep(DailyRunRepository runs, DigestService digests, DailyMailService mail, EntityManager em,
-            Clock clock, PlatformTransactionManager transactionManager, Pauser pauser, int maxPerSecond,
+    public DefaultSendStep(
+            DailyRunRepository runs,
+            DigestService digests,
+            DailyMailService mail,
+            EntityManager em,
+            Clock clock,
+            PlatformTransactionManager transactionManager,
+            Pauser pauser,
+            int maxPerSecond,
             int rateLimitRetries) {
         if (maxPerSecond < 1) {
             throw new IllegalStateException("gitjoop.send.max-per-second는 1 이상이어야 합니다: " + maxPerSecond);
@@ -123,8 +159,7 @@ public class DefaultSendStep implements SendStep {
 
     @Override
     public Result run(long runId) {
-        DailyRun run = runs.findById(runId)
-                .orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
+        DailyRun run = runs.findById(runId).orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
         if (run.getPreview() == null) {
             throw new IllegalStateException("메일 준비(PrepareStep)가 끝나지 않아 발송할 수 없다: " + run.getRunDate());
         }
@@ -171,8 +206,12 @@ public class DefaultSendStep implements SendStep {
                     // 인터럽트를 HTTP 클라이언트가 오류로 바꿔 던졌을 수 있다. 실패로 기록하지 않는다(§2.3).
                     throw cancelled(run, sent, failed, skipped);
                 }
-                log.warn("{} 발송 실패: 발송 행 {}, 구독자 {}: {}", run.getRunDate(), deliveryId,
-                        recipient.subscriberIdForLog(), LogSafe.describe(e));
+                log.warn(
+                        "{} 발송 실패: 발송 행 {}, 구독자 {}: {}",
+                        run.getRunDate(),
+                        deliveryId,
+                        recipient.subscriberIdForLog(),
+                        LogSafe.describe(e));
                 markFailed(deliveryId, recipient, e);
                 failed++;
                 continue;
@@ -180,14 +219,12 @@ public class DefaultSendStep implements SendStep {
             markSent(deliveryId, result == null ? null : result.messageId());
             sent++;
         }
-        log.info("{} 발송 끝: 보냄 {}, 실패 {}, 빠짐 {} (미리보기 {})", run.getRunDate(), sent, failed, skipped,
-                run.getPreview());
+        log.info("{} 발송 끝: 보냄 {}, 실패 {}, 빠짐 {} (미리보기 {})", run.getRunDate(), sent, failed, skipped, run.getPreview());
         return new Result(sent, failed, skipped);
     }
 
     private static CancellationException cancelled(DailyRun run, int sent, int failed, int skipped) {
-        log.warn("{} 발송 중단(인터럽트): 보냄 {}, 실패 {}, 빠짐 {}, 남은 대기 행은 그대로 둔다", run.getRunDate(), sent, failed,
-                skipped);
+        log.warn("{} 발송 중단(인터럽트): 보냄 {}, 실패 {}, 빠짐 {}, 남은 대기 행은 그대로 둔다", run.getRunDate(), sent, failed, skipped);
         return new CancellationException("발송 단계가 인터럽트되어 중단됨: " + run.getRunDate());
     }
 
@@ -197,8 +234,8 @@ public class DefaultSendStep implements SendStep {
      *
      * @throws CancellationException 기다리는 중 인터럽트되면
      */
-    private MailSendResult sendWithRateLimitRetries(DailyRun run, long deliveryId, Recipient recipient,
-            DigestView digest, Pacer pacer) {
+    private MailSendResult sendWithRateLimitRetries(
+            DailyRun run, long deliveryId, Recipient recipient, DigestView digest, Pacer pacer) {
         for (int retry = 0; ; retry++) {
             try {
                 pacer.markCall();
@@ -210,8 +247,14 @@ public class DefaultSendStep implements SendStep {
                     throw e;
                 }
                 Duration wait = retryWait(e);
-                log.warn("{} 발송 429: 발송 행 {}, 구독자 {}, {}ms 뒤 다시 보냄 ({}/{})", run.getRunDate(), deliveryId,
-                        recipient.subscriberIdForLog(), wait.toMillis(), retry + 1, rateLimitRetries);
+                log.warn(
+                        "{} 발송 429: 발송 행 {}, 구독자 {}, {}ms 뒤 다시 보냄 ({}/{})",
+                        run.getRunDate(),
+                        deliveryId,
+                        recipient.subscriberIdForLog(),
+                        wait.toMillis(),
+                        retry + 1,
+                        rateLimitRetries);
                 if (!pacer.pause(wait) || !pacer.awaitTurn()) {
                     throw new CancellationException("429 뒤 기다리는 중 인터럽트됨");
                 }
@@ -288,8 +331,10 @@ public class DefaultSendStep implements SendStep {
     }
 
     private List<Long> pendingIds(long runId) {
-        return em.createQuery("select d.id from Delivery d where d.run.id = :runId and d.status = :pending"
-                        + " order by d.id", Long.class)
+        return em.createQuery(
+                        "select d.id from Delivery d where d.run.id = :runId and d.status = :pending"
+                                + " order by d.id",
+                        Long.class)
                 .setParameter("runId", runId)
                 .setParameter("pending", DeliveryStatus.PENDING)
                 .getResultList();
@@ -310,8 +355,10 @@ public class DefaultSendStep implements SendStep {
         if (updated == 0) {
             return null;
         }
-        Object[] row = em.createQuery("select d.recipientKind, s.id, s.email, s.unsubscribeToken"
-                        + " from Delivery d left join d.subscriber s where d.id = :id", Object[].class)
+        Object[] row = em.createQuery(
+                        "select d.recipientKind, s.id, s.email, s.unsubscribeToken"
+                                + " from Delivery d left join d.subscriber s where d.id = :id",
+                        Object[].class)
                 .setParameter("id", deliveryId)
                 .getSingleResult();
         return new Recipient(row[0] == RecipientKind.OPERATOR, (Long) row[1], (String) row[2], (String) row[3]);
@@ -334,8 +381,8 @@ public class DefaultSendStep implements SendStep {
 
     private void markFailed(long deliveryId, Recipient recipient, Exception cause) {
         try {
-            tx.executeWithoutResult(status -> em.createQuery("update Delivery d set d.status = :failed,"
-                            + " d.failureReason = :reason where d.id = :id")
+            tx.executeWithoutResult(status -> em.createQuery(
+                            "update Delivery d set d.status = :failed," + " d.failureReason = :reason where d.id = :id")
                     .setParameter("failed", DeliveryStatus.FAILED)
                     .setParameter("reason", failureReason(recipient != null && recipient.operator(), cause))
                     .setParameter("id", deliveryId)

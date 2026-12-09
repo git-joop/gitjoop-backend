@@ -20,17 +20,21 @@ public class OperatorAlertConfiguration {
 
     @Bean
     @Profile({"local", "dev"})
-    public OperatorAlertPort fileOperatorAlertSender(MailSendProperties mailSend, Clock clock, GitjoopProperties gitjoop) {
-        return new FileOperatorAlertSender(Path.of(mailSend.outboxDir()), clock, gitjoop.site().name());
+    public OperatorAlertPort fileOperatorAlertSender(
+            MailSendProperties mailSend, Clock clock, GitjoopProperties gitjoop) {
+        return new FileOperatorAlertSender(
+                Path.of(mailSend.outboxDir()), clock, gitjoop.site().name());
     }
 
     @Bean
     @Profile("!local & !dev")
-    public OperatorAlertPort discordOperatorAlertSender(ObjectProvider<RestClient.Builder> builders,
-                                                        GitjoopProperties gitjoop) {
+    public OperatorAlertPort discordOperatorAlertSender(
+            ObjectProvider<RestClient.Builder> builders, GitjoopProperties gitjoop) {
         // 받은 빌더를 바꾸지 않도록 복제해 디스코드 전용 타임아웃을 넣는다
-        RestClient.Builder builder = builders.getIfAvailable(RestClient::builder).clone()
+        RestClient.Builder builder = builders.getIfAvailable(RestClient::builder)
+                .clone()
                 .requestFactory(DiscordOperatorAlertSender.requestFactory());
-        return new DiscordOperatorAlertSender(builder, gitjoop.secrets().discordWebhookUrl(), gitjoop.site().name());
+        return new DiscordOperatorAlertSender(
+                builder, gitjoop.secrets().discordWebhookUrl(), gitjoop.site().name());
     }
 }

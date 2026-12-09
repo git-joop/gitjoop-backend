@@ -41,7 +41,8 @@ class AdminPagesTest {
     static final Path ADMIN_TEMPLATES = Path.of("src/main/resources/templates/admin");
     static final String REFRESH = "<meta http-equiv=\"refresh\" content=\"10\">";
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
 
     final SampleViews samples = new SampleViews("https://gitjoop.test");
 
@@ -50,18 +51,27 @@ class AdminPagesTest {
         for (int i = 0; i < params.length; i += 2) {
             request.param(params[i], params[i + 1]);
         }
-        return mvc.perform(request).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return mvc.perform(request)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
     }
 
     /** §10.2 관리 화면 시나리오 전부. */
     static Stream<Arguments> 모든_화면() {
         return Stream.of(
-                Arguments.of("runs", "list"), Arguments.of("runs", "list-production"), Arguments.of("runs", "empty"),
-                Arguments.of("run", "sent"), Arguments.of("run", "failed"), Arguments.of("run", "running"),
+                Arguments.of("runs", "list"),
+                Arguments.of("runs", "list-production"),
+                Arguments.of("runs", "empty"),
+                Arguments.of("run", "sent"),
+                Arguments.of("run", "failed"),
+                Arguments.of("run", "running"),
                 Arguments.of("run", "none"),
-                Arguments.of("input", "default"), Arguments.of("input", "none"),
-                Arguments.of("settings", "production"), Arguments.of("settings", "development"),
+                Arguments.of("input", "default"),
+                Arguments.of("input", "none"),
+                Arguments.of("settings", "production"),
+                Arguments.of("settings", "development"),
                 Arguments.of("confirm", "default"));
     }
 
@@ -69,11 +79,11 @@ class AdminPagesTest {
 
     @ParameterizedTest(name = "{0}?scenario={1}")
     @MethodSource("모든_화면")
-    void 모든_관리_화면_맨_위에_실행_환경_띠가_있고_시나리오의_환경_클래스가_붙는다(String page, String scenario)
-            throws Exception {
+    void 모든_관리_화면_맨_위에_실행_환경_띠가_있고_시나리오의_환경_클래스가_붙는다(String page, String scenario) throws Exception {
         String html = render(page, scenario);
         String body = html.substring(html.indexOf("<body"));
-        Matcher band = Pattern.compile("<div class=\"env-band ([^\"]+)\">([^<]*)</div>").matcher(body);
+        Matcher band = Pattern.compile("<div class=\"env-band ([^\"]+)\">([^<]*)</div>")
+                .matcher(body);
         assertThat(band.find()).isTrue();
         // body 바로 아래 첫 요소(머리)의 첫 요소가 띠다
         assertThat(body.substring(0, band.start()).replaceAll("\\s", ""))
@@ -84,21 +94,25 @@ class AdminPagesTest {
         assertThat(band.group(2)).isEqualTo(env.label() + " · 깃줍 관리");
         assertThat(band.group(1)).isEqualTo(bandClass(env));
         // 공개 화면의 머리·꼬리 조각과 site.css는 쓰지 않고 /admin/admin.css만 받는다 (04 §11)
-        assertThat(html).contains("<link rel=\"stylesheet\" href=\"/admin/admin.css\">")
+        assertThat(html)
+                .contains("<link rel=\"stylesheet\" href=\"/admin/admin.css\">")
                 .doesNotContain("site.css", "/fonts/", "site-header", "site-footer", "<script");
         // 메뉴
         assertThat(html).contains("<a href=\"/admin\">날짜별 상태</a>", "<a href=\"/admin/settings\">설정 확인</a>");
         // meta: 모델 값 그대로 (noindex)
-        assertThat(html).contains("<title>" + page + " · 관리 · 깃줍</title>", "<meta name=\"robots\" content=\"noindex\">");
+        assertThat(html)
+                .contains("<title>" + page + " · 관리 · 깃줍</title>", "<meta name=\"robots\" content=\"noindex\">");
     }
 
     @ParameterizedTest
     @EnumSource(RunEnvironment.class)
     void 실행_환경마다_띠_글자와_클래스가_다르고_운영만_운영_전용_클래스다(RunEnvironment env) throws Exception {
-        for (String[] p : new String[][] {{"runs", "list"}, {"run", "sent"}, {"input", "default"},
-                {"settings", "development"}, {"confirm", "default"}}) {
+        for (String[] p : new String[][] {
+            {"runs", "list"}, {"run", "sent"}, {"input", "default"}, {"settings", "development"}, {"confirm", "default"}
+        }) {
             String html = render(p[0], p[1], "env", env.name());
-            assertThat(html).contains("<div class=\"env-band " + bandClass(env) + "\">" + env.label() + " · 깃줍 관리</div>");
+            assertThat(html)
+                    .contains("<div class=\"env-band " + bandClass(env) + "\">" + env.label() + " · 깃줍 관리</div>");
             assertThat(html.contains("env-band--production")).isEqualTo(env == RunEnvironment.PRODUCTION);
         }
     }
@@ -140,7 +154,9 @@ class AdminPagesTest {
     void admin_css는_관리_포트의_관리_경로에서_받고_바깥_자원을_부르지_않는다() throws Exception {
         String served = mvc.perform(admin(get("/admin/admin.css"), "localhost:19090"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
         assertThat(served).isEqualTo(Files.readString(ADMIN_CSS));
         String css = adminCss();
         assertThat(css).doesNotContainPattern("(?i)url\\(|@import|@font-face");
@@ -167,7 +183,8 @@ class AdminPagesTest {
     void 안내_줄은_success와_실패_색이_admin_css에_있다() throws IOException {
         String css = adminCss();
         assertThat(declaration(css, ".notice--success", "background")).isNotBlank();
-        assertThat(declaration(css, ".notice--warning", "background")).isNotBlank()
+        assertThat(declaration(css, ".notice--warning", "background"))
+                .isNotBlank()
                 .isNotEqualTo(declaration(css, ".notice--success", "background"));
     }
 
@@ -178,11 +195,13 @@ class AdminPagesTest {
         String html = render("runs", "list");
         AdminRunListView runs = samples.adminRuns("list").model();
         assertThat(html).contains("<form class=\"batch-form\" method=\"post\" action=\"/admin/batch\">");
-        assertThat(html).contains("<input type=\"date\" name=\"date\" required value=\"" + runs.todayValue()
-                + "\" max=\"" + runs.todayValue() + "\">");
+        assertThat(html)
+                .contains("<input type=\"date\" name=\"date\" required value=\"" + runs.todayValue() + "\" max=\""
+                        + runs.todayValue() + "\">");
         assertThat(html).contains("<button type=\"submit\">배치 실행</button>");
-        assertThat(html).contains("수집 실패·수집 놓침·발송 놓침인 날도 다시 실행할 수 있어요. Trending은 실행하는 지금의 목록이 "
-                + "고른 날짜로 저장되고, 07:50 마감 없이 분석해요. 오늘 날짜를 05:00 전에 끝까지 돌리면 그날 정기 배치는 돌지 않아요.");
+        assertThat(html)
+                .contains("수집 실패·수집 놓침·발송 놓침인 날도 다시 실행할 수 있어요. Trending은 실행하는 지금의 목록이 "
+                        + "고른 날짜로 저장되고, 07:50 마감 없이 분석해요. 오늘 날짜를 05:00 전에 끝까지 돌리면 그날 정기 배치는 돌지 않아요.");
     }
 
     @Test
@@ -191,20 +210,29 @@ class AdminPagesTest {
         List<AdminRunRowView> rows = samples.adminRuns("list").model().rows();
         List<String> trs = rows(html.substring(html.indexOf("<tbody>")));
         assertThat(trs).hasSize(rows.size());
-        assertThat(html).contains("<th scope=\"col\">날짜</th>", "<th scope=\"col\">상태</th>",
-                "<th scope=\"col\">수집</th>", "<th scope=\"col\">전체/짧은 소개</th>",
-                "<th scope=\"col\">짧은 소개 사유</th>", "<th scope=\"col\">AI 비용</th>", "<th scope=\"col\">발송</th>",
-                "<th scope=\"col\">미리보기</th>", "<th scope=\"col\">알림 기록</th>");
+        assertThat(html)
+                .contains(
+                        "<th scope=\"col\">날짜</th>",
+                        "<th scope=\"col\">상태</th>",
+                        "<th scope=\"col\">수집</th>",
+                        "<th scope=\"col\">전체/짧은 소개</th>",
+                        "<th scope=\"col\">짧은 소개 사유</th>",
+                        "<th scope=\"col\">AI 비용</th>",
+                        "<th scope=\"col\">발송</th>",
+                        "<th scope=\"col\">미리보기</th>",
+                        "<th scope=\"col\">알림 기록</th>");
         for (int i = 0; i < rows.size(); i++) {
             AdminRunRowView row = rows.get(i);
             String tr = trs.get(i);
-            assertThat(tr).contains("<a href=\"" + row.url() + "\">" + row.dateLabel() + "</a>",
-                    "<span>" + row.statusLabel() + "</span>",
-                    ">" + esc(row.collectSummary()) + "<",
-                    ">" + row.fullCount() + " / " + row.shortCount() + "<",
-                    ">" + row.aiCost() + "<",
-                    ">" + esc(row.sendSummary()) + "<",
-                    ">" + (row.preview() ? "예" : "아니오") + "<");
+            assertThat(tr)
+                    .contains(
+                            "<a href=\"" + row.url() + "\">" + row.dateLabel() + "</a>",
+                            "<span>" + row.statusLabel() + "</span>",
+                            ">" + esc(row.collectSummary()) + "<",
+                            ">" + row.fullCount() + " / " + row.shortCount() + "<",
+                            ">" + row.aiCost() + "<",
+                            ">" + esc(row.sendSummary()) + "<",
+                            ">" + (row.preview() ? "예" : "아니오") + "<");
             if (row.shortReasons() != null) {
                 assertThat(tr).contains(">" + row.shortReasons() + "<");
             }
@@ -238,19 +266,23 @@ class AdminPagesTest {
         assertThat(running.batchRunnable()).isFalse();
         assertThat(running.previewResendable()).isFalse();
         String html = render("run", "running");
-        assertThat(html).doesNotContain("배치 실행</button>", "미리보기 메일 다시 보내기", "action=\"/admin/batch\"",
-                "class=\"actions\"");
+        assertThat(html)
+                .doesNotContain("배치 실행</button>", "미리보기 메일 다시 보내기", "action=\"/admin/batch\"", "class=\"actions\"");
     }
 
     @Test
     void A2_실행_버튼은_각각_POST_폼이고_배치_실행은_hidden_date를_담는다() throws Exception {
         AdminRunDetailView run = samples.adminRun("failed").model();
         String html = render("run", "all-buttons");
-        assertThat(html).contains("<form method=\"post\" action=\"/admin/batch\">\n"
-                        + "            <input type=\"hidden\" name=\"date\" value=\"" + run.summary().date() + "\">\n"
-                        + "            <button type=\"submit\">배치 실행</button>",
-                "<form method=\"post\" action=\"/admin/runs/" + run.summary().date() + "/preview-mail\">\n"
-                        + "            <button type=\"submit\">미리보기 메일 다시 보내기</button>");
+        assertThat(html)
+                .contains(
+                        "<form method=\"post\" action=\"/admin/batch\">\n"
+                                + "            <input type=\"hidden\" name=\"date\" value=\""
+                                + run.summary().date() + "\">\n"
+                                + "            <button type=\"submit\">배치 실행</button>",
+                        "<form method=\"post\" action=\"/admin/runs/"
+                                + run.summary().date() + "/preview-mail\">\n"
+                                + "            <button type=\"submit\">미리보기 메일 다시 보내기</button>");
 
         // sent: 미리보기만, none: 배치 실행만
         String sent = render("run", "sent");
@@ -266,11 +298,14 @@ class AdminPagesTest {
             for (AdminRepoView repo : samples.adminRun(scenario).model().repos()) {
                 String row = repoRow(html, repo.anchorId());
                 String form = "<form method=\"post\" action=\"" + repo.reanalyzeUrl() + "\">";
-                assertThat(row.contains(form)).as(scenario + " " + repo.fullName()).isEqualTo(repo.reanalyzable());
+                assertThat(row.contains(form))
+                        .as(scenario + " " + repo.fullName())
+                        .isEqualTo(repo.reanalyzable());
                 assertThat(row.contains("다시 분석</button>")).isEqualTo(repo.reanalyzable());
             }
         }
-        assertThat(samples.adminRun("failed").model().repos()).anyMatch(r -> !r.reanalyzable())
+        assertThat(samples.adminRun("failed").model().repos())
+                .anyMatch(r -> !r.reanalyzable())
                 .anyMatch(AdminRepoView::reanalyzable);
     }
 
@@ -278,15 +313,22 @@ class AdminPagesTest {
     void A2_레포_행에_anchorId가_있고_11_2의_칸이_순위순으로_나온다() throws Exception {
         String html = render("run", "failed");
         List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
-        List<String> ids = Pattern.compile("<tr class=\"repo\" id=\"([^\"]+)\">").matcher(html).results()
-                .map(r -> r.group(1)).toList();
-        assertThat(ids).containsExactlyElementsOf(repos.stream().map(AdminRepoView::anchorId).toList());
+        List<String> ids = Pattern.compile("<tr class=\"repo\" id=\"([^\"]+)\">")
+                .matcher(html)
+                .results()
+                .map(r -> r.group(1))
+                .toList();
+        assertThat(ids)
+                .containsExactlyElementsOf(
+                        repos.stream().map(AdminRepoView::anchorId).toList());
         for (AdminRepoView repo : repos) {
             String row = repoRow(html, repo.anchorId());
-            assertThat(row).contains(">" + repo.rankLabel() + "<",
-                    "<a href=\"" + repo.githubUrl() + "\">" + repo.fullName() + "</a>",
-                    ">" + repo.volumeLabel() + "<",
-                    "<a href=\"" + repo.inputUrl() + "\">AI 입력 보기</a>");
+            assertThat(row)
+                    .contains(
+                            ">" + repo.rankLabel() + "<",
+                            "<a href=\"" + repo.githubUrl() + "\">" + repo.fullName() + "</a>",
+                            ">" + repo.volumeLabel() + "<",
+                            "<a href=\"" + repo.inputUrl() + "\">AI 입력 보기</a>");
             if (repo.shortReasonLabel() != null) {
                 assertThat(row).contains("<span>" + repo.shortReasonLabel() + "</span>");
             }
@@ -306,7 +348,9 @@ class AdminPagesTest {
     void A2_AI_원본_출력과_실패_이유는_details_안_pre이고_원본이_없으면_기록_없음이다() throws Exception {
         String html = render("run", "failed");
         List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
-        assertThat(repos).anyMatch(r -> r.aiRawOutput() == null).anyMatch(r -> r.aiRawOutput() != null)
+        assertThat(repos)
+                .anyMatch(r -> r.aiRawOutput() == null)
+                .anyMatch(r -> r.aiRawOutput() != null)
                 .anyMatch(r -> r.aiFailureReason() != null);
         for (AdminRepoView repo : repos) {
             String details = detailsAfter(html, repo.anchorId());
@@ -321,8 +365,12 @@ class AdminPagesTest {
     @Test
     void A2_AI_글과_레포_이름의_HTML은_이스케이프된다() throws Exception {
         String html = render("run", "xss");
-        assertThat(html).doesNotContain(AdminPageProbeController.XSS).doesNotContain("<script")
-                .contains(esc("raw " + AdminPageProbeController.XSS), esc("fail " + AdminPageProbeController.XSS),
+        assertThat(html)
+                .doesNotContain(AdminPageProbeController.XSS)
+                .doesNotContain("<script")
+                .contains(
+                        esc("raw " + AdminPageProbeController.XSS),
+                        esc("fail " + AdminPageProbeController.XSS),
                         esc("detail " + AdminPageProbeController.XSS));
     }
 
@@ -330,8 +378,10 @@ class AdminPagesTest {
     void A2_mailUrl이_있으면_iframe_src가_그_값이고_새_창_링크가_있다() throws Exception {
         AdminRunDetailView run = samples.adminRun("sent").model();
         String html = render("run", "sent");
-        assertThat(html).contains("<iframe class=\"mail-frame\" src=\"" + run.mailUrl() + "\"",
-                "<a href=\"" + run.mailUrl() + "\" target=\"_blank\" rel=\"noopener\">새 창으로 열기</a>");
+        assertThat(html)
+                .contains(
+                        "<iframe class=\"mail-frame\" src=\"" + run.mailUrl() + "\"",
+                        "<a href=\"" + run.mailUrl() + "\" target=\"_blank\" rel=\"noopener\">새 창으로 열기</a>");
         assertThat(declaration(adminCss(), ".mail-frame", "height")).isEqualTo("800px");
     }
 
@@ -346,9 +396,12 @@ class AdminPagesTest {
     void A2_제목과_요약_칸이_나오고_실행_중이면_새로_고침한다() throws Exception {
         AdminRunDetailView run = samples.adminRun("failed").model();
         String html = render("run", "failed");
-        assertThat(html).contains("<h1>" + run.summary().dateLabel() + "</h1>",
-                ">" + run.summary().shortReasons() + "<", ">" + esc(run.summary().sendSummary()) + "<",
-                "<li>" + run.summary().alerts().getFirst() + "</li>");
+        assertThat(html)
+                .contains(
+                        "<h1>" + run.summary().dateLabel() + "</h1>",
+                        ">" + run.summary().shortReasons() + "<",
+                        ">" + esc(run.summary().sendSummary()) + "<",
+                        "<li>" + run.summary().alerts().getFirst() + "</li>");
         assertThat(html).doesNotContain("http-equiv=\"refresh\"");
         assertThat(render("run", "running")).contains(REFRESH, "<span class=\"running\">실행 중</span>");
     }
@@ -359,11 +412,13 @@ class AdminPagesTest {
     void A4는_두_프롬프트를_pre로_보여_준다() throws Exception {
         AdminAnalysisInputView input = samples.adminInput("default").model();
         String html = render("input", "default");
-        assertThat(html).contains("<h1>" + input.fullName() + " · " + input.dateLabel() + " AI 입력</h1>",
-                "<a href=\"" + input.backUrl() + "\">돌아가기</a>",
-                "<pre class=\"prompt\">" + esc(input.systemPrompt()) + "</pre>",
-                "<pre class=\"prompt\">" + esc(input.userPrompt()) + "</pre>",
-                "지금 설정으로 다시 만든 입력이에요. 실제 분석 때와 설정이 달랐다면 다를 수 있어요.");
+        assertThat(html)
+                .contains(
+                        "<h1>" + input.fullName() + " · " + input.dateLabel() + " AI 입력</h1>",
+                        "<a href=\"" + input.backUrl() + "\">돌아가기</a>",
+                        "<pre class=\"prompt\">" + esc(input.systemPrompt()) + "</pre>",
+                        "<pre class=\"prompt\">" + esc(input.userPrompt()) + "</pre>",
+                        "지금 설정으로 다시 만든 입력이에요. 실제 분석 때와 설정이 달랐다면 다를 수 있어요.");
         assertThat(html).doesNotContain("그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.");
     }
 
@@ -380,20 +435,28 @@ class AdminPagesTest {
         for (String scenario : List.of("production", "development")) {
             AdminSettingsView settings = samples.adminSettings(scenario).model();
             String html = render("settings", scenario);
-            assertThat(html).contains(
-                    row("실행 환경", settings.environmentLabel()),
-                    row("미리보기 모드", settings.previewMode() ? "켜짐" : "꺼짐"),
-                    row("AI 모델", settings.llmModel()), row("effort", settings.llmEffort()),
-                    row("하루 비용 한도", settings.dailyCostLimit()),
-                    row("스케줄러", settings.scheduleEnabled() ? "켜짐" : "꺼짐"),
-                    row("정기 배치 07:50 마감", settings.deadlineEnabled() ? "켜짐" : "꺼짐"),
-                    row("공개 기준 주소", settings.publicBaseUrl()), row("운영자 주소", settings.operatorAddress()),
-                    "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.");
+            assertThat(html)
+                    .contains(
+                            row("실행 환경", settings.environmentLabel()),
+                            row("미리보기 모드", settings.previewMode() ? "켜짐" : "꺼짐"),
+                            row("AI 모델", settings.llmModel()),
+                            row("effort", settings.llmEffort()),
+                            row("하루 비용 한도", settings.dailyCostLimit()),
+                            row("스케줄러", settings.scheduleEnabled() ? "켜짐" : "꺼짐"),
+                            row("정기 배치 07:50 마감", settings.deadlineEnabled() ? "켜짐" : "꺼짐"),
+                            row("공개 기준 주소", settings.publicBaseUrl()),
+                            row("운영자 주소", settings.operatorAddress()),
+                            "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.");
             List<String> secretRows = Pattern.compile("<th scope=\"row\"><code>([A-Z_]+)</code></th>\\s*"
-                    + "<td class=\"(present|absent)\">([^<]*)</td>").matcher(html).results()
-                    .map(r -> r.group(1) + "=" + r.group(3)).toList();
-            assertThat(secretRows).containsExactlyElementsOf(settings.secrets().stream()
-                    .map(s -> s.name() + "=" + (s.present() ? "있음" : "없음")).toList());
+                            + "<td class=\"(present|absent)\">([^<]*)</td>")
+                    .matcher(html)
+                    .results()
+                    .map(r -> r.group(1) + "=" + r.group(3))
+                    .toList();
+            assertThat(secretRows)
+                    .containsExactlyElementsOf(settings.secrets().stream()
+                            .map(s -> s.name() + "=" + (s.present() ? "있음" : "없음"))
+                            .toList());
             assertThat(settings.secrets()).extracting(AdminSecretView::present).contains(true, false);
         }
     }
@@ -408,13 +471,15 @@ class AdminPagesTest {
     void 확인_화면은_date와_confirm_yes를_hidden으로_담은_POST_폼과_취소_링크다() throws Exception {
         AdminConfirmView confirm = samples.adminConfirm("default").model();
         String html = render("confirm", "default");
-        assertThat(html).contains("<form method=\"post\" action=\"" + confirm.actionUrl() + "\">",
-                "<input type=\"hidden\" name=\"date\" value=\"" + confirm.dateValue() + "\">",
-                "<input type=\"hidden\" name=\"confirm\" value=\"yes\">",
-                ">구독자에게 보내기</button>",
-                "<a class=\"button-link\" href=\"" + confirm.cancelUrl() + "\">취소</a>",
-                "운영 앱이고 미리보기 모드가 꺼져 있어요. 이 실행은 " + confirm.dateLabel()
-                        + " 메일을 구독자 모두에게 보낼 수 있어요. 같은 날짜 메일은 한 사람에게 두 번 가지 않아요.");
+        assertThat(html)
+                .contains(
+                        "<form method=\"post\" action=\"" + confirm.actionUrl() + "\">",
+                        "<input type=\"hidden\" name=\"date\" value=\"" + confirm.dateValue() + "\">",
+                        "<input type=\"hidden\" name=\"confirm\" value=\"yes\">",
+                        ">구독자에게 보내기</button>",
+                        "<a class=\"button-link\" href=\"" + confirm.cancelUrl() + "\">취소</a>",
+                        "운영 앱이고 미리보기 모드가 꺼져 있어요. 이 실행은 " + confirm.dateLabel()
+                                + " 메일을 구독자 모두에게 보낼 수 있어요. 같은 날짜 메일은 한 사람에게 두 번 가지 않아요.");
         assertThat(html).contains("env-band--production");
     }
 
@@ -422,24 +487,31 @@ class AdminPagesTest {
 
     @ParameterizedTest(name = "{0}?scenario={1}")
     @MethodSource("모든_화면")
-    void 모든_POST는_JavaScript_없는_HTML_폼이고_불러오는_자원은_앱_안의_주소다(String page, String scenario)
-            throws Exception {
+    void 모든_POST는_JavaScript_없는_HTML_폼이고_불러오는_자원은_앱_안의_주소다(String page, String scenario) throws Exception {
         String html = render(page, scenario);
         assertThat(html).doesNotContainPattern("(?i)<script|\\son[a-z]+=\"");
-        Pattern.compile("<form\\b[^>]*>").matcher(html).results().map(java.util.regex.MatchResult::group)
+        Pattern.compile("<form\\b[^>]*>")
+                .matcher(html)
+                .results()
+                .map(java.util.regex.MatchResult::group)
                 .forEach(f -> assertThat(f).contains("method=\"post\"").containsPattern("action=\"/admin[/\"]"));
         List<String> loaded = Pattern.compile("<(link|script|img|iframe|source)\\b[^>]*\\s(href|src)=\"([^\"]*)\"")
-                .matcher(html).results().map(r -> r.group(3)).toList();
+                .matcher(html)
+                .results()
+                .map(r -> r.group(3))
+                .toList();
         assertThat(loaded).isNotEmpty().allSatisfy(u -> assertThat(u).startsWith("/admin/"));
     }
 
     @Test
     void 관리_템플릿은_공개_화면_조각을_쓰지_않는다() throws IOException {
         try (Stream<Path> files = Files.list(ADMIN_TEMPLATES)) {
-            List<Path> templates = files.filter(p -> p.toString().endsWith(".html")).toList();
+            List<Path> templates =
+                    files.filter(p -> p.toString().endsWith(".html")).toList();
             assertThat(templates).hasSize(6);
             for (Path t : templates) {
-                assertThat(Files.readString(t).replaceAll("(?s)<!--.*?-->", "")).as(t.toString())
+                assertThat(Files.readString(t).replaceAll("(?s)<!--.*?-->", ""))
+                        .as(t.toString())
                         .doesNotContain("~{fragments/", "site.css");
             }
         }
@@ -453,7 +525,8 @@ class AdminPagesTest {
 
     /** {@code selector { ... }} 규칙(선택자가 정확히 이것인 첫 규칙)의 {@code property} 값. */
     static String declaration(String css, String selector, String property) {
-        Matcher rule = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}").matcher(css);
+        Matcher rule = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}")
+                .matcher(css);
         assertThat(rule.find()).as(selector).isTrue();
         Matcher decl = Pattern.compile("(?:^|[;\\s])" + Pattern.quote(property) + "\\s*:\\s*([^;]+)")
                 .matcher(rule.group(1));
@@ -479,7 +552,10 @@ class AdminPagesTest {
 
     /** Thymeleaf {@code th:text}의 HTML 이스케이프(&amp;, &lt;, &gt;, &quot;, &#39;만 바꾼다. "·" 같은 글자는 그대로). */
     static String esc(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+        return s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
                 .replace("'", "&#39;");
     }
 
@@ -490,7 +566,11 @@ class AdminPagesTest {
     /** 첫 {@code <tbody>} 안의 {@code <tr>} 목록. */
     static List<String> rows(String fromTbody) {
         String body = fromTbody.substring(0, fromTbody.indexOf("</tbody>"));
-        return Pattern.compile("(?s)<tr\\b.*?</tr>").matcher(body).results().map(java.util.regex.MatchResult::group).toList();
+        return Pattern.compile("(?s)<tr\\b.*?</tr>")
+                .matcher(body)
+                .results()
+                .map(java.util.regex.MatchResult::group)
+                .toList();
     }
 
     /** {@code id="{anchorId}"} 레포 행. */
@@ -504,7 +584,8 @@ class AdminPagesTest {
     static String detailsAfter(String html, String anchorId) {
         int start = html.indexOf("<tr class=\"repo\" id=\"" + anchorId + "\">");
         int open = html.indexOf("<details>", start);
-        assertThat(html.indexOf("<tr class=\"repo\"", start + 1) < 0 || html.indexOf("<tr class=\"repo\"", start + 1) > open)
+        assertThat(html.indexOf("<tr class=\"repo\"", start + 1) < 0
+                        || html.indexOf("<tr class=\"repo\"", start + 1) > open)
                 .isTrue();
         return html.substring(open, html.indexOf("</details>", open));
     }

@@ -9,6 +9,5 @@ import java.time.LocalDate;
  * @param actionUrl /admin/batch
  * @param cancelUrl /admin/runs/{date}
  */
-public record AdminConfirmView(LocalDate date, String dateLabel, String dateValue,
-                               String actionUrl,
-                               String cancelUrl) {}
+public record AdminConfirmView(
+        LocalDate date, String dateLabel, String dateValue, String actionUrl, String cancelUrl) {}

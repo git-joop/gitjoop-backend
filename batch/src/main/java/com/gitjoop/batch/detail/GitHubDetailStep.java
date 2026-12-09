@@ -1,9 +1,9 @@
 package com.gitjoop.batch.detail;
 
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.repo.DetailScope;
@@ -75,10 +75,16 @@ public class GitHubDetailStep implements DetailStep {
     private final TransactionTemplate newTx;
     private final Clock clock;
 
-    public GitHubDetailStep(GitHubClient gitHub, DetailHistory history, DailyRunRepository runs,
-                            IntroductionRepository introductions, RepoRepository repos,
-                            RepoDetailSnapshotRepository snapshots, ReleaseRepository releases,
-                            PlatformTransactionManager transactionManager, Clock clock) {
+    public GitHubDetailStep(
+            GitHubClient gitHub,
+            DetailHistory history,
+            DailyRunRepository runs,
+            IntroductionRepository introductions,
+            RepoRepository repos,
+            RepoDetailSnapshotRepository snapshots,
+            ReleaseRepository releases,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.gitHub = gitHub;
         this.history = history;
         this.runs = runs;
@@ -107,8 +113,12 @@ public class GitHubDetailStep implements DetailStep {
                 if (Thread.currentThread().isInterrupted()) {
                     throw cancelled(target, e);
                 }
-                log.error("상세 수집 중 예기치 못한 오류 {}/{} (run {}), 이 레포만 실패로 둡니다",
-                        target.owner(), target.name(), target.runId(), e);
+                log.error(
+                        "상세 수집 중 예기치 못한 오류 {}/{} (run {}), 이 레포만 실패로 둡니다",
+                        target.owner(),
+                        target.name(),
+                        target.runId(),
+                        e);
                 newTx.executeWithoutResult(status -> saveUnexpectedFailure(target, e));
             }
         }
@@ -116,8 +126,8 @@ public class GitHubDetailStep implements DetailStep {
 
     /** 인터럽트로 중단. 인터럽트 표시는 건드리지 않는다. */
     private static CancellationException cancelled(Target target, Throwable cause) {
-        CancellationException e = new CancellationException("상세 수집 단계가 인터럽트되어 중단됨: " + target.runDate()
-                + " (" + target.owner() + "/" + target.name() + "부터 남음)");
+        CancellationException e = new CancellationException(
+                "상세 수집 단계가 인터럽트되어 중단됨: " + target.runDate() + " (" + target.owner() + "/" + target.name() + "부터 남음)");
         if (cause != null) {
             e.initCause(cause);
         }
@@ -137,20 +147,25 @@ public class GitHubDetailStep implements DetailStep {
 
     /** 그날 소개 행 중 아직 상세 수집 기록이 없는 것. */
     private List<Target> targets(long runId) {
-        DailyRun run = runs.findById(runId)
-                .orElseThrow(() -> new IllegalArgumentException("daily_run이 없습니다: " + runId));
+        DailyRun run =
+                runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("daily_run이 없습니다: " + runId));
         return introductions.findByRunOrderByRankAsc(run).stream()
                 .filter(intro -> history.of(intro.getRepo(), run).isEmpty())
-                .map(intro -> new Target(run.getId(), run.getRunDate(), intro.getId(), intro.getRepo().getId(),
-                        intro.getRepo().getOwner(), intro.getRepo().getName()))
+                .map(intro -> new Target(
+                        run.getId(),
+                        run.getRunDate(),
+                        intro.getId(),
+                        intro.getRepo().getId(),
+                        intro.getRepo().getOwner(),
+                        intro.getRepo().getName()))
                 .toList();
     }
 
     private void process(Target target) {
-        Optional<Instant> previousFetchedAt = tx.execute(status ->
-                history.previous(target.repoId(), target.runDate()).map(RepoDetailSnapshot::getFetchedAt));
-        Optional<Texts> previousTexts = tx.execute(status ->
-                history.previousWithReadme(target.repoId(), target.runDate())
+        Optional<Instant> previousFetchedAt = tx.execute(
+                status -> history.previous(target.repoId(), target.runDate()).map(RepoDetailSnapshot::getFetchedAt));
+        Optional<Texts> previousTexts =
+                tx.execute(status -> history.previousWithReadme(target.repoId(), target.runDate())
                         .map(s -> new Texts(s.getReadme(), s.getChangelog())));
 
         Fetched fetched = fetch(target, Objects.requireNonNull(previousFetchedAt));
@@ -165,8 +180,12 @@ public class GitHubDetailStep implements DetailStep {
             List<GitHubRelease> all = formalReleases(gitHub.fetchReleases(owner, name));
             formal = all;
             List<GitHubRelease> toKeep = previousFetchedAt
-                    .map(since -> all.stream().filter(r -> r.publishedAt().isAfter(since)).toList())
-                    .orElseGet(() -> all.stream().limit(DetailHistory.FIRST_RELEASE_COUNT).toList());
+                    .map(since -> all.stream()
+                            .filter(r -> r.publishedAt().isAfter(since))
+                            .toList())
+                    .orElseGet(() -> all.stream()
+                            .limit(DetailHistory.FIRST_RELEASE_COUNT)
+                            .toList());
             GitHubRepoInfo info = gitHub.fetchRepo(owner, name);
             Optional<String> readme = gitHub.fetchReadme(owner, name);
             Optional<String> changelog = gitHub.fetchChangelog(owner, name);
@@ -196,10 +215,11 @@ public class GitHubDetailStep implements DetailStep {
         Repo repo = repos.findById(target.repoId()).orElseThrow();
         Introduction intro = introductions.findById(target.introId()).orElseThrow();
 
-        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, fetched.failureReason() == null,
-                fetched.fetchedAt());
+        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(
+                repo, run, DetailScope.FULL, fetched.failureReason() == null, fetched.fetchedAt());
         snapshot.setFailureReason(fetched.failureReason());
-        snapshot.setLatestReleaseTag(fetched.formal().isEmpty() ? null : fetched.formal().getFirst().tag());
+        snapshot.setLatestReleaseTag(
+                fetched.formal().isEmpty() ? null : fetched.formal().getFirst().tag());
         snapshot.setReadme(fetched.readme());
         snapshot.setChangelog(fetched.changelog());
         if (snapshot.isSuccess() && fetched.readme() != null && previousTexts.isPresent()) {
@@ -254,13 +274,25 @@ public class GitHubDetailStep implements DetailStep {
      * @param formal        정식 릴리스 전부 (최신순)
      * @param toKeep        저장할 릴리스: 새 릴리스, 기록이 없으면 최근 3개. 실패면 비어 있음
      */
-    private record Fetched(String failureReason, List<GitHubRelease> formal, List<GitHubRelease> toKeep,
-                           GitHubRepoInfo info, String readme, String changelog, Instant fetchedAt) {
+    private record Fetched(
+            String failureReason,
+            List<GitHubRelease> formal,
+            List<GitHubRelease> toKeep,
+            GitHubRepoInfo info,
+            String readme,
+            String changelog,
+            Instant fetchedAt) {
 
-        static Fetched failed(String reason, List<GitHubRelease> formal, GitHubRepoInfo info, String changelog,
-                              Instant at) {
-            return new Fetched(reason == null || reason.isBlank() ? "상세 수집 실패" : reason, formal, List.of(), info,
-                    null, changelog, at);
+        static Fetched failed(
+                String reason, List<GitHubRelease> formal, GitHubRepoInfo info, String changelog, Instant at) {
+            return new Fetched(
+                    reason == null || reason.isBlank() ? "상세 수집 실패" : reason,
+                    formal,
+                    List.of(),
+                    info,
+                    null,
+                    changelog,
+                    at);
         }
     }
 }

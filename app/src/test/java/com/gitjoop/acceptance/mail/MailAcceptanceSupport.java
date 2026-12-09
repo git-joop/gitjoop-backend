@@ -40,10 +40,12 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
 
     /** 웹 전용 필드 값의 머리. 메일 어디에도 나오면 안 된다 (DEC-2). */
     static final String EASY = "쉬운설명표식";
+
     static final String EVIDENCE = "근거문구표식";
     static final String DETAIL = "자세한설명표식";
     /** 메일에 나와야 하는 필드 값의 머리 (대조군). */
     static final String HOOK = "훅문구";
+
     static final String ONE_LINER = "한줄소개문구";
     static final String REASON = "주목이유문구";
 
@@ -52,11 +54,15 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
     private static final Pattern HIDDEN_PREHEADER =
             Pattern.compile("<div\\s+style=\"display:none;[^\"]*\">([^<]*)</div>");
 
-    @Autowired PrepareStep prepareStep;
-    @Autowired SendStep sendStep;
+    @Autowired
+    PrepareStep prepareStep;
+
+    @Autowired
+    SendStep sendStep;
 
     /** 오늘(2026-11-25) 실행의 ID. {@link #prepareDay}가 채운다. */
     long runId;
+
     Subscriber subscriber;
 
     /** 1~10위 레포 이름. 1위는 {@code owner1/repo1}. */
@@ -79,8 +85,8 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
             yesterdayItems.add(TrendingFixtures.item(rank + 1, repoAt(rank)));
         }
         data.successfulSnapshot(today.minusDays(1), yesterdayItems);
-        runId = data.successfulSnapshot(today, com.gitjoop.core.run.DailyRunStatus.ANALYZING,
-                TrendingFixtures.normal()).runId();
+        runId = data.successfulSnapshot(today, com.gitjoop.core.run.DailyRunStatus.ANALYZING, TrendingFixtures.normal())
+                .runId();
 
         for (int rank = 10; rank >= 1; rank--) {
             int r = rank;
@@ -147,12 +153,26 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
     }
 
     static String unescape(String s) {
-        return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'")
+        return s.replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
                 .replace("&amp;", "&");
     }
 
     /** 메일에 없어야 하는 #41 이전 섹션·배지·연속 탑10 문구 (planning/02 §4.1·§4.2, 04-ui-design.md §4.4). */
     static final Set<String> REMOVED_WORDS = Set.of(
-            "새로 등장한 레포", "계속 머무는 레포", "연속 탑10", "오늘 처음 탑10", "일째 탑10",
-            "[탑10]", "[신규]", "[재등장]", "신규 진입", "재등장", "다시 등장", "NEW", "REENTRY");
+            "새로 등장한 레포",
+            "계속 머무는 레포",
+            "연속 탑10",
+            "오늘 처음 탑10",
+            "일째 탑10",
+            "[탑10]",
+            "[신규]",
+            "[재등장]",
+            "신규 진입",
+            "재등장",
+            "다시 등장",
+            "NEW",
+            "REENTRY");
 }

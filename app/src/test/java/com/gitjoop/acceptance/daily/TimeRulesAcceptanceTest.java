@@ -123,7 +123,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("SEND_MISSED");
         assertThat(trending.calls()).isZero();
         assertThat(dailyMails()).isEmpty();
-        assertThat(sentAlerts()).singleElement()
+        assertThat(sentAlerts())
+                .singleElement()
                 .satisfies(m -> assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 놓침 11/25"));
     }
 
@@ -134,9 +135,12 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
     void resumesFromInterruptedStage() {
         givenNormalDay();
         data.activeSubscriber("alice@example.com");
-        DailyBatchRunner stopsWhileAnalyzing = runner(runId -> {
-            throw new CancellationException("앱 종료 흉내 (acceptance)");
-        }, prepareStepWithPreview(false), sendStep);
+        DailyBatchRunner stopsWhileAnalyzing = runner(
+                runId -> {
+                    throw new CancellationException("앱 종료 흉내 (acceptance)");
+                },
+                prepareStepWithPreview(false),
+                sendStep);
 
         tickAt(stopsWhileAnalyzing, LocalTime.of(5, 0));
         assertThat(status(today())).isEqualTo("ANALYZING");
@@ -179,7 +183,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(status(today())).isEqualTo("SENDING");
         assertThat(dailyMails()).hasSize(1);
-        assertThat(count("select count(*) from delivery where status = 'PENDING'")).isEqualTo(2);
+        assertThat(count("select count(*) from delivery where status = 'PENDING'"))
+                .isEqualTo(2);
 
         // 다시 시작한 앱 (발송은 정상 단계)
         DailyBatchRunner restarted = runner(false);
@@ -193,7 +198,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(runRow(today())).containsEntry("send_interrupted", true);
         assertThat(runRow(today()).get("sent_at")).isNotNull();
         assertThat(dailyMails()).as("남은 구독자에게는 그날 보내지 않는다").hasSize(1);
-        assertThat(count("select count(*) from delivery where status = 'PENDING'")).isEqualTo(2);
+        assertThat(count("select count(*) from delivery where status = 'PENDING'"))
+                .isEqualTo(2);
         assertThat(sentAlerts()).singleElement().satisfies(m -> {
             assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 중단 11/25");
         });
@@ -270,7 +276,8 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(status(yesterday)).isEqualTo("SENT");
         assertThat(runRow(yesterday)).containsEntry("send_interrupted", true);
-        assertThat(sentAlerts()).singleElement()
+        assertThat(sentAlerts())
+                .singleElement()
                 .satisfies(m -> assertThat(m.firstLine()).isEqualTo("[깃줍 운영] 발송 중단 11/24"));
         assertThat(status(day)).isEqualTo("SENT");
         assertThat(runRow(day)).containsEntry("send_interrupted", false);

@@ -31,8 +31,13 @@ public class VerificationMailSender implements VerificationMailPort {
     public void sendVerificationMail(String email, String verifyUrl) {
         try {
             RenderedMail rendered = contents.verification(verifyUrl);
-            sender.send(new OutgoingMail(properties.mail().fromAddress(), email, rendered.subject(),
-                    rendered.html(), rendered.text(), null));
+            sender.send(new OutgoingMail(
+                    properties.mail().fromAddress(),
+                    email,
+                    rendered.subject(),
+                    rendered.html(),
+                    rendered.text(),
+                    null));
         } catch (MailDeliveryException e) {
             throw e;
         } catch (RuntimeException e) {

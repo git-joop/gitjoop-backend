@@ -30,8 +30,8 @@ class DailyMailServiceTest {
     };
 
     private DailyMailService service(java.util.function.Supplier<String> generator) {
-        return new DailyMailService(MailTestSupport.contents(), unused, MailTestSupport.properties(), subscribers,
-                generator);
+        return new DailyMailService(
+                MailTestSupport.contents(), unused, MailTestSupport.properties(), subscribers, generator);
     }
 
     private static String tokenOf(OutgoingMail mail) {
@@ -57,12 +57,12 @@ class DailyMailServiceTest {
     @Test
     void 미리보기_토큰은_어떤_구독자_토큰과도_같지_않다() {
         Set<String> subscriberTokens = Set.of("sub-token-1", "sub-token-2", "preview-x");
-        when(subscribers.findByUnsubscribeToken(anyString())).thenAnswer(inv ->
-                subscriberTokens.contains(inv.<String>getArgument(0))
+        when(subscribers.findByUnsubscribeToken(anyString()))
+                .thenAnswer(inv -> subscriberTokens.contains(inv.<String>getArgument(0))
                         ? Optional.of(new Subscriber("a@example.com", inv.getArgument(0), Instant.EPOCH))
                         : Optional.empty());
-        DailyMailService service = new DailyMailService(MailTestSupport.contents(), unused,
-                MailTestSupport.properties(), subscribers);
+        DailyMailService service =
+                new DailyMailService(MailTestSupport.contents(), unused, MailTestSupport.properties(), subscribers);
 
         OutgoingMail first = service.composePreview(preview);
         OutgoingMail second = service.composePreview(preview);

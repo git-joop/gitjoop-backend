@@ -10,8 +10,14 @@ import java.util.List;
  * @param deadlineEnabled {@code gitjoop.analyze.deadline-enabled} (기본 true)
  * @param secrets         GITHUB_TOKEN, ANTHROPIC_API_KEY, RESEND_API_KEY, RESEND_WEBHOOK_SECRET, DISCORD_WEBHOOK_URL 순
  */
-public record AdminSettingsView(String environmentLabel, boolean previewMode, String llmModel, String llmEffort,
-                                String dailyCostLimit,
-                                boolean scheduleEnabled, boolean deadlineEnabled,
-                                String publicBaseUrl, String operatorAddress,
-                                List<AdminSecretView> secrets) {}
+public record AdminSettingsView(
+        String environmentLabel,
+        boolean previewMode,
+        String llmModel,
+        String llmEffort,
+        String dailyCostLimit,
+        boolean scheduleEnabled,
+        boolean deadlineEnabled,
+        String publicBaseUrl,
+        String operatorAddress,
+        List<AdminSecretView> secrets) {}

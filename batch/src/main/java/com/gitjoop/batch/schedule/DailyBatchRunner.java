@@ -7,8 +7,8 @@ import static com.gitjoop.core.run.DailyRunStatus.FETCHING_DETAIL;
 import static com.gitjoop.core.run.DailyRunStatus.READY;
 import static com.gitjoop.core.run.DailyRunStatus.SELECTING;
 import static com.gitjoop.core.run.DailyRunStatus.SENDING;
-import static com.gitjoop.core.run.DailyRunStatus.SENT;
 import static com.gitjoop.core.run.DailyRunStatus.SEND_MISSED;
+import static com.gitjoop.core.run.DailyRunStatus.SENT;
 
 import com.gitjoop.batch.analyze.AnalyzeStep;
 import com.gitjoop.batch.collect.CollectStep;
@@ -90,7 +90,8 @@ public class DailyBatchRunner {
     static final Duration START_GRACE = Duration.ofMinutes(5);
 
     /** 08:05에 이 상태면 {@code SEND_MISSED} (§2.3). */
-    static final Set<DailyRunStatus> NOT_YET_SENDING = EnumSet.of(COLLECTING, SELECTING, FETCHING_DETAIL, ANALYZING, READY);
+    static final Set<DailyRunStatus> NOT_YET_SENDING =
+            EnumSet.of(COLLECTING, SELECTING, FETCHING_DETAIL, ANALYZING, READY);
 
     /** 예외로 끝나면 그날 첫 실패 때 {@code STEP_FAILED} 알림을 보내는 상태 (02-architecture.md §2.3·§2.4, DEC-26 ②). */
     static final Set<DailyRunStatus> STEP_FAILED_ALERT = EnumSet.of(SELECTING, FETCHING_DETAIL, ANALYZING);
@@ -130,9 +131,19 @@ public class DailyBatchRunner {
 
     private record FailureStreak(long runId, DailyRunStatus status, int count) {}
 
-    public DailyBatchRunner(CollectStep collectStep, SelectStep selectStep, DetailStep detailStep, AnalyzeStep analyzeStep,
-            PrepareStep prepareStep, SendStep sendStep, DailyRunTransitions transitions, OperatorAlertPort alerts,
-            RunAlertRepository runAlerts, DigestService digests, Clock clock, GitjoopProperties properties) {
+    public DailyBatchRunner(
+            CollectStep collectStep,
+            SelectStep selectStep,
+            DetailStep detailStep,
+            AnalyzeStep analyzeStep,
+            PrepareStep prepareStep,
+            SendStep sendStep,
+            DailyRunTransitions transitions,
+            OperatorAlertPort alerts,
+            RunAlertRepository runAlerts,
+            DigestService digests,
+            Clock clock,
+            GitjoopProperties properties) {
         this.collectStep = collectStep;
         this.selectStep = selectStep;
         this.detailStep = detailStep;
@@ -208,9 +219,14 @@ public class DailyBatchRunner {
                 transitions.createCollecting(today, now);
                 log.info("하루 배치 시작: {}", today);
             } else if (transitions.createMissed(today, now)) {
-                log.warn("수집 놓침: {} {}까지 수집을 시작하지 못함", today, collectStart.plus(START_GRACE).toLocalTime());
-                alert(AlertType.COLLECT_MISSED, today, collectAt.plus(START_GRACE)
-                        + "까지 Trending 수집을 시작하지 못했습니다. 그날은 분석·발송을 하지 않습니다.");
+                log.warn(
+                        "수집 놓침: {} {}까지 수집을 시작하지 못함",
+                        today,
+                        collectStart.plus(START_GRACE).toLocalTime());
+                alert(
+                        AlertType.COLLECT_MISSED,
+                        today,
+                        collectAt.plus(START_GRACE) + "까지 Trending 수집을 시작하지 못했습니다. 그날은 분석·발송을 하지 않습니다.");
             }
             return;
         }
@@ -243,8 +259,10 @@ public class DailyBatchRunner {
 
     private void sendMissed(LocalDate runDate, DailyRunStatus before) {
         log.warn("발송 놓침: {} {}까지 발송을 시작하지 못함 (그때 상태 {})", runDate, sendAt.plus(START_GRACE), before);
-        alert(AlertType.SEND_MISSED, runDate, sendAt.plus(START_GRACE)
-                + "까지 발송을 시작하지 못했습니다(그때 상태 " + before + "). 그날 메일은 보내지 않습니다.");
+        alert(
+                AlertType.SEND_MISSED,
+                runDate,
+                sendAt.plus(START_GRACE) + "까지 발송을 시작하지 못했습니다(그때 상태 " + before + "). 그날 메일은 보내지 않습니다.");
     }
 
     // ── 앱 시작 ──────────────────────────────────────────────────────
@@ -263,8 +281,7 @@ public class DailyBatchRunner {
     private void finishInterrupted(DailyRun run, Instant now, String why) {
         if (transitions.finishInterrupted(run.getId(), now)) {
             log.warn("발송 중단: {} {}", run.getRunDate(), why);
-            alert(AlertType.SEND_INTERRUPTED, run.getRunDate(),
-                    why + " 남은 구독자에게는 그날 보내지 않습니다.");
+            alert(AlertType.SEND_INTERRUPTED, run.getRunDate(), why + " 남은 구독자에게는 그날 보내지 않습니다.");
         }
     }
 
@@ -335,7 +352,8 @@ public class DailyBatchRunner {
                 return;
             }
             DailyRunStatus status = run.getStatus();
-            if (timed && NOT_YET_SENDING.contains(status)
+            if (timed
+                    && NOT_YET_SENDING.contains(status)
                     && sendWindowClosed(run.getRunDate(), LocalDateTime.now(clock.withZone(CoreConfiguration.ZONE)))) {
                 markSendMissed(runId, run.getRunDate(), clock.instant());
                 return;
@@ -367,9 +385,13 @@ public class DailyBatchRunner {
             log.warn("{} {} 단계 실패 {}번째 ({})", run.getRunDate(), status, count, causes);
         }
         if (STEP_FAILED_ALERT.contains(status)) {
-            alertOnce(run, STEP_FAILED_KEY_PREFIX + status, AlertType.STEP_FAILED, status + " 단계가 실패했습니다 ("
-                    + causes + "). 상태를 그대로 두고 다음 tick에서 다시 시도합니다. " + sendAt.plus(START_GRACE)
-                    + "까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.");
+            alertOnce(
+                    run,
+                    STEP_FAILED_KEY_PREFIX + status,
+                    AlertType.STEP_FAILED,
+                    status + " 단계가 실패했습니다 ("
+                            + causes + "). 상태를 그대로 두고 다음 tick에서 다시 시도합니다. " + sendAt.plus(START_GRACE)
+                            + "까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.");
         }
     }
 
@@ -430,15 +452,16 @@ public class DailyBatchRunner {
             return transitions.transition(run.getId(), COLLECTING, SELECTING, now);
         }
         if (transitions.transition(run.getId(), COLLECTING, COLLECT_FAILED, now)) {
-            alert(AlertType.COLLECT_FAILED, run.getRunDate(),
-                    "Trending 수집에 실패했습니다. 그날은 분석·발송을 하지 않습니다.");
+            alert(AlertType.COLLECT_FAILED, run.getRunDate(), "Trending 수집에 실패했습니다. 그날은 분석·발송을 하지 않습니다.");
         }
         return false;
     }
 
     private boolean send(DailyRun run, boolean timed) {
         Instant now = clock.instant();
-        if (timed && LocalDateTime.ofInstant(now, CoreConfiguration.ZONE).isBefore(run.getRunDate().atTime(sendAt))) {
+        if (timed
+                && LocalDateTime.ofInstant(now, CoreConfiguration.ZONE)
+                        .isBefore(run.getRunDate().atTime(sendAt))) {
             return false; // 08:00 전. 다음 tick에서 다시 본다
         }
         if (!transitions.transition(run.getId(), READY, SENDING, now)) {
@@ -469,8 +492,12 @@ public class DailyBatchRunner {
             if (cards.isEmpty() || cards.stream().anyMatch(c -> c.kind() == CardKind.FULL)) {
                 return;
             }
-            alertOnce(run, ALL_SHORT_KEY, AlertType.ALL_SHORT, "오늘 소개 " + cards.size()
-                    + "개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다. Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
+            alertOnce(
+                    run,
+                    ALL_SHORT_KEY,
+                    AlertType.ALL_SHORT,
+                    "오늘 소개 " + cards.size()
+                            + "개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다. Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
         } catch (RuntimeException e) {
             log.error("{} 전체 소개 0개 확인 실패 ({}). 발송은 그대로 진행한다", run.getRunDate(), LogSafe.describe(e));
         }

@@ -66,10 +66,17 @@ class AdminControllerTest {
     static final LocalDate DAY = LocalDate.of(2026, 12, 1);
     static final Set<LocalDate> RUNNING = Set.of(LocalDate.of(2026, 11, 30));
 
-    @Autowired MockMvc mvc;
-    @Autowired AdminQueryService query;
-    @Autowired AdminBatchPort batch;
-    @Autowired DailyMailService mail;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    AdminQueryService query;
+
+    @Autowired
+    AdminBatchPort batch;
+
+    @Autowired
+    DailyMailService mail;
 
     final SampleViews samples = new SampleViews("https://gitjoop.test");
     final AdminHeaderView header = SampleViews.adminHeader(RunEnvironment.DEVELOPMENT);
@@ -183,7 +190,8 @@ class AdminControllerTest {
         given(query.runList(RUNNING)).willReturn(samples.adminRuns("list").model());
 
         for (String path : new String[] {"/admin?notice=nope", "/admin"}) {
-            MvcResult result = mvc.perform(adminGet(path)).andExpect(status().isOk()).andReturn();
+            MvcResult result =
+                    mvc.perform(adminGet(path)).andExpect(status().isOk()).andReturn();
             Map<String, Object> model = result.getModelAndView().getModel();
             assertThat(model).containsKey("notice");
             assertThat(model.get("notice")).isNull();
@@ -193,8 +201,14 @@ class AdminControllerTest {
     // ── 날짜 형식 ─────────────────────────────────────────────
 
     @ParameterizedTest
-    @ValueSource(strings = {"/admin/runs/2026-1-5", "/admin/runs/20261201", "/admin/runs/2026-02-30",
-            "/admin/runs/2026-1-5/mail", "/admin/runs/2026-1-5/repos/Owner/Name/input"})
+    @ValueSource(
+            strings = {
+                "/admin/runs/2026-1-5",
+                "/admin/runs/20261201",
+                "/admin/runs/2026-02-30",
+                "/admin/runs/2026-1-5/mail",
+                "/admin/runs/2026-1-5/repos/Owner/Name/input"
+            })
     void 날짜_형식이_틀린_GET은_조회_없이_404다(String path) throws Exception {
         mvc.perform(adminGet(path)).andExpect(status().isNotFound());
         verify(query, never()).runDetail(any(), any());
@@ -243,8 +257,10 @@ class AdminControllerTest {
 
         mvc.perform(adminPost("/admin/batch").param("date", "2026-12-01"))
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string(HttpHeaders.LOCATION,
-                        "/admin/runs/2026-12-01?notice=" + AdminNotice.from(result).name()));
+                .andExpect(header().string(
+                                HttpHeaders.LOCATION,
+                                "/admin/runs/2026-12-01?notice="
+                                        + AdminNotice.from(result).name()));
     }
 
     @Test
@@ -292,8 +308,8 @@ class AdminControllerTest {
 
         mvc.perform(adminPost("/admin/runs/2026-12-01/repos/owner/name/reanalyze"))
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string(HttpHeaders.LOCATION,
-                        "/admin/runs/2026-12-01?notice=REANALYZED#owner--name"));
+                .andExpect(
+                        header().string(HttpHeaders.LOCATION, "/admin/runs/2026-12-01?notice=REANALYZED#owner--name"));
         verify(batch).reanalyze(DAY, "owner/name");
     }
 
@@ -304,15 +320,18 @@ class AdminControllerTest {
 
         mvc.perform(adminPost("/admin/runs/2026-12-01/repos/owner/name/reanalyze"))
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string(HttpHeaders.LOCATION,
-                        "/admin/runs/2026-12-01?notice=" + AdminNotice.from(result).name() + "#owner--name"));
+                .andExpect(header().string(
+                                HttpHeaders.LOCATION,
+                                "/admin/runs/2026-12-01?notice="
+                                        + AdminNotice.from(result).name() + "#owner--name"));
     }
 
     @Test
     void 다시_분석이_NOT_FOUND면_404다() throws Exception {
         given(batch.reanalyze(DAY, "owner/name")).willReturn(ReanalyzeResult.NOT_FOUND);
 
-        mvc.perform(adminPost("/admin/runs/2026-12-01/repos/owner/name/reanalyze")).andExpect(status().isNotFound());
+        mvc.perform(adminPost("/admin/runs/2026-12-01/repos/owner/name/reanalyze"))
+                .andExpect(status().isNotFound());
     }
 
     // ── 미리보기 다시 보내기 ──────────────────────────────────
@@ -334,8 +353,10 @@ class AdminControllerTest {
 
         mvc.perform(adminPost("/admin/runs/2026-12-01/preview-mail"))
                 .andExpect(status().isSeeOther())
-                .andExpect(header().string(HttpHeaders.LOCATION,
-                        "/admin/runs/2026-12-01?notice=" + AdminNotice.from(result).name()));
+                .andExpect(header().string(
+                                HttpHeaders.LOCATION,
+                                "/admin/runs/2026-12-01?notice="
+                                        + AdminNotice.from(result).name()));
     }
 
     @Test
@@ -352,8 +373,8 @@ class AdminControllerTest {
         DigestView digest = samples.digestFull();
         String html = "<!DOCTYPE html><html><body>오늘 주운 레포</body></html>";
         given(query.mailDigest(DAY)).willReturn(Optional.of(digest));
-        given(mail.composePreview(digest)).willReturn(
-                new OutgoingMail("from@gitjoop.test", "operator@gitjoop.test", "제목", html, "본문", Map.of()));
+        given(mail.composePreview(digest))
+                .willReturn(new OutgoingMail("from@gitjoop.test", "operator@gitjoop.test", "제목", html, "본문", Map.of()));
 
         mvc.perform(adminGet("/admin/runs/2026-12-01/mail"))
                 .andExpect(status().isOk())

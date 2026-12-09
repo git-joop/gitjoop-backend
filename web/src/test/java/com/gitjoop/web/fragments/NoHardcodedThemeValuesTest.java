@@ -27,17 +27,32 @@ class NoHardcodedThemeValuesTest {
     /** #fff, #a34a06, #a34a06cc 같은 색 코드. */
     static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])");
     /** rgb()/hsl() 등 색 함수. */
-    static final Pattern COLOR_FUNCTION = Pattern.compile("\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\(",
-            Pattern.CASE_INSENSITIVE);
+    static final Pattern COLOR_FUNCTION =
+            Pattern.compile("\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\(", Pattern.CASE_INSENSITIVE);
     /** CSS 선언 "속성: 값". */
     static final Pattern DECLARATION = Pattern.compile("([a-zA-Z-]+)\\s*:\\s*([^;{}]+)");
     /** 색을 받는 속성. */
-    static final Pattern COLOR_PROPERTY = Pattern.compile(
-            "color|background(-color)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
+    static final Pattern COLOR_PROPERTY =
+            Pattern.compile("color|background(-color)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
                     + "|text-decoration(-color)?|fill|stroke|caret-color|accent-color|box-shadow|text-shadow");
     /** 색 속성 값에 허용하는 낱말 (var(), 크기, 선 모양 등). 이 밖의 낱말은 색 이름으로 본다. */
-    static final Set<String> ALLOWED_WORDS = Set.of("var", "transparent", "currentcolor", "inherit", "initial",
-            "unset", "none", "solid", "dashed", "dotted", "double", "px", "rem", "em", "underline", "auto");
+    static final Set<String> ALLOWED_WORDS = Set.of(
+            "var",
+            "transparent",
+            "currentcolor",
+            "inherit",
+            "initial",
+            "unset",
+            "none",
+            "solid",
+            "dashed",
+            "dotted",
+            "double",
+            "px",
+            "rem",
+            "em",
+            "underline",
+            "auto");
 
     static ThemeView theme() {
         return ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
@@ -63,8 +78,18 @@ class NoHardcodedThemeValuesTest {
     @Test
     void site_css에_색_코드가_없다() {
         String css = WebAssets.siteCssWithoutComments();
-        assertThat(HEX_COLOR.matcher(css).results().map(java.util.regex.MatchResult::group).toList()).isEmpty();
-        assertThat(COLOR_FUNCTION.matcher(css).results().map(java.util.regex.MatchResult::group).toList()).isEmpty();
+        assertThat(HEX_COLOR
+                        .matcher(css)
+                        .results()
+                        .map(java.util.regex.MatchResult::group)
+                        .toList())
+                .isEmpty();
+        assertThat(COLOR_FUNCTION
+                        .matcher(css)
+                        .results()
+                        .map(java.util.regex.MatchResult::group)
+                        .toList())
+                .isEmpty();
     }
 
     @Test
@@ -113,8 +138,18 @@ class NoHardcodedThemeValuesTest {
     @MethodSource("templates")
     void 템플릿에_색_코드와_글꼴_이름이_없다(Path template) {
         String html = WebAssets.templateWithoutComments(template);
-        assertThat(HEX_COLOR.matcher(html).results().map(java.util.regex.MatchResult::group).toList()).isEmpty();
-        assertThat(COLOR_FUNCTION.matcher(html).results().map(java.util.regex.MatchResult::group).toList()).isEmpty();
+        assertThat(HEX_COLOR
+                        .matcher(html)
+                        .results()
+                        .map(java.util.regex.MatchResult::group)
+                        .toList())
+                .isEmpty();
+        assertThat(COLOR_FUNCTION
+                        .matcher(html)
+                        .results()
+                        .map(java.util.regex.MatchResult::group)
+                        .toList())
+                .isEmpty();
         String lower = html.toLowerCase();
         assertThat(fontNames()).allSatisfy(name -> assertThat(lower).doesNotContain(name.toLowerCase()));
     }
@@ -138,8 +173,20 @@ class NoHardcodedThemeValuesTest {
         ThemeView theme = theme();
         assertThat(theme.dark().keySet()).isEqualTo(theme.light().keySet());
         // 04-ui-design.md §6 토큰
-        assertThat(theme.light()).containsKeys("bg", "surface", "text", "text-muted", "border", "accent", "up", "down",
-                "on-accent", "error", "preview-text", "preview-bg");
+        assertThat(theme.light())
+                .containsKeys(
+                        "bg",
+                        "surface",
+                        "text",
+                        "text-muted",
+                        "border",
+                        "accent",
+                        "up",
+                        "down",
+                        "on-accent",
+                        "error",
+                        "preview-text",
+                        "preview-bg");
         // FE-005: 유형 배지 토큰은 지웠다
         assertThat(theme.light().keySet()).noneMatch(k -> k.startsWith("badge-"));
     }

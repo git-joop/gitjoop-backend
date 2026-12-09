@@ -46,15 +46,18 @@ public class MailContentRenderer {
      * @param unsubscribeUrl 이 수신자의 수신 거부 주소 {@code {base}/unsubscribe?token=…}
      */
     public RenderedMail daily(DigestView digest, String unsubscribeUrl) {
-        Map<String, Object> model = Map.of(
-                "digest", digest, "unsubscribeUrl", unsubscribeUrl, "site", site, "theme", theme);
-        return new RenderedMail(digest.subject(), renderer.render(DAILY_HTML, model), renderer.render(DAILY_TEXT, model));
+        Map<String, Object> model =
+                Map.of("digest", digest, "unsubscribeUrl", unsubscribeUrl, "site", site, "theme", theme);
+        return new RenderedMail(
+                digest.subject(), renderer.render(DAILY_HTML, model), renderer.render(DAILY_TEXT, model));
     }
 
     public RenderedMail verification(String verifyUrl) {
         Map<String, Object> model = Map.of("verifyUrl", verifyUrl, "site", site, "theme", theme);
-        return new RenderedMail("[" + site.name() + "] 구독 인증을 완료해 주세요",
-                renderer.render(VERIFY_HTML, model), renderer.render(VERIFY_TEXT, model));
+        return new RenderedMail(
+                "[" + site.name() + "] 구독 인증을 완료해 주세요",
+                renderer.render(VERIFY_HTML, model),
+                renderer.render(VERIFY_TEXT, model));
     }
 
     public RenderedMail operatorAlert(OperatorAlertView alert) {

@@ -30,6 +30,7 @@ public final class AdminBatchExecutor implements AutoCloseable {
 
     /** {@code null}이면 부른 스레드에서 바로 실행한다({@link #sync()}). */
     private final ExecutorService executor;
+
     private final Duration terminationTimeout;
 
     private AdminBatchExecutor(ExecutorService executor, Duration terminationTimeout) {
@@ -44,7 +45,9 @@ public final class AdminBatchExecutor implements AutoCloseable {
 
     static AdminBatchExecutor platformThread(Duration terminationTimeout) {
         return new AdminBatchExecutor(
-                Executors.newSingleThreadExecutor(Thread.ofPlatform().name(THREAD_NAME).factory()), terminationTimeout);
+                Executors.newSingleThreadExecutor(
+                        Thread.ofPlatform().name(THREAD_NAME).factory()),
+                terminationTimeout);
     }
 
     /** 부른 스레드에서 바로 실행한다. 테스트용. */

@@ -14,8 +14,7 @@ public final class LogSafe {
 
     static final String SEPARATOR = " ← ";
 
-    private LogSafe() {
-    }
+    private LogSafe() {}
 
     /**
      * 예외 클래스 단순 이름을 원인 사슬 순서로 이은 문자열. 예: {@code DataIntegrityViolationException ← PSQLException}.

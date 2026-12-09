@@ -55,10 +55,18 @@ public class FileMailSender implements MailSender {
 
     private static String meta(OutgoingMail mail) {
         StringBuilder meta = new StringBuilder()
-                .append("From: ").append(mail.from()).append('\n')
-                .append("To: ").append(mail.to()).append('\n')
-                .append("Subject: ").append(mail.subject()).append('\n');
-        mail.headers().forEach((name, value) -> meta.append(name).append(": ").append(value).append('\n'));
+                .append("From: ")
+                .append(mail.from())
+                .append('\n')
+                .append("To: ")
+                .append(mail.to())
+                .append('\n')
+                .append("Subject: ")
+                .append(mail.subject())
+                .append('\n');
+        mail.headers()
+                .forEach((name, value) ->
+                        meta.append(name).append(": ").append(value).append('\n'));
         return meta.toString();
     }
 

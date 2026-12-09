@@ -65,11 +65,11 @@ class MailFailureContractTest {
         return new ResendMailSender(builder, "re_test", "https://api.resend.test");
     }
 
-    private static void sendVerification(MailContentRenderer contents, MailSender sender,
-                                         Consumer<Throwable> verificationCheck) {
+    private static void sendVerification(
+            MailContentRenderer contents, MailSender sender, Consumer<Throwable> verificationCheck) {
         VerificationMailPort verification = new VerificationMailSender(contents, sender, MailTestSupport.properties());
-        verificationCheck.accept(catchThrowableOf(() -> verification.sendVerificationMail("n@example.com",
-                BASE_URL + "/subscribe/verify?token=v")));
+        verificationCheck.accept(catchThrowableOf(
+                () -> verification.sendVerificationMail("n@example.com", BASE_URL + "/subscribe/verify?token=v")));
     }
 
     private static Throwable catchThrowableOf(Runnable call) {
@@ -82,28 +82,31 @@ class MailFailureContractTest {
     }
 
     private static Consumer<Throwable> deliveryFailureCausedBy(Class<? extends Throwable> cause) {
-        return t -> assertThat(t).isExactlyInstanceOf(MailDeliveryException.class).hasRootCauseInstanceOf(cause);
+        return t ->
+                assertThat(t).isExactlyInstanceOf(MailDeliveryException.class).hasRootCauseInstanceOf(cause);
     }
 
     // --- 인증 메일 포트: MailDeliveryException만 ---
 
     @Test
     void 템플릿_오류는_포트에서_MailDeliveryException이다() {
-        sendVerification(brokenTemplates(), mail -> new MailSendResult("unused"),
+        sendVerification(
+                brokenTemplates(),
+                mail -> new MailSendResult("unused"),
                 deliveryFailureCausedBy(TemplateInputException.class));
     }
 
     @Test
     void MailSender의_예상하지_못한_RuntimeException도_포트에서_MailDeliveryException이다() {
-        sendVerification(MailTestSupport.contents(), ILLEGAL_ARGUMENT,
-                deliveryFailureCausedBy(IllegalArgumentException.class));
+        sendVerification(
+                MailTestSupport.contents(), ILLEGAL_ARGUMENT, deliveryFailureCausedBy(IllegalArgumentException.class));
     }
 
     @Test
     void Resend_타임아웃은_포트에서_MailDeliveryException이다() {
         MailContentRenderer contents = MailTestSupport.contents();
         assertThatThrownBy(() -> new VerificationMailSender(contents, timingOutResend(), MailTestSupport.properties())
-                .sendVerificationMail("n@example.com", BASE_URL + "/subscribe/verify?token=v"))
+                        .sendVerificationMail("n@example.com", BASE_URL + "/subscribe/verify?token=v"))
                 .isExactlyInstanceOf(MailDeliveryException.class)
                 .hasRootCauseInstanceOf(SocketTimeoutException.class);
     }
@@ -128,9 +131,11 @@ class MailFailureContractTest {
         DailyMailService service = daily(brokenTemplates(), mail -> new MailSendResult("unused"));
 
         assertThatThrownBy(() -> service.sendToSubscriber(digest, "r@example.com", "t"))
-                .isExactlyInstanceOf(MailSendException.class).hasCauseInstanceOf(TemplateInputException.class);
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasCauseInstanceOf(TemplateInputException.class);
         assertThatThrownBy(() -> service.sendPreview(digest))
-                .isExactlyInstanceOf(MailSendException.class).hasCauseInstanceOf(TemplateInputException.class);
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasCauseInstanceOf(TemplateInputException.class);
     }
 
     @Test
@@ -138,26 +143,34 @@ class MailFailureContractTest {
         DailyMailService service = daily(MailTestSupport.contents(), ILLEGAL_ARGUMENT);
 
         assertThatThrownBy(() -> service.sendToSubscriber(digest, "r@example.com", "t"))
-                .isExactlyInstanceOf(MailSendException.class).hasCauseInstanceOf(IllegalArgumentException.class);
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasCauseInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.sendPreview(digest))
-                .isExactlyInstanceOf(MailSendException.class).hasCauseInstanceOf(IllegalArgumentException.class);
+                .isExactlyInstanceOf(MailSendException.class)
+                .hasCauseInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void 미리보기_토큰_조회_오류와_생성_실패도_MailSendException이다() {
         SubscriberRepository broken = mock(SubscriberRepository.class);
         when(broken.findByUnsubscribeToken(anyString())).thenThrow(new DataAccessResourceFailureException("DB 끊김"));
-        assertThatThrownBy(() -> new DailyMailService(MailTestSupport.contents(), ILLEGAL_ARGUMENT,
-                MailTestSupport.properties(), broken).sendPreview(digest))
+        assertThatThrownBy(() -> new DailyMailService(
+                                MailTestSupport.contents(), ILLEGAL_ARGUMENT, MailTestSupport.properties(), broken)
+                        .sendPreview(digest))
                 .isExactlyInstanceOf(MailSendException.class)
                 .hasCauseInstanceOf(DataAccessResourceFailureException.class);
 
         SubscriberRepository allTaken = mock(SubscriberRepository.class);
         when(allTaken.findByUnsubscribeToken(anyString()))
-                .thenReturn(Optional.of(new com.gitjoop.core.subscription.Subscriber("a@example.com", "same",
-                        java.time.Instant.EPOCH)));
-        assertThatThrownBy(() -> new DailyMailService(MailTestSupport.contents(), ILLEGAL_ARGUMENT,
-                MailTestSupport.properties(), allTaken, () -> "same").sendPreview(digest))
+                .thenReturn(Optional.of(new com.gitjoop.core.subscription.Subscriber(
+                        "a@example.com", "same", java.time.Instant.EPOCH)));
+        assertThatThrownBy(() -> new DailyMailService(
+                                MailTestSupport.contents(),
+                                ILLEGAL_ARGUMENT,
+                                MailTestSupport.properties(),
+                                allTaken,
+                                () -> "same")
+                        .sendPreview(digest))
                 .isExactlyInstanceOf(MailSendException.class)
                 .hasCauseInstanceOf(IllegalStateException.class);
     }
@@ -182,14 +195,15 @@ class MailFailureContractTest {
             throw original;
         });
 
-        assertThatThrownBy(() -> service.sendToSubscriber(digest, "r@example.com", "t")).isSameAs(original);
+        assertThatThrownBy(() -> service.sendToSubscriber(digest, "r@example.com", "t"))
+                .isSameAs(original);
         assertThatThrownBy(() -> service.sendPreview(digest)).isSameAs(original);
     }
 
     @Test
     void Resend_타임아웃은_매일_메일_API에서_MailSendException이다() {
         assertThatThrownBy(() -> daily(MailTestSupport.contents(), timingOutResend())
-                .sendToSubscriber(digest, "r@example.com", "t"))
+                        .sendToSubscriber(digest, "r@example.com", "t"))
                 .isExactlyInstanceOf(MailSendException.class)
                 .hasRootCauseInstanceOf(SocketTimeoutException.class);
     }

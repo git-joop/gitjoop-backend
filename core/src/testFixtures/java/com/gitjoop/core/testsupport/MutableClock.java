@@ -29,6 +29,7 @@ public final class MutableClock extends Clock {
 
     /** 원본과 {@link #withZone}으로 만든 시계가 함께 쓰는 지금 시각. */
     private final AtomicReference<Instant> now;
+
     private final ZoneId zone;
 
     /** {@link #DEFAULT_START}에서 시작한다. */

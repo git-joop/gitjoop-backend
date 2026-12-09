@@ -50,8 +50,7 @@ public class ResendMailSender implements MailSender {
             throw new IllegalStateException(
                     "RESEND_API_KEY(gitjoop.secrets.resend-api-key)가 비어 있습니다. local이 아닌 프로필에서는 필수입니다.");
         }
-        this.client = builder
-                .baseUrl(baseUrl)
+        this.client = builder.baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
                 .build();
     }
@@ -83,7 +82,8 @@ public class ResendMailSender implements MailSender {
             log.warn("Resend 오류 응답: {}", reason);
             String message = "Resend 발송 요청이 실패했습니다: " + reason;
             if (e.getStatusCode().value() == 429) {
-                throw new MailRateLimitedException(message, retryAfter(e.getResponseHeaders()).orElse(null), e);
+                throw new MailRateLimitedException(
+                        message, retryAfter(e.getResponseHeaders()).orElse(null), e);
             }
             throw new MailSendException(message, e);
         } catch (RestClientException e) {
@@ -97,7 +97,8 @@ public class ResendMailSender implements MailSender {
 
     /** Resend 호출용 요청 팩토리: 연결 5초, 응답 30초 타임아웃. */
     public static ClientHttpRequestFactory requestFactory() {
-        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+        HttpClient httpClient =
+                HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(READ_TIMEOUT);
         return factory;
@@ -116,7 +117,9 @@ public class ResendMailSender implements MailSender {
     static Optional<String> errorName(RestClientResponseException e) {
         try {
             ResendError error = e.getResponseBodyAs(ResendError.class);
-            if (error == null || error.name() == null || !ERROR_NAME.matcher(error.name()).matches()) {
+            if (error == null
+                    || error.name() == null
+                    || !ERROR_NAME.matcher(error.name()).matches()) {
                 return Optional.empty();
             }
             return Optional.of(error.name());

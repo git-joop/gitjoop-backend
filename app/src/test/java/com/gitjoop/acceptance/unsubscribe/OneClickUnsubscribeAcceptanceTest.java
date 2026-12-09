@@ -60,7 +60,9 @@ class OneClickUnsubscribeAcceptanceTest extends UnsubscribeAcceptanceSupport {
 
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(result.getResponse().getContentAsString()).as("확인 화면 없음").isEmpty();
-        assertThat(result.getResponse().getHeader("Location")).as("다른 화면으로 보내지 않음").isNull();
+        assertThat(result.getResponse().getHeader("Location"))
+                .as("다른 화면으로 보내지 않음")
+                .isNull();
         assertThat(exists("reader@example.com")).isFalse();
         assertThat(exists("other@example.com")).isTrue();
 
@@ -76,7 +78,8 @@ class OneClickUnsubscribeAcceptanceTest extends UnsubscribeAcceptanceSupport {
         sendDailyMail(DAY1);
         String token = oneClickTokenOf(onlyDailyMail("reader@example.com"));
 
-        MvcResult result = mvc.perform(get("/unsubscribe/one-click?token={token}", token)).andReturn();
+        MvcResult result =
+                mvc.perform(get("/unsubscribe/one-click?token={token}", token)).andReturn();
 
         assertThat(result.getResponse().getStatus()).as("POST만 처리").isNotEqualTo(200);
         assertThat(exists("reader@example.com")).isTrue();

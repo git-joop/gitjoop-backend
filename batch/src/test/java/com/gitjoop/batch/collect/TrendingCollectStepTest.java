@@ -43,8 +43,12 @@ import org.springframework.transaction.PlatformTransactionManager;
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PostgresContainerConfiguration.class, TrendingCollectStep.class, PreviousCollectionFinder.class,
-        TrendingCollectStepTest.Config.class})
+@Import({
+    PostgresContainerConfiguration.class,
+    TrendingCollectStep.class,
+    PreviousCollectionFinder.class,
+    TrendingCollectStepTest.Config.class
+})
 class TrendingCollectStepTest {
 
     static final Instant NOW = Instant.parse("2026-11-28T20:00:00Z"); // 2026-11-29 05:00 KST
@@ -75,16 +79,35 @@ class TrendingCollectStepTest {
         }
     }
 
-    @Autowired CollectStep step;
-    @Autowired ScriptedTrendingClient client;
-    @Autowired PreviousCollectionFinder previousCollection;
-    @Autowired DailyRunRepository runs;
-    @Autowired TrendingSnapshotRepository snapshots;
-    @Autowired TrendingEntryRepository entries;
-    @Autowired RepoRepository repos;
-    @Autowired EntityManager em;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired
+    CollectStep step;
+
+    @Autowired
+    ScriptedTrendingClient client;
+
+    @Autowired
+    PreviousCollectionFinder previousCollection;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     /** DB 컨테이너는 다른 테스트 컨텍스트와 함께 쓰므로(TE-009) 남은 행을 비운다. 테스트 트랜잭션과 함께 되돌려진다. */
     @BeforeEach
@@ -113,7 +136,8 @@ class TrendingCollectStepTest {
 
         em.flush();
         em.clear();
-        assertThat(snapshots.findByRun(runs.findById(run.getId()).orElseThrow())).isEmpty();
+        assertThat(snapshots.findByRun(runs.findById(run.getId()).orElseThrow()))
+                .isEmpty();
         assertThat(snapshots.count()).isZero();
     }
 
@@ -148,8 +172,15 @@ class TrendingCollectStepTest {
         List<TrendingItem> expected = TrendingHtmlParser.parse(TrendingSamples.read(TrendingSamples.DAILY));
         List<TrendingEntry> saved = entries.findBySnapshotOrderByRankAsc(snapshot);
         assertThat(saved).hasSize(16);
-        assertThat(saved).extracting(e -> new TrendingItem(e.getRank(), e.getRepo().getFullName(), e.getDescription(),
-                e.getLanguage(), e.getTotalStars(), e.getTodayStars())).containsExactlyElementsOf(expected);
+        assertThat(saved)
+                .extracting(e -> new TrendingItem(
+                        e.getRank(),
+                        e.getRepo().getFullName(),
+                        e.getDescription(),
+                        e.getLanguage(),
+                        e.getTotalStars(),
+                        e.getTodayStars()))
+                .containsExactlyElementsOf(expected);
 
         Repo first = repos.findByFullName("elementalsouls/Claude-BugHunter").orElseThrow();
         assertThat(first.getOwner()).isEqualTo("elementalsouls");
@@ -173,7 +204,8 @@ class TrendingCollectStepTest {
                 .isEqualTo(LocalDate.parse("2026-11-28"));
         assertThat(runs.findById(day2.getId()).orElseThrow().getPreviousSuccessRunDate())
                 .isEqualTo(LocalDate.parse("2026-11-28"));
-        assertThat(runs.findById(day1.getId()).orElseThrow().getPreviousSuccessRunDate()).isNull();
+        assertThat(runs.findById(day1.getId()).orElseThrow().getPreviousSuccessRunDate())
+                .isNull();
     }
 
     @Test
@@ -227,7 +259,8 @@ class TrendingCollectStepTest {
 
         // 실패한 스냅샷은 이후 "직전 수집" 조회에 나오지 않는다.
         assertThat(previousCollection.findBefore(LocalDate.parse("2026-11-29")))
-                .hasValueSatisfying(s -> assertThat(s.getId()).isEqualTo(snapshotOf(good).getId()));
+                .hasValueSatisfying(
+                        s -> assertThat(s.getId()).isEqualTo(snapshotOf(good).getId()));
         assertThat(previousCollection.findBefore(LocalDate.parse("2026-11-27"))).isEmpty();
     }
 
@@ -246,8 +279,15 @@ class TrendingCollectStepTest {
     @Test
     void 실제_클라이언트도_실패하면_요청_1번으로_끝난다() {
         try (StubTrendingServer server = new StubTrendingServer(500, "")) {
-            CollectStep realStep = new TrendingCollectStep(new JsoupTrendingClient(server.url()), runs, snapshots,
-                    entries, repos, previousCollection, CLOCK, transactionManager);
+            CollectStep realStep = new TrendingCollectStep(
+                    new JsoupTrendingClient(server.url()),
+                    runs,
+                    snapshots,
+                    entries,
+                    repos,
+                    previousCollection,
+                    CLOCK,
+                    transactionManager);
             DailyRun run = run("2026-11-29");
 
             assertThat(realStep.run(run.getId())).isEqualTo(Result.FAILED);
@@ -258,24 +298,34 @@ class TrendingCollectStepTest {
 
     @Test
     void local_가짜로_연속된_두_날짜를_수집하면_두_번째_날에_신규_진입이_있다() {
-        CollectStep localStep = new TrendingCollectStep(new LocalFakeTrendingClient(CLOCK), runs, snapshots,
-                entries, repos, previousCollection, CLOCK, transactionManager);
+        CollectStep localStep = new TrendingCollectStep(
+                new LocalFakeTrendingClient(CLOCK),
+                runs,
+                snapshots,
+                entries,
+                repos,
+                previousCollection,
+                CLOCK,
+                transactionManager);
         DailyRun day1 = run("2026-11-29");
         DailyRun day2 = run("2026-11-30");
 
         assertThat(localStep.run(day1.getId())).isEqualTo(Result.SUCCESS);
         assertThat(localStep.run(day2.getId())).isEqualTo(Result.SUCCESS);
 
-        TrendingSnapshot previous = previousCollection.findBefore(LocalDate.parse("2026-11-30")).orElseThrow();
+        TrendingSnapshot previous =
+                previousCollection.findBefore(LocalDate.parse("2026-11-30")).orElseThrow();
         assertThat(previous.getRun().getRunDate()).isEqualTo(LocalDate.parse("2026-11-29"));
         Set<String> previousNames = names(previous);
         Set<String> todayNames = names(snapshotOf(day2));
-        Set<String> newEntries = todayNames.stream().filter(n -> !previousNames.contains(n)).collect(Collectors.toSet());
+        Set<String> newEntries =
+                todayNames.stream().filter(n -> !previousNames.contains(n)).collect(Collectors.toSet());
         assertThat(newEntries).isNotEmpty();
     }
 
     private Set<String> names(TrendingSnapshot snapshot) {
         return entries.findBySnapshotOrderByRankAsc(snapshot).stream()
-                .map(e -> e.getRepo().getFullName()).collect(Collectors.toSet());
+                .map(e -> e.getRepo().getFullName())
+                .collect(Collectors.toSet());
     }
 }

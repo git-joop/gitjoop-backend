@@ -48,8 +48,7 @@ public class Delivery {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected Delivery() {
-    }
+    protected Delivery() {}
 
     /** 구독자에게 보내는 발송 행. */
     public static Delivery forSubscriber(DailyRun run, Subscriber subscriber, Instant now) {
@@ -147,5 +146,4 @@ public class Delivery {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
-
 }

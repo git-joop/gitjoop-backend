@@ -71,9 +71,7 @@ class ArchiveController {
     @GetMapping("/repos/{owner}/{name}")
     ModelAndView repo(@PathVariable("owner") String owner, @PathVariable("name") String name) {
         return archive.repoPage(owner, name)
-                .map(repo -> new ModelAndView(REPO)
-                        .addObject("repo", repo)
-                        .addObject("meta", pages.repo(repo)))
+                .map(repo -> new ModelAndView(REPO).addObject("repo", repo).addObject("meta", pages.repo(repo)))
                 .orElseGet(errors::notFound);
     }
 

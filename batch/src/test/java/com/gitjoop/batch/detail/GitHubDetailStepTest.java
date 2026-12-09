@@ -8,9 +8,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.repo.DetailScope;
@@ -52,8 +52,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  * BE-004·BE-015·BE-018 수용 기준: 상세 수집·변화 계산. 실제 postgres:18(Flyway V1), 메모리 가짜 GitHub, 바꿀 수 있는 Clock으로 확인한다.
  * GitHub HTTP 호출 자체는 {@link RestGitHubClientTest}가 MockRestServiceServer로 확인한다.
  */
-@SpringBootTest(classes = GitHubDetailStepTest.App.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
+@SpringBootTest(
+        classes = GitHubDetailStepTest.App.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS
+        })
 @Import(PostgresContainerConfiguration.class)
 class GitHubDetailStepTest {
 
@@ -79,17 +84,38 @@ class GitHubDetailStepTest {
         }
     }
 
-    @Autowired GitHubDetailStep step;
-    @Autowired DetailHistory history;
-    @Autowired FakeGitHubClient gitHub;
-    @Autowired MutableClock clock;
-    @Autowired DailyRunRepository runs;
-    @Autowired RepoRepository repos;
-    @Autowired IntroductionRepository introductions;
-    @Autowired ReleaseRepository releases;
-    @Autowired RepoDetailSnapshotRepository snapshots;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired TransactionTemplate tx;
+    @Autowired
+    GitHubDetailStep step;
+
+    @Autowired
+    DetailHistory history;
+
+    @Autowired
+    FakeGitHubClient gitHub;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    ReleaseRepository releases;
+
+    @Autowired
+    RepoDetailSnapshotRepository snapshots;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    TransactionTemplate tx;
 
     @BeforeEach
     void cleanUp() {
@@ -133,8 +159,9 @@ class GitHubDetailStepTest {
     }
 
     boolean hasSnapshot(String fullName, DailyRun run) {
-        return Boolean.TRUE.equals(tx.execute(s ->
-                history.of(repo(fullName), runs.findById(run.getId()).orElseThrow()).isPresent()));
+        return Boolean.TRUE.equals(tx.execute(
+                s -> history.of(repo(fullName), runs.findById(run.getId()).orElseThrow())
+                        .isPresent()));
     }
 
     /** 소개 행이 상세 수집 전 그대로인지(분량·짧은 소개 사유·AI 분석 상태). */
@@ -150,12 +177,17 @@ class GitHubDetailStepTest {
     }
 
     RepoDetailSnapshot snapshot(String fullName, DailyRun run) {
-        return tx.execute(s -> history.of(repo(fullName), runs.findById(run.getId()).orElseThrow()).orElseThrow());
+        return tx.execute(
+                s -> history.of(repo(fullName), runs.findById(run.getId()).orElseThrow())
+                        .orElseThrow());
     }
 
     List<String> passedTags(String fullName, DailyRun run) {
-        return tx.execute(s -> history.releasesToPass(repo(fullName), runs.findById(run.getId()).orElseThrow())
-                .stream().map(Release::getTag).toList());
+        return tx.execute(s -> history
+                .releasesToPass(repo(fullName), runs.findById(run.getId()).orElseThrow())
+                .stream()
+                .map(Release::getTag)
+                .toList());
     }
 
     // ── 릴리스 ──────────────────────────────────────────────
@@ -164,19 +196,22 @@ class GitHubDetailStepTest {
     void draft_prerelease는_빠지고_처음_수집한_레포는_최근_정식_릴리스_3개가_넘어간다() {
         DailyRun run = runOn(DAY1);
         Introduction intro = intro(run, "octo/cat", IntroVolume.FULL);
-        gitHub.repo("octo/cat").releases.addAll(List.of(
-                draft("v6.0.0"),
-                prerelease("v6.0.0-rc1", "2026-11-23T00:00:00Z"),
-                release("v5.0.0", "2026-11-20T00:00:00Z"),
-                release("v4.0.0", "2026-11-10T00:00:00Z"),
-                release("v3.0.0", "2026-10-01T00:00:00Z"),
-                release("v2.0.0", "2026-09-01T00:00:00Z"),
-                release("v1.0.0", "2026-08-01T00:00:00Z")));
+        gitHub.repo("octo/cat")
+                .releases
+                .addAll(List.of(
+                        draft("v6.0.0"),
+                        prerelease("v6.0.0-rc1", "2026-11-23T00:00:00Z"),
+                        release("v5.0.0", "2026-11-20T00:00:00Z"),
+                        release("v4.0.0", "2026-11-10T00:00:00Z"),
+                        release("v3.0.0", "2026-10-01T00:00:00Z"),
+                        release("v2.0.0", "2026-09-01T00:00:00Z"),
+                        release("v1.0.0", "2026-08-01T00:00:00Z")));
 
         step.run(run.getId());
 
         assertThat(passedTags("octo/cat", run)).containsExactly("v5.0.0", "v4.0.0", "v3.0.0");
-        assertThat(releases.findAll()).extracting(Release::getTag)
+        assertThat(releases.findAll())
+                .extracting(Release::getTag)
                 .containsExactlyInAnyOrder("v5.0.0", "v4.0.0", "v3.0.0");
         RepoDetailSnapshot snapshot = snapshot("octo/cat", run);
         assertThat(snapshot.isSuccess()).isTrue();
@@ -203,16 +238,21 @@ class GitHubDetailStepTest {
         // DAY1 06:00 이후 새 릴리스 1개. draft·pre-release는 새 릴리스가 아니다
         cat.readme = "# 고양이\n설치\n새 설명";
         cat.changelog = "# Changelog\n## 1.1.0\n- 빨라짐\n## 1.0.0\n- 처음";
-        cat.releases.addAll(0, List.of(draft("v2.0.0"), prerelease("v2.0.0-rc1", "2026-11-24T12:00:00Z"),
-                release("v1.1.0", "2026-11-24T12:00:00Z")));
+        cat.releases.addAll(
+                0,
+                List.of(
+                        draft("v2.0.0"),
+                        prerelease("v2.0.0-rc1", "2026-11-24T12:00:00Z"),
+                        release("v1.1.0", "2026-11-24T12:00:00Z")));
         DailyRun day2 = runOn(DAY2);
         Introduction intro = intro(day2, "octo/cat", IntroVolume.FULL, i -> i.setTop10(true));
         gitHub.calls.clear();
 
         step.run(day2.getId());
 
-        assertThat(gitHub.calls).containsExactlyInAnyOrder(
-                "releases octo/cat", "repo octo/cat", "readme octo/cat", "changelog octo/cat");
+        assertThat(gitHub.calls)
+                .containsExactlyInAnyOrder(
+                        "releases octo/cat", "repo octo/cat", "readme octo/cat", "changelog octo/cat");
         RepoDetailSnapshot snapshot = snapshot("octo/cat", day2);
         assertThat(snapshot.getScope()).isEqualTo(DetailScope.FULL);
         assertThat(snapshot.isSuccess()).isTrue();
@@ -240,8 +280,9 @@ class GitHubDetailStepTest {
         gitHub.calls.clear();
         step.run(day2.getId());
 
-        assertThat(gitHub.calls).containsExactlyInAnyOrder(
-                "releases octo/dog", "repo octo/dog", "readme octo/dog", "changelog octo/dog");
+        assertThat(gitHub.calls)
+                .containsExactlyInAnyOrder(
+                        "releases octo/dog", "repo octo/dog", "readme octo/dog", "changelog octo/dog");
         assertThat(snapshot("octo/dog", day2).getScope()).isEqualTo(DetailScope.FULL);
         assertThat(snapshot("octo/dog", day2).getReadme()).isNotNull();
         assertThat(reload(dog).getVolume()).isEqualTo(IntroVolume.SHORT);
@@ -307,8 +348,12 @@ class GitHubDetailStepTest {
         intro(day1, "octo/cat", IntroVolume.FULL);
         step.run(day1.getId());
         DailyRun day2 = runOn(DAY2);
-        tx.executeWithoutResult(s -> snapshots.save(new RepoDetailSnapshot(repo("octo/cat"),
-                runs.findById(day2.getId()).orElseThrow(), DetailScope.RELEASES_ONLY, true, clock.instant())));
+        tx.executeWithoutResult(s -> snapshots.save(new RepoDetailSnapshot(
+                repo("octo/cat"),
+                runs.findById(day2.getId()).orElseThrow(),
+                DetailScope.RELEASES_ONLY,
+                true,
+                clock.instant())));
 
         cat.readme = "새 README";
         DailyRun day3 = runOn(DAY2.plusDays(1));
@@ -409,15 +454,17 @@ class GitHubDetailStepTest {
         // RestGitHubClient처럼: 인터럽트된 스레드에서 요청이 GitHubClientException으로 바뀌고 표시는 켜진 채다
         gitHub.repo("octo/two").onCall = what -> {
             Thread.currentThread().interrupt();
-            throw new GitHubClientException("octo/two " + what + " 요청 실패",
-                    new IllegalStateException("Request was interrupted"));
+            throw new GitHubClientException(
+                    "octo/two " + what + " 요청 실패", new IllegalStateException("Request was interrupted"));
         };
 
         assertThatThrownBy(() -> step.run(run.getId())).isInstanceOf(CancellationException.class);
         assertThat(Thread.interrupted()).as("인터럽트 표시는 켜진 채").isTrue();
 
         assertThat(snapshot("octo/one", run).isSuccess()).isTrue();
-        assertThat(hasSnapshot("octo/two", run)).as("인터럽트된 레포를 DETAIL_FAILED로 저장하지 않음").isFalse();
+        assertThat(hasSnapshot("octo/two", run))
+                .as("인터럽트된 레포를 DETAIL_FAILED로 저장하지 않음")
+                .isFalse();
         assertThat(hasSnapshot("octo/three", run)).isFalse();
         assertUntouched(second);
         assertUntouched(third);
@@ -475,7 +522,8 @@ class GitHubDetailStepTest {
 
         RepoDetailSnapshot failed = snapshot("octo/two", run);
         assertThat(failed.isSuccess()).isFalse();
-        assertThat(failed.getFailureReason()).startsWith("예기치 못한 오류 (")
+        assertThat(failed.getFailureReason())
+                .startsWith("예기치 못한 오류 (")
                 .isEqualTo("예기치 못한 오류 (IllegalStateException ← NumberFormatException)");
         Introduction reloaded = reload(second);
         assertThat(reloaded.getVolume()).isEqualTo(IntroVolume.SHORT);
@@ -492,8 +540,16 @@ class GitHubDetailStepTest {
     void 저장_중_DB_오류가_나도_그_레포의_저장은_버리고_새_트랜잭션으로_실패를_기록한다() {
         // PostgreSQL은 문자열 칸(varchar·text 모두)에 NUL 문자(\u0000)를 받지 않는다. 칸 길이·타입에 기대지 않고
         // 저장 트랜잭션 안에서 상세 수집 기록을 쓴 뒤 릴리스 저장(본문은 release에만 들어감)이 실패하게 한다
-        gitHub.repo("octo/two").releases.add(new GitHubRelease("v1.0.0", "v1.0.0", "노트\u0000끝",
-                "https://github.com/octo/two/releases/tag/v1.0.0", Instant.parse("2026-11-20T00:00:00Z"), false, false));
+        gitHub.repo("octo/two")
+                .releases
+                .add(new GitHubRelease(
+                        "v1.0.0",
+                        "v1.0.0",
+                        "노트\u0000끝",
+                        "https://github.com/octo/two/releases/tag/v1.0.0",
+                        Instant.parse("2026-11-20T00:00:00Z"),
+                        false,
+                        false));
         DailyRun run = runOn(DAY1);
         introAt(run, "octo/one", 1);
         Introduction second = introAt(run, "octo/two", 2);
@@ -505,7 +561,8 @@ class GitHubDetailStepTest {
         assertThat(failed.isSuccess()).isFalse();
         assertThat(failed.getFailureReason()).startsWith("예기치 못한 오류 (");
         assertThat(failed.getReadme()).as("버린 트랜잭션의 성공 기록은 남지 않음").isNull();
-        assertThat(jdbc.queryForObject("select count(*) from release", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from release", Integer.class))
+                .isZero();
         assertThat(reload(second).getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED);
         assertThat(snapshot("octo/three", run).isSuccess()).isTrue();
         assertUntouched(third);
@@ -523,12 +580,16 @@ class GitHubDetailStepTest {
         DailyRun run = runOn(DAY1);
         introAt(run, "octo/one", 1);
         // 원인 6단계(예전 복사본은 앞 5개만 남겼다)
-        RuntimeException chain = new RuntimeException("secret 0",
-                new IllegalStateException("secret 1",
-                        new IllegalArgumentException("secret 2",
-                                new UnsupportedOperationException("secret 3",
-                                        new java.io.UncheckedIOException("secret 4",
-                                                new java.io.IOException("secret 5"))))));
+        RuntimeException chain = new RuntimeException(
+                "secret 0",
+                new IllegalStateException(
+                        "secret 1",
+                        new IllegalArgumentException(
+                                "secret 2",
+                                new UnsupportedOperationException(
+                                        "secret 3",
+                                        new java.io.UncheckedIOException(
+                                                "secret 4", new java.io.IOException("secret 5"))))));
         gitHub.repo("octo/one").onCall = what -> {
             if (what.equals("repo")) {
                 throw chain;

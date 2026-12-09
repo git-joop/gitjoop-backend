@@ -74,7 +74,9 @@ class MobileLayoutTest {
         assertThat(css).containsPattern("(?s)\\*,\\s*\\*::before,\\s*\\*::after\\s*\\{\\s*box-sizing:\\s*border-box;");
         assertThat(AccentChangeTest.rule("body")).contains("overflow-wrap: anywhere;");
         assertThat(css).containsPattern("(?s)img,\\s*svg,\\s*video\\s*\\{[^}]*max-width:\\s*100%;");
-        assertThat(AccentChangeTest.rule(".field__input")).contains("width: 100%;").contains("min-width: 0;");
+        assertThat(AccentChangeTest.rule(".field__input"))
+                .contains("width: 100%;")
+                .contains("min-width: 0;");
         assertThat(AccentChangeTest.rule(".container")).contains("width: 100%;").contains("max-width:");
         // 여러 요소가 한 줄에 놓이는 곳은 줄바꿈을 허용한다
         for (String selector : List.of(".site-header__inner", ".site-footer__links", ".row")) {

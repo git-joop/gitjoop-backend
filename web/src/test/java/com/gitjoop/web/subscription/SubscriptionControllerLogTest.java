@@ -33,12 +33,17 @@ class SubscriptionControllerLogTest {
 
     /** PostgreSQL 유일 제약 오류처럼 메시지와 원인 메시지 모두에 주소가 든 예외. */
     static RuntimeException leakyException() {
-        return new DataIntegrityViolationException("could not execute statement; Key (email)=(" + EMAIL + ")",
-                new IllegalStateException("ERROR: duplicate key value. Detail: Key (email)=(" + EMAIL + ") already exists."));
+        return new DataIntegrityViolationException(
+                "could not execute statement; Key (email)=(" + EMAIL + ")",
+                new IllegalStateException(
+                        "ERROR: duplicate key value. Detail: Key (email)=(" + EMAIL + ") already exists."));
     }
 
-    @Autowired MockMvc mvc;
-    @Autowired SubscriptionService subscriptions;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    SubscriptionService subscriptions;
 
     @Test
     void 구독_신청_예외_로그에_주소가_없고_클래스_이름_사슬이_있다(CapturedOutput output) throws Exception {

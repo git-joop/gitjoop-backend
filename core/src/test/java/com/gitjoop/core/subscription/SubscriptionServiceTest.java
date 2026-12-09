@@ -37,13 +37,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * BE-007·BE-014 수용 기준. 실제 postgres:18(Flyway V1)과 고정 Clock, 기록만 하는 가짜 인증 메일 포트로 확인한다.
  * 인증 메일 실행기는 동기 실행기로 바꿔 신청 직후 발송 결과를 본다 (비동기 기본 실행기는 {@link SubscriptionAsyncMailTest}).
  */
-@SpringBootTest(classes = CoreTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
+@SpringBootTest(
+        classes = CoreTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS
+        })
 @Import({PostgresContainerConfiguration.class, SubscriptionServiceTest.Fakes.class})
 class SubscriptionServiceTest {
 
     /** 2026-11-25 09:00 KST */
     static final Instant START = Instant.parse("2026-11-25T00:00:00Z");
+
     static final String EMAIL = "reader@example.com";
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -90,13 +96,26 @@ class SubscriptionServiceTest {
         }
     }
 
-    @Autowired SubscriptionService service;
-    @Autowired SubscriberRepository subscribers;
-    @Autowired DailyRunRepository runs;
-    @Autowired DeliveryRepository deliveries;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired MutableClock clock;
-    @Autowired RecordingVerificationMail mail;
+    @Autowired
+    SubscriptionService service;
+
+    @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    DeliveryRepository deliveries;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    RecordingVerificationMail mail;
 
     @BeforeEach
     void reset() {
@@ -178,7 +197,9 @@ class SubscriptionServiceTest {
             assertThat(mail.last().email()).isEqualTo(EMAIL);
             assertThat(mail.last().verifyUrl()).startsWith("https://gitjoop.test/subscribe/verify?token=");
             String token = mail.last().token();
-            assertThat(s.getVerificationTokenHash()).isEqualTo(Tokens.hash(token)).isNotEqualTo(token);
+            assertThat(s.getVerificationTokenHash())
+                    .isEqualTo(Tokens.hash(token))
+                    .isNotEqualTo(token);
         }
 
         @Test
@@ -258,7 +279,8 @@ class SubscriptionServiceTest {
 
             assertThat(mail.sent).hasSize(1);
             assertThat(mail.last().email()).isEqualTo("reader@example.com");
-            assertThat(mail.last().verifyUrl()).matches("https://gitjoop\\.test/subscribe/verify\\?token=[A-Za-z0-9_-]+");
+            assertThat(mail.last().verifyUrl())
+                    .matches("https://gitjoop\\.test/subscribe/verify\\?token=[A-Za-z0-9_-]+");
             assertThat(service.checkVerification(mail.last().token())).isEqualTo(VerificationCheck.VALID);
         }
     }
@@ -407,11 +429,13 @@ class SubscriptionServiceTest {
 
             assertThat(subscribers.findByEmail(EMAIL)).isEmpty();
             assertThat(service.hasSubscriberFor(reader.getUnsubscribeToken())).isFalse();
-            assertThat(jdbc.queryForObject("select count(*) from delivery where subscriber_id = ?", Integer.class,
-                    reader.getId())).isZero();
+            assertThat(jdbc.queryForObject(
+                            "select count(*) from delivery where subscriber_id = ?", Integer.class, reader.getId()))
+                    .isZero();
             // 다른 구독자와 운영자 발송 행은 그대로
             assertThat(subscribers.findByEmail("other@example.com")).isPresent();
-            assertThat(jdbc.queryForObject("select count(*) from delivery", Integer.class)).isEqualTo(2);
+            assertThat(jdbc.queryForObject("select count(*) from delivery", Integer.class))
+                    .isEqualTo(2);
         }
 
         @Test
@@ -460,10 +484,10 @@ class SubscriptionServiceTest {
 
         @Test
         void 정리_메서드는_24시간_지난_미인증_행만_지운다() {
-            subscribeAndGetToken("old-pending@example.com");                 // 발급 START
+            subscribeAndGetToken("old-pending@example.com"); // 발급 START
             service.activate(subscribeAndGetToken("old-active@example.com")); // 발급 START, 활성
             clock.advance(Duration.ofHours(12));
-            subscribeAndGetToken("young-pending@example.com");               // 발급 START+12h
+            subscribeAndGetToken("young-pending@example.com"); // 발급 START+12h
 
             clock.set(START.plus(Duration.ofHours(24)));
             assertThat(service.deleteExpiredPending()).isZero();

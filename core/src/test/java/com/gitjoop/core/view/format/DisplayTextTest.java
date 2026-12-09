@@ -16,7 +16,10 @@ class DisplayTextTest {
 
     /** KST 자정 직후의 시각 (KST 날짜가 UTC 날짜와 다른 경우도 함께 확인). */
     private static Instant kst(int y, int m, int d) {
-        return LocalDate.of(y, m, d).atTime(0, 30).atZone(java.time.ZoneId.of("Asia/Seoul")).toInstant();
+        return LocalDate.of(y, m, d)
+                .atTime(0, 30)
+                .atZone(java.time.ZoneId.of("Asia/Seoul"))
+                .toInstant();
     }
 
     @Test
@@ -75,7 +78,8 @@ class DisplayTextTest {
         assertThat(DisplayText.volumeLabel(IntroVolume.FULL)).isEqualTo("전체 소개");
         assertThat(DisplayText.volumeLabel(IntroVolume.SHORT)).isEqualTo("짧은 소개");
         assertThat(java.util.Arrays.stream(IntroVolume.values()).map(DisplayText::volumeLabel))
-                .as("W10 소개 이력의 volumeLabel은 둘뿐").containsExactly("전체 소개", "짧은 소개");
+                .as("W10 소개 이력의 volumeLabel은 둘뿐")
+                .containsExactly("전체 소개", "짧은 소개");
         assertThat(DisplayText.anchorId("owner", "repo-name")).isEqualTo("owner--repo-name");
     }
 
@@ -95,7 +99,8 @@ class DisplayTextTest {
                 .isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트, CHANGELOG 업데이트");
         assertThat(DisplayText.evidenceText("[\"release:v9\"]", dates)).isEqualTo("v9 릴리스");
         assertThat(DisplayText.evidenceText("[\"release:v2.0.0\",\"readme\",\"unknown\"]", dates))
-                .as("수용 기준: 모르는 ID는 건너뜀").isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트");
+                .as("수용 기준: 모르는 ID는 건너뜀")
+                .isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트");
         assertThat(DisplayText.evidenceText("[\"unknown\"]", dates)).isNull();
         assertThat(DisplayText.evidenceText("[]", dates)).isNull();
         assertThat(DisplayText.evidenceText("not json", dates)).isNull();

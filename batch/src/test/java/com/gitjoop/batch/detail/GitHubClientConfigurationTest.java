@@ -37,10 +37,13 @@ class GitHubClientConfigurationTest {
 
     @Test
     void local이_아니고_토큰이_비면_시작되지_않는다() {
-        runner.run(context -> assertThat(context).getFailure().rootCause()
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("GITHUB_TOKEN"));
-        runner.withPropertyValues("gitjoop.secrets.github-token=  ").run(context -> assertThat(context)
-                .getFailure().rootCause().hasMessageContaining("GITHUB_TOKEN"));
+        runner.run(context -> assertThat(context)
+                .getFailure()
+                .rootCause()
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("GITHUB_TOKEN"));
+        runner.withPropertyValues("gitjoop.secrets.github-token=  ")
+                .run(context -> assertThat(context).getFailure().rootCause().hasMessageContaining("GITHUB_TOKEN"));
     }
 
     @Test

@@ -52,8 +52,13 @@ public class LocalGitHubClient implements GitHubClient {
 
     @Override
     public List<GitHubRelease> fetchReleases(String owner, String name) {
-        return List.of(new GitHubRelease(RELEASE_TAG, RELEASE_TAG, "- 첫 정식 릴리스 (local 가짜 데이터)",
+        return List.of(new GitHubRelease(
+                RELEASE_TAG,
+                RELEASE_TAG,
+                "- 첫 정식 릴리스 (local 가짜 데이터)",
                 "https://github.com/" + owner + "/" + name + "/releases/tag/" + RELEASE_TAG,
-                RELEASE_PUBLISHED_AT, false, false));
+                RELEASE_PUBLISHED_AT,
+                false,
+                false));
     }
 }

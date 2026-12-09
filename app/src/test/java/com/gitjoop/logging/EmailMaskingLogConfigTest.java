@@ -68,10 +68,14 @@ class EmailMaskingLogConfigTest {
 
     @Test
     void 원인_예외와_로그_메시지의_이메일도_가린다(CapturedOutput output) {
-        log.warn("구독자 {} 처리 실패", "First.Last+tag@mail.example.co.kr",
-                new IllegalStateException("wrap", new RuntimeException(
-                        "ERROR: duplicate key value violates unique constraint. Detail: Key (email)=(" + EMAIL
-                                + ") already exists.")));
+        log.warn(
+                "구독자 {} 처리 실패",
+                "First.Last+tag@mail.example.co.kr",
+                new IllegalStateException(
+                        "wrap",
+                        new RuntimeException(
+                                "ERROR: duplicate key value violates unique constraint. Detail: Key (email)=(" + EMAIL
+                                        + ") already exists.")));
 
         assertThat(output.getAll())
                 .doesNotContain(EMAIL)
@@ -99,9 +103,14 @@ class EmailMaskingLogConfigTest {
         }
 
         // 시각만 빼면 두 출력(스택 포함)이 같아야 한다.
-        String[] halves = output.getOut().replaceAll("\\d{4}-\\d{2}-\\d{2}T\\S+", "<time>").split("(?=<time>)");
+        String[] halves = output.getOut()
+                .replaceAll("\\d{4}-\\d{2}-\\d{2}T\\S+", "<time>")
+                .split("(?=<time>)");
         assertThat(halves).hasSize(2);
-        assertThat(halves[0]).contains(" ERROR ").contains("com.gitjoop.test.EmailMasking").contains(": hello")
+        assertThat(halves[0])
+                .contains(" ERROR ")
+                .contains("com.gitjoop.test.EmailMasking")
+                .contains(": hello")
                 .contains("java.lang.RuntimeException: boom");
         assertThat(halves[0]).isEqualTo(halves[1]);
     }

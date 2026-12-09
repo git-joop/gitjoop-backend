@@ -63,13 +63,13 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("pages/repo");
         // 공개된 날(미리보기 포함)만, 최신순. 날짜는 그날 W9의 이 레포 위치로 간다.
-        assertThat(page.all(HISTORY_LINK)).containsExactly(
-                "/archive/2026-11-24#" + ANCHOR, "/archive/2026-11-22#" + ANCHOR, "/archive/2026-11-20#" + ANCHOR);
+        assertThat(page.all(HISTORY_LINK))
+                .containsExactly(
+                        "/archive/2026-11-24#" + ANCHOR,
+                        "/archive/2026-11-22#" + ANCHOR,
+                        "/archive/2026-11-20#" + ANCHOR);
         String history = page.main().substring(page.main().indexOf("소개 이력"));
-        assertThat(history).containsSubsequence(
-                "11/24", "2위", "전체 소개",
-                "11/22", "3위", "짧은 소개",
-                "11/20", "7위", "전체 소개");
+        assertThat(history).containsSubsequence("11/24", "2위", "전체 소개", "11/22", "3위", "짧은 소개", "11/20", "7위", "전체 소개");
         assertThat(history).doesNotContain("11/25");
     }
 
@@ -80,10 +80,16 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         Page page = open("/repos/" + REPO);
         String main = page.main();
 
-        assertThat(main).contains("가장 최근 소개 · 11/24",
-                REPO + " hook " + DAY_3, REPO + " 한 줄 소개 " + DAY_3, REPO + " 쉬운 설명 " + DAY_3,
-                REPO + " 주목받는 이유 " + DAY_3, "근거: README 업데이트, CHANGELOG 업데이트",
-                "자세한 분석 펼치기", REPO + " 자세한 분석 " + DAY_3);
+        assertThat(main)
+                .contains(
+                        "가장 최근 소개 · 11/24",
+                        REPO + " hook " + DAY_3,
+                        REPO + " 한 줄 소개 " + DAY_3,
+                        REPO + " 쉬운 설명 " + DAY_3,
+                        REPO + " 주목받는 이유 " + DAY_3,
+                        "근거: README 업데이트, CHANGELOG 업데이트",
+                        "자세한 분석 펼치기",
+                        REPO + " 자세한 분석 " + DAY_3);
         // 진행 중인 날의 소개는 보이지 않는다
         assertThat(page.html()).doesNotContain(REPO + " hook " + TODAY);
         // 연속 탑10 문구 없음 (planning/02 §4.2)
@@ -130,8 +136,8 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         prepareHistory();
         // Trending에만 있고 소개 행이 없는 레포 (DAY_1의 25위)
         // 진행 중인 날에만 소개된 레포
-        SnapshotRef today = data.successfulSnapshot(LocalDate.of(2026, 11, 26), DailyRunStatus.READY,
-                List.of(TrendingFixtures.item(1, "only/today")));
+        SnapshotRef today = data.successfulSnapshot(
+                LocalDate.of(2026, 11, 26), DailyRunStatus.READY, List.of(TrendingFixtures.item(1, "only/today")));
         fullIntro(today.runId(), "only/today", 1, LocalDate.of(2026, 11, 26));
 
         for (String path : List.of("/repos/nobody/nothing", "/repos/" + repoOf(25), "/repos/only/today")) {

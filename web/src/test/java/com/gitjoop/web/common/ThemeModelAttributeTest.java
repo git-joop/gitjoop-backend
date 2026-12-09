@@ -24,7 +24,10 @@ class ThemeModelAttributeTest {
     static String accentOf(MockMvc mvc) throws Exception {
         ThemeView theme = (ThemeView) mvc.perform(get("/_dev/preview/pages/privacy"))
                 .andExpect(status().isOk())
-                .andReturn().getModelAndView().getModel().get("theme");
+                .andReturn()
+                .getModelAndView()
+                .getModel()
+                .get("theme");
         return theme.light().get("accent");
     }
 
@@ -32,11 +35,14 @@ class ThemeModelAttributeTest {
     @WebSliceTest
     @ActiveProfiles("local")
     class 기본_theme_yml {
-        @Autowired MockMvc mvc;
+        @Autowired
+        MockMvc mvc;
 
         @Test
         void core의_theme_yml_값이_들어간다() throws Exception {
-            String fileAccent = ThemeLoader.load(new ClassPathResource("theme/theme.yml")).light().get("accent");
+            String fileAccent = ThemeLoader.load(new ClassPathResource("theme/theme.yml"))
+                    .light()
+                    .get("accent");
             assertThat(accentOf(mvc)).isEqualTo(fileAccent);
         }
     }
@@ -46,7 +52,8 @@ class ThemeModelAttributeTest {
     @ActiveProfiles("local")
     @TestPropertySource(properties = "gitjoop.theme.location=classpath:theme/theme-a.yml")
     class accent_A로_시작 {
-        @Autowired MockMvc mvc;
+        @Autowired
+        MockMvc mvc;
 
         @Test
         void accent가_A다() throws Exception {
@@ -59,7 +66,8 @@ class ThemeModelAttributeTest {
     @ActiveProfiles("local")
     @TestPropertySource(properties = "gitjoop.theme.location=classpath:theme/theme-b.yml")
     class accent를_B로_바꾸고_다시_시작 {
-        @Autowired MockMvc mvc;
+        @Autowired
+        MockMvc mvc;
 
         @Test
         void accent가_B로_바뀐다() throws Exception {

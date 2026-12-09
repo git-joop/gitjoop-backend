@@ -3,6 +3,10 @@ package com.gitjoop.batch.schedule;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.schedule.FakeSteps.StepLog;
 import com.gitjoop.core.run.DailyRun;
@@ -13,22 +17,18 @@ import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.AlertType;
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
-import java.time.LocalTime;
-import org.junit.jupiter.api.AfterEach;
-import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationContext;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -36,21 +36,39 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * BE-012 수용 기준: 고정 시계와 가짜 단계(상태를 바꾸지 않음)로 상태 전이·시각 규칙·운영자 알림을 실제 DB(postgres:18)에서 확인한다.
  * 가짜 단계는 불릴 때 {@code "단계@그때 상태"}를 남기므로, 기록이 곧 "단계가 끝날 때마다 상태가 다음 단계로 바뀐다"의 증거다.
  */
-@SpringBootTest(classes = RunnerTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
-        TestGitjoopProperties.FROM_ADDRESS, "spring.jpa.hibernate.ddl-auto=validate"})
+@SpringBootTest(
+        classes = RunnerTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "spring.jpa.hibernate.ddl-auto=validate"
+        })
 @Import(PostgresContainerConfiguration.class)
 class DailyBatchRunnerTest {
 
     static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
 
-    @Autowired DailyBatchRunner runner;
-    @Autowired DailyRunTransitions transitions;
-    @Autowired DailyRunRepository runs;
-    @Autowired StepLog steps;
-    @Autowired MutableClock clock;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired ApplicationContext context;
+    @Autowired
+    DailyBatchRunner runner;
+
+    @Autowired
+    DailyRunTransitions transitions;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    StepLog steps;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    ApplicationContext context;
 
     ListAppender<ILoggingEvent> logs;
     Logger runnerLogger;
@@ -80,7 +98,9 @@ class DailyBatchRunnerTest {
     }
 
     private List<ILoggingEvent> stepFailureLogs() {
-        return logs.list.stream().filter(e -> e.getFormattedMessage().contains("단계 실패")).toList();
+        return logs.list.stream()
+                .filter(e -> e.getFormattedMessage().contains("단계 실패"))
+                .toList();
     }
 
     private void at(String time) {
@@ -103,9 +123,13 @@ class DailyBatchRunnerTest {
         runner.tick();
 
         // 05:03에 수집을 시작하고, 08:00 전이라 READY에서 멈춘다
-        assertThat(steps.calls).containsExactly(
-                "collect@COLLECTING", "select@SELECTING", "detail@FETCHING_DETAIL",
-                "analyze@ANALYZING", "prepare@ANALYZING"); // READY는 AnalyzeStep → PrepareStep 다음
+        assertThat(steps.calls)
+                .containsExactly(
+                        "collect@COLLECTING",
+                        "select@SELECTING",
+                        "detail@FETCHING_DETAIL",
+                        "analyze@ANALYZING",
+                        "prepare@ANALYZING"); // READY는 AnalyzeStep → PrepareStep 다음
         DailyRun ready = today();
         assertThat(ready.getStatus()).isEqualTo(DailyRunStatus.READY);
         assertThat(ready.getCollectStartedAt()).isEqualTo(clock.instant());
@@ -130,7 +154,8 @@ class DailyBatchRunnerTest {
 
     @Test
     void 과거_성공_스냅샷이_없는_첫_성공_수집한_날도_SENT까지_가고_BASELINE은_없다() {
-        assertThat(jdbc.queryForObject("select count(*) from trending_snapshot", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from trending_snapshot", Integer.class))
+                .isZero();
         assertThat(Arrays.stream(DailyRunStatus.values()).map(Enum::name)).doesNotContain("BASELINE");
 
         at("05:00");
@@ -144,7 +169,8 @@ class DailyBatchRunnerTest {
 
     @Test
     void tick을_여러_번_불러도_각_단계는_하루_1번만_실행된다() {
-        for (String time : List.of("04:59", "05:03", "05:03", "05:04", "06:00", "07:50", "08:00", "08:01", "08:05", "09:00")) {
+        for (String time :
+                List.of("04:59", "05:03", "05:03", "05:04", "06:00", "07:50", "08:00", "08:01", "08:05", "09:00")) {
             at(time);
             runner.tick();
             runner.tick();
@@ -195,7 +221,9 @@ class DailyBatchRunnerTest {
 
     @Test
     void 수집_단계가_예외를_던지면_재시도하지_않고_COLLECT_FAILED() {
-        steps.onNext("collect", () -> { throw new IllegalStateException("db"); });
+        steps.onNext("collect", () -> {
+            throw new IllegalStateException("db");
+        });
         at("05:01");
         runner.tick();
         runner.tick();
@@ -209,24 +237,33 @@ class DailyBatchRunnerTest {
 
     @Test
     void AnalyzeStep이_끝나고_PrepareStep_전에_멈췄다가_다시_시작하면_AnalyzeStep부터_다시_불린다() {
-        steps.onNext("prepare", () -> { throw new CancellationException("앱 종료"); });
+        steps.onNext("prepare", () -> {
+            throw new CancellationException("앱 종료");
+        });
         at("05:02");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
 
         at("05:30");
         runner.tick(); // 다시 시작한 뒤의 tick
-        assertThat(steps.calls).containsExactly(
-                "collect@COLLECTING", "select@SELECTING", "detail@FETCHING_DETAIL",
-                "analyze@ANALYZING", "prepare@ANALYZING",
-                "analyze@ANALYZING", "prepare@ANALYZING");
+        assertThat(steps.calls)
+                .containsExactly(
+                        "collect@COLLECTING",
+                        "select@SELECTING",
+                        "detail@FETCHING_DETAIL",
+                        "analyze@ANALYZING",
+                        "prepare@ANALYZING",
+                        "analyze@ANALYZING",
+                        "prepare@ANALYZING");
         assertThat(status()).isEqualTo(DailyRunStatus.READY);
         assertThat(steps.alerts).isEmpty();
     }
 
     @Test
     void AnalyzeStep이_CancellationException을_던지면_ANALYZING_그대로이고_다음_tick에서_다시_불린다() {
-        steps.onNext("analyze", () -> { throw new CancellationException("인터럽트"); });
+        steps.onNext("analyze", () -> {
+            throw new CancellationException("인터럽트");
+        });
         at("05:02");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
@@ -241,7 +278,9 @@ class DailyBatchRunnerTest {
 
     @Test
     void DetailStep이_다른_예외를_던지면_상태가_그대로이고_단계_실패_알림_1통_뒤_다음_tick에_다시_불린다() {
-        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
+        steps.onNext("detail", () -> {
+            throw new IllegalStateException("일시 오류");
+        });
         at("05:02");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.FETCHING_DETAIL);
@@ -300,7 +339,9 @@ class DailyBatchRunnerTest {
 
     @Test
     void 발송_단계가_예외로_끝나면_발송_도중_중단으로_끝낸다() {
-        steps.onNext("send", () -> { throw new IllegalStateException("깨짐"); });
+        steps.onNext("send", () -> {
+            throw new IllegalStateException("깨짐");
+        });
         at("05:02");
         runner.tick();
         at("08:00");
@@ -341,7 +382,9 @@ class DailyBatchRunnerTest {
 
     @Test
     void _08시05분에_READY가_아니면_SEND_MISSED와_알림() {
-        steps.onNext("analyze", () -> { throw new CancellationException("앱 종료"); });
+        steps.onNext("analyze", () -> {
+            throw new CancellationException("앱 종료");
+        });
         at("05:02");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
@@ -355,7 +398,9 @@ class DailyBatchRunnerTest {
 
     @Test
     void _08시05분에_COLLECTING이면_SEND_MISSED와_알림_1통() {
-        steps.onNext("collect", () -> { throw new CancellationException("앱 종료"); });
+        steps.onNext("collect", () -> {
+            throw new CancellationException("앱 종료");
+        });
         at("05:01");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.COLLECTING);
@@ -409,9 +454,14 @@ class DailyBatchRunnerTest {
         assertThat(run.getSendStartedAt()).isNotNull();
         assertThat(run.getSentAt()).isNotNull();
         assertThat(runs.findByRunDate(TODAY)).isEmpty();
-        assertThat(steps.calls).containsExactly(
-                "collect@COLLECTING", "select@SELECTING", "detail@FETCHING_DETAIL",
-                "analyze@ANALYZING", "prepare@ANALYZING", "send@SENDING");
+        assertThat(steps.calls)
+                .containsExactly(
+                        "collect@COLLECTING",
+                        "select@SELECTING",
+                        "detail@FETCHING_DETAIL",
+                        "analyze@ANALYZING",
+                        "prepare@ANALYZING",
+                        "send@SENDING");
 
         // 이미 끝난 날은 다시 돌지 않는다
         assertThat(runner.runDay(past)).isEqualTo(DailyRunStatus.SENT);
@@ -424,7 +474,9 @@ class DailyBatchRunnerTest {
     void FETCHING_DETAIL이_tick마다_3번_연속_실패하면_알림_1통_error_1줄_warn_2줄이다() {
         DailyBatchRunner runner = restartedRunner(); // 실패 횟수는 메모리라 다른 테스트와 나누지 않는다
         for (int i = 0; i < 3; i++) {
-            steps.onNext("detail", () -> { throw new IllegalStateException("비밀이 담긴 외부 메시지"); });
+            steps.onNext("detail", () -> {
+                throw new IllegalStateException("비밀이 담긴 외부 메시지");
+            });
         }
         for (String time : List.of("05:02", "05:03", "05:04")) {
             at(time);
@@ -433,9 +485,10 @@ class DailyBatchRunnerTest {
 
         assertThat(status()).isEqualTo(DailyRunStatus.FETCHING_DETAIL);
         assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED);
-        assertThat(steps.alerts.getFirst()).isEqualTo("STEP_FAILED 2026-12-01 FETCHING_DETAIL 단계가 실패했습니다"
-                + " (IllegalStateException). 상태를 그대로 두고 다음 tick에서 다시 시도합니다."
-                + " 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.");
+        assertThat(steps.alerts.getFirst())
+                .isEqualTo("STEP_FAILED 2026-12-01 FETCHING_DETAIL 단계가 실패했습니다"
+                        + " (IllegalStateException). 상태를 그대로 두고 다음 tick에서 다시 시도합니다."
+                        + " 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.");
         assertThat(steps.alerts.getFirst()).doesNotContain("비밀이 담긴 외부 메시지");
         assertThat(runAlertKeys()).containsExactly("STEP_FAILED:FETCHING_DETAIL");
 
@@ -456,14 +509,20 @@ class DailyBatchRunnerTest {
     @Test
     void 앱을_다시_시작한_뒤_같은_날_같은_단계가_또_실패해도_알림은_가지_않고_다른_단계_실패는_1통_더_간다() {
         DailyBatchRunner runner = restartedRunner(); // 실패 횟수는 메모리라 다른 테스트와 나누지 않는다
-        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
+        steps.onNext("detail", () -> {
+            throw new IllegalStateException("일시 오류");
+        });
         at("05:02");
         runner.tick();
         assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED);
 
         DailyBatchRunner restarted = restartedRunner();
-        steps.onNext("detail", () -> { throw new IllegalStateException("또 오류"); });
-        steps.onNext("analyze", () -> { throw new IllegalArgumentException("분석 오류"); });
+        steps.onNext("detail", () -> {
+            throw new IllegalStateException("또 오류");
+        });
+        steps.onNext("analyze", () -> {
+            throw new IllegalArgumentException("분석 오류");
+        });
         at("05:10");
         restarted.tick(); // detail 실패: 알림 없음
         assertThat(steps.alertTypes).containsExactly(AlertType.STEP_FAILED);
@@ -485,10 +544,14 @@ class DailyBatchRunnerTest {
 
     @Test
     void 선별_단계와_메일_준비_단계의_실패도_단계_실패_알림이다() {
-        steps.onNext("select", () -> { throw new IllegalStateException("선별 오류"); });
+        steps.onNext("select", () -> {
+            throw new IllegalStateException("선별 오류");
+        });
         at("05:02");
         runner.tick();
-        steps.onNext("prepare", () -> { throw new IllegalStateException("준비 오류"); });
+        steps.onNext("prepare", () -> {
+            throw new IllegalStateException("준비 오류");
+        });
         runner.tick();
 
         assertThat(status()).isEqualTo(DailyRunStatus.ANALYZING);
@@ -498,8 +561,12 @@ class DailyBatchRunnerTest {
 
     @Test
     void 단계가_CancellationException으로_끝나면_단계_실패_알림이_가지_않는다() {
-        steps.onNext("detail", () -> { throw new CancellationException("앱 종료"); });
-        steps.onNext("analyze", () -> { throw new CancellationException("앱 종료"); });
+        steps.onNext("detail", () -> {
+            throw new CancellationException("앱 종료");
+        });
+        steps.onNext("analyze", () -> {
+            throw new CancellationException("앱 종료");
+        });
         at("05:02");
         runner.tick();
         runner.tick();
@@ -513,8 +580,12 @@ class DailyBatchRunnerTest {
     @Test
     void 단계_실패_알림_보내기에_실패해도_run_alert_행은_남고_그날_다시_보내지_않는다() {
         steps.alertFailure = new RuntimeException("디스코드 오류");
-        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
-        steps.onNext("detail", () -> { throw new IllegalStateException("일시 오류"); });
+        steps.onNext("detail", () -> {
+            throw new IllegalStateException("일시 오류");
+        });
+        steps.onNext("detail", () -> {
+            throw new IllegalStateException("일시 오류");
+        });
         at("05:02");
         assertThatCode(runner::tick).doesNotThrowAnyException();
         assertThatCode(restartedRunner()::tick).doesNotThrowAnyException();

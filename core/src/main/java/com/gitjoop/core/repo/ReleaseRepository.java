@@ -16,8 +16,8 @@ public interface ReleaseRepository extends JpaRepository<Release, Long> {
     /** {@code repo}의 릴리스 중 {@code since} 초과 ~ {@code until} 이하에 발행된 것, 최신순(새 릴리스, F-022). */
     @Query("select r from Release r where r.repo = :repo and r.publishedAt > :since and r.publishedAt <= :until"
             + " order by r.publishedAt desc")
-    List<Release> findPublishedBetween(@Param("repo") Repo repo, @Param("since") Instant since,
-                                       @Param("until") Instant until);
+    List<Release> findPublishedBetween(
+            @Param("repo") Repo repo, @Param("since") Instant since, @Param("until") Instant until);
 
     /** {@code repo}의 릴리스 중 {@code until} 이하에 발행된 것, 최신순으로 {@code limit}개(직전 기록이 없을 때, F-022). */
     @Query("select r from Release r where r.repo = :repo and r.publishedAt <= :until order by r.publishedAt desc")
@@ -29,6 +29,6 @@ public interface ReleaseRepository extends JpaRepository<Release, Long> {
      */
     @Query("select new com.gitjoop.core.repo.ReleaseDate(r.repo.id, r.tag, r.publishedAt) from Release r"
             + " where r.repo.id in :repoIds and r.tag in :tags")
-    List<ReleaseDate> findReleaseDates(@Param("repoIds") Collection<Long> repoIds,
-                                       @Param("tags") Collection<String> tags);
+    List<ReleaseDate> findReleaseDates(
+            @Param("repoIds") Collection<Long> repoIds, @Param("tags") Collection<String> tags);
 }

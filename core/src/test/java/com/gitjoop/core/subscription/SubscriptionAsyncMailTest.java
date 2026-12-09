@@ -26,8 +26,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * BE-014: 기본(비동기) 실행기에서 구독 신청은 인증 메일 발송을 기다리지 않는다.
  * 가짜 포트는 래치가 풀릴 때까지 막혀 있다.
  */
-@SpringBootTest(classes = CoreTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
+@SpringBootTest(
+        classes = CoreTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS
+        })
 @Import({PostgresContainerConfiguration.class, SubscriptionAsyncMailTest.Fakes.class})
 class SubscriptionAsyncMailTest {
 
@@ -61,10 +66,17 @@ class SubscriptionAsyncMailTest {
         }
     }
 
-    @Autowired SubscriptionService service;
-    @Autowired SubscriberRepository subscribers;
-    @Autowired BlockingVerificationMail mail;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    SubscriptionService service;
+
+    @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    BlockingVerificationMail mail;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @BeforeEach
     void reset() {
@@ -79,8 +91,8 @@ class SubscriptionAsyncMailTest {
 
     @Test
     void 포트가_막혀_있어도_신청은_돌아오고_발송은_다른_스레드에서_커밋_뒤에_시작된다() throws InterruptedException {
-        SubscribeResult result = assertTimeoutPreemptively(Duration.ofSeconds(10),
-                () -> service.subscribe("Reader@Example.com", true));
+        SubscribeResult result =
+                assertTimeoutPreemptively(Duration.ofSeconds(10), () -> service.subscribe("Reader@Example.com", true));
 
         assertThat(result).isEqualTo(SubscribeResult.accepted());
         assertThat(subscribers.findByEmail("reader@example.com")).isPresent(); // 이미 커밋됨

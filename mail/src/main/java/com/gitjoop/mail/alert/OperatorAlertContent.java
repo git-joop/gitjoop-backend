@@ -12,11 +12,11 @@ public final class OperatorAlertContent {
 
     /** 디스코드 메시지 {@code content} 한도. */
     public static final int MAX_LENGTH = 2000;
+
     static final String ELLIPSIS = "…";
     private static final DateTimeFormatter MONTH_DAY = DateTimeFormatter.ofPattern("M/d");
 
-    private OperatorAlertContent() {
-    }
+    private OperatorAlertContent() {}
 
     public static String of(String siteName, AlertType type, LocalDate date, String message) {
         String content = "[" + siteName + " 운영] " + type.label() + " " + MONTH_DAY.format(date) + "\n\n"

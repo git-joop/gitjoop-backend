@@ -43,8 +43,8 @@ public class DiscordOperatorAlertSender implements OperatorAlertPort {
 
     public DiscordOperatorAlertSender(RestClient.Builder builder, String webhookUrl, String siteName) {
         if (webhookUrl == null || webhookUrl.isBlank()) {
-            throw new IllegalStateException("DISCORD_WEBHOOK_URL(gitjoop.secrets.discord-webhook-url)이 비어 있습니다."
-                    + " local이 아닌 프로필에서는 필수입니다.");
+            throw new IllegalStateException(
+                    "DISCORD_WEBHOOK_URL(gitjoop.secrets.discord-webhook-url)이 비어 있습니다." + " local이 아닌 프로필에서는 필수입니다.");
         }
         if (!webhookUrl.startsWith("https://")) {
             // 값 자체는 비밀값이라 메시지에 넣지 않는다
@@ -55,8 +55,7 @@ public class DiscordOperatorAlertSender implements OperatorAlertPort {
         try {
             uri = URI.create(webhookUrl);
         } catch (IllegalArgumentException e) {
-            throw new IllegalStateException(
-                    "DISCORD_WEBHOOK_URL(gitjoop.secrets.discord-webhook-url)이 주소 형식이 아닙니다.");
+            throw new IllegalStateException("DISCORD_WEBHOOK_URL(gitjoop.secrets.discord-webhook-url)이 주소 형식이 아닙니다.");
         }
         this.webhook = uri;
         this.client = builder.build();
@@ -79,14 +78,15 @@ public class DiscordOperatorAlertSender implements OperatorAlertPort {
             throw new OperatorAlertException("디스코드 웹훅 요청이 실패했습니다: " + type + " (" + LogSafe.describe(e) + ")");
         }
         if (status == null || !status.is2xxSuccessful()) {
-            throw new OperatorAlertException("디스코드 웹훅 요청이 실패했습니다: " + type + " (HTTP "
-                    + (status == null ? "?" : status.value()) + ")");
+            throw new OperatorAlertException(
+                    "디스코드 웹훅 요청이 실패했습니다: " + type + " (HTTP " + (status == null ? "?" : status.value()) + ")");
         }
     }
 
     /** 디스코드 호출용 요청 팩토리: 연결 5초, 응답 10초 타임아웃. */
     public static ClientHttpRequestFactory requestFactory() {
-        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+        HttpClient httpClient =
+                HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(READ_TIMEOUT);
         return factory;

@@ -21,8 +21,11 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 abstract class CollectSelectAcceptanceTest extends AcceptanceTest {
 
-    @Autowired protected CollectStep collectStep;
-    @Autowired protected SelectStep selectStep;
+    @Autowired
+    protected CollectStep collectStep;
+
+    @Autowired
+    protected SelectStep selectStep;
 
     /** 하루 실행 결과. */
     protected record Day(long runId, LocalDate date, CollectStep.Result collect) {}

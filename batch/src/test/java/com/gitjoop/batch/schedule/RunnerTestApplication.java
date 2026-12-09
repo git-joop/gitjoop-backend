@@ -25,8 +25,14 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EntityScan("com.gitjoop.core")
 @EnableJpaRepositories("com.gitjoop.core")
 @EnableConfigurationProperties(GitjoopProperties.class)
-@Import({DailyBatchRunner.class, DailyRunTransitions.class, FakeSteps.class,
-        DigestService.class, DigestLoader.class, DigestAssembler.class})
+@Import({
+    DailyBatchRunner.class,
+    DailyRunTransitions.class,
+    FakeSteps.class,
+    DigestService.class,
+    DigestLoader.class,
+    DigestAssembler.class
+})
 class RunnerTestApplication {
 
     @Bean

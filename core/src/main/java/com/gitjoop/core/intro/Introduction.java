@@ -101,8 +101,7 @@ public class Introduction {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected Introduction() {
-    }
+    protected Introduction() {}
 
     public Introduction(DailyRun run, Repo repo, int rank, IntroVolume plannedVolume, Instant now) {
         this.run = run;
@@ -139,8 +138,14 @@ public class Introduction {
      * 전체 소개 AI 분석 결과를 저장한다 (F-023, F-032). 분석 상태를 {@code DONE}으로 하고 {@code analyzed_at}·{@code updated_at}을
      * {@code now}로 한다. 근거를 거르고 이유를 비우는 판단(DEC-13)은 부르는 쪽이 한다.
      */
-    public void recordAnalysis(String hook, String oneLiner, String easyExplanation, String reason,
-            String evidenceIds, String detail, Instant now) {
+    public void recordAnalysis(
+            String hook,
+            String oneLiner,
+            String easyExplanation,
+            String reason,
+            String evidenceIds,
+            String detail,
+            Instant now) {
         this.hook = hook;
         this.oneLiner = oneLiner;
         this.easyExplanation = easyExplanation;
@@ -171,8 +176,14 @@ public class Introduction {
      * 소개로) 하고 짧은 소개 사유를 비운 뒤 {@link #recordAnalysis}와 같이 AI 글·근거를 바꾼다(분석 상태 {@code DONE}, 실패 이유
      * 비움). 응답 토큰·비용·본문은 {@link #addResponse}로 따로 남긴다.
      */
-    public void recordReanalysis(String hook, String oneLiner, String easyExplanation, String reason,
-            String evidenceIds, String detail, Instant now) {
+    public void recordReanalysis(
+            String hook,
+            String oneLiner,
+            String easyExplanation,
+            String reason,
+            String evidenceIds,
+            String detail,
+            Instant now) {
         this.volume = IntroVolume.FULL;
         if (this.finalVolume != null) {
             this.finalVolume = IntroVolume.FULL;
@@ -402,5 +413,4 @@ public class Introduction {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
-
 }

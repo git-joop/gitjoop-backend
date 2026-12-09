@@ -27,10 +27,21 @@ class DigestAssemblerTest {
 
     static DigestRow row(String name, int rank, Integer previousRank, IntroVolume volume) {
         boolean full = volume == IntroVolume.FULL;
-        return new DigestRow("o", name, rank, previousRank, volume,
-                full ? name + " hook" : null, full ? "한 줄" : null, full ? "쉽게" : null,
-                full ? "이유" : null, full ? "v1 릴리스 (11/24)" : null, full ? "자세히" : null,
-                1234, 45_200, Instant.parse("2022-03-01T00:00:00Z"));
+        return new DigestRow(
+                "o",
+                name,
+                rank,
+                previousRank,
+                volume,
+                full ? name + " hook" : null,
+                full ? "한 줄" : null,
+                full ? "쉽게" : null,
+                full ? "이유" : null,
+                full ? "v1 릴리스 (11/24)" : null,
+                full ? "자세히" : null,
+                1234,
+                45_200,
+                Instant.parse("2022-03-01T00:00:00Z"));
     }
 
     /** 소개 행 10개, 3위·7위만 짧은 소개. 일부러 순서를 섞어 넘긴다. */
@@ -47,9 +58,19 @@ class DigestAssemblerTest {
         DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7(), null);
 
         assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.top10()).extracting(RepoCardView::kind).containsExactly(
-                CardKind.FULL, CardKind.FULL, CardKind.SHORT, CardKind.FULL, CardKind.FULL,
-                CardKind.FULL, CardKind.SHORT, CardKind.FULL, CardKind.FULL, CardKind.FULL);
+        assertThat(d.top10())
+                .extracting(RepoCardView::kind)
+                .containsExactly(
+                        CardKind.FULL,
+                        CardKind.FULL,
+                        CardKind.SHORT,
+                        CardKind.FULL,
+                        CardKind.FULL,
+                        CardKind.FULL,
+                        CardKind.SHORT,
+                        CardKind.FULL,
+                        CardKind.FULL,
+                        CardKind.FULL);
         assertThat(d.totalCount()).isEqualTo(10);
         assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
     }
@@ -63,20 +84,23 @@ class DigestAssemblerTest {
 
         DigestView d = assembler.assemble(DAY, false, rows, null);
 
-        assertThat(d.top10()).extracting(RepoCardView::rank)
-                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15);
+        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15);
         assertThat(d.totalCount()).isEqualTo(12);
         assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 12개");
     }
 
     @Test
     void 순위_변화_직전_순위가_없으면_null() {
-        DigestView d = assembler.assemble(DAY, false, List.of(
-                row("up", 1, 3, IntroVolume.FULL),
-                row("same", 2, 2, IntroVolume.FULL),
-                row("down", 3, 1, IntroVolume.SHORT),
-                row("none", 4, null, IntroVolume.FULL),
-                row("none-short", 5, null, IntroVolume.SHORT)), null);
+        DigestView d = assembler.assemble(
+                DAY,
+                false,
+                List.of(
+                        row("up", 1, 3, IntroVolume.FULL),
+                        row("same", 2, 2, IntroVolume.FULL),
+                        row("down", 3, 1, IntroVolume.SHORT),
+                        row("none", 4, null, IntroVolume.FULL),
+                        row("none-short", 5, null, IntroVolume.SHORT)),
+                null);
 
         assertThat(d.top10().get(0).rankChange()).isEqualTo("▲2");
         assertThat(d.top10().get(0).trend()).isEqualTo(RankTrend.UP);
@@ -104,22 +128,24 @@ class DigestAssemblerTest {
 
     @Test
     void 첫째_레포가_짧은_소개면_오늘의_1위_문구() {
-        DigestView shortFirst = assembler.assemble(DAY, false, List.of(
-                row("first", 1, 1, IntroVolume.SHORT),
-                row("second", 2, 3, IntroVolume.FULL)), null);
+        DigestView shortFirst = assembler.assemble(
+                DAY,
+                false,
+                List.of(row("first", 1, 1, IntroVolume.SHORT), row("second", 2, 3, IntroVolume.FULL)),
+                null);
         assertThat(shortFirst.preheader()).isEqualTo("오늘의 1위: o/first");
     }
 
     @Test
     void 미리보기_문구는_Trending_1위_기준이다_1위가_없으면_다른_레포의_hook을_쓰지_않는다() {
-        List<DigestRow> noFirst = List.of(
-                row("second", 2, null, IntroVolume.FULL),
-                row("third", 3, null, IntroVolume.FULL));
+        List<DigestRow> noFirst =
+                List.of(row("second", 2, null, IntroVolume.FULL), row("third", 3, null, IntroVolume.FULL));
 
         assertThat(assembler.assemble(DAY, false, noFirst, "o/first").preheader())
                 .isEqualTo("오늘의 1위: o/first");
         assertThat(assembler.assemble(DAY, false, noFirst, null).preheader())
-                .as("1위 이름을 모르면 문구 없음").isNull();
+                .as("1위 이름을 모르면 문구 없음")
+                .isNull();
 
         // 1위가 실렸으면 넘긴 이름보다 실린 1위의 hook이 앞선다
         assertThat(assembler.assemble(DAY, false, tenRowsShortAt3And7(), "o/r1").preheader())
@@ -158,10 +184,24 @@ class DigestAssemblerTest {
     @Test
     void reason이_없으면_근거_문구도_없다() {
         DigestRow base = row("x", 1, null, IntroVolume.FULL);
-        DigestRow noReason = new DigestRow(base.owner(), base.name(), base.rank(), base.previousRank(), base.volume(),
-                base.hook(), base.oneLiner(), base.easyExplanation(), null, "남은 근거", base.detail(), 1, 1, null);
+        DigestRow noReason = new DigestRow(
+                base.owner(),
+                base.name(),
+                base.rank(),
+                base.previousRank(),
+                base.volume(),
+                base.hook(),
+                base.oneLiner(),
+                base.easyExplanation(),
+                null,
+                "남은 근거",
+                base.detail(),
+                1,
+                1,
+                null);
 
-        RepoCardView card = assembler.assemble(DAY, false, List.of(noReason), null).top10().getFirst();
+        RepoCardView card =
+                assembler.assemble(DAY, false, List.of(noReason), null).top10().getFirst();
         assertThat(card.reason()).isNull();
         assertThat(card.evidenceText()).isNull();
         assertThat(card.ageLabel()).isNull();

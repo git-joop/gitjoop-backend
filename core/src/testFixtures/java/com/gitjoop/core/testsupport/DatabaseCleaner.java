@@ -37,8 +37,9 @@ public final class DatabaseCleaner {
     public void clean() {
         List<String> names = tables();
         if (!names.isEmpty()) {
-            jdbc.execute("truncate table " + names.stream().map(t -> "\"" + t + "\"").collect(Collectors.joining(", "))
-                    + " restart identity cascade");
+            jdbc.execute(
+                    "truncate table " + names.stream().map(t -> "\"" + t + "\"").collect(Collectors.joining(", "))
+                            + " restart identity cascade");
         }
     }
 

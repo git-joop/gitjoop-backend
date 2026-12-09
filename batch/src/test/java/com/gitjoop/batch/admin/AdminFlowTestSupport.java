@@ -48,34 +48,72 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * (Trending·GitHub·LLM·메일 발송·운영자 알림)만 {@link AdminFakes}로 바꾼다(실제 구현 빈은 정의 단계에서 지움).
  * 관리 실행 실행기는 동기 실행기({@link AdminBatchExecutor#sync()}), 스케줄러는 끈다. 시계는 {@link MutableClock}.
  */
-@SpringBootTest(classes = AdminFlowTestSupport.App.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
-        TestGitjoopProperties.RESEND_API_KEY, TestGitjoopProperties.GITHUB_TOKEN, TestGitjoopProperties.ANTHROPIC_API_KEY,
-        TestGitjoopProperties.RESEND_WEBHOOK_SECRET, TestGitjoopProperties.DISCORD_WEBHOOK_URL,
-        "gitjoop.schedule.enabled=false"})
+@SpringBootTest(
+        classes = AdminFlowTestSupport.App.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            TestGitjoopProperties.RESEND_API_KEY,
+            TestGitjoopProperties.GITHUB_TOKEN,
+            TestGitjoopProperties.ANTHROPIC_API_KEY,
+            TestGitjoopProperties.RESEND_WEBHOOK_SECRET,
+            TestGitjoopProperties.DISCORD_WEBHOOK_URL,
+            "gitjoop.schedule.enabled=false"
+        })
 @Import({PostgresContainerConfiguration.class, AdminFlowTestSupport.Fakes.class})
 abstract class AdminFlowTestSupport {
 
     /** 지난 날짜. 시계는 그다음 날 15:00(그날 07:50·08:05가 지남). */
     static final LocalDate PAST = LocalDate.of(2026, 11, 20);
+
     static final String OPERATOR = TestGitjoopProperties.OPERATOR_ADDRESS_VALUE;
     static final List<String> SUBSCRIBERS = List.of("a@gitjoop.test", "b@gitjoop.test");
 
-    @Autowired AdminBatchService admin;
-    @Autowired DailyBatchRunner runner;
-    @Autowired DailyRunTransitions transitions;
-    @Autowired DailyRunRepository runs;
-    @Autowired CollectStep collectStep;
-    @Autowired SelectStep selectStep;
-    @Autowired DetailStep detailStep;
-    @Autowired AnalyzeStep analyzeStep;
-    @Autowired AdminFakes.Trending trending;
-    @Autowired AdminFakes.GitHub github;
-    @Autowired AdminFakes.Llm llm;
-    @Autowired AdminFakes.Mail mail;
-    @Autowired AdminFakes.Alerts alerts;
-    @Autowired MutableClock clock;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    AdminBatchService admin;
+
+    @Autowired
+    DailyBatchRunner runner;
+
+    @Autowired
+    DailyRunTransitions transitions;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    CollectStep collectStep;
+
+    @Autowired
+    SelectStep selectStep;
+
+    @Autowired
+    DetailStep detailStep;
+
+    @Autowired
+    AnalyzeStep analyzeStep;
+
+    @Autowired
+    AdminFakes.Trending trending;
+
+    @Autowired
+    AdminFakes.GitHub github;
+
+    @Autowired
+    AdminFakes.Llm llm;
+
+    @Autowired
+    AdminFakes.Mail mail;
+
+    @Autowired
+    AdminFakes.Alerts alerts;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     @BeforeEach
     void resetAll() {
@@ -111,10 +149,12 @@ abstract class AdminFlowTestSupport {
     /** 그날 소개 행의 hook(순위 → hook). */
     Map<Integer, String> hooks(long runId) {
         Map<Integer, String> hooks = new HashMap<>();
-        jdbc.query("select rank, hook from introduction where run_id = ?",
+        jdbc.query(
+                "select rank, hook from introduction where run_id = ?",
                 rs -> {
                     hooks.put(rs.getInt("rank"), rs.getString("hook"));
-                }, runId);
+                },
+                runId);
         return hooks;
     }
 
@@ -152,18 +192,23 @@ abstract class AdminFlowTestSupport {
     @EnableAutoConfiguration
     @EntityScan("com.gitjoop.core")
     @EnableJpaRepositories("com.gitjoop.core")
-    @ComponentScan(basePackages = "com.gitjoop", excludeFilters = {
-            @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = SpringBootConfiguration.class),
-            @ComponentScan.Filter(type = FilterType.REGEX, pattern = "com\\.gitjoop\\.batch\\.schedule\\.FakeSteps.*"),
-            @ComponentScan.Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class)})
+    @ComponentScan(
+            basePackages = "com.gitjoop",
+            excludeFilters = {
+                @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = SpringBootConfiguration.class),
+                @ComponentScan.Filter(
+                        type = FilterType.REGEX,
+                        pattern = "com\\.gitjoop\\.batch\\.schedule\\.FakeSteps.*"),
+                @ComponentScan.Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class)
+            })
     static class App {}
 
     @TestConfiguration(proxyBeanMethods = false)
     static class Fakes {
 
         static final Set<String> FAKE_NAMES = Set.of("fakeTrending", "fakeGitHub", "fakeLlm", "fakeMail", "fakeAlerts");
-        static final List<Class<?>> REPLACED = List.of(TrendingClient.class, GitHubClient.class, LlmClient.class,
-                MailSender.class, OperatorAlertPort.class);
+        static final List<Class<?>> REPLACED = List.of(
+                TrendingClient.class, GitHubClient.class, LlmClient.class, MailSender.class, OperatorAlertPort.class);
 
         @Bean
         @Primary

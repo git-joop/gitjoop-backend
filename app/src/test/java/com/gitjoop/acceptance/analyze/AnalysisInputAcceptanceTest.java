@@ -49,7 +49,8 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     void F019_F021_F023_전날_소개한_레포도_오늘_다시_받아_같은_전체_소개_형식으로_분석된다() {
         respondWithValidJson();
         long d1 = runDay(D1);
-        assertThat(introductions(d1).values()).allSatisfy(r -> assertThat(r.get("volume")).isEqualTo("FULL"));
+        assertThat(introductions(d1).values())
+                .allSatisfy(r -> assertThat(r.get("volume")).isEqualTo("FULL"));
         List<LlmRequest> d1Requests = llm.requests();
         llm.reset();
         respondWithValidJson();
@@ -76,45 +77,61 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
     @Test
     void F022_F023_직전_상세_수집_기록이_없으면_변화_없이_최근_릴리스_3개가_입력에_들어간다() {
-        givenRepo(repo(1), RepoResponse.of(repo(1)).withReadme("# repo1\n\nREADME 본문 하나").withReleases(List.of(
-                release("v1.0.0", Instant.parse("2026-11-01T00:00:00Z")),
-                release("v1.1.0", Instant.parse("2026-11-05T00:00:00Z")),
-                release("v1.2.0", Instant.parse("2026-11-10T00:00:00Z")),
-                release("v1.3.0", Instant.parse("2026-11-15T00:00:00Z")))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReadme("# repo1\n\nREADME 본문 하나")
+                        .withReleases(List.of(
+                                release("v1.0.0", Instant.parse("2026-11-01T00:00:00Z")),
+                                release("v1.1.0", Instant.parse("2026-11-05T00:00:00Z")),
+                                release("v1.2.0", Instant.parse("2026-11-10T00:00:00Z")),
+                                release("v1.3.0", Instant.parse("2026-11-15T00:00:00Z")))));
         respondWithValidJson();
 
         runDay(D1);
 
         String prompt = requestsFor(1).getFirst().userPrompt();
-        assertThat(prompt).contains("README 본문 하나")
-                .contains("### v1.3.0").contains("### v1.2.0").contains("### v1.1.0")
+        assertThat(prompt)
+                .contains("README 본문 하나")
+                .contains("### v1.3.0")
+                .contains("### v1.2.0")
+                .contains("### v1.1.0")
                 .contains("릴리스 노트 v1.3.0")
                 .doesNotContain("v1.0.0")
-                .doesNotContain("README 바뀐 부분").doesNotContain("CHANGELOG 추가분");
+                .doesNotContain("README 바뀐 부분")
+                .doesNotContain("CHANGELOG 추가분");
     }
 
     @Test
     void F021_F022_F023_전날_소개한_레포의_README_바뀐_부분_CHANGELOG_추가분_새_릴리스가_입력에_들어간다() {
-        givenRepo(repo(1), RepoResponse.of(repo(1))
-                .withReadme("# repo1\n\n설치 방법\n")
-                .withChangelog("# Changelog\n\n## 1.0.0\n- 첫 버전\n")
-                .withReleases(List.of(release("v1.0.0", BEFORE_D1))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReadme("# repo1\n\n설치 방법\n")
+                        .withChangelog("# Changelog\n\n## 1.0.0\n- 첫 버전\n")
+                        .withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         respondWithValidJson();
         runDay(D1);
         llm.reset();
         respondWithValidJson();
-        givenRepo(repo(1), RepoResponse.of(repo(1))
-                .withReadme("# repo1\n\n설치 방법\n\n브라우저 확장 지원\n")
-                .withChangelog("# Changelog\n\n## 2.0.0\n- 브라우저 확장 추가\n\n## 1.0.0\n- 첫 버전\n")
-                .withReleases(List.of(release("v2.0.0", BETWEEN), release("v1.0.0", BEFORE_D1))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReadme("# repo1\n\n설치 방법\n\n브라우저 확장 지원\n")
+                        .withChangelog("# Changelog\n\n## 2.0.0\n- 브라우저 확장 추가\n\n## 1.0.0\n- 첫 버전\n")
+                        .withReleases(List.of(release("v2.0.0", BETWEEN), release("v1.0.0", BEFORE_D1))));
 
         long d2 = runDay(D2);
 
         assertThat(requestsFor(1)).hasSize(1);
         String prompt = requestsFor(1).getFirst().userPrompt();
-        assertThat(prompt).contains("README 바뀐 부분").contains("+브라우저 확장 지원")
-                .contains("CHANGELOG 추가분").contains("- 브라우저 확장 추가")
-                .contains("### v2.0.0").contains("릴리스 노트 v2.0.0")
+        assertThat(prompt)
+                .contains("README 바뀐 부분")
+                .contains("+브라우저 확장 지원")
+                .contains("CHANGELOG 추가분")
+                .contains("- 브라우저 확장 추가")
+                .contains("### v2.0.0")
+                .contains("릴리스 노트 v2.0.0")
                 .doesNotContain("### v1.0.0");
         // 근거 ID로 셋 다 쓸 수 있다
         assertThat(prompt).contains("- release:v2.0.0\n").contains("- readme\n").contains("- changelog\n");
@@ -126,8 +143,11 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         respondWithValidJson();
         runDay(D1);
         String first = requestsFor(3).getFirst().userPrompt();
-        assertThat(first).contains("- 오늘 순위: 3위").contains("- 직전 순위: 없음")
-                .doesNotContain("순위 변화: ▲").doesNotContain("순위 변화: ▼");
+        assertThat(first)
+                .contains("- 오늘 순위: 3위")
+                .contains("- 직전 순위: 없음")
+                .doesNotContain("순위 변화: ▲")
+                .doesNotContain("순위 변화: ▼");
         llm.reset();
         respondWithValidJson();
 
@@ -139,11 +159,19 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         detailStep.run(d2);
         analyzeStep.run(d2);
 
-        String second = llm.requests().stream().filter(r -> r.userPrompt().contains("- 이름: " + repo(3) + "\n"))
-                .findFirst().orElseThrow().userPrompt();
-        assertThat(second).contains("- 오늘 순위: 1위").contains("- 직전 순위: 3위").contains("▲2")
+        String second = llm.requests().stream()
+                .filter(r -> r.userPrompt().contains("- 이름: " + repo(3) + "\n"))
+                .findFirst()
+                .orElseThrow()
+                .userPrompt();
+        assertThat(second)
+                .contains("- 오늘 순위: 1위")
+                .contains("- 직전 순위: 3위")
+                .contains("▲2")
                 .contains("- 설명: Description of " + repo(3))
-                .contains("- 오늘 받은 스타:").contains("- 총 스타:").contains("- GitHub 생성일: 2026-01-01");
+                .contains("- 오늘 받은 스타:")
+                .contains("- 총 스타:")
+                .contains("- GitHub 생성일: 2026-01-01");
     }
 
     @Test
@@ -172,19 +200,23 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     void F023_출력_필드와_토큰_비용을_저장한다() {
         givenRepo(repo(1), RepoResponse.of(repo(1)).withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         llm.defaultBehavior(Behavior.success(validJson(null)));
-        llm.forPrompt(promptKey(1), Behavior.success(validJson("v1.0.0에서 브라우저 확장이 생겼어요.", "release:v1.0.0"))
-                .withTokens(2_000, 1_000));
+        llm.forPrompt(
+                promptKey(1),
+                Behavior.success(validJson("v1.0.0에서 브라우저 확장이 생겼어요.", "release:v1.0.0"))
+                        .withTokens(2_000, 1_000));
 
         long runId = runDay(D1);
 
         Map<String, Object> intro = introduction(runId, 1);
-        assertThat(intro).containsEntry("hook", "생긴 지 6일 된 신인이 단숨에 1위로")
+        assertThat(intro)
+                .containsEntry("hook", "생긴 지 6일 된 신인이 단숨에 1위로")
                 .containsEntry("one_liner", "회의록을 AI가 대신 정리해 주는 도구예요.")
                 .containsEntry("easy_explanation", "회의를 녹음해 두면 할 일을 뽑아 줘요.")
                 .containsEntry("reason", "v1.0.0에서 브라우저 확장이 생겼어요.")
                 .containsEntry("evidence_ids", "[\"release:v1.0.0\"]")
                 .containsEntry("detail", "자세한 분석이에요.")
-                .containsEntry("input_tokens", 2_000).containsEntry("output_tokens", 1_000);
+                .containsEntry("input_tokens", 2_000)
+                .containsEntry("output_tokens", 1_000);
         // 단가 입력 $4·출력 $20 / 100만 토큰 (application.yml)
         assertThat(((java.math.BigDecimal) intro.get("cost_usd"))).isEqualByComparingTo("0.028");
         assertThat(intro.get("analyzed_at")).isNotNull();
@@ -195,13 +227,22 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         givenRepo(repo(1), RepoResponse.of(repo(1)).withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         respondWithValidJson();
         // 첫날이라 README 바뀐 부분·CHANGELOG 추가분이 없다 → readme·changelog는 허용되지 않음
-        llm.forPrompt(promptKey(1), Behavior.success(validJson("이유 1",
-                "readme", "release:v9.9.9", "release:v1.0.0", "changelog", "release:v1.0.0", "issue:12")));
+        llm.forPrompt(
+                promptKey(1),
+                Behavior.success(validJson(
+                        "이유 1",
+                        "readme",
+                        "release:v9.9.9",
+                        "release:v1.0.0",
+                        "changelog",
+                        "release:v1.0.0",
+                        "issue:12")));
         llm.forPrompt(promptKey(2), Behavior.success(validJson("이유 2", "readme")));
 
         long runId = runDay(D1);
 
-        assertThat(introduction(runId, 1)).containsEntry("reason", "이유 1")
+        assertThat(introduction(runId, 1))
+                .containsEntry("reason", "이유 1")
                 .containsEntry("evidence_ids", "[\"release:v1.0.0\"]");
         Map<String, Object> second = introduction(runId, 2);
         assertThat(second.get("reason")).isNull();
@@ -217,7 +258,10 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         analyzeStep.run(runId);
 
         assertThat(llm.requests()).hasSize(10);
-        assertThat(IntStream.rangeClosed(1, 10).mapToLong(r -> requestsFor(r).size()).max().orElseThrow())
+        assertThat(IntStream.rangeClosed(1, 10)
+                        .mapToLong(r -> requestsFor(r).size())
+                        .max()
+                        .orElseThrow())
                 .isEqualTo(1);
     }
 }

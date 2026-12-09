@@ -34,10 +34,11 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
 
         Map<String, Map<String, Object>> intros = introductions(day.runId());
         assertThat(intros).hasSize(10);
-        assertThat(intros.values()).extracting(r -> r.get("rank"))
-                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(intros.keySet()).containsExactlyElementsOf(
-                IntStream.rangeClosed(1, 10).mapToObj(n -> "owner" + n + "/repo" + n).toList());
+        assertThat(intros.values()).extracting(r -> r.get("rank")).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(intros.keySet())
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, 10)
+                        .mapToObj(n -> "owner" + n + "/repo" + n)
+                        .toList());
         assertThat(intros.values()).allSatisfy(r -> {
             assertThat(r.get("planned_volume")).isEqualTo("FULL");
             assertThat(r.get("volume")).isEqualTo("FULL");
@@ -56,24 +57,30 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
                 join trending_snapshot s on s.id = e.snapshot_id join repository r on r.id = e.repo_id
                 where s.run_id = ? and e.rank > 10 order by e.rank
                 """, String.class, day.runId());
-        assertThat(belowTop10).hasSize(TrendingFixtures.NORMAL_SIZE - 10).first().isEqualTo("owner11/repo11");
+        assertThat(belowTop10)
+                .hasSize(TrendingFixtures.NORMAL_SIZE - 10)
+                .first()
+                .isEqualTo("owner11/repo11");
         assertThat(jdbc.queryForObject("""
                 select count(*) from introduction i join trending_entry e on e.repo_id = i.repo_id
                 join trending_snapshot s on s.id = e.snapshot_id
                 where i.run_id = ? and s.run_id = ? and e.rank > 10
-                """, Integer.class, day.runId(), day.runId())).isZero();
+                """, Integer.class, day.runId(), day.runId()))
+                .isZero();
     }
 
     @Test
     void F018_F019_전날_전체_소개한_레포도_오늘_탑10이면_다시_전체_소개다() {
         Day yesterday = runDay(D2, TrendingFixtures.normal());
         // 전날 소개가 끝까지 전체 소개로 확정된 것으로 둔다 (5단계 결과)
-        jdbc.update("update introduction set final_volume = 'FULL', analysis_status = 'DONE' where run_id = ?",
+        jdbc.update(
+                "update introduction set final_volume = 'FULL', analysis_status = 'DONE' where run_id = ?",
                 yesterday.runId());
         List<TrendingItem> today = new ArrayList<>(TrendingFixtures.items(10));
         Collections.reverse(today); // 같은 10개, 순위만 뒤집음
         List<TrendingItem> reranked = IntStream.range(0, 10)
-                .mapToObj(i -> TrendingFixtures.item(i + 1, today.get(i).fullName())).toList();
+                .mapToObj(i -> TrendingFixtures.item(i + 1, today.get(i).fullName()))
+                .toList();
 
         Day day = runDay(D3, reranked);
 
@@ -109,8 +116,9 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
             assertThat(r.get("previous_rank")).isNull();
             assertThat(r.get("planned_volume")).isEqualTo("FULL");
         });
-        assertThat(jdbc.queryForObject("select previous_success_run_date from daily_run where id = ?",
-                LocalDate.class, day.runId())).isNull();
+        assertThat(jdbc.queryForObject(
+                        "select previous_success_run_date from daily_run where id = ?", LocalDate.class, day.runId()))
+                .isNull();
     }
 
     @Test
@@ -122,9 +130,11 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
 
         Map<String, Map<String, Object>> intros = introductions(day.runId());
         assertThat(intros).hasSize(10);
-        assertThat(intros.values()).allSatisfy(r -> assertThat(r.get("previous_rank")).isNull());
-        assertThat(jdbc.queryForObject("select previous_success_run_date from daily_run where id = ?",
-                LocalDate.class, day.runId())).isNull();
+        assertThat(intros.values())
+                .allSatisfy(r -> assertThat(r.get("previous_rank")).isNull());
+        assertThat(jdbc.queryForObject(
+                        "select previous_success_run_date from daily_run where id = ?", LocalDate.class, day.runId()))
+                .isNull();
     }
 
     // ── F-015, 02-architecture.md §4.2: 직전 순위 ──────────────────
@@ -136,9 +146,9 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         List<TrendingItem> today = new ArrayList<>(TrendingFixtures.items(12));
         today.set(0, TrendingFixtures.item(1, "owner3/repo3"));
         today.set(2, TrendingFixtures.item(3, "owner1/repo1"));
-        today.set(4, TrendingFixtures.item(5, "newcomer/x"));    // 직전 목록에 없던 레포
+        today.set(4, TrendingFixtures.item(5, "newcomer/x")); // 직전 목록에 없던 레포
         today.set(5, TrendingFixtures.item(6, "owner12/repo12")); // 직전 12위 (탑10 밖) → 오늘 6위
-        today.set(11, TrendingFixtures.item(12, "owner6/repo6"));  // 직전 6위 → 오늘 12위 (소개 행 없음)
+        today.set(11, TrendingFixtures.item(12, "owner6/repo6")); // 직전 6위 → 오늘 12위 (소개 행 없음)
 
         Day day = runDay(D3, today);
 
@@ -149,8 +159,9 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(intros.get("newcomer/x").get("previous_rank")).isNull();
         assertThat(intros.get("owner12/repo12")).containsEntry("rank", 6).containsEntry("previous_rank", 12);
         assertThat(intros).hasSize(10).doesNotContainKey("owner6/repo6");
-        assertThat(jdbc.queryForObject("select previous_success_run_date from daily_run where id = ?",
-                LocalDate.class, day.runId())).isEqualTo(D2);
+        assertThat(jdbc.queryForObject(
+                        "select previous_success_run_date from daily_run where id = ?", LocalDate.class, day.runId()))
+                .isEqualTo(D2);
     }
 
     @Test
@@ -173,8 +184,9 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(intros).hasSize(10);
         assertThat(intros.get("target/repo")).containsEntry("rank", 1).containsEntry("previous_rank", 5);
         assertThat(intros.get("owner1/repo1")).containsEntry("rank", 5).containsEntry("previous_rank", 1);
-        assertThat(jdbc.queryForObject("select previous_success_run_date from daily_run where id = ?",
-                LocalDate.class, day3.runId())).isEqualTo(D1);
+        assertThat(jdbc.queryForObject(
+                        "select previous_success_run_date from daily_run where id = ?", LocalDate.class, day3.runId()))
+                .isEqualTo(D1);
     }
 
     @Test
@@ -212,12 +224,17 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
                 where r.full_name = 'owner4/repo4' order by d.run_date
                 """);
         assertThat(history).hasSize(2);
-        assertThat(history.get(0)).containsEntry("run_date", java.sql.Date.valueOf(D1))
-                .containsEntry("rank", 4).containsEntry("planned_volume", "FULL");
-        assertThat(history.get(1)).containsEntry("run_date", java.sql.Date.valueOf(D3))
-                .containsEntry("rank", 1).containsEntry("planned_volume", "FULL");
+        assertThat(history.get(0))
+                .containsEntry("run_date", java.sql.Date.valueOf(D1))
+                .containsEntry("rank", 4)
+                .containsEntry("planned_volume", "FULL");
+        assertThat(history.get(1))
+                .containsEntry("run_date", java.sql.Date.valueOf(D3))
+                .containsEntry("rank", 1)
+                .containsEntry("planned_volume", "FULL");
         assertThat(jdbc.queryForObject(
-                "select count(*) from introduction where planned_volume is null or rank is null", Integer.class))
+                        "select count(*) from introduction where planned_volume is null or rank is null",
+                        Integer.class))
                 .isZero();
         assertThat(count("introduction")).isEqualTo(20); // 실패한 날은 소개 행 없음
     }

@@ -19,8 +19,10 @@ package com.gitjoop.core.view.admin;
  * @param reanalyzable      그날 상태가 SENT·SEND_MISSED이고 그날 상세 수집 성공. 비용·잠금은 POST 때 다시 확인
  */
 public record AdminRepoView(
-        int rank, String rankLabel,
-        String fullName, String githubUrl,
+        int rank,
+        String rankLabel,
+        String fullName,
+        String githubUrl,
         String anchorId,
         String volumeLabel,
         String shortReasonLabel,

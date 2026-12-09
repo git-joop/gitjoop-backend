@@ -80,9 +80,14 @@ public class BounceService {
     private final Clock clock;
     private final int softBounceThreshold;
 
-    public BounceService(ProcessedWebhookEventRepository processed, DeliveryRepository deliveries,
-                         SubscriberRepository subscribers, EntityManager entityManager,
-                         PlatformTransactionManager transactionManager, Clock clock, GitjoopProperties properties) {
+    public BounceService(
+            ProcessedWebhookEventRepository processed,
+            DeliveryRepository deliveries,
+            SubscriberRepository subscribers,
+            EntityManager entityManager,
+            PlatformTransactionManager transactionManager,
+            Clock clock,
+            GitjoopProperties properties) {
         this.processed = processed;
         this.deliveries = deliveries;
         this.subscribers = subscribers;
@@ -146,17 +151,24 @@ public class BounceService {
         Optional<Delivery> row = findDelivery(event);
         if (row.isPresent()) {
             // 미리보기(운영자) 발송 행이면 운영자 주소가 구독자이기도 해도 지우지 않고 기록만 한다.
-            return row.flatMap(this::sentTo).map(SentTo::subscriberId)
-                    .flatMap(this::lock).map(this::delete).orElse(WebhookResult.RECORDED);
+            return row.flatMap(this::sentTo)
+                    .map(SentTo::subscriberId)
+                    .flatMap(this::lock)
+                    .map(this::delete)
+                    .orElse(WebhookResult.RECORDED);
         }
         // 주소로 찾는 것은 발송 행이 없을 때(인증 메일 등)뿐이다.
-        Optional<Subscriber> found = event.to().flatMap(subscribers::findByEmail).map(Subscriber::getId)
+        Optional<Subscriber> found = event.to()
+                .flatMap(subscribers::findByEmail)
+                .map(Subscriber::getId)
                 .flatMap(this::lock);
         if (found.isEmpty()) {
             return WebhookResult.RECORDED;
         }
         Subscriber subscriber = found.get();
-        if (event.createdAt().filter(at -> at.isBefore(subscriber.getCreatedAt())).isPresent()) {
+        if (event.createdAt()
+                .filter(at -> at.isBefore(subscriber.getCreatedAt()))
+                .isPresent()) {
             // 메일이 이 구독자 행이 생기기 전에 나갔다: 예전(삭제 전) 구독자에게 간 것이므로 다시 구독한 사람을 지우지 않는다
             // (BE-024, 01-backend-setup.md §5.2).
             log.info("다시 구독하기 전의 영구 반송이라 삭제하지 않음: subscriberId={}", subscriber.getId());
@@ -243,12 +255,18 @@ public class BounceService {
 
     // ── 본문 읽기 ────────────────────────────────────────────────────
 
-    enum Kind { HARD, SOFT, DELIVERED, OTHER }
+    enum Kind {
+        HARD,
+        SOFT,
+        DELIVERED,
+        OTHER
+    }
 
     /**
      * @param createdAt 이벤트 시각: {@code data.created_at}, 없거나 읽을 수 없으면 최상위 {@code created_at}. 둘 다 없으면 빈 값.
      */
-    record Event(String type, Kind kind, Optional<String> messageId, Optional<String> to, Optional<Instant> createdAt) {}
+    record Event(
+            String type, Kind kind, Optional<String> messageId, Optional<String> to, Optional<Instant> createdAt) {}
 
     static Event parse(String body) {
         JsonNode root;
@@ -257,7 +275,10 @@ public class BounceService {
         } catch (JacksonException e) {
             throw new InvalidWebhookPayloadException("웹훅 본문이 JSON이 아닙니다.", null);
         }
-        if (root == null || !root.isObject() || !root.path("type").isString() || root.path("type").asString().isBlank()) {
+        if (root == null
+                || !root.isObject()
+                || !root.path("type").isString()
+                || root.path("type").asString().isBlank()) {
             throw new InvalidWebhookPayloadException("웹훅 본문에 type이 없습니다.", null);
         }
         String type = root.path("type").asString();
@@ -268,11 +289,12 @@ public class BounceService {
         Kind kind = switch (type) {
             case COMPLAINED -> Kind.HARD;
             case DELIVERED -> Kind.DELIVERED;
-            case BOUNCED -> switch (data.path("bounce").path("type").asString("")) {
-                case PERMANENT -> Kind.HARD;
-                case TRANSIENT -> Kind.SOFT;
-                default -> Kind.OTHER;
-            };
+            case BOUNCED ->
+                switch (data.path("bounce").path("type").asString("")) {
+                    case PERMANENT -> Kind.HARD;
+                    case TRANSIENT -> Kind.SOFT;
+                    default -> Kind.OTHER;
+                };
             default -> Kind.OTHER;
         };
         Optional<Instant> createdAt = instant(data.path("created_at")).or(() -> instant(root.path("created_at")));
@@ -286,7 +308,8 @@ public class BounceService {
     static Optional<Instant> instant(JsonNode node) {
         return text(node).flatMap(value -> {
             try {
-                return Optional.of(OffsetDateTime.parse(value.strip().replace(' ', 'T'), RESEND_TIME).toInstant());
+                return Optional.of(OffsetDateTime.parse(value.strip().replace(' ', 'T'), RESEND_TIME)
+                        .toInstant());
             } catch (DateTimeParseException e) {
                 return Optional.empty();
             }

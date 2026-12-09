@@ -28,7 +28,8 @@ class ResubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
         String token = subscribeAndGetToken(EMAIL);
         assertThat(verificationMails(EMAIL)).hasSize(2);
         assertThat(status(EMAIL)).isEqualTo("PENDING");
-        assertThat(((Timestamp) subscriber(EMAIL).get("consented_at")).toInstant()).isEqualTo(resubscribedAt);
+        assertThat(((Timestamp) subscriber(EMAIL).get("consented_at")).toInstant())
+                .isEqualTo(resubscribedAt);
         assertThat(subscriber(EMAIL).get("unsubscribe_token")).isNotEqualTo(unsubscribeToken);
 
         // F-003: 열기만 하면 활성화되지 않고, 버튼(POST)으로 활성화

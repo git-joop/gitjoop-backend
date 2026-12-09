@@ -34,7 +34,8 @@ public class AnthropicLlmClientConfiguration {
 
     @Bean
     public LlmClient llmClient(AnthropicClient anthropicClient, GitjoopProperties properties) {
-        return new AnthropicLlmClient(anthropicClient, properties.llm().model(), properties.llm().effort());
+        return new AnthropicLlmClient(
+                anthropicClient, properties.llm().model(), properties.llm().effort());
     }
 
     /** 빈 문자열도 빠진 것으로 본다 (01-backend-setup.md §6.2). */

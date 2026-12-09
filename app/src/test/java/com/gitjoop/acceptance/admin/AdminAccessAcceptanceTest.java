@@ -23,12 +23,16 @@ class AdminAccessAcceptanceTest extends AdminAcceptanceSupport {
     @DisplayName("F-033: 일반 포트로 /admin·/admin/** 를 요청하면 404다")
     void adminPathOnNormalPortIs404() throws Exception {
         for (String path : new String[] {"/admin", "/admin/settings", "/admin/runs/2026-11-24"}) {
-            MvcResult result = mvc.perform(get(path).header(HttpHeaders.HOST, "localhost")).andReturn();
+            MvcResult result =
+                    mvc.perform(get(path).header(HttpHeaders.HOST, "localhost")).andReturn();
             assertThat(result.getResponse().getStatus()).as(path).isEqualTo(404);
         }
         // 일반 포트로 온 배치 실행 POST도 404이고 배치가 돌지 않는다
-        MvcResult post = mvc.perform(post("/admin/batch").param("date", YESTERDAY.toString())
-                .header(HttpHeaders.HOST, "localhost").header(HttpHeaders.ORIGIN, "http://localhost")).andReturn();
+        MvcResult post = mvc.perform(post("/admin/batch")
+                        .param("date", YESTERDAY.toString())
+                        .header(HttpHeaders.HOST, "localhost")
+                        .header(HttpHeaders.ORIGIN, "http://localhost"))
+                .andReturn();
         assertThat(post.getResponse().getStatus()).isEqualTo(404);
         assertThat(runRows(YESTERDAY)).isZero();
         assertThat(trending.calls()).isZero();
@@ -59,8 +63,11 @@ class AdminAccessAcceptanceTest extends AdminAcceptanceSupport {
     void missingOriginPostIs403() throws Exception {
         givenNormalDay();
 
-        MvcResult result = mvc.perform(post("/admin/batch").param("date", YESTERDAY.toString())
-                .with(onAdminPort()).header(HttpHeaders.HOST, adminHost())).andReturn();
+        MvcResult result = mvc.perform(post("/admin/batch")
+                        .param("date", YESTERDAY.toString())
+                        .with(onAdminPort())
+                        .header(HttpHeaders.HOST, adminHost()))
+                .andReturn();
 
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
         assertThat(runRows(YESTERDAY)).isZero();
@@ -69,8 +76,9 @@ class AdminAccessAcceptanceTest extends AdminAcceptanceSupport {
     @Test
     @DisplayName("F-033: 관리 포트로 온 요청의 Host가 localhost가 아니면 403이다 (DNS 리바인딩)")
     void foreignHostIs403() throws Exception {
-        MvcResult result = mvc.perform(get("/admin").with(onAdminPort())
-                .header(HttpHeaders.HOST, "evil.example:" + adminPort())).andReturn();
+        MvcResult result = mvc.perform(
+                        get("/admin").with(onAdminPort()).header(HttpHeaders.HOST, "evil.example:" + adminPort()))
+                .andReturn();
 
         assertThat(result.getResponse().getStatus()).isEqualTo(403);
     }
@@ -97,7 +105,8 @@ class AdminAccessAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(band).as("%s 띠가 본문보다 위", path).isLessThan(main);
         String between = html.substring(html.indexOf('>', body) + 1, band);
         assertThat(between.replaceAll("<header[^>]*>", "").strip())
-                .as("%s <body> 다음 첫 요소가 띠 (머리 <header> 안)", path).isEmpty();
+                .as("%s <body> 다음 첫 요소가 띠 (머리 <header> 안)", path)
+                .isEmpty();
         String bandTag = html.substring(band, html.indexOf("</div>", band));
         assertThat(bandTag).as(path).contains("env-band--production").contains("운영 · 깃줍 관리");
         assertThat(bandTag).doesNotContain("env-band--development", "env-band--local");

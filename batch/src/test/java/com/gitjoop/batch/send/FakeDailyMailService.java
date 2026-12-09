@@ -19,6 +19,7 @@ class FakeDailyMailService extends DailyMailService {
     private final List<String> sent = Collections.synchronizedList(new ArrayList<>());
     /** 성공·실패와 상관없이 메일 서비스를 부른 받는 사람(429 재시도 포함). */
     private final List<String> attempts = Collections.synchronizedList(new ArrayList<>());
+
     private volatile Consumer<String> beforeSend = to -> {};
 
     FakeDailyMailService() {

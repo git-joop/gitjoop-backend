@@ -48,19 +48,25 @@ class AdminPortServerTest {
 
     @DynamicPropertySource
     static void gitjoopProperties(DynamicPropertyRegistry registry) {
-        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets()).forEach((key, value) ->
-                registry.add(key, () -> value));
+        TestGitjoopProperties.asMap(TestGitjoopProperties.requiredAndSecrets())
+                .forEach((key, value) -> registry.add(key, () -> value));
     }
 
     @Nested
-    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
             properties = {"gitjoop.schedule.enabled=false", "gitjoop.admin.port=0"})
     @Import({PostgresContainerConfiguration.class, ProbeController.class})
     class 기본_주소 {
 
-        @LocalServerPort int webPort;
-        @Autowired AdminConnector admin;
-        @Autowired WebServerApplicationContext context;
+        @LocalServerPort
+        int webPort;
+
+        @Autowired
+        AdminConnector admin;
+
+        @Autowired
+        WebServerApplicationContext context;
 
         @Test
         void 관리_커넥터가_127_0_0_1의_무작위_포트에_열린다() {
@@ -92,8 +98,8 @@ class AdminPortServerTest {
             HttpResponse<String> response = get(adminPort(), "/archive");
 
             assertThat(response.statusCode()).isEqualTo(404);
-            assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
-                    type -> assertThat(type).startsWith("text/html"));
+            assertThat(response.headers().firstValue("Content-Type"))
+                    .hasValueSatisfying(type -> assertThat(type).startsWith("text/html"));
         }
 
         @Test
@@ -102,10 +108,11 @@ class AdminPortServerTest {
             org.junit.jupiter.api.Assumptions.assumeTrue(outside.isPresent(), "루프백이 아닌 IPv4 주소가 없는 환경");
 
             assertThatThrownBy(() -> {
-                try (Socket socket = new Socket()) {
-                    socket.connect(new InetSocketAddress(outside.get(), adminPort()), 2_000);
-                }
-            }).isInstanceOf(IOException.class);
+                        try (Socket socket = new Socket()) {
+                            socket.connect(new InetSocketAddress(outside.get(), adminPort()), 2_000);
+                        }
+                    })
+                    .isInstanceOf(IOException.class);
         }
 
         @Test
@@ -115,7 +122,8 @@ class AdminPortServerTest {
             scanFilter.setBeanFactory(beanFactory);
             SimpleMetadataReaderFactory readers = new SimpleMetadataReaderFactory();
 
-            assertThat(scanFilter.match(readers.getMetadataReader(ProbeController.class.getName()), readers)).isTrue();
+            assertThat(scanFilter.match(readers.getMetadataReader(ProbeController.class.getName()), readers))
+                    .isTrue();
         }
 
         private int adminPort() {
@@ -124,13 +132,17 @@ class AdminPortServerTest {
     }
 
     @Nested
-    @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    @SpringBootTest(
+            webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
             properties = {"gitjoop.schedule.enabled=false", "gitjoop.admin.port=0", "gitjoop.admin.address=0.0.0.0"})
     @Import({PostgresContainerConfiguration.class, ProbeController.class})
     class 모든_주소 {
 
-        @Autowired AdminConnector admin;
-        @Autowired WebServerApplicationContext context;
+        @Autowired
+        AdminConnector admin;
+
+        @Autowired
+        WebServerApplicationContext context;
 
         @Test
         void address가_0_0_0_0이면_그_주소로_열린다() throws Exception {
@@ -153,7 +165,9 @@ class AdminPortServerTest {
     /** 터널로 연 브라우저처럼 {@code Host: localhost:{포트}}로 보낸다(HttpClient가 주소에서 만든다). */
     static HttpResponse<String> get(int port, String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-                .header("Accept", "text/html").GET().build();
+                .header("Accept", "text/html")
+                .GET()
+                .build();
         return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
     }
 

@@ -39,12 +39,14 @@ class OperatorAlertAcceptanceTest extends DailyAcceptanceTest {
 
         tickAt(app, LocalTime.of(5, 0));
         assertThat(status(today())).isEqualTo("READY");
-        assertThat(count("select count(*) from introduction where final_volume = 'SHORT'")).isEqualTo(10);
+        assertThat(count("select count(*) from introduction where final_volume = 'SHORT'"))
+                .isEqualTo(10);
         assertThat(sentAlerts()).singleElement().satisfies(a -> {
             assertThat(a.type()).isEqualTo(AlertType.ALL_SHORT);
             assertThat(a.firstLine()).isEqualTo("[깃줍 운영] 전체 소개 0개 11/25");
-            assertThat(a.message()).isEqualTo("오늘 소개 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다."
-                    + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
+            assertThat(a.message())
+                    .isEqualTo(
+                            "오늘 소개 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다." + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
         });
         assertThat(allShortRows()).isEqualTo(1);
 
@@ -70,7 +72,8 @@ class OperatorAlertAcceptanceTest extends DailyAcceptanceTest {
         runWholeDay(runner(false), today());
 
         assertThat(status(today())).isEqualTo("SENT");
-        assertThat(count("select count(*) from introduction where final_volume = 'FULL'")).isEqualTo(1);
+        assertThat(count("select count(*) from introduction where final_volume = 'FULL'"))
+                .isEqualTo(1);
         assertThat(sentAlerts()).isEmpty();
         assertThat(allShortRows()).isZero();
     }

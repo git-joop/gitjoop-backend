@@ -42,7 +42,8 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
     static final String FIRST_HOOK = "1위 레포를 한 줄로 설명하는 hook";
     static final String OTHER_HOOK = "다른 레포의 hook";
 
-    @Autowired private AdminProperties adminProperties;
+    @Autowired
+    private AdminProperties adminProperties;
 
     // ── 요청 ─────────────────────────────────────────────────
 
@@ -51,7 +52,9 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
 
         static Page of(MvcResult result) throws Exception {
             var mav = result.getModelAndView();
-            return new Page(result.getResponse().getStatus(), MvcHelpers.viewName(result),
+            return new Page(
+                    result.getResponse().getStatus(),
+                    MvcHelpers.viewName(result),
                     mav == null ? Map.of() : mav.getModel(),
                     result.getResponse().getContentAsString(StandardCharsets.UTF_8),
                     result.getResponse().getHeader(HttpHeaders.LOCATION));
@@ -87,7 +90,8 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
 
     /** 관리 포트·{@code Host: localhost}로 GET. */
     Page adminGet(String path) throws Exception {
-        return Page.of(mvc.perform(get(path).with(onAdminPort()).header(HttpHeaders.HOST, adminHost())).andReturn());
+        return Page.of(mvc.perform(get(path).with(onAdminPort()).header(HttpHeaders.HOST, adminHost()))
+                .andReturn());
     }
 
     /** 관리 포트·{@code Host: localhost}·같은 {@code Origin}으로 폼 POST. {@code params}는 이름, 값 순서. */
@@ -96,7 +100,8 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
     }
 
     Page adminPostWithOrigin(String path, String origin, String... params) throws Exception {
-        MockHttpServletRequestBuilder request = post(path).with(onAdminPort())
+        MockHttpServletRequestBuilder request = post(path)
+                .with(onAdminPort())
                 .header(HttpHeaders.HOST, adminHost())
                 .header(HttpHeaders.ORIGIN, origin);
         for (int i = 0; i < params.length; i += 2) {
@@ -152,7 +157,8 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
     // ── 확인 ─────────────────────────────────────────────────
 
     String status(LocalDate date) {
-        List<String> statuses = jdbc.queryForList("select status from daily_run where run_date = ?", String.class, date);
+        List<String> statuses =
+                jdbc.queryForList("select status from daily_run where run_date = ?", String.class, date);
         return statuses.isEmpty() ? null : statuses.getFirst();
     }
 
@@ -167,7 +173,9 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
 
     /** 정기 메일(미리보기 포함). 운영자 알림·인증 메일은 빼고. */
     List<SentMail> dailyMails() {
-        return mailSender.sent().stream().filter(m -> m.mail().subject().startsWith(SITE_SUBJECT_PREFIX)).toList();
+        return mailSender.sent().stream()
+                .filter(m -> m.mail().subject().startsWith(SITE_SUBJECT_PREFIX))
+                .toList();
     }
 
     List<SentMail> dailyMailsTo(String email) {

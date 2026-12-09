@@ -41,9 +41,9 @@ public final class ModuleBoundaryCompiler {
             try (StandardJavaFileManager fm = compiler.getStandardFileManager(null, null, null)) {
                 Iterable<? extends JavaFileObject> units = fm.getJavaFileObjects(file);
                 List<String> options = List.of(
-                        "-classpath", System.getProperty("java.class.path"),
-                        "-d", dir.toString(), "-proc:none");
-                boolean ok = compiler.getTask(out, fm, null, options, null, units).call();
+                        "-classpath", System.getProperty("java.class.path"), "-d", dir.toString(), "-proc:none");
+                boolean ok =
+                        compiler.getTask(out, fm, null, options, null, units).call();
                 return new Result(ok, out.toString());
             }
         } catch (IOException e) {

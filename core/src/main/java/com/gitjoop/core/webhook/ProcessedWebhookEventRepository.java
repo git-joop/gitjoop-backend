@@ -2,5 +2,4 @@ package com.gitjoop.core.webhook;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ProcessedWebhookEventRepository extends JpaRepository<ProcessedWebhookEvent, String> {
-}
+public interface ProcessedWebhookEventRepository extends JpaRepository<ProcessedWebhookEvent, String> {}

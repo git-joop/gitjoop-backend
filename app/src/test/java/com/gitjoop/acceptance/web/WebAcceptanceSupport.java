@@ -37,7 +37,8 @@ abstract class WebAcceptanceSupport extends AcceptanceTest {
     record Page(int status, String view, String html) {
 
         static Page of(MvcResult result) throws Exception {
-            return new Page(result.getResponse().getStatus(),
+            return new Page(
+                    result.getResponse().getStatus(),
                     MvcHelpers.viewName(result),
                     result.getResponse().getContentAsString(StandardCharsets.UTF_8));
         }

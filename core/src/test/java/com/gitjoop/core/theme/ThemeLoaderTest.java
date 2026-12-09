@@ -12,8 +12,7 @@ import org.springframework.core.io.ClassPathResource;
 class ThemeLoaderTest {
 
     /** 04-ui-design.md §6 토큰 이름. */
-    private static final String[] TOKENS = {
-            "bg", "surface", "text", "text-muted", "border", "accent", "up", "down"};
+    private static final String[] TOKENS = {"bg", "surface", "text", "text-muted", "border", "accent", "up", "down"};
 
     @Test
     void 기본_theme_yml을_읽는다() {

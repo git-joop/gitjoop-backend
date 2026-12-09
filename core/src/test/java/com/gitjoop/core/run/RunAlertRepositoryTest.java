@@ -40,24 +40,33 @@ class RunAlertRepositoryTest {
     private static final Instant NOW = Instant.parse("2026-12-01T22:10:00Z");
     private static final LocalDate DAY = LocalDate.of(2026, 12, 2);
 
-    @Autowired RunAlertRepository alerts;
-    @Autowired DailyRunRepository runs;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired
+    RunAlertRepository alerts;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     long runId;
 
     @BeforeEach
     void setUp() {
         new DatabaseCleaner(jdbc).clean();
-        runId = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.ANALYZING, NOW)).getId();
+        runId = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.ANALYZING, NOW))
+                .getId();
     }
 
     @Test
     void 처음_기록하면_true이고_같은_키는_다시_기록하지_않는다() {
         assertThat(alerts.markIfAbsent(runId, "ALL_SHORT", NOW)).isTrue();
         assertThat(alerts.markIfAbsent(runId, "ALL_SHORT", NOW.plusSeconds(60))).isFalse();
-        assertThat(alerts.markIfAbsent(runId, "STEP_FAILED:FETCHING_DETAIL", NOW)).isTrue();
+        assertThat(alerts.markIfAbsent(runId, "STEP_FAILED:FETCHING_DETAIL", NOW))
+                .isTrue();
         assertThat(alerts.markIfAbsent(runId, "STEP_FAILED:ANALYZING", NOW)).isTrue();
 
         RunAlert saved = alerts.findById(new RunAlert.Key(runId, "ALL_SHORT")).orElseThrow();
@@ -76,8 +85,11 @@ class RunAlertRepositoryTest {
         } catch (RuntimeException ignored) {
             // 롤백만 확인한다
         }
-        assertThat(jdbc.queryForObject("select count(*) from run_alert where run_id = ? and alert_key = 'ALL_SHORT'",
-                Integer.class, runId)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from run_alert where run_id = ? and alert_key = 'ALL_SHORT'",
+                        Integer.class,
+                        runId))
+                .isEqualTo(1);
     }
 
     @Test
@@ -109,6 +121,7 @@ class RunAlertRepositoryTest {
     void daily_run을_지우면_기록도_함께_지워진다() {
         alerts.markIfAbsent(runId, "ALL_SHORT", NOW);
         jdbc.update("delete from daily_run where id = ?", runId);
-        assertThat(jdbc.queryForObject("select count(*) from run_alert", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from run_alert", Integer.class))
+                .isZero();
     }
 }

@@ -17,12 +17,13 @@ class RunEnvironmentTest {
 
     @ParameterizedTest
     @CsvSource({
-            "'', PRODUCTION",
-            "dev, DEVELOPMENT",
-            "local, LOCAL",
-            "'dev,local', DEVELOPMENT", // 둘 다 켜져 있으면 dev가 앞선다
-            "'local,dev', DEVELOPMENT",
-            "other, PRODUCTION"})
+        "'', PRODUCTION",
+        "dev, DEVELOPMENT",
+        "local, LOCAL",
+        "'dev,local', DEVELOPMENT", // 둘 다 켜져 있으면 dev가 앞선다
+        "'local,dev', DEVELOPMENT",
+        "other, PRODUCTION"
+    })
     void 켜진_프로필로_실행_환경을_정한다(String profiles, RunEnvironment expected) {
         MockEnvironment environment = new MockEnvironment();
         if (!profiles.isEmpty()) {

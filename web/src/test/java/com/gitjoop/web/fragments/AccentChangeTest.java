@@ -27,8 +27,11 @@ class AccentChangeTest {
 
     /** 렌더링된 페이지의 라이트 :root 블록에서 --accent 값. */
     static String renderedAccent(MockMvc mvc) throws Exception {
-        String html = mvc.perform(get(FragmentProbeController.PATH)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+        String html = mvc.perform(get(FragmentProbeController.PATH))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         assertThat(html).contains("class=\"logo__dot\"").contains("class=\"button");
         Matcher root = ROOT_LIGHT.matcher(html);
         assertThat(root.find()).isTrue();
@@ -55,20 +58,29 @@ class AccentChangeTest {
     @Nested
     @WebSliceTest
     class 기본_theme_yml {
-        @Autowired MockMvc mvc;
+        @Autowired
+        MockMvc mvc;
 
         @Test
         void head의_accent는_theme_yml_값이다() throws Exception {
-            String fileAccent = ThemeLoader.load(new ClassPathResource("theme/theme.yml")).light().get("accent");
+            String fileAccent = ThemeLoader.load(new ClassPathResource("theme/theme.yml"))
+                    .light()
+                    .get("accent");
             assertThat(renderedAccent(mvc)).isEqualTo(fileAccent);
         }
 
         @Test
         void 다크_값은_prefers_color_scheme_안에_있다() throws Exception {
-            String darkAccent = ThemeLoader.load(new ClassPathResource("theme/theme.yml")).dark().get("accent");
-            String html = mvc.perform(get(FragmentProbeController.PATH)).andReturn().getResponse().getContentAsString();
-            assertThat(html).containsPattern("(?s)@media \\(prefers-color-scheme: dark\\)\\s*\\{\\s*:root\\s*\\{[^}]*--accent: "
-                    + Pattern.quote(darkAccent) + ";");
+            String darkAccent = ThemeLoader.load(new ClassPathResource("theme/theme.yml"))
+                    .dark()
+                    .get("accent");
+            String html = mvc.perform(get(FragmentProbeController.PATH))
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertThat(html)
+                    .containsPattern("(?s)@media \\(prefers-color-scheme: dark\\)\\s*\\{\\s*:root\\s*\\{[^}]*--accent: "
+                            + Pattern.quote(darkAccent) + ";");
         }
     }
 
@@ -76,7 +88,8 @@ class AccentChangeTest {
     @WebSliceTest
     @TestPropertySource(properties = "gitjoop.theme.location=classpath:theme/theme-a.yml")
     class accent_A로_시작 {
-        @Autowired MockMvc mvc;
+        @Autowired
+        MockMvc mvc;
 
         @Test
         void head의_accent가_A다() throws Exception {
@@ -88,7 +101,8 @@ class AccentChangeTest {
     @WebSliceTest
     @TestPropertySource(properties = "gitjoop.theme.location=classpath:theme/theme-b.yml")
     class accent를_B로_바꾸고_다시_시작 {
-        @Autowired MockMvc mvc;
+        @Autowired
+        MockMvc mvc;
 
         @Test
         void head의_accent가_B로_바뀐다() throws Exception {

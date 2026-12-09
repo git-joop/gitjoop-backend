@@ -45,8 +45,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -58,15 +58,27 @@ import org.springframework.test.context.TestPropertySource;
  */
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
-        TestGitjoopProperties.FROM_ADDRESS})
-@Import({PostgresContainerConfiguration.class, CoreConfiguration.class, AdminQueryServiceTest.Beans.class,
-        DigestLoader.class, DigestAssembler.class, DigestService.class, AdminQueryService.class})
+@TestPropertySource(
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS
+        })
+@Import({
+    PostgresContainerConfiguration.class,
+    CoreConfiguration.class,
+    AdminQueryServiceTest.Beans.class,
+    DigestLoader.class,
+    DigestAssembler.class,
+    DigestService.class,
+    AdminQueryService.class
+})
 class AdminQueryServiceTest {
 
     /** 오늘(KST) 2026-12-03 09:00. */
-    private static final Instant NOW = LocalDateTime.of(2026, 12, 3, 9, 0).atZone(CoreConfiguration.ZONE).toInstant();
+    private static final Instant NOW =
+            LocalDateTime.of(2026, 12, 3, 9, 0).atZone(CoreConfiguration.ZONE).toInstant();
+
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 3);
     private static final LocalDate DAY = LocalDate.of(2026, 12, 2);
 
@@ -79,8 +91,11 @@ class AdminQueryServiceTest {
         }
     }
 
-    @Autowired EntityManager em;
-    @Autowired AdminQueryService service;
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    AdminQueryService service;
 
     private final List<Repo> repos = new ArrayList<>();
     private int subscriberSeq;
@@ -299,7 +314,8 @@ class AdminQueryServiceTest {
     }
 
     private Statistics statistics() {
-        Statistics stats = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        Statistics stats =
+                em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         stats.clear();
         return stats;
     }
@@ -428,7 +444,8 @@ class AdminQueryServiceTest {
     @Test
     void 배치_실행_버튼은_오늘까지만이고_미래_날짜는_없다() {
         assertThat(service.runDetail(TODAY, Set.of()).batchRunnable()).isTrue();
-        assertThat(service.runDetail(TODAY.plusDays(1), Set.of()).batchRunnable()).isFalse();
+        assertThat(service.runDetail(TODAY.plusDays(1), Set.of()).batchRunnable())
+                .isFalse();
         assertThat(service.runDetail(TODAY, Set.of(TODAY)).batchRunnable()).isFalse();
     }
 
@@ -450,8 +467,10 @@ class AdminQueryServiceTest {
     }
 
     private void snapshotEntries(DailyRun run) {
-        TrendingSnapshot s = em.createQuery("select s from TrendingSnapshot s where s.run = :run",
-                TrendingSnapshot.class).setParameter("run", run).getSingleResult();
+        TrendingSnapshot s = em.createQuery(
+                        "select s from TrendingSnapshot s where s.run = :run", TrendingSnapshot.class)
+                .setParameter("run", run)
+                .getSingleResult();
         for (int rank = 1; rank <= 10; rank++) {
             em.persist(new TrendingEntry(s, repos.get(rank - 1), rank, "desc", "Java", 1000, 10));
         }
@@ -463,8 +482,8 @@ class AdminQueryServiceTest {
         intro(run, 1, IntroVolume.FULL, null, null);
         flush();
 
-        Optional<AdminAnalysisInputView> view = service.inputView(DAY, "OWNER1/repo1",
-                Optional.of(new AdminPrompt("시스템", "사용자")));
+        Optional<AdminAnalysisInputView> view =
+                service.inputView(DAY, "OWNER1/repo1", Optional.of(new AdminPrompt("시스템", "사용자")));
         assertThat(view).hasValueSatisfying(v -> {
             assertThat(v.fullName()).isEqualTo("owner1/Repo1");
             assertThat(v.dateLabel()).isEqualTo("12월 2일 (수)");

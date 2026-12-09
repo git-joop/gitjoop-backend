@@ -56,9 +56,10 @@ public class AnthropicLlmClient implements LlmClient {
                 .flatMap(block -> block.text().stream())
                 .map(t -> t.text())
                 .collect(Collectors.joining());
-        LlmResponse.StopReason stop = message.stopReason().map(AnthropicLlmClient::stopReason)
-                .orElse(LlmResponse.StopReason.OTHER);
-        return new LlmResponse(text, stop, message.usage().inputTokens(), message.usage().outputTokens());
+        LlmResponse.StopReason stop =
+                message.stopReason().map(AnthropicLlmClient::stopReason).orElse(LlmResponse.StopReason.OTHER);
+        return new LlmResponse(
+                text, stop, message.usage().inputTokens(), message.usage().outputTokens());
     }
 
     /** 실패 메시지. 응답이 온 오류({@link AnthropicServiceException})는 HTTP 상태와 요청 ID(있으면)를 함께 적는다. */
@@ -73,7 +74,9 @@ public class AnthropicLlmClient implements LlmClient {
     MessageCreateParams params(LlmRequest request) {
         OutputConfig.Builder output = OutputConfig.builder().effort(effort);
         if (request.jsonSchema() != null) {
-            output.format(JsonOutputFormat.builder().schema(schema(request.jsonSchema())).build());
+            output.format(JsonOutputFormat.builder()
+                    .schema(schema(request.jsonSchema()))
+                    .build());
         }
         MessageCreateParams.Builder builder = MessageCreateParams.builder()
                 .model(model)
@@ -110,5 +113,4 @@ public class AnthropicLlmClient implements LlmClient {
         }
         return LlmResponse.StopReason.OTHER;
     }
-
 }

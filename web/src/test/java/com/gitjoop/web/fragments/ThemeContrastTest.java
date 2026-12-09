@@ -24,19 +24,23 @@ class ThemeContrastTest {
     static final Map<String, List<String>> PAIRS = Map.ofEntries(
             Map.entry("text", List.of("bg", "surface")),
             Map.entry("text-muted", List.of("bg", "surface")),
-            Map.entry("accent", List.of("bg", "surface")),        // 링크
+            Map.entry("accent", List.of("bg", "surface")), // 링크
             Map.entry("up", List.of("bg", "surface")),
             Map.entry("down", List.of("bg", "surface")),
             Map.entry("error", List.of("bg", "surface")),
-            Map.entry("on-accent", List.of("accent")),            // 주 버튼
+            Map.entry("on-accent", List.of("accent")), // 주 버튼
             Map.entry("preview-text", List.of("preview-bg")));
 
     static Stream<Arguments> pairs() {
         ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
         Stream.Builder<Arguments> b = Stream.builder();
         for (var mode : Map.of("light", theme.light(), "dark", theme.dark()).entrySet()) {
-            PAIRS.forEach((fg, bgs) -> bgs.forEach(bg ->
-                    b.add(Arguments.of(mode.getKey(), fg, bg, mode.getValue().get(fg), mode.getValue().get(bg)))));
+            PAIRS.forEach((fg, bgs) -> bgs.forEach(bg -> b.add(Arguments.of(
+                    mode.getKey(),
+                    fg,
+                    bg,
+                    mode.getValue().get(fg),
+                    mode.getValue().get(bg)))));
         }
         return b.build();
     }

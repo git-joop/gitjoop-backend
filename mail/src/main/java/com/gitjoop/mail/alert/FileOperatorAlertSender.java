@@ -39,15 +39,15 @@ public class FileOperatorAlertSender implements OperatorAlertPort {
 
     @Override
     public void sendAlert(AlertType type, LocalDate date, String message) {
-        String id = STAMP.format(LocalDateTime.ofInstant(clock.instant(), CoreConfiguration.ZONE))
-                + "-" + sequence.incrementAndGet();
+        String id = STAMP.format(LocalDateTime.ofInstant(clock.instant(), CoreConfiguration.ZONE)) + "-"
+                + sequence.incrementAndGet();
         Path file = directory.resolve(id + ".alert.txt");
         try {
             Files.createDirectories(directory);
             Files.writeString(file, OperatorAlertContent.of(siteName, type, date, message), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
-            throw new OperatorAlertException("운영자 알림 파일을 저장하지 못했습니다: " + file.toAbsolutePath()
-                    + " (" + LogSafe.describe(e) + ")");
+            throw new OperatorAlertException(
+                    "운영자 알림 파일을 저장하지 못했습니다: " + file.toAbsolutePath() + " (" + LogSafe.describe(e) + ")");
         }
         log.info("운영자 알림을 파일로 저장했습니다: {}", file.toAbsolutePath());
     }

@@ -31,10 +31,17 @@ import org.springframework.context.ApplicationContext;
  */
 class AcceptanceBaseExampleTest extends AcceptanceTest {
 
-    @Autowired ApplicationContext context;
-    @Autowired TrendingClient trendingClient;
-    @Autowired Clock appClock;
-    @Autowired ObjectProvider<CollectStep> collectStep;
+    @Autowired
+    ApplicationContext context;
+
+    @Autowired
+    TrendingClient trendingClient;
+
+    @Autowired
+    Clock appClock;
+
+    @Autowired
+    ObjectProvider<CollectStep> collectStep;
 
     @Test
     void 앱이_가짜_Trending으로_수집한_목록을_저장한다() {
@@ -46,7 +53,7 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
 
         assertThat(trending.calls()).isEqualTo(1);
         assertThat(jdbc.queryForObject(
-                "select count(*) from trending_entry where snapshot_id = ?", Integer.class, ref.snapshotId()))
+                        "select count(*) from trending_entry where snapshot_id = ?", Integer.class, ref.snapshotId()))
                 .isEqualTo(TrendingFixtures.NORMAL_SIZE);
         Map<String, Object> first = jdbc.queryForMap("""
                 select r.full_name, e.rank, e.total_stars, e.today_stars, e.language, s.success, d.run_date
@@ -115,7 +122,8 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
         assertThat(count("trending_entry")).isZero();
         assertThat(count("repository")).isZero();
         assertThat(count("daily_run")).isZero();
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Integer.class)).isPositive();
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Integer.class))
+                .isPositive();
         assertThat(data.run(clock.today(), DailyRunStatus.COLLECTING).getId()).isEqualTo(1L);
     }
 
@@ -129,14 +137,19 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
         data.activeSubscriber("active@example.test");
         data.pendingSubscriber("pending@example.test", "hash-1", Duration.ofHours(24));
 
-        assertThat(past).extracting(TestData.SnapshotRef::date)
+        assertThat(past)
+                .extracting(TestData.SnapshotRef::date)
                 .containsExactly(today.minusDays(3), today.minusDays(2), today.minusDays(1));
         assertThat(count("repository")).isEqualTo(10);
-        assertThat(jdbc.queryForObject("select success from trending_snapshot where id = ?", Boolean.class,
-                failed.snapshotId())).isFalse();
-        assertThat(jdbc.queryForObject("select i.final_volume from introduction i join daily_run r on r.id = i.run_id"
-                + " join repository p on p.id = i.repo_id where p.full_name = 'owner1/repo1' and r.run_date = ?",
-                String.class, today.minusDays(3))).isEqualTo("FULL");
+        assertThat(jdbc.queryForObject(
+                        "select success from trending_snapshot where id = ?", Boolean.class, failed.snapshotId()))
+                .isFalse();
+        assertThat(jdbc.queryForObject(
+                        "select i.final_volume from introduction i join daily_run r on r.id = i.run_id"
+                                + " join repository p on p.id = i.repo_id where p.full_name = 'owner1/repo1' and r.run_date = ?",
+                        String.class,
+                        today.minusDays(3)))
+                .isEqualTo("FULL");
         assertThat(jdbc.queryForList("select analysis_status from introduction order by rank", String.class))
                 .containsExactly("DONE", "NOT_REQUIRED");
         assertThat(jdbc.queryForList("select status from subscriber order by email", String.class))

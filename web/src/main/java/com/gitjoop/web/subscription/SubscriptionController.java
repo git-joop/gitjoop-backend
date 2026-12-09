@@ -63,8 +63,9 @@ class SubscriptionController {
     }
 
     @PostMapping("/subscribe")
-    ModelAndView subscribe(@RequestParam(name = "email", required = false) String email,
-                           @RequestParam(name = "consent", required = false) String consent) {
+    ModelAndView subscribe(
+            @RequestParam(name = "email", required = false) String email,
+            @RequestParam(name = "consent", required = false) String consent) {
         boolean consented = isChecked(consent);
         SubscribeResult result;
         try {

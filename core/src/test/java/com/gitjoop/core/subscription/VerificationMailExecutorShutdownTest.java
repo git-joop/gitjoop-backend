@@ -37,7 +37,7 @@ class VerificationMailExecutorShutdownTest {
 
         assertThat(finished).as("닫기가 진행 중인 발송을 기다림").isTrue();
         assertThat(waited).isGreaterThanOrEqualTo(Duration.ofMillis(300));
-        assertThatThrownBy(() -> executor.execute(() -> { }))
+        assertThatThrownBy(() -> executor.execute(() -> {}))
                 .as("닫힌 뒤에는 새 작업을 받지 않음")
                 .isInstanceOf(TaskRejectedException.class);
     }

@@ -42,11 +42,13 @@ class AdminSampleViewsTest {
         var failed = samples.adminRun("failed");
         assertThat(failed.admin().environment()).isEqualTo(RunEnvironment.PRODUCTION);
         assertThat(failed.notice()).isEqualTo(AdminNotice.REANALYZE_AI_FAILED);
-        assertThat(failed.model().repos()).anyMatch(r -> r.volumeLabel().equals("짧은 소개"))
+        assertThat(failed.model().repos())
+                .anyMatch(r -> r.volumeLabel().equals("짧은 소개"))
                 .anyMatch(r -> r.shortReasonDetail() != null)
                 .anyMatch(r -> r.aiRawOutput() == null)
                 .anyMatch(r -> r.aiRawOutput() != null);
-        assertThat(failed.model().repos()).filteredOn(r -> r.volumeLabel().equals("전체 소개"))
+        assertThat(failed.model().repos())
+                .filteredOn(r -> r.volumeLabel().equals("전체 소개"))
                 .allSatisfy(r -> assertThat(r.shortReasonLabel()).isNull());
 
         var running = samples.adminRun("running");
@@ -92,7 +94,6 @@ class AdminSampleViewsTest {
         assertThatThrownBy(() -> samples.adminInput("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
         assertThatThrownBy(() -> samples.adminSettings("nope"))
                 .isInstanceOf(SampleViews.UnknownScenarioException.class);
-        assertThatThrownBy(() -> samples.adminConfirm("nope"))
-                .isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminConfirm("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
     }
 }

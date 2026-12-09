@@ -63,61 +63,90 @@ class GitjoopPropertiesTest {
     @ParameterizedTest(name = "{0} 없음")
     @MethodSource("빠진_필수_값")
     void 필수_값이_빠지면_시작되지_않는다(String field, String missing) {
-        String[] others = Arrays.stream(TestGitjoopProperties.REQUIRED).filter(v -> !v.equals(missing))
+        String[] others = Arrays.stream(TestGitjoopProperties.REQUIRED)
+                .filter(v -> !v.equals(missing))
                 .toArray(String[]::new);
         runner.withPropertyValues(others).run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining(field + "': rejected value [null]");
+            assertThat(context.getStartupFailure())
+                    .rootCause()
+                    .hasMessageContaining(field + "': rejected value [null]");
         });
     }
 
     @Test
     void 빈_문자열도_빠진_것으로_본다() {
         // application.yml은 환경 변수가 없으면 빈 문자열을 넣는다: ${GITJOOP_PUBLIC_BASE_URL:}
-        runner.withPropertyValues(TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
-                "gitjoop.public-base-url=").run(context -> assertThat(context).hasFailed());
+        runner.withPropertyValues(
+                        TestGitjoopProperties.OPERATOR_ADDRESS,
+                        TestGitjoopProperties.FROM_ADDRESS,
+                        "gitjoop.public-base-url=")
+                .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void 운영자_주소가_이메일_형식이_아니면_시작되지_않는다() {
-        runner.withPropertyValues(TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.FROM_ADDRESS,
-                "gitjoop.mail.operator-address=not-an-email").run(context -> assertThat(context).hasFailed());
+        runner.withPropertyValues(
+                        TestGitjoopProperties.PUBLIC_BASE_URL,
+                        TestGitjoopProperties.FROM_ADDRESS,
+                        "gitjoop.mail.operator-address=not-an-email")
+                .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void 기준_주소_끝의_슬래시는_뗀다() {
-        runner.withPropertyValues(TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS,
-                "gitjoop.public-base-url=https://gitjoop.test/").run(context ->
-                assertThat(context.getBean(GitjoopProperties.class).publicBaseUrl()).isEqualTo("https://gitjoop.test"));
+        runner.withPropertyValues(
+                        TestGitjoopProperties.OPERATOR_ADDRESS,
+                        TestGitjoopProperties.FROM_ADDRESS,
+                        "gitjoop.public-base-url=https://gitjoop.test/")
+                .run(context -> assertThat(
+                                context.getBean(GitjoopProperties.class).publicBaseUrl())
+                        .isEqualTo("https://gitjoop.test"));
     }
 
     // ── BE-022: 형식 검사 (01-backend-setup.md §6.1) ─────────────────────────
 
     private void 시작된다(String... values) {
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED).withPropertyValues(values)
+        runner.withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .withPropertyValues(values)
                 .run(context -> assertThat(context).hasNotFailed());
     }
 
     /** {@code key}는 설정 키(예: {@code gitjoop.mail.from-address}). 실패 메시지가 그 칸을 가리키는지도 본다. */
     private void 시작되지_않는다(String key, String... values) {
         String field = java.util.regex.Pattern.compile("-([a-z])")
-                .matcher(key.substring("gitjoop.".length())).replaceAll(m -> m.group(1).toUpperCase());
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED).withPropertyValues(values).run(context -> {
-            assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("field '" + field + "'");
-        });
+                .matcher(key.substring("gitjoop.".length()))
+                .replaceAll(m -> m.group(1).toUpperCase());
+        runner.withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .withPropertyValues(values)
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("field '" + field + "'");
+                });
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"https://gitjoop.example.com", "http://localhost:8080", "http://127.0.0.1:8080",
-            "http://localhost", "https://gitjoop.example.com/sub"})
+    @ValueSource(
+            strings = {
+                "https://gitjoop.example.com",
+                "http://localhost:8080",
+                "http://127.0.0.1:8080",
+                "http://localhost",
+                "https://gitjoop.example.com/sub"
+            })
     void 기준_주소가_https이거나_localhost의_http면_시작된다(String url) {
         시작된다("gitjoop.public-base-url=" + url);
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"gitjoop.example.com", "http://gitjoop.example.com", "http://localhost.example.com",
-            "ftp://gitjoop.example.com", "https://"})
+    @ValueSource(
+            strings = {
+                "gitjoop.example.com",
+                "http://gitjoop.example.com",
+                "http://localhost.example.com",
+                "ftp://gitjoop.example.com",
+                "https://"
+            })
     void 기준_주소가_https가_아니면_시작되지_않는다(String url) {
         시작되지_않는다("gitjoop.public-base-url", "gitjoop.public-base-url=" + url);
     }
@@ -129,8 +158,14 @@ class GitjoopPropertiesTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"noreply", "깃줍", "<noreply@gitjoop.example.com>", "깃줍 noreply@gitjoop.example.com",
-            "깃줍 <noreply>"})
+    @ValueSource(
+            strings = {
+                "noreply",
+                "깃줍",
+                "<noreply@gitjoop.example.com>",
+                "깃줍 noreply@gitjoop.example.com",
+                "깃줍 <noreply>"
+            })
     void 보내는_주소_형식이_아니면_시작되지_않는다(String from) {
         시작되지_않는다("gitjoop.mail.from-address", "gitjoop.mail.from-address=" + from);
     }
@@ -156,7 +191,8 @@ class GitjoopPropertiesTest {
 
     @Test
     void 하루_인증_메일_수와_일시_반송_기준은_1_이상이어야_한다() {
-        시작되지_않는다("gitjoop.subscription.daily-verification-mail-limit",
+        시작되지_않는다(
+                "gitjoop.subscription.daily-verification-mail-limit",
                 "gitjoop.subscription.daily-verification-mail-limit=0");
         시작되지_않는다("gitjoop.bounce.soft-bounce-delete-threshold", "gitjoop.bounce.soft-bounce-delete-threshold=0");
         시작된다("gitjoop.subscription.daily-verification-mail-limit=1", "gitjoop.bounce.soft-bounce-delete-threshold=1");
@@ -167,7 +203,9 @@ class GitjoopPropertiesTest {
         시작되지_않는다("gitjoop.llm.input-price-per-mtok", "gitjoop.llm.input-price-per-mtok=-0.01");
         시작되지_않는다("gitjoop.llm.output-price-per-mtok", "gitjoop.llm.output-price-per-mtok=-1");
         시작되지_않는다("gitjoop.llm.daily-cost-limit-usd", "gitjoop.llm.daily-cost-limit-usd=-1");
-        시작된다("gitjoop.llm.input-price-per-mtok=0", "gitjoop.llm.output-price-per-mtok=0",
+        시작된다(
+                "gitjoop.llm.input-price-per-mtok=0",
+                "gitjoop.llm.output-price-per-mtok=0",
                 "gitjoop.llm.daily-cost-limit-usd=0");
     }
 
@@ -175,24 +213,30 @@ class GitjoopPropertiesTest {
 
     @Test
     void 비밀값_toString은_값_대신_설정_여부만_보여_준다() {
-        var secrets = new GitjoopProperties.Secrets("ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456", "", null,
-                "https://discord.test/api/webhooks/1/FAKE");
+        var secrets = new GitjoopProperties.Secrets(
+                "ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456", "", null, "https://discord.test/api/webhooks/1/FAKE");
 
         String text = secrets.toString();
 
         assertThat(text).doesNotContain("ghp_FAKE_TOKEN_123", "sk-ant-FAKE-456", "discord.test");
-        assertThat(text).isEqualTo("Secrets[githubToken=***, anthropicApiKey=***, resendApiKey=(없음),"
-                + " resendWebhookSecret=(없음), discordWebhookUrl=***]");
+        assertThat(text)
+                .isEqualTo("Secrets[githubToken=***, anthropicApiKey=***, resendApiKey=(없음),"
+                        + " resendWebhookSecret=(없음), discordWebhookUrl=***]");
     }
 
     @Test
     void 설정_객체_전체의_toString에도_비밀값이_찍히지_않는다() {
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED).withPropertyValues(TestGitjoopProperties.SECRETS)
+        runner.withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .withPropertyValues(TestGitjoopProperties.SECRETS)
                 .run(context -> {
                     String text = context.getBean(GitjoopProperties.class).toString();
-                    assertThat(text).doesNotContain("test-resend-key", "test-github-token", "test-anthropic-key",
-                            TestGitjoopProperties.RESEND_WEBHOOK_SECRET_VALUE,
-                            TestGitjoopProperties.DISCORD_WEBHOOK_URL_VALUE);
+                    assertThat(text)
+                            .doesNotContain(
+                                    "test-resend-key",
+                                    "test-github-token",
+                                    "test-anthropic-key",
+                                    TestGitjoopProperties.RESEND_WEBHOOK_SECRET_VALUE,
+                                    TestGitjoopProperties.DISCORD_WEBHOOK_URL_VALUE);
                     assertThat(text).contains("githubToken=***");
                 });
     }

@@ -9,6 +9,7 @@
 
 - Java 25 (Gradle toolchain이 없으면 자동으로 받습니다), Docker
 - 빌드·테스트·코드 규칙 검사: `./gradlew check` (DB 테스트는 Testcontainers로 `postgres:18`을 띄웁니다). 규칙은 gitjoop-docs `design/06-code-rules.md`
+- 형식은 `./gradlew spotlessApply` (palantir-java-format, Java 파일만. 템플릿·CSS·YAML은 바꾸지 않음). `./gradlew check`가 `spotlessCheck`로 형식 위반을 막습니다.
 - 클론마다 한 번 커밋 전 비밀값 검사(gitleaks) hook을 켭니다. worktree도 같은 설정을 씁니다.
 
   ```bash

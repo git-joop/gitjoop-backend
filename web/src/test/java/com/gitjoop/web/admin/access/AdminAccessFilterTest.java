@@ -1,10 +1,10 @@
 package com.gitjoop.web.admin.access;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static com.gitjoop.web.admin.access.AdminRequests.ADMIN_PORT;
 import static com.gitjoop.web.admin.access.AdminRequests.admin;
 import static com.gitjoop.web.admin.access.AdminRequests.localPort;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -37,9 +37,14 @@ import org.springframework.web.bind.annotation.RestController;
 @Import(AdminAccessFilterTest.ProbeController.class)
 class AdminAccessFilterTest {
 
-    @Autowired MockMvc mvc;
-    @Autowired ProbeController probe;
-    @Autowired ArchiveQueryService archive;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ProbeController probe;
+
+    @Autowired
+    ArchiveQueryService archive;
 
     @BeforeEach
     void clear() {
@@ -63,8 +68,10 @@ class AdminAccessFilterTest {
 
     @Test
     void 일반_포트로_POST_admin_batch는_404이고_컨트롤러가_불리지_않는다() throws Exception {
-        mvc.perform(post("/admin/batch").param("date", "2026-12-01")
-                        .header(HttpHeaders.HOST, "localhost:8080").header(HttpHeaders.ORIGIN, "http://localhost:8080"))
+        mvc.perform(post("/admin/batch")
+                        .param("date", "2026-12-01")
+                        .header(HttpHeaders.HOST, "localhost:8080")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:8080"))
                 .andExpect(status().isNotFound());
         assertThat(probe.calls).isEmpty();
     }
@@ -94,7 +101,8 @@ class AdminAccessFilterTest {
     @Test
     void 관리_포트_Host_localhost_19090으로_GET_admin_경로는_200이다() throws Exception {
         mvc.perform(admin(get("/admin/probe"), "localhost:19090"))
-                .andExpect(status().isOk()).andExpect(content().string("GET /admin/probe"));
+                .andExpect(status().isOk())
+                .andExpect(content().string("GET /admin/probe"));
         assertThat(probe.calls).containsExactly("GET /admin/probe");
     }
 

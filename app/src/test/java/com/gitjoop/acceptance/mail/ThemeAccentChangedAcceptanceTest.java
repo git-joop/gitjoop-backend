@@ -22,7 +22,8 @@ class ThemeAccentChangedAcceptanceTest extends MailAcceptanceSupport {
 
     @DynamicPropertySource
     static void changedTheme(DynamicPropertyRegistry registry) {
-        registry.add("gitjoop.theme.location",
+        registry.add(
+                "gitjoop.theme.location",
                 () -> ThemeAccentAcceptanceTest.changedThemeFile().toUri().toString());
     }
 

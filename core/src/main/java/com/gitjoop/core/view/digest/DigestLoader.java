@@ -1,9 +1,9 @@
 package com.gitjoop.core.view.digest;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.ReleaseDate;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -33,8 +33,8 @@ public class DigestLoader {
     private final TrendingEntryRepository entries;
     private final ReleaseRepository releases;
 
-    public DigestLoader(IntroductionRepository introductions, TrendingEntryRepository entries,
-                        ReleaseRepository releases) {
+    public DigestLoader(
+            IntroductionRepository introductions, TrendingEntryRepository entries, ReleaseRepository releases) {
         this.introductions = introductions;
         this.entries = entries;
         this.releases = releases;
@@ -56,12 +56,14 @@ public class DigestLoader {
     }
 
     private List<DigestRow> toRows(List<Introduction> intros, List<TrendingEntry> runEntries) {
-        Map<Long, TrendingEntry> entryByRepo = runEntries.stream()
-                .collect(Collectors.toMap(e -> e.getRepo().getId(), e -> e, (a, b) -> a));
+        Map<Long, TrendingEntry> entryByRepo =
+                runEntries.stream().collect(Collectors.toMap(e -> e.getRepo().getId(), e -> e, (a, b) -> a));
         Map<Long, Map<String, LocalDate>> releaseDates = releaseDates(intros);
 
         return intros.stream()
-                .map(i -> toRow(i, entryByRepo.get(i.getRepo().getId()),
+                .map(i -> toRow(
+                        i,
+                        entryByRepo.get(i.getRepo().getId()),
                         releaseDates.getOrDefault(i.getRepo().getId(), Map.of())))
                 .toList();
     }

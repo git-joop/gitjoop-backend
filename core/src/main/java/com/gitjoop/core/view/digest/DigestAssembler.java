@@ -71,8 +71,8 @@ public class DigestAssembler {
      * @param trendingFirstFullName 그날 Trending 1위 레포 이름. 모르면 null
      * @return 1위 소개 행도 Trending 1위 이름도 없으면 null
      */
-    public static String preheader(IntroVolume firstVolume, String firstHook, String firstFullName,
-                                   String trendingFirstFullName) {
+    public static String preheader(
+            IntroVolume firstVolume, String firstHook, String firstFullName, String trendingFirstFullName) {
         if (firstVolume != null) {
             String hook = kindOf(firstVolume) == CardKind.FULL ? blankToNull(firstHook) : null;
             return DisplayText.preheader(hook, firstFullName);

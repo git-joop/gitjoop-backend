@@ -33,24 +33,31 @@ class ArchivePagesTest {
     static final Path PAGES = Path.of("src/main/resources/templates/pages");
     static final List<String> TEMPLATES = List.of("home", "archive-list", "archive-detail", "repo");
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
 
     final SampleViews samples = new SampleViews("https://gitjoop.test");
 
     String render(String page, String scenario) throws Exception {
         return mvc.perform(get(ArchivePageProbeController.PATH + page).param("scenario", scenario))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
     }
 
     /** 이 티켓 4개 화면의 §3.1 시나리오 전부. */
     static Stream<Arguments> 모든_화면() {
         return Stream.of(
-                Arguments.of("home", "latest"), Arguments.of("home", "none"),
-                Arguments.of("archive-list", "list"), Arguments.of("archive-list", "empty"),
-                Arguments.of("archive-detail", "full"), Arguments.of("archive-detail", "preview"),
+                Arguments.of("home", "latest"),
+                Arguments.of("home", "none"),
+                Arguments.of("archive-list", "list"),
+                Arguments.of("archive-list", "empty"),
+                Arguments.of("archive-detail", "full"),
+                Arguments.of("archive-detail", "preview"),
                 Arguments.of("archive-detail", "small"),
-                Arguments.of("repo", "with-intro"), Arguments.of("repo", "no-intro"));
+                Arguments.of("repo", "with-intro"),
+                Arguments.of("repo", "no-intro"));
     }
 
     /** digest를 그리는 화면: W9의 digest 시나리오와 W1 latest(= full). */
@@ -66,8 +73,8 @@ class ArchivePagesTest {
 
     @ParameterizedTest(name = "{0}?scenario={1}")
     @MethodSource("digest_화면")
-    void 레포가_오늘의_탑10_섹션_하나에_순위순으로_나오고_짧은_소개는_그_자리에_한_줄이다(
-            String page, String scenario, String digestScenario) throws Exception {
+    void 레포가_오늘의_탑10_섹션_하나에_순위순으로_나오고_짧은_소개는_그_자리에_한_줄이다(String page, String scenario, String digestScenario)
+            throws Exception {
         String html = render(page, scenario);
         DigestView digest = samples.digest(digestScenario);
 
@@ -75,23 +82,31 @@ class ArchivePagesTest {
         assertThat(html).contains("오늘 주운 레포 " + digest.totalCount() + "개", digest.dateLabel());
 
         // 화면에 나온 카드·한 줄의 순서와 종류
-        Matcher m = Pattern.compile("<(article|div) class=\"(card|row)\" id=\"([^\"]+)\"").matcher(html);
+        Matcher m = Pattern.compile("<(article|div) class=\"(card|row)\" id=\"([^\"]+)\"")
+                .matcher(html);
         List<String> ids = new ArrayList<>();
         List<String> kinds = new ArrayList<>();
         while (m.find()) {
             ids.add(m.group(3));
             kinds.add(m.group(2));
         }
-        assertThat(ids).containsExactlyElementsOf(digest.top10().stream().map(RepoCardView::anchorId).toList());
-        assertThat(kinds).containsExactlyElementsOf(digest.top10().stream()
-                .map(c -> c.kind() == CardKind.FULL ? "card" : "row").toList());
+        assertThat(ids)
+                .containsExactlyElementsOf(
+                        digest.top10().stream().map(RepoCardView::anchorId).toList());
+        assertThat(kinds)
+                .containsExactlyElementsOf(digest.top10().stream()
+                        .map(c -> c.kind() == CardKind.FULL ? "card" : "row")
+                        .toList());
         assertThat(kinds).contains("card", "row"); // 카드와 한 줄이 섞여 있다
 
         // 짧은 소개 한 줄: 순위 · 이름(GitHub 링크) · ★ 오늘 · 총. 소개 글·카드 링크는 없다.
         for (RepoCardView c : digest.top10()) {
             String block = cardBlock(html, c.anchorId());
-            assertThat(block).contains(c.rankLabel(), "href=\"" + c.githubUrl() + "\"",
-                    "★ 오늘 " + c.todayStars() + " · 총 " + c.totalStars());
+            assertThat(block)
+                    .contains(
+                            c.rankLabel(),
+                            "href=\"" + c.githubUrl() + "\"",
+                            "★ 오늘 " + c.todayStars() + " · 총 " + c.totalStars());
             if (c.kind() == CardKind.SHORT) {
                 assertThat(block).doesNotContain("왜 주목받나요?", "쉽게 말하면", "<details", "지난 소개");
             } else {
@@ -104,8 +119,18 @@ class ArchivePagesTest {
     @MethodSource("digest_화면")
     void 유형_배지와_없어진_섹션과_연속_탑10_문구가_없다(String page, String scenario, String ignored) throws Exception {
         String html = render(page, scenario);
-        assertThat(html).doesNotContain("새로 등장한 레포", "계속 머무는 레포", "아직 분석하지 못한",
-                "연속 탑10", "오늘 처음 탑10", "신규", "재등장", "첫 등장", "다시 등장", "badge");
+        assertThat(html)
+                .doesNotContain(
+                        "새로 등장한 레포",
+                        "계속 머무는 레포",
+                        "아직 분석하지 못한",
+                        "연속 탑10",
+                        "오늘 처음 탑10",
+                        "신규",
+                        "재등장",
+                        "첫 등장",
+                        "다시 등장",
+                        "badge");
         // "탑10"은 섹션 제목에만 (배지 "탑10" 없음)
         assertThat(count(html, "탑10")).isEqualTo(1);
     }
@@ -114,9 +139,22 @@ class ArchivePagesTest {
     void 템플릿이_삭제된_DTO_필드와_미리보기_여부를_쓰지_않는다() {
         for (String t : TEMPLATES) {
             String src = read(t);
-            assertThat(src).as(t).doesNotContain("badges", "countSummary", "newRepos", "streakLabel", "releaseLabel",
-                    "changeSummary", "top10Count", "newCount", "stayingCount", "unanalyzed", "staying",
-                    ".preview}", "digest.preview");
+            assertThat(src)
+                    .as(t)
+                    .doesNotContain(
+                            "badges",
+                            "countSummary",
+                            "newRepos",
+                            "streakLabel",
+                            "releaseLabel",
+                            "changeSummary",
+                            "top10Count",
+                            "newCount",
+                            "stayingCount",
+                            "unanalyzed",
+                            "staying",
+                            ".preview}",
+                            "digest.preview");
         }
     }
 
@@ -141,7 +179,9 @@ class ArchivePagesTest {
     @Test
     void reason이_null인_카드는_왜_주목받나요와_근거가_없다() throws Exception {
         String html = render("archive-detail", "full");
-        List<RepoCardView> full = samples.digestFull().top10().stream().filter(c -> c.kind() == CardKind.FULL).toList();
+        List<RepoCardView> full = samples.digestFull().top10().stream()
+                .filter(c -> c.kind() == CardKind.FULL)
+                .toList();
         assertThat(full).anyMatch(c -> c.reason() == null);
         for (RepoCardView c : full) {
             String block = cardBlock(html, c.anchorId());
@@ -158,8 +198,14 @@ class ArchivePagesTest {
         String html = render("archive-detail", "full");
         RepoCardView first = samples.digestFull().top10().getFirst();
         String block = cardBlock(html, first.anchorId());
-        assertThat(block).contains(first.hook(), first.oneLiner(), "쉽게 말하면", first.easyExplanation(),
-                "<summary>자세한 분석 펼치기</summary>", first.ageLabel());
+        assertThat(block)
+                .contains(
+                        first.hook(),
+                        first.oneLiner(),
+                        "쉽게 말하면",
+                        first.easyExplanation(),
+                        "<summary>자세한 분석 펼치기</summary>",
+                        first.ageLabel());
         assertThat(html).containsPattern("<details class=\"intro-detail\">");
         assertThat(html).doesNotContain("<details open", "open=\"open\"");
     }
@@ -179,7 +225,9 @@ class ArchivePagesTest {
         String html = render(page, scenario);
         for (RepoCardView c : samples.digest(digestScenario).top10()) {
             assertThat(c.anchorId()).isEqualTo(c.fullName().replace("/", "--"));
-            assertThat(count(html, "id=\"" + c.anchorId() + "\"")).as(c.anchorId()).isEqualTo(1);
+            assertThat(count(html, "id=\"" + c.anchorId() + "\""))
+                    .as(c.anchorId())
+                    .isEqualTo(1);
         }
     }
 
@@ -212,8 +260,9 @@ class ArchivePagesTest {
     @Test
     void W1_latest는_구독_폼과_최근_메일과_지난_메일_링크가_있다() throws Exception {
         String html = render("home", "latest");
-        assertThat(html).contains("subscribe-form", "action=\"/subscribe\"", "오늘의 탑10",
-                "<a href=\"/archive\">지난 메일 모아 보기 →</a>");
+        assertThat(html)
+                .contains(
+                        "subscribe-form", "action=\"/subscribe\"", "오늘의 탑10", "<a href=\"/archive\">지난 메일 모아 보기 →</a>");
         assertThat(html).doesNotContain("첫 메일이 나가면");
         assertThat(html).doesNotContain("이메일 주소 형식을 확인해 주세요.", "동의가 필요해요."); // errors 없음
     }
@@ -221,8 +270,8 @@ class ArchivePagesTest {
     @Test
     void W8_empty는_빈_상태_문구와_구독_버튼이다() throws Exception {
         String html = render("archive-list", "empty");
-        assertThat(html).contains("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.",
-                "<a class=\"button\" href=\"/subscribe\">구독하기</a>");
+        assertThat(html)
+                .contains("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.", "<a class=\"button\" href=\"/subscribe\">구독하기</a>");
     }
 
     @Test
@@ -242,8 +291,13 @@ class ArchivePagesTest {
     void W10_no_intro는_빈_상태_문구와_이력만_보여준다() throws Exception {
         String html = render("repo", "no-intro");
         var repo = samples.repoNoIntro();
-        assertThat(html).contains("아직 자세히 소개한 적이 없어요", "소개 이력", repo.fullName(),
-                "href=\"" + repo.githubUrl() + "\"", "GitHub에서 보기 ↗");
+        assertThat(html)
+                .contains(
+                        "아직 자세히 소개한 적이 없어요",
+                        "소개 이력",
+                        repo.fullName(),
+                        "href=\"" + repo.githubUrl() + "\"",
+                        "GitHub에서 보기 ↗");
         assertThat(html).doesNotContain("가장 최근 소개", "왜 주목받나요?");
         for (var h : repo.history()) {
             assertThat(html).contains("<a href=\"" + h.url() + "\">" + h.shortDateLabel() + "</a>");
@@ -255,10 +309,17 @@ class ArchivePagesTest {
         String html = render("repo", "with-intro");
         var repo = samples.repoWithIntro();
         RepoCardView intro = repo.latestIntro();
-        assertThat(html).contains("가장 최근 소개 · " + repo.latestIntroDateLabel(),
-                "★ 총 " + repo.totalStars() + " · " + repo.ageLabel(),
-                intro.hook(), intro.oneLiner(), intro.easyExplanation(), "왜 주목받나요?", intro.reason(),
-                "근거: " + intro.evidenceText(), "<summary>자세한 분석 펼치기</summary>");
+        assertThat(html)
+                .contains(
+                        "가장 최근 소개 · " + repo.latestIntroDateLabel(),
+                        "★ 총 " + repo.totalStars() + " · " + repo.ageLabel(),
+                        intro.hook(),
+                        intro.oneLiner(),
+                        intro.easyExplanation(),
+                        "왜 주목받나요?",
+                        intro.reason(),
+                        "근거: " + intro.evidenceText(),
+                        "<summary>자세한 분석 펼치기</summary>");
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         int prev = -1;
         for (var h : repo.history()) {
@@ -286,7 +347,8 @@ class ArchivePagesTest {
         assertThat(count(html, "<footer class=\"site-footer\">")).isEqualTo(1);
         String footer = html.substring(html.indexOf("<footer class=\"site-footer\">"), html.indexOf("</footer>"));
         assertThat(footer).contains("<a href=\"/privacy\">개인정보 처리방침</a>", "<a href=\"/subscribe\">구독하기</a>");
-        assertThat(html).doesNotContain("th:fragment", "th:block", "<th:", "th:remove", "[#", "[("); // 조각 정의가 그대로 새지 않는다
+        assertThat(html)
+                .doesNotContain("th:fragment", "th:block", "<th:", "th:remove", "[#", "[("); // 조각 정의가 그대로 새지 않는다
     }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
@@ -296,8 +358,10 @@ class ArchivePagesTest {
         PageMeta meta = ArchivePageProbeController.meta(page);
         assertThat(html).startsWith("<!DOCTYPE html>").contains("<html lang=\"ko\">");
         assertThat(count(html, "<title>")).isEqualTo(1);
-        assertThat(html).contains("<title>" + meta.title() + "</title>",
-                "<meta name=\"description\" content=\"" + meta.description() + "\">");
+        assertThat(html)
+                .contains(
+                        "<title>" + meta.title() + "</title>",
+                        "<meta name=\"description\" content=\"" + meta.description() + "\">");
         assertThat(html).doesNotContain("noindex", "name=\"robots\"");
     }
 
@@ -327,7 +391,8 @@ class ArchivePagesTest {
     static String cardBlock(String html, String anchorId) {
         int start = html.indexOf("id=\"" + anchorId + "\"");
         assertThat(start).as(anchorId).isNotNegative();
-        Matcher next = Pattern.compile("<(article class=\"card\"|div class=\"row\")|</section>").matcher(html);
+        Matcher next = Pattern.compile("<(article class=\"card\"|div class=\"row\")|</section>")
+                .matcher(html);
         int end = next.find(start) ? next.start() : html.length();
         return html.substring(start, end);
     }

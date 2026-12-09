@@ -1,9 +1,9 @@
 package com.gitjoop.core.view.archive;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -45,9 +45,15 @@ public class ArchiveQueryService {
     private final TrendingEntryRepository entries;
     private final Clock clock;
 
-    public ArchiveQueryService(DigestService digests, DigestLoader loader, DigestAssembler assembler,
-                               DailyRunRepository runs, RepoRepository repos, IntroductionRepository introductions,
-                               TrendingEntryRepository entries, Clock clock) {
+    public ArchiveQueryService(
+            DigestService digests,
+            DigestLoader loader,
+            DigestAssembler assembler,
+            DailyRunRepository runs,
+            RepoRepository repos,
+            IntroductionRepository introductions,
+            TrendingEntryRepository entries,
+            Clock clock) {
         this.runs = runs;
         this.repos = repos;
         this.introductions = introductions;
@@ -77,10 +83,12 @@ public class ArchiveQueryService {
      */
     public ArchiveListView archive() {
         List<ArchiveItemView> items = runs.findPublicDaySummaries().stream()
-                .map(s -> new ArchiveItemView(s.runDate(), DisplayText.dateLabel(s.runDate()),
+                .map(s -> new ArchiveItemView(
+                        s.runDate(),
+                        DisplayText.dateLabel(s.runDate()),
                         "/archive/" + s.runDate(),
-                        DigestAssembler.preheader(s.firstEffectiveVolume(), s.firstHook(), s.firstFullName(),
-                                s.trendingFirstFullName()),
+                        DigestAssembler.preheader(
+                                s.firstEffectiveVolume(), s.firstHook(), s.firstFullName(), s.trendingFirstFullName()),
                         Math.toIntExact(s.introCount())))
                 .toList();
         return new ArchiveListView(items);
@@ -107,20 +115,28 @@ public class ArchiveQueryService {
         List<IntroHistoryView> history = intros.stream()
                 .map(i -> {
                     LocalDate date = i.getRun().getRunDate();
-                    return new IntroHistoryView(date, DisplayText.shortDateLabel(date),
-                            DisplayText.rankLabel(i.getRank()), DisplayText.volumeLabel(i.effectiveVolume()),
+                    return new IntroHistoryView(
+                            date,
+                            DisplayText.shortDateLabel(date),
+                            DisplayText.rankLabel(i.getRank()),
+                            DisplayText.volumeLabel(i.effectiveVolume()),
                             "/archive/" + date + "#" + anchorId);
                 })
                 .toList();
 
         // 가장 최근 수집 값 = 이 레포가 Trending에 있었던 공개된 날 중 가장 최근 날의 값(소개 행이 없던 날 포함).
         // 나이는 오늘(KST) 기준 (02-architecture.md §6.3).
-        String totalStars = entries.findLatestPublicTotalStars(repo).map(DisplayText::totalStars).orElse(null);
-        String ageLabel = DisplayText.ageLabel(repo.getGithubCreatedAt(), LocalDate.now(clock.withZone(CoreConfiguration.ZONE)));
+        String totalStars = entries.findLatestPublicTotalStars(repo)
+                .map(DisplayText::totalStars)
+                .orElse(null);
+        String ageLabel =
+                DisplayText.ageLabel(repo.getGithubCreatedAt(), LocalDate.now(clock.withZone(CoreConfiguration.ZONE)));
 
         RepoCardView latestIntro = null;
         String latestIntroDateLabel = null;
-        Optional<Introduction> latestFull = intros.stream().filter(i -> i.effectiveVolume() == IntroVolume.FULL).findFirst();
+        Optional<Introduction> latestFull = intros.stream()
+                .filter(i -> i.effectiveVolume() == IntroVolume.FULL)
+                .findFirst();
         if (latestFull.isPresent()) {
             LocalDate date = latestFull.get().getRun().getRunDate();
             DigestRow row = rowOf(latestFull.get(), repo);
@@ -130,8 +146,14 @@ public class ArchiveQueryService {
             }
         }
 
-        return Optional.of(new RepoPageView(repo.getFullName(), "https://github.com/" + repo.getFullName(),
-                totalStars, ageLabel, latestIntro, latestIntroDateLabel, history));
+        return Optional.of(new RepoPageView(
+                repo.getFullName(),
+                "https://github.com/" + repo.getFullName(),
+                totalStars,
+                ageLabel,
+                latestIntro,
+                latestIntroDateLabel,
+                history));
     }
 
     private DigestRow rowOf(Introduction intro, Repo repo) {

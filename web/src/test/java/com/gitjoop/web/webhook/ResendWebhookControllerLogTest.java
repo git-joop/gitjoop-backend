@@ -30,15 +30,22 @@ class ResendWebhookControllerLogTest {
 
     static final String EMAIL = "someone@example.com";
 
-    @Autowired MockMvc mvc;
-    @Autowired ResendWebhookVerifier verifier;
-    @Autowired BounceService bounces;
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    ResendWebhookVerifier verifier;
+
+    @Autowired
+    BounceService bounces;
 
     @Test
     void 본문_오류_로그에_주소가_없고_클래스_이름_사슬이_있다(CapturedOutput output) throws Exception {
-        given(verifier.verify(anyString(), anyString(), anyString(), anyString())).willReturn(true);
-        given(bounces.handle(anyString(), any())).willThrow(new InvalidWebhookPayloadException(
-                "bad payload for " + EMAIL, new IllegalArgumentException("to: " + EMAIL)));
+        given(verifier.verify(anyString(), anyString(), anyString(), anyString()))
+                .willReturn(true);
+        given(bounces.handle(anyString(), any()))
+                .willThrow(new InvalidWebhookPayloadException(
+                        "bad payload for " + EMAIL, new IllegalArgumentException("to: " + EMAIL)));
 
         mvc.perform(post("/webhooks/resend")
                         .header("svix-id", "msg_1")

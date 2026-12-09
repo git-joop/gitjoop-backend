@@ -1,8 +1,8 @@
 package com.gitjoop.batch.admin;
 
 import static com.gitjoop.core.run.DailyRunStatus.SENDING;
-import static com.gitjoop.core.run.DailyRunStatus.SENT;
 import static com.gitjoop.core.run.DailyRunStatus.SEND_MISSED;
+import static com.gitjoop.core.run.DailyRunStatus.SENT;
 
 import com.gitjoop.batch.analyze.AnalysisPrompt;
 import com.gitjoop.batch.analyze.Reanalyzer;
@@ -71,9 +71,16 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
     /** 지금 도는 관리 배치 실행의 날짜. 없으면 null. {@code this}로 지킨다. */
     private LocalDate adminRunning;
 
-    public AdminBatchService(DailyBatchRunner runner, DailyRunTransitions transitions, AdminBatchExecutor executor,
-                             Reanalyzer reanalyzer, RepoRepository repos, IntroductionRepository introductions,
-                             DigestService digests, DailyMailService mail, Clock clock) {
+    public AdminBatchService(
+            DailyBatchRunner runner,
+            DailyRunTransitions transitions,
+            AdminBatchExecutor executor,
+            Reanalyzer reanalyzer,
+            RepoRepository repos,
+            IntroductionRepository introductions,
+            DigestService digests,
+            DailyMailService mail,
+            Clock clock) {
         this.runner = runner;
         this.transitions = transitions;
         this.executor = executor;
@@ -98,7 +105,9 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         }
         synchronized (this) {
             if (adminRunning != null) {
-                return adminRunning.equals(date) ? BatchStartResult.ALREADY_RUNNING : BatchStartResult.OTHER_DATE_RUNNING;
+                return adminRunning.equals(date)
+                        ? BatchStartResult.ALREADY_RUNNING
+                        : BatchStartResult.OTHER_DATE_RUNNING;
             }
             if (!runner.tryLock(date, LockOwner.ADMIN_BATCH)) {
                 return BatchStartResult.ALREADY_RUNNING; // 정기 배치·다시 분석이 그 날짜를 돌리는 중
@@ -112,7 +121,8 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
             if (run.isPresent() && ALREADY_SENT.contains(run.get().getStatus())) {
                 return BatchStartResult.ALREADY_SENT;
             }
-            if (run.isPresent() && DailyRunTransitions.REOPENABLE.contains(run.get().getStatus())
+            if (run.isPresent()
+                    && DailyRunTransitions.REOPENABLE.contains(run.get().getStatus())
                     && transitions.reopenFinished(run.get().getId(), clock.instant())) {
                 log.info("관리 배치 실행: {} 끝난 날({})을 다시 열었다", date, run.get().getStatus());
             }
@@ -149,7 +159,10 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
     }
 
     private boolean alreadySent(LocalDate date) {
-        return transitions.find(date).map(run -> ALREADY_SENT.contains(run.getStatus())).orElse(false);
+        return transitions
+                .find(date)
+                .map(run -> ALREADY_SENT.contains(run.getStatus()))
+                .orElse(false);
     }
 
     @Override
@@ -178,7 +191,10 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         }
         try {
             // 잡은 뒤 다시 확인: 잡기 전에 관리 배치 실행이 끝난 날을 다시 열었을 수 있음
-            DailyRunStatus status = transitions.findById(run.get().getId()).map(DailyRun::getStatus).orElse(null);
+            DailyRunStatus status = transitions
+                    .findById(run.get().getId())
+                    .map(DailyRun::getStatus)
+                    .orElse(null);
             if (status == null || !REANALYZABLE.contains(status)) {
                 return ReanalyzeResult.NOT_ALLOWED_STATUS;
             }
@@ -197,7 +213,8 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
     /** 그날 그 레포(대소문자 무시)의 소개 행. 이름은 관리 조회 서비스와 같은 방법으로 찾는다. */
     private Optional<Introduction> introOf(DailyRun run, String fullName) {
         return repos.findBestByFullNameIgnoreCase(fullName)
-                .flatMap(repo -> introductions.findOfRunForRepo(run, repo).stream().findFirst());
+                .flatMap(repo ->
+                        introductions.findOfRunForRepo(run, repo).stream().findFirst());
     }
 
     // ── 미리보기 다시 보내기 (F-039) ──────────────────────────
@@ -225,7 +242,8 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
 
     @Override
     public Optional<AdminPrompt> analysisInput(LocalDate date, String fullName) {
-        return transitions.find(date)
+        return transitions
+                .find(date)
                 .flatMap(run -> introOf(run, fullName))
                 .flatMap(intro -> reanalyzer.request(intro.getId()))
                 .map(request -> new AdminPrompt(AnalysisPrompt.SYSTEM_PROMPT, request.userPrompt()));

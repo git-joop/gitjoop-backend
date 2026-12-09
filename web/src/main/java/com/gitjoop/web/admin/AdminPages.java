@@ -10,11 +10,11 @@ import com.gitjoop.web.common.CommonModelAttributes;
  */
 class AdminPages {
 
-    static final String RUNS = "admin/runs";         // A1
-    static final String RUN = "admin/run";           // A2
-    static final String INPUT = "admin/input";       // A4
+    static final String RUNS = "admin/runs"; // A1
+    static final String RUN = "admin/run"; // A2
+    static final String INPUT = "admin/input"; // A4
     static final String SETTINGS = "admin/settings"; // A5
-    static final String CONFIRM = "admin/confirm";   // 배치 실행 확인
+    static final String CONFIRM = "admin/confirm"; // 배치 실행 확인
 
     private final SiteView site;
     private final String description;

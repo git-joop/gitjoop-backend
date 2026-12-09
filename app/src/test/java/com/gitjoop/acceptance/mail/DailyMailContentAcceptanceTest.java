@@ -94,7 +94,8 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         prepareDay(true);
         OutgoingMail mail = sendDailyMail();
         String token = subscriber.getUnsubscribeToken();
-        assertThat(hrefPositions(mail.html(), MailLinks.UNSUBSCRIBE_URL_PREFIX + token)).isNotEmpty();
+        assertThat(hrefPositions(mail.html(), MailLinks.UNSUBSCRIBE_URL_PREFIX + token))
+                .isNotEmpty();
 
         mvc.perform(get("/unsubscribe").queryParam("token", token)).andExpect(status().isOk());
 
@@ -108,7 +109,8 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         OutgoingMail mail = sendDailyMail();
 
         assertThat(mail.headers())
-                .containsEntry("List-Unsubscribe",
+                .containsEntry(
+                        "List-Unsubscribe",
                         "<" + MailLinks.ONE_CLICK_URL_PREFIX + subscriber.getUnsubscribeToken() + ">")
                 .containsEntry("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
     }
@@ -121,7 +123,8 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         URI uri = URI.create(header.substring(1, header.length() - 1));
         String token = uri.getQuery().substring("token=".length());
 
-        mvc.perform(post(uri.getPath()).queryParam("token", token)
+        mvc.perform(post(uri.getPath())
+                        .queryParam("token", token)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .content("List-Unsubscribe=One-Click".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isOk());
@@ -152,12 +155,17 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         OutgoingMail mail = sendDailyMail();
 
-        List<String> expected = IntStream.rangeClosed(1, 10).mapToObj(MailAcceptanceSupport::repoAt).toList();
-        List<String> htmlOrder = githubLinks(mail.html()).stream().map(l -> l[0]).toList();
+        List<String> expected = IntStream.rangeClosed(1, 10)
+                .mapToObj(MailAcceptanceSupport::repoAt)
+                .toList();
+        List<String> htmlOrder =
+                githubLinks(mail.html()).stream().map(l -> l[0]).toList();
         assertThat(htmlOrder).as("HTML: 저장 순서(10위→1위)가 아니라 순위순").containsExactlyElementsOf(expected);
 
         String text = mail.text();
-        List<Integer> textPositions = expected.stream().map(name -> text.indexOf("https://github.com/" + name)).toList();
+        List<Integer> textPositions = expected.stream()
+                .map(name -> text.indexOf("https://github.com/" + name))
+                .toList();
         assertThat(textPositions).doesNotContain(-1).isSorted();
 
         assertThat(count(mail.html(), "오늘의 탑10")).as("섹션 제목 1개 (title 제외 본문)").isEqualTo(1);
@@ -186,11 +194,14 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         // 텍스트: "5위 ▲1 owner5/repo5 · ★ 오늘 +950 · 총 9,500" 한 줄 (순위 · 순위 변화 · 이름 · ★ 오늘 · 총)
         List<String> lines = mail.text().lines().toList();
-        String shortLine = lines.stream().filter(l -> l.contains(repoAt(SHORT_RANK) + " · ★ 오늘")).findFirst()
+        String shortLine = lines.stream()
+                .filter(l -> l.contains(repoAt(SHORT_RANK) + " · ★ 오늘"))
+                .findFirst()
                 .orElseThrow();
         assertThat(shortLine).isEqualTo(SHORT_RANK + "위 ▲1 " + repoAt(SHORT_RANK) + " · ★ 오늘 +950 · 총 9,500");
         int index = lines.indexOf(shortLine);
-        assertThat(String.join("\n", lines.subList(0, index))).contains(repoAt(SHORT_RANK - 1))
+        assertThat(String.join("\n", lines.subList(0, index)))
+                .contains(repoAt(SHORT_RANK - 1))
                 .doesNotContain("https://github.com/" + repoAt(SHORT_RANK + 1));
         assertThat(String.join("\n", lines.subList(index + 1, lines.size())))
                 .contains("https://github.com/" + repoAt(SHORT_RANK + 1));
@@ -207,7 +218,8 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         }
     }
 
-    // ── 메일 앱 호환을 위한 기본 조건 (03-frontend-stack.md §4, 04-ui-design.md §4.1 Gmail 잘림, 메일 앱 목록은 test resources acceptance/mail/mail-clients.md) ──
+    // ── 메일 앱 호환을 위한 기본 조건 (03-frontend-stack.md §4, 04-ui-design.md §4.1 Gmail 잘림, 메일 앱 목록은 test resources
+    // acceptance/mail/mail-clients.md) ──
 
     @Test
     void 메일_HTML은_메일_앱이_지우는_요소_없이_Gmail_잘림_한도보다_작다() {

@@ -21,11 +21,13 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
     @Test
     void F021_소개_대상은_기본_정보_README_CHANGELOG_릴리스를_받고_README_CHANGELOG_원문과_최신_릴리스_태그를_저장한다() {
-        givenRepo(repo(1), RepoResponse.of(repo(1))
-                .withReadme("# repo1\n\n첫 README")
-                .withChangelog("# Changelog\n\n## 1.0.0\n- 첫 버전\n")
-                .withCreatedAt(Instant.parse("2026-11-18T03:00:00Z"))
-                .withReleases(List.of(release("v1.0.0", BEFORE_D1))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReadme("# repo1\n\n첫 README")
+                        .withChangelog("# Changelog\n\n## 1.0.0\n- 첫 버전\n")
+                        .withCreatedAt(Instant.parse("2026-11-18T03:00:00Z"))
+                        .withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         long runId = collectAndSelect(D1);
 
         detailStep.run(runId);
@@ -33,18 +35,25 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         // 탑10 레포 10개 모두 4가지를 받는다
         for (int rank = 1; rank <= 10; rank++) {
             String name = repo(rank);
-            assertThat(github.calls()).filteredOn(c -> c.fullName().equals(name))
+            assertThat(github.calls())
+                    .filteredOn(c -> c.fullName().equals(name))
                     .extracting(c -> c.method())
                     .contains("fetchRepo", "fetchReadme", "fetchChangelog", "fetchReleases");
         }
         assertThat(github.calls()).noneMatch(c -> c.fullName().equals(repo(11)));
         Map<String, Object> snapshot = detailSnapshot(runId, repo(1));
-        assertThat(snapshot).containsEntry("success", true).containsEntry("scope", "FULL")
+        assertThat(snapshot)
+                .containsEntry("success", true)
+                .containsEntry("scope", "FULL")
                 .containsEntry("readme", "# repo1\n\n첫 README")
                 .containsEntry("changelog", "# Changelog\n\n## 1.0.0\n- 첫 버전\n")
                 .containsEntry("latest_release_tag", "v1.0.0");
-        assertThat(jdbc.queryForObject("select github_created_at from repository where full_name = ?",
-                java.sql.Timestamp.class, repo(1)).toInstant()).isEqualTo(Instant.parse("2026-11-18T03:00:00Z"));
+        assertThat(jdbc.queryForObject(
+                                "select github_created_at from repository where full_name = ?",
+                                java.sql.Timestamp.class,
+                                repo(1))
+                        .toInstant())
+                .isEqualTo(Instant.parse("2026-11-18T03:00:00Z"));
     }
 
     @Test
@@ -61,10 +70,13 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         for (int rank = 1; rank <= 10; rank++) {
             String name = repo(rank);
-            assertThat(github.calls()).filteredOn(c -> c.fullName().equals(name))
+            assertThat(github.calls())
+                    .filteredOn(c -> c.fullName().equals(name))
                     .extracting(c -> c.method())
                     .contains("fetchRepo", "fetchReadme", "fetchChangelog", "fetchReleases");
-            assertThat(detailSnapshot(d2, repo(rank))).containsEntry("scope", "FULL").containsEntry("success", true);
+            assertThat(detailSnapshot(d2, repo(rank)))
+                    .containsEntry("scope", "FULL")
+                    .containsEntry("success", true);
         }
         assertThat(introductions(d2).values()).allSatisfy(r -> {
             assertThat(r.get("volume")).isEqualTo("FULL");
@@ -78,17 +90,31 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         detailStep.run(runId);
 
-        assertThat(detailSnapshot(runId, repo(1))).containsEntry("success", true).containsEntry("changelog", null);
-        assertThat(introduction(runId, 1)).containsEntry("volume", "FULL").containsEntry("short_reason", null)
+        assertThat(detailSnapshot(runId, repo(1)))
+                .containsEntry("success", true)
+                .containsEntry("changelog", null);
+        assertThat(introduction(runId, 1))
+                .containsEntry("volume", "FULL")
+                .containsEntry("short_reason", null)
                 .containsEntry("analysis_status", "PENDING");
     }
 
     @Test
     void F021_draft와_pre_release는_릴리스에서_빠진다() {
-        givenRepo(repo(1), RepoResponse.of(repo(1)).withReleases(List.of(
-                release("v1.0.0", Instant.parse("2026-11-01T00:00:00Z")),
-                new GitHubRelease("v2.0.0-rc1", "rc", "rc", null, Instant.parse("2026-11-10T00:00:00Z"), false, true),
-                new GitHubRelease("v3.0.0", "draft", "draft", null, null, true, false))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReleases(List.of(
+                                release("v1.0.0", Instant.parse("2026-11-01T00:00:00Z")),
+                                new GitHubRelease(
+                                        "v2.0.0-rc1",
+                                        "rc",
+                                        "rc",
+                                        null,
+                                        Instant.parse("2026-11-10T00:00:00Z"),
+                                        false,
+                                        true),
+                                new GitHubRelease("v3.0.0", "draft", "draft", null, null, true, false))));
         long runId = collectAndSelect(D1);
 
         detailStep.run(runId);
@@ -106,49 +132,61 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         detailStep.run(runId);
 
         assertThat(github.calls()).hasSize(calls);
-        assertThat(jdbc.queryForObject("select count(*) from repo_detail_snapshot where run_id = ?", Integer.class,
-                runId)).isEqualTo(10);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from repo_detail_snapshot where run_id = ?", Integer.class, runId))
+                .isEqualTo(10);
     }
 
     // ── F-022 ────────────────────────────────────────────────
 
     @Test
     void F022_직전_상세_수집_기록이_없으면_최근_정식_릴리스_3개를_저장하고_변화는_없다() {
-        givenRepo(repo(1), RepoResponse.of(repo(1)).withChangelog("# Changelog\n").withReleases(List.of(
-                release("v1.0.0", Instant.parse("2026-11-01T00:00:00Z")),
-                release("v1.1.0", Instant.parse("2026-11-05T00:00:00Z")),
-                release("v1.2.0", Instant.parse("2026-11-10T00:00:00Z")),
-                release("v1.3.0", Instant.parse("2026-11-15T00:00:00Z")))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withChangelog("# Changelog\n")
+                        .withReleases(List.of(
+                                release("v1.0.0", Instant.parse("2026-11-01T00:00:00Z")),
+                                release("v1.1.0", Instant.parse("2026-11-05T00:00:00Z")),
+                                release("v1.2.0", Instant.parse("2026-11-10T00:00:00Z")),
+                                release("v1.3.0", Instant.parse("2026-11-15T00:00:00Z")))));
         long runId = collectAndSelect(D1);
 
         detailStep.run(runId);
 
         assertThat(releaseTags(repo(1))).containsExactly("v1.3.0", "v1.2.0", "v1.1.0");
-        assertThat(detailSnapshot(runId, repo(1))).containsEntry("readme_diff", null)
+        assertThat(detailSnapshot(runId, repo(1)))
+                .containsEntry("readme_diff", null)
                 .containsEntry("changelog_added", null);
     }
 
     @Test
     void F022_직전_상세_수집_기록이_있으면_README_바뀐_부분_CHANGELOG_추가분_새_릴리스를_계산한다() {
-        givenRepo(repo(1), RepoResponse.of(repo(1))
-                .withReadme("# repo1\n\n설치 방법\n")
-                .withChangelog("# Changelog\n\n## 1.0.0\n- 첫 버전\n")
-                .withReleases(List.of(release("v1.0.0", BEFORE_D1))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReadme("# repo1\n\n설치 방법\n")
+                        .withChangelog("# Changelog\n\n## 1.0.0\n- 첫 버전\n")
+                        .withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         long d1 = collectAndSelect(D1);
         detailStep.run(d1);
 
-        givenRepo(repo(1), RepoResponse.of(repo(1))
-                .withReadme("# repo1\n\n설치 방법\n\n브라우저 확장 지원\n")
-                .withChangelog("# Changelog\n\n## 2.0.0\n- 브라우저 확장\n\n## 1.0.0\n- 첫 버전\n")
-                .withReleases(List.of(
-                        release("v2.0.0", Instant.parse("2026-11-24T12:00:00Z")), // D1 05:00 KST 이후
-                        release("v1.0.0", BEFORE_D1))));
+        givenRepo(
+                repo(1),
+                RepoResponse.of(repo(1))
+                        .withReadme("# repo1\n\n설치 방법\n\n브라우저 확장 지원\n")
+                        .withChangelog("# Changelog\n\n## 2.0.0\n- 브라우저 확장\n\n## 1.0.0\n- 첫 버전\n")
+                        .withReleases(List.of(
+                                release("v2.0.0", Instant.parse("2026-11-24T12:00:00Z")), // D1 05:00 KST 이후
+                                release("v1.0.0", BEFORE_D1))));
         long d2 = collectAndSelect(D2);
         detailStep.run(d2);
 
         Map<String, Object> snapshot = detailSnapshot(d2, repo(1));
         assertThat((String) snapshot.get("readme_diff")).contains("+브라우저 확장 지원");
-        assertThat((String) snapshot.get("changelog_added")).contains("## 2.0.0").contains("- 브라우저 확장")
+        assertThat((String) snapshot.get("changelog_added"))
+                .contains("## 2.0.0")
+                .contains("- 브라우저 확장")
                 .doesNotContain("첫 버전");
         assertThat(snapshot).containsEntry("latest_release_tag", "v2.0.0");
         assertThat(releaseTags(repo(1))).containsExactly("v2.0.0", "v1.0.0");
@@ -167,7 +205,9 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         detailStep.run(d2);
 
-        assertThat((String) detailSnapshot(d2, repo(1)).get("readme_diff")).contains("-어제").contains("+오늘");
+        assertThat((String) detailSnapshot(d2, repo(1)).get("readme_diff"))
+                .contains("-어제")
+                .contains("+오늘");
     }
 
     // ── F-024 (상세 수집 실패) ─────────────────────────────────
@@ -181,8 +221,10 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         detailStep.run(runId);
         analyzeStep.run(runId);
 
-        assertThat(introduction(runId, 3)).containsEntry("volume", "SHORT")
-                .containsEntry("short_reason", "DETAIL_FAILED").containsEntry("hook", null);
+        assertThat(introduction(runId, 3))
+                .containsEntry("volume", "SHORT")
+                .containsEntry("short_reason", "DETAIL_FAILED")
+                .containsEntry("hook", null);
         assertThat(detailSnapshot(runId, repo(3))).containsEntry("success", false);
         assertThat(requestsFor(3)).isEmpty();
         assertThat(introduction(runId, 2)).containsEntry("volume", "FULL").containsEntry("analysis_status", "DONE");
@@ -200,7 +242,8 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         analyzeStep.run(runId);
 
         assertThat(github.callsFor(repo(5))).as("재실행해도 GitHub를 다시 부르지 않음").isEqualTo(githubCalls);
-        assertThat(introduction(runId, 5)).containsEntry("volume", "SHORT")
+        assertThat(introduction(runId, 5))
+                .containsEntry("volume", "SHORT")
                 .containsEntry("short_reason", "DETAIL_FAILED");
         assertThat(requestsFor(5)).isEmpty();
     }

@@ -20,8 +20,8 @@ final class EmailAddress {
 
     private static final String ATOM = "[a-z0-9!#$%&'*+/=?^_`{|}~-]+";
     private static final String LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
-    private static final Pattern PATTERN = Pattern.compile(
-            "^" + ATOM + "(?:\\." + ATOM + ")*@" + LABEL + "(?:\\." + LABEL + ")+$");
+    private static final Pattern PATTERN =
+            Pattern.compile("^" + ATOM + "(?:\\." + ATOM + ")*@" + LABEL + "(?:\\." + LABEL + ")+$");
 
     private EmailAddress() {}
 

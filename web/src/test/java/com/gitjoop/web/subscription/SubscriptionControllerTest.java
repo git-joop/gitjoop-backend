@@ -46,9 +46,11 @@ class SubscriptionControllerTest {
 
     static final String TOKEN = "tok-abc_123";
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
     /** {@link WebSliceTest}가 목 빈으로 둔다 (gitjoop-docs#59). 테스트마다 초기화된다. */
-    @Autowired SubscriptionService subscriptions;
+    @Autowired
+    SubscriptionService subscriptions;
 
     // ── GET /subscribe (W2) ──────────────────────────────────────────
 
@@ -68,13 +70,14 @@ class SubscriptionControllerTest {
         return Stream.of(
                 Arguments.of("not-an-email", "true", Set.of(SubscribeError.INVALID_EMAIL), true),
                 Arguments.of("me@example.com", null, Set.of(SubscribeError.CONSENT_REQUIRED), false),
-                Arguments.of("bad", null, Set.of(SubscribeError.INVALID_EMAIL, SubscribeError.CONSENT_REQUIRED), false));
+                Arguments.of(
+                        "bad", null, Set.of(SubscribeError.INVALID_EMAIL, SubscribeError.CONSENT_REQUIRED), false));
     }
 
     @ParameterizedTest
     @MethodSource("입력_오류")
-    void 형식_오류와_동의_없음은_400과_입력값을_유지한_구독_페이지(String email, String consent,
-            Set<SubscribeError> errors, boolean consented) throws Exception {
+    void 형식_오류와_동의_없음은_400과_입력값을_유지한_구독_페이지(String email, String consent, Set<SubscribeError> errors, boolean consented)
+            throws Exception {
         given(subscriptions.subscribe(email, consented)).willReturn(SubscribeResult.rejected(errors));
 
         MockHttpServletRequestBuilder request = post("/subscribe").param("email", email);
@@ -154,9 +157,7 @@ class SubscriptionControllerTest {
 
     @Test
     void 토큰_없이_인증_링크를_열면_만료_화면() throws Exception {
-        mvc.perform(get("/subscribe/verify"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("pages/verify-expired"));
+        mvc.perform(get("/subscribe/verify")).andExpect(status().isOk()).andExpect(view().name("pages/verify-expired"));
     }
 
     /** 이미 인증한 링크도 만료 전이면 서비스가 ACTIVATED를 돌려주므로 같은 흐름이다 (02-architecture.md §4.4). */
@@ -167,7 +168,7 @@ class SubscriptionControllerTest {
         mvc.perform(post("/subscribe/verify").param("token", TOKEN))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/verify-done"))
-                .andExpect(model().attribute("previewMode", true))   // 기본값: 미리보기 모드 켜짐
+                .andExpect(model().attribute("previewMode", true)) // 기본값: 미리보기 모드 켜짐
                 .andExpect(model().attribute("meta", meta("구독이 완료됐어요 · 깃줍", true)));
     }
 
@@ -240,7 +241,8 @@ class SubscriptionControllerTest {
 
     @Test
     void 원클릭은_200_본문_없음이고_있는_토큰이면_삭제한다() throws Exception {
-        MvcResult result = mvc.perform(post("/unsubscribe/one-click").queryParam("token", TOKEN)
+        MvcResult result = mvc.perform(post("/unsubscribe/one-click")
+                        .queryParam("token", TOKEN)
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .content("List-Unsubscribe=One-Click"))
                 .andExpect(status().isOk())
@@ -269,13 +271,16 @@ class SubscriptionControllerTest {
         given(subscriptions.activate(TOKEN)).willReturn(ActivationResult.ACTIVATED);
         given(subscriptions.hasSubscriberFor(TOKEN)).willReturn(true);
 
-        assertThat(metaOf(get("/subscribe")).noindex()).isFalse();                                   // W2
-        assertThat(metaOf(get("/subscribe/sent")).noindex()).isTrue();                               // W3
-        assertThat(metaOf(get("/subscribe/verify").param("token", TOKEN)).noindex()).isTrue();       // W4a
-        assertThat(metaOf(post("/subscribe/verify").param("token", TOKEN)).noindex()).isTrue();      // W4
-        assertThat(metaOf(get("/subscribe/verify").param("token", "x")).noindex()).isTrue();         // W5
-        assertThat(metaOf(get("/unsubscribe").param("token", TOKEN)).noindex()).isTrue();            // W6
-        assertThat(metaOf(get("/unsubscribe/done")).noindex()).isTrue();                             // W7
+        assertThat(metaOf(get("/subscribe")).noindex()).isFalse(); // W2
+        assertThat(metaOf(get("/subscribe/sent")).noindex()).isTrue(); // W3
+        assertThat(metaOf(get("/subscribe/verify").param("token", TOKEN)).noindex())
+                .isTrue(); // W4a
+        assertThat(metaOf(post("/subscribe/verify").param("token", TOKEN)).noindex())
+                .isTrue(); // W4
+        assertThat(metaOf(get("/subscribe/verify").param("token", "x")).noindex())
+                .isTrue(); // W5
+        assertThat(metaOf(get("/unsubscribe").param("token", TOKEN)).noindex()).isTrue(); // W6
+        assertThat(metaOf(get("/unsubscribe/done")).noindex()).isTrue(); // W7
     }
 
     @Test
@@ -286,7 +291,8 @@ class SubscriptionControllerTest {
     }
 
     private PageMeta metaOf(MockHttpServletRequestBuilder request) throws Exception {
-        return (PageMeta) mvc.perform(request).andReturn().getModelAndView().getModel().get("meta");
+        return (PageMeta)
+                mvc.perform(request).andReturn().getModelAndView().getModel().get("meta");
     }
 
     private static PageMeta meta(String title, boolean noindex) {

@@ -64,14 +64,39 @@ class ArchivePageProbeController {
     }
 
     private static DigestView withTop10(DigestView d, List<RepoCardView> top10) {
-        return new DigestView(d.date(), d.dateLabel(), d.shortDateLabel(), d.preview(), d.subject(), d.preheader(),
-                top10.size(), top10, d.archiveUrl(), d.pageUrl());
+        return new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                top10.size(),
+                top10,
+                d.archiveUrl(),
+                d.pageUrl());
     }
 
     private static RepoCardView xssCard() {
-        return new RepoCardView(CardKind.FULL, "evil/repo", "https://github.com/evil/repo", "evil--repo",
-                "https://gitjoop.test/archive/2026-11-25#evil--repo", "/repos/evil/repo",
-                1, "1위", "▲1", RankTrend.UP, "+1", "1", "생긴 지 1일",
-                "hook " + XSS, "oneLiner " + XSS, "easy " + XSS, "reason " + XSS, "evidence " + XSS, "detail " + XSS);
+        return new RepoCardView(
+                CardKind.FULL,
+                "evil/repo",
+                "https://github.com/evil/repo",
+                "evil--repo",
+                "https://gitjoop.test/archive/2026-11-25#evil--repo",
+                "/repos/evil/repo",
+                1,
+                "1위",
+                "▲1",
+                RankTrend.UP,
+                "+1",
+                "1",
+                "생긴 지 1일",
+                "hook " + XSS,
+                "oneLiner " + XSS,
+                "easy " + XSS,
+                "reason " + XSS,
+                "evidence " + XSS,
+                "detail " + XSS);
     }
 }

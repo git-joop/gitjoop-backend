@@ -21,7 +21,8 @@ class MailTemplateCacheTest {
 
     private static final String TEMPLATE = "cachetest/probe.txt";
 
-    @TempDir Path root;
+    @TempDir
+    Path root;
 
     private String renderTwiceChangingFile(MailTemplateRenderer renderer) throws Exception {
         Path file = root.resolve("templates/" + TEMPLATE);
@@ -61,10 +62,12 @@ class MailTemplateCacheTest {
 
     @Test
     void 빈은_spring_thymeleaf_cache_설정을_따르고_기본은_켜짐이다() {
-        ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(MailTemplateRenderer.class);
-        runner.withPropertyValues("spring.thymeleaf.cache=false").run(context -> assertThat(
-                renderTwiceChangingFile(context.getBean(MailTemplateRenderer.class))).isEqualTo("첫 번째/두 번째"));
-        runner.run(context -> assertThat(
-                renderTwiceChangingFile(context.getBean(MailTemplateRenderer.class))).isEqualTo("첫 번째/첫 번째"));
+        ApplicationContextRunner runner =
+                new ApplicationContextRunner().withUserConfiguration(MailTemplateRenderer.class);
+        runner.withPropertyValues("spring.thymeleaf.cache=false")
+                .run(context -> assertThat(renderTwiceChangingFile(context.getBean(MailTemplateRenderer.class)))
+                        .isEqualTo("첫 번째/두 번째"));
+        runner.run(context -> assertThat(renderTwiceChangingFile(context.getBean(MailTemplateRenderer.class)))
+                .isEqualTo("첫 번째/첫 번째"));
     }
 }

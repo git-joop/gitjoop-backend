@@ -18,10 +18,10 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.digest.DigestService;
-import jakarta.persistence.EntityManager;
-import java.time.Clock;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
+import jakarta.persistence.EntityManager;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -46,29 +46,59 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>설정값 {@code gitjoop.mail.preview-mode}는 일부러 {@code false}로 둔다. 미리보기 날({@code daily_run.preview = true})에도
  * 발송 단계가 설정값이 아니라 준비 단계에서 고정한 값을 따르는지 보기 위해서다.
  */
-@SpringBootTest(classes = SendTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS,
-        TestGitjoopProperties.FROM_ADDRESS, "gitjoop.mail.preview-mode=false",
-        "spring.jpa.hibernate.ddl-auto=validate"})
+@SpringBootTest(
+        classes = SendTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "gitjoop.mail.preview-mode=false",
+            "spring.jpa.hibernate.ddl-auto=validate"
+        })
 @Import(PostgresContainerConfiguration.class)
 class SendStepTest {
 
     static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
     static final Instant NOW = SendTestApplication.NOW;
 
-    @Autowired SendStep sendStep;
-    @Autowired PrepareStep prepareStep;
-    @Autowired FakeDailyMailService mail;
-    @Autowired FakePauser pauser;
-    @Autowired DailyRunRepository runs;
-    @Autowired SubscriberRepository subscribers;
-    @Autowired DeliveryRepository deliveries;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired TransactionTemplate tx;
-    @Autowired DigestService digests;
-    @Autowired EntityManager em;
-    @Autowired Clock clock;
-    @Autowired PlatformTransactionManager transactionManager;
+    @Autowired
+    SendStep sendStep;
+
+    @Autowired
+    PrepareStep prepareStep;
+
+    @Autowired
+    FakeDailyMailService mail;
+
+    @Autowired
+    FakePauser pauser;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    DeliveryRepository deliveries;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    TransactionTemplate tx;
+
+    @Autowired
+    DigestService digests;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    Clock clock;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void clean() {
@@ -111,10 +141,11 @@ class SendStepTest {
 
         assertThat(mail.sent()).containsExactly("a@example.com", "b@example.com", "c@example.com");
         assertThat(result).isEqualTo(new SendStep.Result(3, 0, 0));
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.SENT,
-                "b@example.com", DeliveryStatus.SENT,
-                "c@example.com", DeliveryStatus.SENT));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", DeliveryStatus.SENT,
+                        "b@example.com", DeliveryStatus.SENT,
+                        "c@example.com", DeliveryStatus.SENT));
     }
 
     @Test
@@ -185,10 +216,11 @@ class SendStepTest {
 
         assertThat(mail.sent()).containsExactly("c@example.com");
         assertThat(result).isEqualTo(new SendStep.Result(1, 0, 0));
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.SENDING,
-                "b@example.com", DeliveryStatus.FAILED,
-                "c@example.com", DeliveryStatus.SENT));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", DeliveryStatus.SENDING,
+                        "b@example.com", DeliveryStatus.FAILED,
+                        "c@example.com", DeliveryStatus.SENT));
     }
 
     @Test
@@ -266,10 +298,11 @@ class SendStepTest {
         }
 
         assertThat(mail.sent()).containsExactly("a@example.com");
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.SENT,
-                "b@example.com", DeliveryStatus.PENDING,
-                "c@example.com", DeliveryStatus.PENDING));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", DeliveryStatus.SENT,
+                        "b@example.com", DeliveryStatus.PENDING,
+                        "c@example.com", DeliveryStatus.PENDING));
     }
 
     @Test
@@ -288,12 +321,15 @@ class SendStepTest {
 
         assertThat(mail.sent()).containsExactly("a@example.com", "c@example.com");
         assertThat(result).isEqualTo(new SendStep.Result(2, 1, 0));
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.SENT,
-                "boom@example.com", DeliveryStatus.FAILED,
-                "c@example.com", DeliveryStatus.SENT));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", DeliveryStatus.SENT,
+                        "boom@example.com", DeliveryStatus.FAILED,
+                        "c@example.com", DeliveryStatus.SENT));
         Delivery failed = deliveriesOf(run).stream()
-                .filter(d -> d.getStatus() == DeliveryStatus.FAILED).findFirst().orElseThrow();
+                .filter(d -> d.getStatus() == DeliveryStatus.FAILED)
+                .findFirst()
+                .orElseThrow();
         // 실패 사유에 이메일 주소를 남기지 않는다 (02-architecture.md §4.3)
         assertThat(failed.getFailureReason()).isEqualTo("IllegalStateException").doesNotContain("@");
         assertThat(failed.getSentAt()).isNull();
@@ -316,8 +352,8 @@ class SendStepTest {
         SendStep.Result result = sendStep.run(run.getId());
 
         assertThat(result).isEqualTo(new SendStep.Result(1, 1, 0));
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of("a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
         assertThat(deliveriesOf(run).stream().map(Delivery::getFailureReason))
                 .contains("정기 메일을 보내지 못했습니다. (MailSendException ← RuntimeException)");
         // 429가 아닌 MailSendException은 다시 보내지 않는다 (BE-020)
@@ -330,19 +366,24 @@ class SendStepTest {
         active("a@example.com");
         DailyRun run = preparedRun(false);
         mail.beforeSend(to -> {
-            throw new MailSendException("a@example.com",
-                    new IllegalStateException("a@example.com",
-                            new IllegalArgumentException("a@example.com",
-                                    new UnsupportedOperationException("a@example.com",
-                                            new java.io.UncheckedIOException("a@example.com",
-                                                    new java.io.IOException("a@example.com"))))));
+            throw new MailSendException(
+                    "a@example.com",
+                    new IllegalStateException(
+                            "a@example.com",
+                            new IllegalArgumentException(
+                                    "a@example.com",
+                                    new UnsupportedOperationException(
+                                            "a@example.com",
+                                            new java.io.UncheckedIOException(
+                                                    "a@example.com", new java.io.IOException("a@example.com"))))));
         });
 
         sendStep.run(run.getId());
 
-        assertThat(deliveriesOf(run).stream().map(Delivery::getFailureReason)).containsExactly(
-                "정기 메일을 보내지 못했습니다. (MailSendException ← IllegalStateException ← IllegalArgumentException"
-                        + " ← UnsupportedOperationException ← UncheckedIOException ← IOException)");
+        assertThat(deliveriesOf(run).stream().map(Delivery::getFailureReason))
+                .containsExactly(
+                        "정기 메일을 보내지 못했습니다. (MailSendException ← IllegalStateException ← IllegalArgumentException"
+                                + " ← UnsupportedOperationException ← UncheckedIOException ← IOException)");
     }
 
     @Test
@@ -357,7 +398,8 @@ class SendStepTest {
         assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(0, 0, 0));
 
         assertThat(mail.sent()).isEmpty();
-        assertThat(deliveriesOf(run)).singleElement()
+        assertThat(deliveriesOf(run))
+                .singleElement()
                 .satisfies(d -> assertThat(d.getStatus()).isEqualTo(DeliveryStatus.FAILED));
     }
 
@@ -368,8 +410,8 @@ class SendStepTest {
         AtomicInteger left = new AtomicInteger(times);
         mail.beforeSend(t -> {
             if (t.equals(to) && left.getAndDecrement() > 0) {
-                throw new MailRateLimitedException("Resend 발송 요청이 실패했습니다: HTTP 429 rate_limit_exceeded",
-                        retryAfter, new RuntimeException("429"));
+                throw new MailRateLimitedException(
+                        "Resend 발송 요청이 실패했습니다: HTTP 429 rate_limit_exceeded", retryAfter, new RuntimeException("429"));
             }
         });
     }
@@ -399,13 +441,15 @@ class SendStepTest {
         SendStep.Result result = sendStep.run(run.getId());
 
         assertThat(result).isEqualTo(new SendStep.Result(1, 1, 0));
-        assertThat(mail.attempts()).containsExactly(
-                "a@example.com", "a@example.com", "a@example.com", "a@example.com", "b@example.com");
+        assertThat(mail.attempts())
+                .containsExactly("a@example.com", "a@example.com", "a@example.com", "a@example.com", "b@example.com");
         assertThat(mail.sent()).containsExactly("b@example.com");
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of("a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
         Delivery failed = deliveriesOf(run).stream()
-                .filter(d -> d.getStatus() == DeliveryStatus.FAILED).findFirst().orElseThrow();
+                .filter(d -> d.getStatus() == DeliveryStatus.FAILED)
+                .findFirst()
+                .orElseThrow();
         assertThat(failed.getFailureReason())
                 .startsWith("정기 메일을 보내지 못했습니다. (MailRateLimitedException")
                 .doesNotContain("@");
@@ -444,7 +488,8 @@ class SendStepTest {
 
         assertThat(mail.sent()).containsExactly(OPERATOR);
         assertThat(pauser.pauses()).containsExactly(Duration.ofSeconds(2));
-        assertThat(deliveriesOf(run)).singleElement()
+        assertThat(deliveriesOf(run))
+                .singleElement()
                 .satisfies(d -> assertThat(d.getStatus()).isEqualTo(DeliveryStatus.SENT));
     }
 
@@ -480,10 +525,11 @@ class SendStepTest {
 
         assertThat(mail.attempts()).containsExactly("a@example.com");
         assertThat(mail.sent()).isEmpty();
-        assertThat(statusByEmail(run)).isEqualTo(Map.of(
-                "a@example.com", DeliveryStatus.SENDING,
-                "b@example.com", DeliveryStatus.PENDING,
-                "c@example.com", DeliveryStatus.PENDING));
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", DeliveryStatus.SENDING,
+                        "b@example.com", DeliveryStatus.PENDING,
+                        "c@example.com", DeliveryStatus.PENDING));
 
         sendStep.run(run.getId()); // 다시 불려도 "보내는 중" 행은 다시 보내지 않는다
         assertThat(mail.sent()).containsExactly("b@example.com", "c@example.com");
@@ -532,7 +578,8 @@ class SendStepTest {
 
     private static void assertGapsAtLeast(List<Long> callTimes, Duration gap) {
         for (int i = 1; i < callTimes.size(); i++) {
-            assertThat(Duration.ofNanos(callTimes.get(i) - callTimes.get(i - 1))).isGreaterThanOrEqualTo(gap);
+            assertThat(Duration.ofNanos(callTimes.get(i) - callTimes.get(i - 1)))
+                    .isGreaterThanOrEqualTo(gap);
         }
     }
 
@@ -568,9 +615,12 @@ class SendStepTest {
     }
 
     private Map<String, DeliveryStatus> statusByEmail(DailyRun run) {
-        return jdbc.query("select s.email, d.status from delivery d join subscriber s on s.id = d.subscriber_id"
+        return jdbc
+                .query(
+                        "select s.email, d.status from delivery d join subscriber s on s.id = d.subscriber_id"
                                 + " where d.run_id = ?",
-                        (rs, i) -> Map.entry(rs.getString(1), DeliveryStatus.valueOf(rs.getString(2))), run.getId())
+                        (rs, i) -> Map.entry(rs.getString(1), DeliveryStatus.valueOf(rs.getString(2))),
+                        run.getId())
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }

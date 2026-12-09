@@ -34,6 +34,7 @@ public class DailyMailService {
     public static final String ONE_CLICK = "List-Unsubscribe=One-Click";
     /** 미리보기 토큰 머리. 구독자 토큰과 섞이지 않게 하고, 로그·파일에서 알아보기 쉽게 한다. */
     static final String PREVIEW_TOKEN_PREFIX = "preview-";
+
     private static final int MAX_TOKEN_ATTEMPTS = 10;
     /** 정기 메일 실패의 고정 문구. 발송 행 실패 사유(02-architecture.md §2.4)의 앞부분. */
     public static final String DAILY_FAILURE = "정기 메일을 보내지 못했습니다.";
@@ -47,13 +48,20 @@ public class DailyMailService {
     private final Supplier<String> previewTokenGenerator;
 
     @Autowired
-    public DailyMailService(MailContentRenderer contents, MailSender sender, GitjoopProperties properties,
-                            SubscriberRepository subscribers) {
+    public DailyMailService(
+            MailContentRenderer contents,
+            MailSender sender,
+            GitjoopProperties properties,
+            SubscriberRepository subscribers) {
         this(contents, sender, properties, subscribers, DailyMailService::randomPreviewToken);
     }
 
-    DailyMailService(MailContentRenderer contents, MailSender sender, GitjoopProperties properties,
-                     SubscriberRepository subscribers, Supplier<String> previewTokenGenerator) {
+    DailyMailService(
+            MailContentRenderer contents,
+            MailSender sender,
+            GitjoopProperties properties,
+            SubscriberRepository subscribers,
+            Supplier<String> previewTokenGenerator) {
         this.contents = contents;
         this.sender = sender;
         this.properties = properties;
@@ -69,8 +77,7 @@ public class DailyMailService {
      *         요청 수 초과면 {@link MailRateLimitedException}을 감싸지 않고 그대로 던진다(다시 보낼지는 부르는 쪽).
      */
     public MailSendResult sendToSubscriber(DigestView digest, String email, String unsubscribeToken) {
-        return wrapFailures(() -> sender.send(composeForSubscriber(digest, email, unsubscribeToken)),
-                DAILY_FAILURE);
+        return wrapFailures(() -> sender.send(composeForSubscriber(digest, email, unsubscribeToken)), DAILY_FAILURE);
     }
 
     /**
@@ -113,8 +120,8 @@ public class DailyMailService {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put(LIST_UNSUBSCRIBE, "<" + base + "/unsubscribe/one-click?token=" + token + ">");
         headers.put(LIST_UNSUBSCRIBE_POST, ONE_CLICK);
-        return new OutgoingMail(properties.mail().fromAddress(), to, rendered.subject(), rendered.html(),
-                rendered.text(), headers);
+        return new OutgoingMail(
+                properties.mail().fromAddress(), to, rendered.subject(), rendered.html(), rendered.text(), headers);
     }
 
     /** 어떤 구독자의 수신 거부 토큰과도 같지 않은 토큰. 눌러도 수신 거부 완료 화면만 나온다. */

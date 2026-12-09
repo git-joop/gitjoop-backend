@@ -33,8 +33,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @WebSliceTest.ControllerServiceMocks
 @Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @EnableConfigurationProperties(AdminProperties.class)
-@TestPropertySource(properties = { // 필수 값은 TestGitjoopProperties.REQUIRED와 같은 상수를 쓴다 (TE-011)
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
+@TestPropertySource(
+        properties = { // 필수 값은 TestGitjoopProperties.REQUIRED와 같은 상수를 쓴다 (TE-011)
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS
+        })
 public @interface WebSliceTest {
 
     /**
@@ -48,6 +52,5 @@ public @interface WebSliceTest {
     @MockitoBean(types = ArchiveQueryService.class)
     @MockitoBean(types = {BounceService.class, ResendWebhookVerifier.class})
     @MockitoBean(types = {AdminQueryService.class, AdminBatchPort.class, DailyMailService.class})
-    @interface ControllerServiceMocks {
-    }
+    @interface ControllerServiceMocks {}
 }

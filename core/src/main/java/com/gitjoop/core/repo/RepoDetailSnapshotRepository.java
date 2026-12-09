@@ -25,18 +25,19 @@ public interface RepoDetailSnapshotRepository extends JpaRepository<RepoDetailSn
     /** {@link #findLatestSuccessBefore}가 쓴다. 날짜 최신순. */
     @Query("select s from RepoDetailSnapshot s join fetch s.run r"
             + " where s.repo.id = :repoId and s.success = true and r.runDate < :runDate order by r.runDate desc")
-    List<RepoDetailSnapshot> findSuccessBefore(@Param("repoId") long repoId, @Param("runDate") LocalDate runDate,
-                                               Limit limit);
+    List<RepoDetailSnapshot> findSuccessBefore(
+            @Param("repoId") long repoId, @Param("runDate") LocalDate runDate, Limit limit);
 
     /** README·CHANGELOG 비교 기준: README가 있는 직전 성공 상세 수집(날 함께). */
     default Optional<RepoDetailSnapshot> findLatestSuccessWithReadmeBefore(long repoId, LocalDate runDate) {
-        return findSuccessWithReadmeBefore(repoId, runDate, Limit.of(1)).stream().findFirst();
+        return findSuccessWithReadmeBefore(repoId, runDate, Limit.of(1)).stream()
+                .findFirst();
     }
 
     /** {@link #findLatestSuccessWithReadmeBefore}가 쓴다. 날짜 최신순. */
     @Query("select s from RepoDetailSnapshot s join fetch s.run r"
             + " where s.repo.id = :repoId and s.success = true and s.readme is not null and r.runDate < :runDate"
             + " order by r.runDate desc")
-    List<RepoDetailSnapshot> findSuccessWithReadmeBefore(@Param("repoId") long repoId,
-                                                         @Param("runDate") LocalDate runDate, Limit limit);
+    List<RepoDetailSnapshot> findSuccessWithReadmeBefore(
+            @Param("repoId") long repoId, @Param("runDate") LocalDate runDate, Limit limit);
 }

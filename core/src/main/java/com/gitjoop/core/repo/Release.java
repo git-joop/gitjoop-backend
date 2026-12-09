@@ -36,8 +36,7 @@ public class Release {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected Release() {
-    }
+    protected Release() {}
 
     public Release(Repo repo, String tag, String name, String body, String htmlUrl, Instant publishedAt, Instant now) {
         this.repo = repo;
@@ -108,5 +107,4 @@ public class Release {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
-
 }

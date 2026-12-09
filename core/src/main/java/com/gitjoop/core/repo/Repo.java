@@ -33,8 +33,7 @@ public class Repo {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected Repo() {
-    }
+    protected Repo() {}
 
     public Repo(String owner, String name, LocalDate firstSeenDate, Instant now) {
         this.owner = owner;
@@ -95,5 +94,4 @@ public class Repo {
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
-
 }

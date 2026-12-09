@@ -30,17 +30,26 @@ class MailPreviewFilesTest {
         Path dir = Path.of("build", "mail-preview");
         Files.createDirectories(dir);
         for (String scenario : new String[] {"full", "preview", "small"}) {
-            Map<String, Object> model = Map.of("digest", samples.digest(scenario),
-                    "unsubscribeUrl", base + "/unsubscribe?token=sample", "site", site, "theme", theme);
+            Map<String, Object> model = Map.of(
+                    "digest",
+                    samples.digest(scenario),
+                    "unsubscribeUrl",
+                    base + "/unsubscribe?token=sample",
+                    "site",
+                    site,
+                    "theme",
+                    theme);
             Files.writeString(dir.resolve("daily-" + scenario + ".html"), renderer.render("mail/daily.html", model));
             Files.writeString(dir.resolve("daily-" + scenario + ".txt"), renderer.render("mail/daily.txt", model));
         }
-        Map<String, Object> verify = Map.of("verifyUrl", base + "/subscribe/verify?token=sample", "site", site,
-                "theme", theme);
+        Map<String, Object> verify =
+                Map.of("verifyUrl", base + "/subscribe/verify?token=sample", "site", site, "theme", theme);
         Files.writeString(dir.resolve("verify.html"), renderer.render("mail/verify.html", verify));
         Files.writeString(dir.resolve("verify.txt"), renderer.render("mail/verify.txt", verify));
-        Files.writeString(dir.resolve("operator-alert.txt"),
-                renderer.render("mail/operator-alert.txt", Map.of("alert", samples.alert("collect-failed"), "site", site)));
+        Files.writeString(
+                dir.resolve("operator-alert.txt"),
+                renderer.render(
+                        "mail/operator-alert.txt", Map.of("alert", samples.alert("collect-failed"), "site", site)));
 
         assertThat(dir.resolve("daily-full.html")).exists().isNotEmptyFile();
     }

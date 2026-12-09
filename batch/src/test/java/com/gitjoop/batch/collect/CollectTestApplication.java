@@ -10,5 +10,4 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EnableAutoConfiguration
 @EntityScan("com.gitjoop.core")
 @EnableJpaRepositories("com.gitjoop.core")
-class CollectTestApplication {
-}
+class CollectTestApplication {}

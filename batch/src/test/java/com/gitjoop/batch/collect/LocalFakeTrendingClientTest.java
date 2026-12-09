@@ -50,9 +50,12 @@ class LocalFakeTrendingClientTest {
     @Test
     void epochDay가_홀수면_odd_짝수면_even_샘플이다() {
         // 2026-11-29 = epochDay 20786(짝수)
-        assertThat(LocalFakeTrendingClient.sampleFor(LocalDate.parse("2026-11-29"))).isEqualTo(LocalFakeTrendingClient.EVEN);
-        assertThat(LocalFakeTrendingClient.sampleFor(LocalDate.parse("2026-11-30"))).isEqualTo(LocalFakeTrendingClient.ODD);
-        assertThat(LocalFakeTrendingClient.sampleFor(LocalDate.parse("2026-12-01"))).isEqualTo(LocalFakeTrendingClient.EVEN);
+        assertThat(LocalFakeTrendingClient.sampleFor(LocalDate.parse("2026-11-29")))
+                .isEqualTo(LocalFakeTrendingClient.EVEN);
+        assertThat(LocalFakeTrendingClient.sampleFor(LocalDate.parse("2026-11-30")))
+                .isEqualTo(LocalFakeTrendingClient.ODD);
+        assertThat(LocalFakeTrendingClient.sampleFor(LocalDate.parse("2026-12-01")))
+                .isEqualTo(LocalFakeTrendingClient.EVEN);
     }
 
     @Test
@@ -67,7 +70,8 @@ class LocalFakeTrendingClientTest {
         // 1970년 이전(음수 epochDay)을 포함해 연속한 어느 두 날짜도 같은 샘플이 아니다
         LocalDate start = LocalDate.parse("1969-12-01");
         for (LocalDate d = start; d.isBefore(start.plusYears(70)); d = d.plusDays(1)) {
-            assertThat(LocalFakeTrendingClient.sampleFor(d)).as(d.toString())
+            assertThat(LocalFakeTrendingClient.sampleFor(d))
+                    .as(d.toString())
                     .isNotEqualTo(LocalFakeTrendingClient.sampleFor(d.plusDays(1)));
         }
     }
@@ -88,8 +92,10 @@ class LocalFakeTrendingClientTest {
         // 두 샘플에 함께 있는 레포 중 순위(목록 위치)가 다른 것이 있어 순위 변화가 생긴다
         List<String> oddOrder = odd.stream().map(TrendingItem::fullName).toList();
         List<String> evenOrder = even.stream().map(TrendingItem::fullName).toList();
-        assertThat(evenOrder.stream().filter(oddNames::contains)
-                .filter(n -> evenOrder.indexOf(n) != oddOrder.indexOf(n))).isNotEmpty();
+        assertThat(evenOrder.stream()
+                        .filter(oddNames::contains)
+                        .filter(n -> evenOrder.indexOf(n) != oddOrder.indexOf(n)))
+                .isNotEmpty();
     }
 
     @Test

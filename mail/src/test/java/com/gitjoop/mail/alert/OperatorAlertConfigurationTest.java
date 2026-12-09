@@ -28,20 +28,25 @@ import org.springframework.web.client.RestClient;
  */
 class OperatorAlertConfigurationTest {
 
-    @TempDir Path outbox;
+    @TempDir
+    Path outbox;
 
     private final RestClient.Builder builder = RestClient.builder();
     /** 기대 요청이 없는 가짜 디스코드. 요청이 오면 실패한다. */
-    private final MockRestServiceServer discord = MockRestServiceServer.bindTo(builder).build();
+    private final MockRestServiceServer discord =
+            MockRestServiceServer.bindTo(builder).build();
 
     private ApplicationContextRunner runner() {
         return new ApplicationContextRunner()
-                .withUserConfiguration(CoreConfiguration.class, ThemeConfiguration.class, MailSendConfiguration.class,
+                .withUserConfiguration(
+                        CoreConfiguration.class,
+                        ThemeConfiguration.class,
+                        MailSendConfiguration.class,
                         OperatorAlertConfiguration.class)
                 .withBean(RestClient.Builder.class, () -> builder)
                 .withPropertyValues(TestGitjoopProperties.REQUIRED)
-                .withPropertyValues("gitjoop.secrets.resend-api-key=test-resend-key",
-                        "gitjoop.mail-send.outbox-dir=" + outbox);
+                .withPropertyValues(
+                        "gitjoop.secrets.resend-api-key=test-resend-key", "gitjoop.mail-send.outbox-dir=" + outbox);
     }
 
     @Test
@@ -51,8 +56,8 @@ class OperatorAlertConfigurationTest {
             assertThat(context.getBean(OperatorAlertPort.class)).isInstanceOf(FileOperatorAlertSender.class);
             assertThat(context).doesNotHaveBean(DiscordOperatorAlertSender.class);
 
-            context.getBean(OperatorAlertPort.class).sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 12, 2),
-                    "Trending 수집에 실패했습니다.");
+            context.getBean(OperatorAlertPort.class)
+                    .sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 12, 2), "Trending 수집에 실패했습니다.");
 
             List<Path> files = files();
             assertThat(files).singleElement().satisfies(file -> {
@@ -66,7 +71,8 @@ class OperatorAlertConfigurationTest {
 
     @Test
     void dev_프로필은_주소_없이_뜨고_파일_구현을_쓰며_외부_요청이_없다() {
-        runner().withPropertyValues("spring.profiles.active=dev",
+        runner().withPropertyValues(
+                        "spring.profiles.active=dev",
                         "gitjoop.secrets.resend-api-key=", // dev는 Resend 키가 있으면 뜨지 않는다 (BE-035)
                         "gitjoop.secrets.discord-webhook-url=")
                 .run(context -> {
@@ -74,8 +80,8 @@ class OperatorAlertConfigurationTest {
                     assertThat(context.getBean(OperatorAlertPort.class)).isInstanceOf(FileOperatorAlertSender.class);
                     assertThat(context).doesNotHaveBean(DiscordOperatorAlertSender.class);
 
-                    context.getBean(OperatorAlertPort.class).sendAlert(AlertType.COLLECT_FAILED,
-                            LocalDate.of(2026, 12, 2), "Trending 수집에 실패했습니다.");
+                    context.getBean(OperatorAlertPort.class)
+                            .sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 12, 2), "Trending 수집에 실패했습니다.");
                     assertThat(files()).singleElement();
                     discord.verify(); // 외부 요청 없음
                 });
@@ -85,15 +91,19 @@ class OperatorAlertConfigurationTest {
     void local이_아닌_프로필에서_주소가_비었거나_http면_시작되지_않는다() {
         runner().withPropertyValues("gitjoop.secrets.discord-webhook-url=").run(context -> {
             assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure()).rootCause()
-                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("DISCORD_WEBHOOK_URL");
+            assertThat(context.getStartupFailure())
+                    .rootCause()
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("DISCORD_WEBHOOK_URL");
         });
         runner().run(context -> assertThat(context).hasFailed()); // 값 자체가 없을 때도
         runner().withPropertyValues("gitjoop.secrets.discord-webhook-url=http://discord.test/api/webhooks/1/test")
                 .run(context -> {
                     assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure()).rootCause()
-                            .hasMessageContaining("https://").hasMessageNotContaining("discord.test");
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .hasMessageContaining("https://")
+                            .hasMessageNotContaining("discord.test");
                 });
     }
 

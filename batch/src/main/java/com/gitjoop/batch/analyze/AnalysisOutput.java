@@ -14,8 +14,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>응답 내용은 검증하지 않는다(DEC-14). 다만 정해진 형식으로 읽을 수 없으면(JSON이 아님, 객체가 아님,
  * 문자열 필드 {@code hook}·{@code oneLiner}·{@code easyExplanation}·{@code detail}이 없음) 읽기 실패로 보고 짧은 소개가 된다 (F-024).
  */
-public record AnalysisOutput(String hook, String oneLiner, String easyExplanation, String reason,
-                             List<String> evidenceIds, String detail) {
+public record AnalysisOutput(
+        String hook, String oneLiner, String easyExplanation, String reason, List<String> evidenceIds, String detail) {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -90,7 +90,11 @@ public record AnalysisOutput(String hook, String oneLiner, String easyExplanatio
      * 세 형식 밖의 값이나 입력에 주지 않은 릴리스 태그는 버린다.
      */
     public List<String> evidenceIdsWithin(Set<String> allowed) {
-        return evidenceIds.stream().map(String::strip).filter(allowed::contains).distinct().toList();
+        return evidenceIds.stream()
+                .map(String::strip)
+                .filter(allowed::contains)
+                .distinct()
+                .toList();
     }
 
     static String toJsonArray(List<String> values) {

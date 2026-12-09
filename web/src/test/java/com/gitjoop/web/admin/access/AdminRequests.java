@@ -15,8 +15,7 @@ public final class AdminRequests {
     /** MockMvc의 관리 포트 = {@code gitjoop.admin.port} 기본값. */
     public static final int ADMIN_PORT = 9090;
 
-    private AdminRequests() {
-    }
+    private AdminRequests() {}
 
     /** 관리 포트로 들어온 요청: 받은 커넥터 포트 = 관리 포트, {@code Host}는 브라우저가 보낸 값(터널이면 19090). */
     public static MockHttpServletRequestBuilder admin(MockHttpServletRequestBuilder request, String host) {

@@ -44,7 +44,8 @@ class VerificationAcceptanceTest extends SubscriptionAcceptanceSupport {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(viewName(result)).isEqualTo("pages/verify-done");
         assertThat(status(EMAIL)).isEqualTo("ACTIVE");
-        assertThat(((Timestamp) subscriber(EMAIL).get("activated_at")).toInstant()).isEqualTo(confirmedAt);
+        assertThat(((Timestamp) subscriber(EMAIL).get("activated_at")).toInstant())
+                .isEqualTo(confirmedAt);
     }
 
     @Test
@@ -111,7 +112,8 @@ class VerificationAcceptanceTest extends SubscriptionAcceptanceSupport {
         Instant resubscribedAt = clock.instant();
 
         String newToken = subscribeAndGetToken(EMAIL);
-        assertThat(((Timestamp) subscriber(EMAIL).get("consented_at")).toInstant()).isEqualTo(resubscribedAt);
+        assertThat(((Timestamp) subscriber(EMAIL).get("consented_at")).toInstant())
+                .isEqualTo(resubscribedAt);
 
         clock.advance(TTL); // 첫 신청 후 44시간, 다시 신청 후 24시간
         assertThat(viewName(openLink(newToken))).isEqualTo("pages/verify");

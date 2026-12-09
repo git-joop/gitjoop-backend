@@ -50,8 +50,11 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
     /** 발송 시각: 그날 08:00 KST (DEC-11). */
     static final LocalTime SEND_TIME = LocalTime.of(8, 0);
 
-    @Autowired private PrepareStep prepareStep;
-    @Autowired private SendStep sendStep;
+    @Autowired
+    private PrepareStep prepareStep;
+
+    @Autowired
+    private SendStep sendStep;
 
     // ── 정기 메일 ─────────────────────────────────────────────────
 
@@ -93,8 +96,7 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
         Matcher m = MailLinks.UNSUBSCRIBE_URL.matcher(sent.mail().text());
         assertThat(m.find()).as("정기 메일 텍스트 본문에 수신 거부 링크가 있다").isTrue();
         String token = m.group(1);
-        assertThat(sent.mail().html()).as("정기 메일 HTML 본문에도 같은 수신 거부 링크가 있다")
-                .contains(UNSUBSCRIBE_URL_PREFIX + token);
+        assertThat(sent.mail().html()).as("정기 메일 HTML 본문에도 같은 수신 거부 링크가 있다").contains(UNSUBSCRIBE_URL_PREFIX + token);
         return token;
     }
 
@@ -103,7 +105,9 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
         String header = sent.mail().headers().get("List-Unsubscribe");
         assertThat(header).as("List-Unsubscribe 헤더").isNotNull();
         Matcher m = MailLinks.ONE_CLICK_HEADER.matcher(header);
-        assertThat(m.matches()).as("List-Unsubscribe 헤더가 <%s…> 형식이다: %s", ONE_CLICK_URL_PREFIX, header).isTrue();
+        assertThat(m.matches())
+                .as("List-Unsubscribe 헤더가 <%s…> 형식이다: %s", ONE_CLICK_URL_PREFIX, header)
+                .isTrue();
         return m.group(1);
     }
 
@@ -114,8 +118,7 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
         return """
                 {"type":"email.bounced","created_at":"2026-11-25T23:00:00.000Z","data":{"email_id":"%s",\
                 "from":"hello@gitjoop.test","to":["%s"],"subject":"%s",\
-                "bounce":{"message":"bounce","subType":"General","type":"%s"}}}"""
-                .formatted(sent.messageId(), sent.mail().to(), "subject", bounceType);
+                "bounce":{"message":"bounce","subType":"General","type":"%s"}}}""".formatted(sent.messageId(), sent.mail().to(), "subject", bounceType);
     }
 
     /** {@code email.complained}(스팸 신고) 본문. */
@@ -131,8 +134,7 @@ abstract class UnsubscribeAcceptanceSupport extends AcceptanceTest {
     private static String event(String type, SentMail sent) {
         return """
                 {"type":"%s","created_at":"2026-11-25T23:00:00.000Z","data":{"email_id":"%s",\
-                "from":"hello@gitjoop.test","to":["%s"],"subject":"subject"}}"""
-                .formatted(type, sent.messageId(), sent.mail().to());
+                "from":"hello@gitjoop.test","to":["%s"],"subject":"subject"}}""".formatted(type, sent.messageId(), sent.mail().to());
     }
 
     /** 새 이벤트 ID로 서명한 웹훅을 보낸다. */

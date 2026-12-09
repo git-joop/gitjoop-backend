@@ -45,8 +45,13 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>경합을 정해진 순서로 만들기 위해, 실제 리포지토리에 위임하는 목으로 {@code findForUpdateByEmail}만 바꾼
  * 서비스를 직접 만든다. 나머지(트랜잭션 관리자, 설정, Clock)는 실제 빈이다.
  */
-@SpringBootTest(classes = CoreTestApplication.class, properties = {
-        TestGitjoopProperties.PUBLIC_BASE_URL, TestGitjoopProperties.OPERATOR_ADDRESS, TestGitjoopProperties.FROM_ADDRESS})
+@SpringBootTest(
+        classes = CoreTestApplication.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS
+        })
 @Import({PostgresContainerConfiguration.class, SubscriptionServiceTest.Fakes.class})
 class SubscriptionLogSafetyTest {
 
@@ -62,12 +67,23 @@ class SubscriptionLogSafetyTest {
         }
     }
 
-    @Autowired SubscriptionService service;
-    @Autowired SubscriberRepository subscribers;
-    @Autowired PlatformTransactionManager transactionManager;
-    @Autowired GitjoopProperties properties;
-    @Autowired MutableClock clock;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    SubscriptionService service;
+
+    @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
+    @Autowired
+    GitjoopProperties properties;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     final ConcurrentRecordingMail mail = new ConcurrentRecordingMail();
     ListAppender<ILoggingEvent> logs;
@@ -93,8 +109,8 @@ class SubscriptionLogSafetyTest {
     }
 
     private SubscriptionService serviceWith(SubscriberRepository repository) {
-        return new SubscriptionService(repository, mail, VerificationMailExecutor.sync(), transactionManager, clock,
-                properties);
+        return new SubscriptionService(
+                repository, mail, VerificationMailExecutor.sync(), transactionManager, clock, properties);
     }
 
     private long rowCount() {
@@ -127,12 +143,14 @@ class SubscriptionLogSafetyTest {
         AtomicInteger lookups = new AtomicInteger();
         // 두 신청이 모두 "행 없음"을 본 뒤에야 넣도록 맞춘다. 그러면 한쪽은 반드시 유일 제약에 걸린다.
         doAnswer(invocation -> {
-            Optional<Subscriber> found = subscribers.findForUpdateByEmail(invocation.getArgument(0));
-            if (lookups.incrementAndGet() <= 2) {
-                bothLookedUp.await(10, TimeUnit.SECONDS);
-            }
-            return found;
-        }).when(repository).findForUpdateByEmail(anyString());
+                    Optional<Subscriber> found = subscribers.findForUpdateByEmail(invocation.getArgument(0));
+                    if (lookups.incrementAndGet() <= 2) {
+                        bothLookedUp.await(10, TimeUnit.SECONDS);
+                    }
+                    return found;
+                })
+                .when(repository)
+                .findForUpdateByEmail(anyString());
         SubscriptionService concurrent = serviceWith(repository);
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -186,12 +204,14 @@ class SubscriptionLogSafetyTest {
 
         SubscriberRepository repository = delegatingRepository();
         // 첫 조회만 "없음"(상대가 막 넣은 상황) → 유일 제약 → 재시도에서 실제 행을 찾는다.
-        doReturn(Optional.empty()).doAnswer(invocation -> subscribers.findForUpdateByEmail(invocation.getArgument(0)))
-                .when(repository).findForUpdateByEmail(anyString());
+        doReturn(Optional.empty())
+                .doAnswer(invocation -> subscribers.findForUpdateByEmail(invocation.getArgument(0)))
+                .when(repository)
+                .findForUpdateByEmail(anyString());
         SubscriptionService inner = serviceWith(repository);
 
-        SubscribeResult result = new TransactionTemplate(transactionManager)
-                .execute(status -> inner.subscribe(EMAIL, true));
+        SubscribeResult result =
+                new TransactionTemplate(transactionManager).execute(status -> inner.subscribe(EMAIL, true));
 
         assertThat(result.isAccepted()).isTrue();
         assertThat(rowCount()).isEqualTo(1);
@@ -214,8 +234,9 @@ class SubscriptionLogSafetyTest {
             assertThat(event.getLevel()).isEqualTo(Level.INFO);
             assertThat(event.getFormattedMessage()).contains("subscriberId=" + stored.getId());
         });
-        assertThat(events()).allSatisfy(event ->
-                assertThat(event.getFormattedMessage()).doesNotContain(stored.getUnsubscribeToken()));
+        assertThat(events())
+                .allSatisfy(
+                        event -> assertThat(event.getFormattedMessage()).doesNotContain(stored.getUnsubscribeToken()));
         assertNoEmailInLogs();
     }
 

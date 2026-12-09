@@ -62,7 +62,9 @@ class FakeExternalClientsTest {
     @Test
     void LLM_성공_끝난_이유_토큰_실패를_정한다() {
         FakeLlmClient client = new FakeLlmClient(clock);
-        client.forPrompt("owner1/repo1", FakeLlmClient.Behavior.success("{\"hook\":\"h\"}").withTokens(123, 45));
+        client.forPrompt(
+                "owner1/repo1",
+                FakeLlmClient.Behavior.success("{\"hook\":\"h\"}").withTokens(123, 45));
         client.forPrompt("owner2/repo2", FakeLlmClient.Behavior.stop(StopReason.REFUSAL));
         client.forPrompt("owner3/repo3", FakeLlmClient.Behavior.failure());
 

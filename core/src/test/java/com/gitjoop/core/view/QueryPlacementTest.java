@@ -35,7 +35,8 @@ class QueryPlacementTest {
 
     @Test
     void core_view에는_createQuery가_없다() {
-        assertThat(javaFiles(VIEW_MAIN)).isNotEmpty()
+        assertThat(javaFiles(VIEW_MAIN))
+                .isNotEmpty()
                 .allSatisfy(file -> assertThat(read(file)).as(file.toString()).doesNotContain("createQuery"));
     }
 
@@ -47,7 +48,8 @@ class QueryPlacementTest {
                 .filter(Files::isDirectory)
                 .flatMap(dir -> javaFiles(dir).stream())
                 .toList();
-        assertThat(files).isNotEmpty()
+        assertThat(files)
+                .isNotEmpty()
                 .allSatisfy(file -> assertThat(read(file)).as(file.toString()).doesNotContain(rewrite));
     }
 
@@ -57,8 +59,8 @@ class QueryPlacementTest {
         assertThat(methodNames(IntroductionRepository.class)).doesNotContain("findByRun" + "AndRepo");
         assertThat(methodNames(DeliveryRepository.class)).doesNotContain("findBy" + "Run");
         assertThat(Arrays.stream(DigestAssembler.class.getDeclaredMethods())
-                .filter(m -> m.getName().equals("assemble"))
-                .map(Method::getParameterCount))
+                        .filter(m -> m.getName().equals("assemble"))
+                        .map(Method::getParameterCount))
                 .containsExactly(4);
     }
 

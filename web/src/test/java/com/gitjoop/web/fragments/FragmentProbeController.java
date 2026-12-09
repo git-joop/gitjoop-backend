@@ -25,11 +25,12 @@ class FragmentProbeController {
     }
 
     @GetMapping(PATH)
-    String probe(@RequestParam(defaultValue = "blank") String form,
-                 @RequestParam(defaultValue = "false") boolean compact,
-                 @RequestParam(defaultValue = "false") boolean noindex,
-                 @RequestParam(defaultValue = "true") boolean withErrors,
-                 Model model) {
+    String probe(
+            @RequestParam(defaultValue = "blank") String form,
+            @RequestParam(defaultValue = "false") boolean compact,
+            @RequestParam(defaultValue = "false") boolean noindex,
+            @RequestParam(defaultValue = "true") boolean withErrors,
+            Model model) {
         model.addAttribute("cards", samples.digestFull().top10());
         model.addAttribute("form", samples.form(form));
         if (withErrors) { // GET W1·W2는 errors를 넣지 않을 수 있다 (05-tickets.md §3, gitjoop-docs#19)

@@ -28,7 +28,8 @@ class CardStyleTest {
 
     static final Path SITE_CSS = Path.of("src/main/resources/static/site.css");
 
-    @Autowired MockMvc mvc;
+    @Autowired
+    MockMvc mvc;
 
     final SampleViews samples = new SampleViews("https://gitjoop.test");
 
@@ -43,21 +44,27 @@ class CardStyleTest {
     void 카드_안_소제목과_블록_간격_규칙이_있다() {
         String css = css();
         assertThat(css).containsPattern("(?m)^\\.intro-easy h4,\\s*\\.intro-reason h4\\s*\\{[^}]*font-size:");
-        assertThat(css).containsPattern("(?m)^\\.intro-easy,\\s*\\.intro-reason,\\s*\\.intro-detail\\s*\\{[^}]*margin:");
+        assertThat(css)
+                .containsPattern("(?m)^\\.intro-easy,\\s*\\.intro-reason,\\s*\\.intro-detail\\s*\\{[^}]*margin:");
         assertThat(rule(".card > :last-child")).contains("margin-bottom: 0;");
     }
 
     @Test
     void reason_블록은_인용_요소가_아닌_div이고_근거_문구를_품는다() throws Exception {
-        String html = mvc.perform(get(ArchivePageProbeController.PATH + "archive-detail").param("scenario", "full"))
+        String html = mvc.perform(
+                        get(ArchivePageProbeController.PATH + "archive-detail").param("scenario", "full"))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         assertThat(html).doesNotContain("<blockquote");
         RepoCardView withReason = samples.digestFull().top10().stream()
                 .filter(c -> c.kind() == CardKind.FULL && c.reason() != null && c.evidenceText() != null)
-                .findFirst().orElseThrow();
+                .findFirst()
+                .orElseThrow();
         String block = ArchivePagesTest.cardBlock(html, withReason.anchorId());
-        Matcher reason = Pattern.compile("(?s)<div class=\"intro-reason\">(.*?)</div>").matcher(block);
+        Matcher reason =
+                Pattern.compile("(?s)<div class=\"intro-reason\">(.*?)</div>").matcher(block);
         assertThat(reason.find()).as("intro-reason 블록").isTrue();
         assertThat(reason.group(1)).contains("왜 주목받나요?", "근거: " + withReason.evidenceText());
     }
@@ -71,7 +78,8 @@ class CardStyleTest {
     }
 
     static String rule(String selector) {
-        Matcher m = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}").matcher(css());
+        Matcher m = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}")
+                .matcher(css());
         assertThat(m.find()).as("site.css에 '%s' 규칙이 있다", selector).isTrue();
         return m.group(1);
     }

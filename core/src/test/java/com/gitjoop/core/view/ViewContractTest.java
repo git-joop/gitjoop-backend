@@ -44,27 +44,38 @@ class ViewContractTest {
     static Stream<Arguments> records() {
         return Stream.of(
                 Arguments.of(SiteView.class, "String name, String baseUrl, String contact, String mailProcessor"),
-                Arguments.of(ThemeView.class, "Map<String, String> light, Map<String, String> dark, "
-                        + "String fontWeb, String fontMail, String logoText"),
+                Arguments.of(
+                        ThemeView.class,
+                        "Map<String, String> light, Map<String, String> dark, "
+                                + "String fontWeb, String fontMail, String logoText"),
                 Arguments.of(PageMeta.class, "String title, String description, boolean noindex"),
-                Arguments.of(DigestView.class, "LocalDate date, String dateLabel, String shortDateLabel, "
-                        + "boolean preview, String subject, String preheader, int totalCount, "
-                        + "List<RepoCardView> top10, String archiveUrl, String pageUrl"),
-                Arguments.of(RepoCardView.class, "CardKind kind, String fullName, String githubUrl, String anchorId, "
-                        + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
-                        + "RankTrend trend, String todayStars, String totalStars, String ageLabel, "
-                        + "String hook, String oneLiner, String easyExplanation, String reason, String evidenceText, "
-                        + "String detail"),
+                Arguments.of(
+                        DigestView.class,
+                        "LocalDate date, String dateLabel, String shortDateLabel, "
+                                + "boolean preview, String subject, String preheader, int totalCount, "
+                                + "List<RepoCardView> top10, String archiveUrl, String pageUrl"),
+                Arguments.of(
+                        RepoCardView.class,
+                        "CardKind kind, String fullName, String githubUrl, String anchorId, "
+                                + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
+                                + "RankTrend trend, String todayStars, String totalStars, String ageLabel, "
+                                + "String hook, String oneLiner, String easyExplanation, String reason, String evidenceText, "
+                                + "String detail"),
                 Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items"),
-                Arguments.of(ArchiveItemView.class, "LocalDate date, String dateLabel, String url, "
-                        + "String headline, int totalCount"),
-                Arguments.of(RepoPageView.class, "String fullName, String githubUrl, String totalStars, "
-                        + "String ageLabel, RepoCardView latestIntro, String latestIntroDateLabel, "
-                        + "List<IntroHistoryView> history"),
-                Arguments.of(IntroHistoryView.class, "LocalDate date, String shortDateLabel, String rankLabel, "
-                        + "String volumeLabel, String url"),
+                Arguments.of(
+                        ArchiveItemView.class,
+                        "LocalDate date, String dateLabel, String url, " + "String headline, int totalCount"),
+                Arguments.of(
+                        RepoPageView.class,
+                        "String fullName, String githubUrl, String totalStars, "
+                                + "String ageLabel, RepoCardView latestIntro, String latestIntroDateLabel, "
+                                + "List<IntroHistoryView> history"),
+                Arguments.of(
+                        IntroHistoryView.class,
+                        "LocalDate date, String shortDateLabel, String rankLabel, " + "String volumeLabel, String url"),
                 Arguments.of(SubscribeForm.class, "String email, boolean consent"),
-                Arguments.of(OperatorAlertView.class, "AlertType type, String typeLabel, LocalDate date, String message"));
+                Arguments.of(
+                        OperatorAlertView.class, "AlertType type, String typeLabel, LocalDate date, String message"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -82,9 +93,15 @@ class ViewContractTest {
         assertThat(names(CardKind.values())).containsExactly("FULL", "SHORT");
         assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
-        assertThat(names(AlertType.values())).containsExactly(
-                "COLLECT_FAILED", "COLLECT_MISSED", "SEND_MISSED", "SEND_INTERRUPTED", "AI_COST_LIMIT",
-                "ALL_SHORT", "STEP_FAILED");
+        assertThat(names(AlertType.values()))
+                .containsExactly(
+                        "COLLECT_FAILED",
+                        "COLLECT_MISSED",
+                        "SEND_MISSED",
+                        "SEND_INTERRUPTED",
+                        "AI_COST_LIMIT",
+                        "ALL_SHORT",
+                        "STEP_FAILED");
     }
 
     /** §3의 "…로 삭제" 주석에 적힌 record·필드가 남아 있지 않다 (BE-016). */
@@ -92,10 +109,11 @@ class ViewContractTest {
     void 삭제한_record와_필드가_없다() {
         assertThatThrownBy(() -> Class.forName("com.gitjoop.core.view.BadgeView"))
                 .isInstanceOf(ClassNotFoundException.class);
-        assertThat(componentNames(DigestView.class)).doesNotContain(
-                "top10Count", "newCount", "stayingCount", "countSummary", "newRepos", "unanalyzed", "staying");
-        assertThat(componentNames(RepoCardView.class)).doesNotContain(
-                "badges", "releaseLabel", "changeSummary", "streakLabel");
+        assertThat(componentNames(DigestView.class))
+                .doesNotContain(
+                        "top10Count", "newCount", "stayingCount", "countSummary", "newRepos", "unanalyzed", "staying");
+        assertThat(componentNames(RepoCardView.class))
+                .doesNotContain("badges", "releaseLabel", "changeSummary", "streakLabel");
         assertThat(componentNames(ArchiveItemView.class)).doesNotContain("countSummary");
     }
 
@@ -104,9 +122,11 @@ class ViewContractTest {
     void 연속_탑10_값이_core에_없다() {
         assertThat(componentNames(com.gitjoop.core.view.digest.DigestRow.class)).doesNotContain("top10StreakDays");
         assertThat(Arrays.stream(com.gitjoop.core.intro.Introduction.class.getDeclaredFields())
-                .map(java.lang.reflect.Field::getName)).doesNotContain("top10StreakDays");
+                        .map(java.lang.reflect.Field::getName))
+                .doesNotContain("top10StreakDays");
         assertThat(Arrays.stream(com.gitjoop.core.view.format.DisplayText.class.getDeclaredMethods())
-                .map(java.lang.reflect.Method::getName)).doesNotContain("streakLabel");
+                        .map(java.lang.reflect.Method::getName))
+                .doesNotContain("streakLabel");
         assertThat(Arrays.stream(com.gitjoop.core.intro.IntroVolume.values()).map(Enum::name))
                 .containsExactly("FULL", "SHORT");
     }
@@ -115,26 +135,38 @@ class ViewContractTest {
 
     static Stream<Arguments> adminRecords() {
         return Stream.of(
-                Arguments.of(AdminHeaderView.class,
+                Arguments.of(
+                        AdminHeaderView.class,
                         "RunEnvironment environment, String environmentLabel, boolean production"),
                 Arguments.of(AdminRunListView.class, "List<AdminRunRowView> rows, String todayValue"),
-                Arguments.of(AdminRunRowView.class, "LocalDate date, String dateLabel, String url, String status, "
-                        + "String statusLabel, boolean running, String collectSummary, int fullCount, int shortCount, "
-                        + "String shortReasons, String aiCost, String sendSummary, boolean preview, List<String> alerts"),
-                Arguments.of(AdminRunDetailView.class, "AdminRunRowView summary, boolean exists, "
-                        + "List<AdminRepoView> repos, String mailUrl, boolean previewResendable, boolean batchRunnable"),
-                Arguments.of(AdminRepoView.class, "int rank, String rankLabel, String fullName, String githubUrl, "
-                        + "String anchorId, String volumeLabel, String shortReasonLabel, String shortReasonDetail, "
-                        + "String analysisStatus, String aiRawOutput, String aiFailureReason, String cost, "
-                        + "String analyzedAtLabel, String inputUrl, String reanalyzeUrl, boolean reanalyzable"),
-                Arguments.of(AdminAnalysisInputView.class, "LocalDate date, String dateLabel, String fullName, "
-                        + "String backUrl, String systemPrompt, String userPrompt"),
-                Arguments.of(AdminSettingsView.class, "String environmentLabel, boolean previewMode, String llmModel, "
-                        + "String llmEffort, String dailyCostLimit, boolean scheduleEnabled, boolean deadlineEnabled, "
-                        + "String publicBaseUrl, String operatorAddress, List<AdminSecretView> secrets"),
+                Arguments.of(
+                        AdminRunRowView.class,
+                        "LocalDate date, String dateLabel, String url, String status, "
+                                + "String statusLabel, boolean running, String collectSummary, int fullCount, int shortCount, "
+                                + "String shortReasons, String aiCost, String sendSummary, boolean preview, List<String> alerts"),
+                Arguments.of(
+                        AdminRunDetailView.class,
+                        "AdminRunRowView summary, boolean exists, "
+                                + "List<AdminRepoView> repos, String mailUrl, boolean previewResendable, boolean batchRunnable"),
+                Arguments.of(
+                        AdminRepoView.class,
+                        "int rank, String rankLabel, String fullName, String githubUrl, "
+                                + "String anchorId, String volumeLabel, String shortReasonLabel, String shortReasonDetail, "
+                                + "String analysisStatus, String aiRawOutput, String aiFailureReason, String cost, "
+                                + "String analyzedAtLabel, String inputUrl, String reanalyzeUrl, boolean reanalyzable"),
+                Arguments.of(
+                        AdminAnalysisInputView.class,
+                        "LocalDate date, String dateLabel, String fullName, "
+                                + "String backUrl, String systemPrompt, String userPrompt"),
+                Arguments.of(
+                        AdminSettingsView.class,
+                        "String environmentLabel, boolean previewMode, String llmModel, "
+                                + "String llmEffort, String dailyCostLimit, boolean scheduleEnabled, boolean deadlineEnabled, "
+                                + "String publicBaseUrl, String operatorAddress, List<AdminSecretView> secrets"),
                 Arguments.of(AdminSecretView.class, "String name, boolean present"),
-                Arguments.of(AdminConfirmView.class, "LocalDate date, String dateLabel, String dateValue, "
-                        + "String actionUrl, String cancelUrl"));
+                Arguments.of(
+                        AdminConfirmView.class,
+                        "LocalDate date, String dateLabel, String dateValue, " + "String actionUrl, String cancelUrl"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -147,15 +179,33 @@ class ViewContractTest {
     @Test
     void 관리_화면_enum과_포트_결과_값이_약속과_같다() {
         assertThat(names(RunEnvironment.values())).containsExactly("PRODUCTION", "DEVELOPMENT", "LOCAL");
-        assertThat(names(AdminNotice.values())).containsExactly(
-                "BATCH_STARTED", "BATCH_ALREADY_RUNNING", "BATCH_OTHER_DATE_RUNNING", "BATCH_ALREADY_SENT",
-                "BATCH_FUTURE_DATE", "REANALYZED", "REANALYZE_AI_FAILED", "REANALYZE_COST_LIMIT",
-                "REANALYZE_BATCH_RUNNING", "REANALYZE_NOT_ALLOWED", "REANALYZE_NO_DETAIL", "PREVIEW_SENT",
-                "PREVIEW_NOT_PREPARED", "PREVIEW_FAILED");
-        assertThat(names(BatchStartResult.values())).containsExactly(
-                "STARTED", "ALREADY_RUNNING", "OTHER_DATE_RUNNING", "ALREADY_SENT", "FUTURE_DATE");
-        assertThat(names(ReanalyzeResult.values())).containsExactly(
-                "DONE", "AI_FAILED", "COST_LIMIT", "BATCH_RUNNING", "NOT_ALLOWED_STATUS", "NO_DETAIL", "NOT_FOUND");
+        assertThat(names(AdminNotice.values()))
+                .containsExactly(
+                        "BATCH_STARTED",
+                        "BATCH_ALREADY_RUNNING",
+                        "BATCH_OTHER_DATE_RUNNING",
+                        "BATCH_ALREADY_SENT",
+                        "BATCH_FUTURE_DATE",
+                        "REANALYZED",
+                        "REANALYZE_AI_FAILED",
+                        "REANALYZE_COST_LIMIT",
+                        "REANALYZE_BATCH_RUNNING",
+                        "REANALYZE_NOT_ALLOWED",
+                        "REANALYZE_NO_DETAIL",
+                        "PREVIEW_SENT",
+                        "PREVIEW_NOT_PREPARED",
+                        "PREVIEW_FAILED");
+        assertThat(names(BatchStartResult.values()))
+                .containsExactly("STARTED", "ALREADY_RUNNING", "OTHER_DATE_RUNNING", "ALREADY_SENT", "FUTURE_DATE");
+        assertThat(names(ReanalyzeResult.values()))
+                .containsExactly(
+                        "DONE",
+                        "AI_FAILED",
+                        "COST_LIMIT",
+                        "BATCH_RUNNING",
+                        "NOT_ALLOWED_STATUS",
+                        "NO_DETAIL",
+                        "NOT_FOUND");
         assertThat(names(PreviewResendResult.values())).containsExactly("SENT", "NOT_PREPARED", "FAILED", "NOT_FOUND");
         assertThat(AdminPrompt.class.getPackageName()).isEqualTo("com.gitjoop.core.port");
         assertThat(fields(AdminPrompt.class)).isEqualTo("String systemPrompt, String userPrompt");
@@ -165,8 +215,7 @@ class ViewContractTest {
     void 관리_실행_포트_메서드가_약속과_같다() {
         assertThat(AdminBatchPort.class.isInterface()).isTrue();
         assertThat(AdminBatchPort.class.getPackageName()).isEqualTo("com.gitjoop.core.port");
-        assertThat(Arrays.stream(AdminBatchPort.class.getDeclaredMethods())
-                .map(ViewContractTest::signature))
+        assertThat(Arrays.stream(AdminBatchPort.class.getDeclaredMethods()).map(ViewContractTest::signature))
                 .containsExactlyInAnyOrder(
                         "Optional<AdminPrompt> analysisInput(LocalDate, String)",
                         "ReanalyzeResult reanalyze(LocalDate, String)",
@@ -176,8 +225,10 @@ class ViewContractTest {
     }
 
     private static String signature(Method m) {
-        return typeName(m.getGenericReturnType()) + " " + m.getName() + Arrays.stream(m.getGenericParameterTypes())
-                .map(ViewContractTest::typeName).collect(Collectors.joining(", ", "(", ")"));
+        return typeName(m.getGenericReturnType()) + " " + m.getName()
+                + Arrays.stream(m.getGenericParameterTypes())
+                        .map(ViewContractTest::typeName)
+                        .collect(Collectors.joining(", ", "(", ")"));
     }
 
     /** 04-ui-design.md §11.3 "실행 결과 안내" 표. */
@@ -242,19 +293,32 @@ class ViewContractTest {
         SampleViews samples = new SampleViews("https://gitjoop.test");
         AdminRunDetailView run = samples.adminRun("failed").model();
         StandardEvaluationContext context = new StandardEvaluationContext(Map.of(
-                "run", run, "runs", samples.adminRuns("list").model(), "notice", AdminNotice.REANALYZED,
-                "admin", samples.adminRuns("list").admin(), "settings", samples.adminSettings("production").model()));
+                "run",
+                run,
+                "runs",
+                samples.adminRuns("list").model(),
+                "notice",
+                AdminNotice.REANALYZED,
+                "admin",
+                samples.adminRuns("list").admin(),
+                "settings",
+                samples.adminSettings("production").model()));
         context.addPropertyAccessor(new MapAccessor());
         SpelExpressionParser parser = new SpelExpressionParser();
 
         assertThat(parser.parseExpression("run.repos[0].aiRawOutput").getValue(context))
-                .isEqualTo(run.repos().getFirst().aiRawOutput()).isNotNull();
-        assertThat(parser.parseExpression("run.summary.statusLabel").getValue(context)).isEqualTo("발송 끝");
-        assertThat(parser.parseExpression("runs.rows[0].alerts").getValue(context)).isInstanceOf(java.util.List.class);
+                .isEqualTo(run.repos().getFirst().aiRawOutput())
+                .isNotNull();
+        assertThat(parser.parseExpression("run.summary.statusLabel").getValue(context))
+                .isEqualTo("발송 끝");
+        assertThat(parser.parseExpression("runs.rows[0].alerts").getValue(context))
+                .isInstanceOf(java.util.List.class);
         assertThat(parser.parseExpression("notice.label").getValue(context)).isEqualTo("다시 분석했어요.");
         assertThat(parser.parseExpression("notice.success").getValue(context)).isEqualTo(true);
-        assertThat(parser.parseExpression("admin.environmentLabel").getValue(context)).isEqualTo("개발");
-        assertThat(parser.parseExpression("settings.secrets[0].present").getValue(context)).isEqualTo(true);
+        assertThat(parser.parseExpression("admin.environmentLabel").getValue(context))
+                .isEqualTo("개발");
+        assertThat(parser.parseExpression("settings.secrets[0].present").getValue(context))
+                .isEqualTo(true);
     }
 
     private static String fields(Class<? extends Record> type) {
@@ -264,7 +328,9 @@ class ViewContractTest {
     }
 
     private static java.util.List<String> componentNames(Class<? extends Record> type) {
-        return Arrays.stream(type.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName).toList();
+        return Arrays.stream(type.getRecordComponents())
+                .map(java.lang.reflect.RecordComponent::getName)
+                .toList();
     }
 
     private static String[] names(Enum<?>[] values) {
@@ -273,10 +339,11 @@ class ViewContractTest {
 
     private static String typeName(Type type) {
         if (type instanceof ParameterizedType p) {
-            return ((Class<?>) p.getRawType()).getSimpleName() + Arrays.stream(p.getActualTypeArguments())
-                    .map(ViewContractTest::typeName).collect(Collectors.joining(", ", "<", ">"));
+            return ((Class<?>) p.getRawType()).getSimpleName()
+                    + Arrays.stream(p.getActualTypeArguments())
+                            .map(ViewContractTest::typeName)
+                            .collect(Collectors.joining(", ", "<", ">"));
         }
         return ((Class<?>) type).getSimpleName();
     }
-
 }

@@ -22,7 +22,8 @@ class TestGitjoopPropertiesHelperTest {
         assertThatThrownBy(() -> TestGitjoopProperties.asMap("no-equals")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> TestGitjoopProperties.asMap("=value")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> TestGitjoopProperties.asMap("a=1", "a=2"))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("a");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("a");
     }
 
     @Test
@@ -34,8 +35,10 @@ class TestGitjoopPropertiesHelperTest {
     void requiredAndSecrets는_필수_값_뒤에_비밀값을_잇고_키가_겹치지_않는다() {
         String[] all = TestGitjoopProperties.requiredAndSecrets();
 
-        assertThat(all).hasSize(TestGitjoopProperties.REQUIRED.length + TestGitjoopProperties.SECRETS.length)
-                .startsWith(TestGitjoopProperties.REQUIRED).endsWith(TestGitjoopProperties.SECRETS);
+        assertThat(all)
+                .hasSize(TestGitjoopProperties.REQUIRED.length + TestGitjoopProperties.SECRETS.length)
+                .startsWith(TestGitjoopProperties.REQUIRED)
+                .endsWith(TestGitjoopProperties.SECRETS);
         assertThat(TestGitjoopProperties.asMap(all)).hasSize(all.length);
         assertThat(TestGitjoopProperties.PUBLIC_BASE_URL).endsWith("=" + TestGitjoopProperties.PUBLIC_BASE_URL_VALUE);
     }

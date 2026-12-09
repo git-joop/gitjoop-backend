@@ -65,8 +65,14 @@ class FakeGitHubClient implements GitHubClient {
     }
 
     static GitHubRelease release(String tag, String publishedAt) {
-        return new GitHubRelease(tag, tag, "- " + tag + " 노트", "https://github.com/x/y/releases/tag/" + tag,
-                Instant.parse(publishedAt), false, false);
+        return new GitHubRelease(
+                tag,
+                tag,
+                "- " + tag + " 노트",
+                "https://github.com/x/y/releases/tag/" + tag,
+                Instant.parse(publishedAt),
+                false,
+                false);
     }
 
     static GitHubRelease draft(String tag) {

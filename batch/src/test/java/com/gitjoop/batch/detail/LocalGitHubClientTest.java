@@ -13,7 +13,8 @@ class LocalGitHubClientTest {
     void 어떤_레포든_고정된_값을_돌려준다() {
         assertThat(client.fetchRepo("any", "repo").fullName()).isEqualTo("any/repo");
         assertThat(client.fetchRepo("any", "repo").createdAt()).isEqualTo(LocalGitHubClient.CREATED_AT);
-        assertThat(client.fetchReadme("a", "b")).hasValueSatisfying(readme -> assertThat(readme).contains("# 가짜 레포"));
+        assertThat(client.fetchReadme("a", "b"))
+                .hasValueSatisfying(readme -> assertThat(readme).contains("# 가짜 레포"));
         assertThat(client.fetchReadme("a", "b")).isEqualTo(client.fetchReadme("c", "d"));
         assertThat(client.fetchChangelog("a", "b")).isEmpty();
         assertThat(GitHubDetailStep.formalReleases(client.fetchReleases("a", "b")))
