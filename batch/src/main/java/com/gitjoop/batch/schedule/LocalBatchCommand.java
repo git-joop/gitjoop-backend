@@ -71,7 +71,7 @@ public class LocalBatchCommand implements ApplicationRunner {
             }
         }
         if (dates.isEmpty()) {
-            dates.add(LocalDate.now(clock.withZone(CoreConfiguration.ZONE)));
+            dates.add(LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE));
         }
         return dates;
     }

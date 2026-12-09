@@ -184,7 +184,7 @@ public class DefaultSendStep implements SendStep {
             Recipient recipient;
             try {
                 recipient = tx.execute(status -> claim(deliveryId));
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 // "보내는 중" 커밋 전 실패: 아직 보내지 않았으니 이 행만 실패로 둔다.
                 log.warn("{} 발송 행 {} 준비 실패: {}", run.getRunDate(), deliveryId, LogSafe.describe(e));
                 markFailed(deliveryId, null, e);
@@ -201,7 +201,7 @@ public class DefaultSendStep implements SendStep {
             } catch (CancellationException e) {
                 // 429 뒤 기다리는 중 인터럽트: 이 행은 "보내는 중"으로 남아 다시 보내지 않는다(§2.4).
                 throw cancelled(run, sent, failed, skipped);
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 if (Thread.currentThread().isInterrupted()) {
                     // 인터럽트를 HTTP 클라이언트가 오류로 바꿔 던졌을 수 있다. 실패로 기록하지 않는다(§2.3).
                     throw cancelled(run, sent, failed, skipped);
@@ -373,7 +373,7 @@ public class DefaultSendStep implements SendStep {
                     .setParameter("messageId", messageId)
                     .setParameter("id", deliveryId)
                     .executeUpdate());
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             // 이미 보냈다. 행은 "보내는 중"으로 남아 다시 보내지 않는다.
             log.error("발송 행 {} 보냄 기록 실패: {}", deliveryId, LogSafe.describe(e));
         }
@@ -387,7 +387,7 @@ public class DefaultSendStep implements SendStep {
                     .setParameter("reason", failureReason(recipient != null && recipient.operator(), cause))
                     .setParameter("id", deliveryId)
                     .executeUpdate());
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("발송 행 {} 실패 기록 실패: {}", deliveryId, LogSafe.describe(e));
         }
     }

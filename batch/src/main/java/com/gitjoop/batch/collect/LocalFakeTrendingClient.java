@@ -1,5 +1,6 @@
 package com.gitjoop.batch.collect;
 
+import com.gitjoop.core.config.CoreConfiguration;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -34,7 +35,7 @@ public class LocalFakeTrendingClient implements TrendingClient {
     /** 실행 날짜가 없으면 Clock의 오늘로 고른다. */
     @Override
     public List<TrendingItem> fetchDaily() {
-        return fetchDaily(LocalDate.now(clock));
+        return fetchDaily(LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE));
     }
 
     @Override

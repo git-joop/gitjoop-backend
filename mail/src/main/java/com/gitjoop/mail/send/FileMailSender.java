@@ -1,5 +1,6 @@
 package com.gitjoop.mail.send;
 
+import com.gitjoop.core.config.CoreConfiguration;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -33,7 +34,8 @@ public class FileMailSender implements MailSender {
 
     @Override
     public MailSendResult send(OutgoingMail mail) {
-        String id = STAMP.format(LocalDateTime.now(clock)) + "-" + sequence.incrementAndGet();
+        String id = STAMP.format(LocalDateTime.ofInstant(clock.instant(), CoreConfiguration.ZONE)) + "-"
+                + sequence.incrementAndGet();
         try {
             Files.createDirectories(directory);
             if (mail.html() != null) {

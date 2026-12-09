@@ -96,7 +96,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
 
     @Override
     public BatchStartResult startDailyBatch(LocalDate date) {
-        LocalDate today = LocalDate.now(clock.withZone(CoreConfiguration.ZONE));
+        LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
         if (date.isAfter(today)) {
             return BatchStartResult.FUTURE_DATE;
         }

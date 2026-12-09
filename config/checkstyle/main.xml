@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <module name="RegexpSingleline">
+        <property name="id" value="G-1-comment"/>
+        <property name="format" value="CHECKSTYLE\s*:\s*OFF|spotless\s*:\s*off|@SuppressFBWarnings"/>
+        <property name="message" value="[G-1] 검사를 끄지 않습니다. 코드를 고치거나, 규칙이 맞지 않으면 설계에 이슈로 물으세요. (design/06-code-rules.md G-1)"/>
+    </module>
+
+    <module name="TreeWalker">
+        <module name="SuppressWarnings">
+            <property name="id" value="G-1"/>
+            <property name="format" value="^.*$"/>
+            <message key="suppressed.warning.not.allowed" value="[G-1] 검사를 끄지 않습니다. 코드를 고치거나, 규칙이 맞지 않으면 설계에 이슈로 물으세요. (design/06-code-rules.md G-1)"/>
+        </module>
+        <module name="IllegalCatch">
+            <property name="id" value="B-6"/>
+            <property name="illegalClassNames" value="Exception, Throwable, java.lang.Exception, java.lang.Throwable"/>
+            <message key="illegal.catch" value="[B-6] catch (Exception)·catch (Throwable) 대신 catch (RuntimeException e)나 검사 예외 이름을 적어 잡으세요. (design/06-code-rules.md B-6)"/>
+        </module>
+    </module>
+</module>
