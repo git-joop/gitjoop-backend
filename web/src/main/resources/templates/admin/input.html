@@ -9,13 +9,13 @@
     <p><a th:href="@{${input.backUrl}}">돌아가기</a></p>
     <p class="hint">지금 설정으로 다시 만든 입력이에요. 실제 분석 때와 설정이 달랐다면 다를 수 있어요.</p>
 
-    <th:block th:if="${input.systemPrompt != null or input.userPrompt != null}">
+    <th:block th:if="${input.hasPrompt}">
         <h2>시스템 프롬프트</h2>
         <pre class="prompt" th:text="${input.systemPrompt}">시스템 프롬프트</pre>
         <h2>사용자 프롬프트</h2>
         <pre class="prompt" th:text="${input.userPrompt}">사용자 프롬프트</pre>
     </th:block>
-    <p class="empty" th:if="${input.systemPrompt == null and input.userPrompt == null}">그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.</p>
+    <p class="empty" th:unless="${input.hasPrompt}">그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.</p>
 </main>
 </body>
 </html>

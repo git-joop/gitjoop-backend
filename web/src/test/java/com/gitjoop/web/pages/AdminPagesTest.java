@@ -17,6 +17,7 @@ import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -135,19 +136,29 @@ class AdminPagesTest {
         };
     }
 
+    /** 관리 화면을 그려 그 페이지가 부르는 스타일시트를 이은 CSS (06 §6-2). 관리 자원은 관리 포트에서 받는다. */
+    String renderedAdminCss() throws Exception {
+        return RenderedCss.linked(mvc, render("runs", "list"), r -> admin(r, "localhost:19090"));
+    }
+
+    /** 렌더링한 CSS에서 {@code selector}의 {@code property} 값을 {@code var()}까지 푼 것. */
+    static String resolved(String css, String selector, String property) {
+        return RenderedCss.resolve(RenderedCss.declaration(css, selector, property), RenderedCss.rootVariables(css));
+    }
+
     @Test
-    void admin_css의_띠_배경은_운영_빨강_개발_파랑_로컬_회색이고_흰_글자와_명암비가_4_5_이상이다() throws IOException {
-        String css = adminCss();
-        assertThat(declaration(css, ".env-band", "color")).isEqualTo("#ffffff");
-        assertThat(declaration(css, ".env-band--production", "background")).isEqualTo("#b91c1c");
-        assertThat(declaration(css, ".env-band--development", "background")).isEqualTo("#1d4ed8");
-        assertThat(declaration(css, ".env-band--local", "background")).isEqualTo("#4b5563");
+    void admin_css의_띠_배경은_운영_빨강_개발_파랑_로컬_회색이고_흰_글자와_명암비가_4_5_이상이다() throws Exception {
+        String css = renderedAdminCss();
+        assertThat(resolved(css, ".env-band", "color")).isEqualTo("#ffffff");
+        assertThat(resolved(css, ".env-band--production", "background")).isEqualTo("#b91c1c");
+        assertThat(resolved(css, ".env-band--development", "background")).isEqualTo("#1d4ed8");
+        assertThat(resolved(css, ".env-band--local", "background")).isEqualTo("#4b5563");
         for (String bg : List.of("#b91c1c", "#1d4ed8", "#4b5563")) {
             assertThat(contrast("#ffffff", bg)).as(bg).isGreaterThanOrEqualTo(4.5);
         }
         // 운영 띠는 다른 둘보다 높다 (최소 48px, 나머지 32px)
-        assertThat(declaration(css, ".env-band", "min-height")).isEqualTo("32px");
-        assertThat(declaration(css, ".env-band--production", "min-height")).isEqualTo("48px");
+        assertThat(resolved(css, ".env-band", "min-height")).isEqualTo("32px");
+        assertThat(resolved(css, ".env-band--production", "min-height")).isEqualTo("48px");
     }
 
     @Test
@@ -180,12 +191,12 @@ class AdminPagesTest {
     }
 
     @Test
-    void 안내_줄은_success와_실패_색이_admin_css에_있다() throws IOException {
-        String css = adminCss();
-        assertThat(declaration(css, ".notice--success", "background")).isNotBlank();
-        assertThat(declaration(css, ".notice--warning", "background"))
+    void 안내_줄은_success와_실패_색이_admin_css에_있다() throws Exception {
+        String css = renderedAdminCss();
+        assertThat(resolved(css, ".notice--success", "background")).isNotBlank();
+        assertThat(resolved(css, ".notice--warning", "background"))
                 .isNotBlank()
-                .isNotEqualTo(declaration(css, ".notice--success", "background"));
+                .isNotEqualTo(resolved(css, ".notice--success", "background"));
     }
 
     // ── A1 날짜별 상태 ─────────────────────────────────────────

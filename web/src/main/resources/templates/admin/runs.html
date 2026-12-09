@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--/* A1 날짜별 상태 (04-ui-design.md §11.2, F-035). 모델: runs(AdminRunListView) + 관리 공통. */-->
-<head th:replace="~{admin/fragments :: head(${!runs.rows.?[running].isEmpty()})}"></head>
+<head th:replace="~{admin/fragments :: head(${runs.hasRunning})}"></head>
 <body class="admin">
 <header th:replace="~{admin/fragments :: top}"></header>
 <main class="admin-main">
@@ -15,8 +15,8 @@
     </form>
     <p class="hint">수집 실패·수집 놓침·발송 놓침인 날도 다시 실행할 수 있어요. Trending은 실행하는 지금의 목록이 고른 날짜로 저장되고, 07:50 마감 없이 분석해요. 오늘 날짜를 05:00 전에 끝까지 돌리면 그날 정기 배치는 돌지 않아요.</p>
 
-    <p class="empty" th:if="${runs.rows.isEmpty()}">아직 기록이 없어요.</p>
-    <div class="table-wrap" th:unless="${runs.rows.isEmpty()}">
+    <p class="empty" th:if="${#lists.isEmpty(runs.rows)}">아직 기록이 없어요.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(runs.rows)}">
         <table class="runs">
             <thead>
             <tr>

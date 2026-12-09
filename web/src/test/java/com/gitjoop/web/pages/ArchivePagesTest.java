@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -31,7 +34,9 @@ import org.springframework.test.web.servlet.MockMvc;
 class ArchivePagesTest {
 
     static final Path PAGES = Path.of("src/main/resources/templates/pages");
-    static final List<String> TEMPLATES = List.of("home", "archive-list", "archive-detail", "repo");
+    /** 화면 템플릿과, 그 화면이 부르는 digest·카드 조각(06 FS-4로 pages/archive-detail에서 옮김). */
+    static final List<String> TEMPLATES =
+            List.of("home", "archive-list", "archive-detail", "repo", "../fragments/digest", "../fragments/card");
 
     @Autowired
     MockMvc mvc;
@@ -369,15 +374,27 @@ class ArchivePagesTest {
 
     @Test
     void digest_조각은_archive_detail의_digest_조각이고_W9는_h1_W1은_h2로_날짜를_쓴다() throws Exception {
-        assertThat(read("archive-detail")).contains("th:fragment=\"digest(digest)\"");
-        assertThat(read("home")).contains("~{pages/archive-detail :: digest(${digest})}");
-        String date = samples.digestFull().dateLabel();
-        assertThat(render("archive-detail", "full")).contains("<h1 class=\"num\">" + date + "</h1>");
+        // 06 §6-2: W9·W1이 같은 digest 조각을 쓴다 → 같은 digest로 그린 두 화면의 section.digest 카드 목록 HTML이 같다
+        String detail = render("archive-detail", "full");
         String home = render("home", "latest");
+        assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
+        Element detailCards = digestCards(detail);
+        assertThat(detailCards.select("article.card, div.row"))
+                .hasSize(samples.digestFull().top10().size());
+        assertThat(digestCards(home).outerHtml()).isEqualTo(detailCards.outerHtml());
+        String date = samples.digestFull().dateLabel();
+        assertThat(detail).contains("<h1 class=\"num\">" + date + "</h1>");
         assertThat(home).contains("<h2 class=\"num\">" + date + "</h2>").doesNotContain("<h1 class=\"num\">" + date);
     }
 
     // ── 도우미 ────────────────────────────────────────────
+
+    /** {@code section.digest} 안 "오늘의 탑10" 카드 목록 섹션. */
+    static Element digestCards(String html) {
+        Elements sections = Jsoup.parse(html).select("section.digest > section.section");
+        assertThat(sections).hasSize(1);
+        return sections.first();
+    }
 
     static int count(String text, String part) {
         int n = 0;

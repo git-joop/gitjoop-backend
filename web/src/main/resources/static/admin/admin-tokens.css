@@ -1,0 +1,34 @@
+:root {
+    --admin-bg: #ffffff;
+    --admin-text: #111827;
+    --admin-link: #1d4ed8;
+    --admin-link-visited: #6d28d9;
+    --admin-band-text: #ffffff;
+    --admin-band-production: #b91c1c;
+    --admin-band-development: #1d4ed8;
+    --admin-band-local: #4b5563;
+    --admin-border: #e5e7eb;
+    --admin-surface: #f9fafb;
+    --admin-separator: #6b7280;
+    --admin-success-bg: #dcfce7;
+    --admin-success-text: #14532d;
+    --admin-warning-bg: #fef9c3;
+    --admin-warning-text: #713f12;
+    --admin-text-muted: #4b5563;
+    --admin-button-border: #9ca3af;
+    --admin-button-bg: #f3f4f6;
+    --admin-button-hover-bg: #e5e7eb;
+    --admin-danger: #b91c1c;
+    --admin-on-danger: #ffffff;
+    --admin-danger-hover: #991b1b;
+    --admin-table-head-bg: #f3f4f6;
+    --admin-running-bg: #1d4ed8;
+    --admin-running-text: #ffffff;
+    --admin-running-row-bg: #eff6ff;
+    --admin-summary-text: #374151;
+    --admin-present: #14532d;
+    --admin-absent: #b91c1c;
+    --admin-warning-box-border: #b91c1c;
+    --admin-warning-box-bg: #fef2f2;
+    --admin-warning-box-text: #7f1d1d;
+}

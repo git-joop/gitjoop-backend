@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -33,8 +34,10 @@ class NoExternalRequestTest {
     }
 
     @Test
-    void site_css가_외부_주소를_불러오지_않는다() {
-        assertThat(EXTERNAL_LOAD.matcher(WebAssets.siteCssWithoutComments()).find())
+    void site_css가_외부_주소를_불러오지_않는다() throws Exception {
+        assertThat(EXTERNAL_LOAD
+                        .matcher(RenderedCss.withoutComments(RenderedCss.publicPage(mvc)))
+                        .find())
                 .isFalse();
     }
 

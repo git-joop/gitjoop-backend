@@ -2,90 +2,17 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--/*
   W9 아카이브 날짜별 상세 (04-ui-design.md §7.6, F-012). 경로 GET /archive/{yyyy-MM-dd}, 모델: digest, site, theme, meta.
-
-  이 파일에는 W1(pages/home)도 쓰는 digest 조각이 함께 있다 (FE-002 "digest 조각(W1·W9 공용)", gitjoop-docs#63).
-    digest(digest)                     : 머리말(날짜, 오늘 주운 레포 N개) → "오늘의 탑10" 섹션 하나(top10 순위순).
-                                         부르는 쪽이 th:with="digestStandalone=true"(W9)이면 날짜가 <h1>, 없으면(W1) <h2>.
-    full-card(card)                    : 전체 소개 카드 (kind == FULL). id = anchorId, "이 레포의 지난 소개 →".
-    short-line(card)                   : 짧은 소개 한 줄 (그 밖). id = anchorId. 순위 · 순위 변화 · 이름(GitHub) · ★ 오늘 · 총 (§4.4).
-    intro-body(card)                   : 카드의 소개 글(hook 아래 칸 제외): oneLiner, 쉽게 말하면, 왜 주목받나요? + 근거, 자세한 분석(접힘).
-                                         W10(pages/repo)의 "가장 최근 소개"도 쓴다.
-  규칙:
-  - 템플릿은 DTO 값을 출력만 한다(03 §1). AI 글(hook, oneLiner, easyExplanation, reason, detail)은 모두 th:text, 줄바꿈은 .pre-line.
-  - 05-tickets.md §3의 현재 필드만 쓴다. 유형 배지·섹션 ③④·변화 소개 카드·연속 탑10 표시는 없다(gitjoop-docs#41).
-  - rankChange가 null이면 변화 표기를 숨긴다(fragments/rank). reason이 null이면 "왜 주목받나요?"와 근거를 모두 숨긴다(DEC-13).
-  - 웹에는 미리보기 띠가 없다(digest.preview를 쓰지 않음, 04 §4.1).
-  - 카드 내부 모양(.intro-easy, .intro-reason의 왼쪽 강조선 ┃, .intro-detail)은 site.css "카드 내부" 규칙이 만든다(gitjoop-docs#66).
+  본문은 W1(pages/home)과 같은 digest 조각(fragments/digest)이고, 날짜가 <h1>이다.
 */-->
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="page">
     <div class="container">
-        <th:block th:with="digestStandalone=true">
-            <section th:replace="~{pages/archive-detail :: digest(${digest})}"></section>
-        </th:block>
+        <section th:replace="~{fragments/digest :: digest(${digest}, true)}"></section>
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 
-<!--/* ── 조각 정의 (이 아래는 화면에 출력되지 않는다) ── */-->
-<th:block th:remove="all">
-
-<section class="digest" th:fragment="digest(digest)">
-    <div class="section">
-        <h1 th:if="${digestStandalone == true}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
-        <h2 th:unless="${digestStandalone == true}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
-        <p class="muted num" th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</p>
-    </div>
-    <section class="section" th:if="${!#lists.isEmpty(digest.top10)}">
-        <h2 class="section__title">오늘의 탑10</h2>
-        <th:block th:each="card : ${digest.top10}">
-            <!--/* th:replace는 th:if보다 먼저 실행되므로 조건은 감싸는 th:block에 둔다 */-->
-            <th:block th:if="${card.kind.name() == 'FULL'}">
-                <article th:replace="~{pages/archive-detail :: full-card(${card})}"></article>
-            </th:block>
-            <th:block th:unless="${card.kind.name() == 'FULL'}">
-                <div th:replace="~{pages/archive-detail :: short-line(${card})}"></div>
-            </th:block>
-        </th:block>
-    </section>
-    <p class="section muted" th:if="${#lists.isEmpty(digest.top10)}">오늘은 주울 게 없었어요</p>
-</section>
-
-<article class="card" th:fragment="full-card(card)" th:id="${card.anchorId}">
-    <p class="small"><span th:replace="~{fragments/rank :: rank(${card})}"></span></p>
-    <h3 class="pre-line" th:if="${card.hook != null}" th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</h3>
-    <p><a th:href="${card.githubUrl}" th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
-    <p class="muted small num"
-       th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
-    <th:block th:replace="~{pages/archive-detail :: intro-body(${card})}"></th:block>
-    <p class="small"><a th:href="${card.repoPageUrl}">이 레포의 지난 소개 →</a></p>
-</article>
-
-<div class="row" th:fragment="short-line(card)" th:id="${card.anchorId}">
-    <span th:replace="~{fragments/rank :: rank(${card})}"></span>
-    <a th:href="${card.githubUrl}" th:text="${card.fullName}">owner/repo-a</a>
-    <span class="muted small num" th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}|">★ 오늘 +2,104 · 총 45.2k</span>
-</div>
-
-<th:block th:fragment="intro-body(card)">
-    <p class="pre-line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
-    <div class="intro-easy" th:if="${card.easyExplanation != null}">
-        <h4>쉽게 말하면</h4>
-        <p class="pre-line" th:text="${card.easyExplanation}">동료에게 리뷰를 부탁하듯 …</p>
-    </div>
-    <div class="intro-reason" th:if="${card.reason != null}">
-        <h4>왜 주목받나요?</h4>
-        <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
-        <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
-    </div>
-    <details class="intro-detail" th:if="${card.detail != null}">
-        <summary>자세한 분석 펼치기</summary>
-        <p class="pre-line" th:text="${card.detail}">자세한 분석 …</p>
-    </details>
-</th:block>
-
-</th:block>
 </body>
 </html>

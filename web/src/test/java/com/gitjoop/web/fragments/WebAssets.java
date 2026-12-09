@@ -7,11 +7,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** web 모듈의 소스 파일(site.css, 템플릿)을 읽는 테스트 도우미. Gradle 테스트의 작업 폴더는 모듈 폴더다. */
+/** web 모듈의 템플릿 소스 파일을 읽는 테스트 도우미. Gradle 테스트의 작업 폴더는 모듈 폴더다. */
 final class WebAssets {
 
     static final Path RESOURCES = Path.of("src/main/resources");
-    static final Path SITE_CSS = RESOURCES.resolve("static/site.css");
     static final Path TEMPLATES = RESOURCES.resolve("templates");
     static final Path FRAGMENTS = TEMPLATES.resolve("fragments");
 
@@ -23,15 +22,6 @@ final class WebAssets {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    static String siteCss() {
-        return read(SITE_CSS);
-    }
-
-    /** CSS 주석을 뺀 site.css. */
-    static String siteCssWithoutComments() {
-        return siteCss().replaceAll("(?s)/\\*.*?\\*/", "");
     }
 
     /** web 모듈의 모든 템플릿(.html). */

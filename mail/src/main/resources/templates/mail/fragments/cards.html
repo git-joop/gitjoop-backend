@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--/*
   정기 메일(mail/daily.html) 카드 조각 (FE-004·FE-005, 04-ui-design.md §4.2·§4.4).
-  이 파일은 메일로 직접 보내지 않는다. 조각은 부르는 쪽이 정한 c(theme.light 색 토큰 Map)·font를 쓴다.
+  이 파일은 메일로 직접 보내지 않는다. 색은 theme.light['토큰'], 글꼴은 theme.fontMail.
   메일 노출 필드만 쓴다: easyExplanation·evidenceText·detail은 쓰지 않는다 (DEC-2, planning/02 §4.2).
 */-->
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
@@ -10,60 +10,57 @@
   <tr>
     <!--/* 섹션 제목 (이모지 없음) */-->
     <td th:fragment="sectionTitle(title)"
-        th:style="|padding:20px 4px 10px 4px;font-family:${font};font-size:17px;line-height:1.5;font-weight:bold;color:${c['text']};|"
+        th:style="|padding:20px 4px 10px 4px;font-family:${theme.fontMail};font-size:17px;line-height:1.5;font-weight:bold;color:${theme.light['text']};|"
         th:text="${title}">섹션 제목</td>
   </tr>
   <tr>
     <!--/* 카드 하나 (FE-005). kind == FULL이면 전체 소개 카드(§4.2), 그 밖이면 짧은 소개 한 줄(§4.4).
          순위 변화 색은 trend UP → up, DOWN → down, SAME → text-muted (§8.3). rankChange가 null이면 변화 표기를 숨긴다 (§5.2). */-->
-    <td th:fragment="card(card)" style="padding:0;"
-        th:with="kind=${card.kind.name()},
-                 trendName=${card.trend == null ? '' : card.trend.name()},
-                 trendColor=${trendName == 'UP' ? c['up'] : (trendName == 'DOWN' ? c['down'] : c['text-muted'])}">
+    <td th:fragment="card(card)" style="padding:0;">
 
       <!--/* ── 전체 소개 카드 (§4.2) ── */-->
-      <table th:if="${kind == 'FULL'}"
+      <table th:if="${card.full}"
              role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
         <tr>
           <td style="padding:6px 0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${c['surface']};border:1px solid ${c['border']};border-radius:8px;|"
-                   th:attr="bgcolor=${c['surface']}">
+                   th:style="|width:100%;background-color:${theme.light['surface']};border:1px solid ${theme.light['border']};border-radius:8px;|"
+                   th:attr="bgcolor=${theme.light['surface']}">
               <tr>
-                <td th:style="|padding:16px;font-family:${font};color:${c['text']};font-size:15px;line-height:1.7;|">
+                <td th:style="|padding:16px;font-family:${theme.fontMail};color:${theme.light['text']};font-size:15px;line-height:1.7;|">
                   <!--/* 순위·변화. 연속 탑10 일수는 쓰지 않는다 (04 §4.2) */-->
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
                       <td align="left" valign="middle"
-                          th:style="|font-family:${font};font-size:13px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;color:${c['text']};|"><span
+                          th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;white-space:nowrap;font-variant-numeric:tabular-nums;color:${theme.light['text']};|"><span
                           style="font-weight:bold;" th:text="${card.rankLabel}">3위</span><th:block
                           th:if="${card.rankChange != null}">&nbsp;&nbsp;<span
-                          th:style="|color:${trendColor};|" th:text="${card.rankChange}">▲4</span></th:block></td>
+                          th:style="|color:${theme.light[card.trendToken]};|" th:text="${card.rankChange}">▲4</span></th:block></td>
                     </tr>
                   </table>
 
                   <!--/* hook이 제목, 레포 이름은 그 아래 */-->
                   <p th:if="${card.hook != null}"
-                     th:style="|margin:10px 0 2px 0;font-family:${font};font-size:17px;line-height:1.5;font-weight:bold;color:${c['text']};word-break:keep-all;overflow-wrap:break-word;|"
+                     th:style="|margin:10px 0 2px 0;font-family:${theme.fontMail};font-size:17px;line-height:1.5;font-weight:bold;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"
                      th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</p>
-                  <p th:style="|margin:${card.hook != null ? '0' : '10px'} 0 4px 0;font-family:${font};font-size:${card.hook != null ? '14px' : '17px'};line-height:1.5;font-weight:bold;word-break:break-all;|"><a
+                  <p th:style="|margin:${card.hook != null ? '0' : '10px'} 0 4px 0;font-family:${theme.fontMail};font-size:${card.hook != null ? '14px' : '17px'};line-height:1.5;font-weight:bold;word-break:break-all;|"><a
                      th:href="${card.githubUrl}"
-                     th:style="|color:${c['accent']};text-decoration:none;|"
+                     th:style="|color:${theme.light['accent']};text-decoration:none;|"
                      th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
 
                   <!--/* ★ 오늘 · 총 · 나이 */-->
-                  <p th:style="|margin:0 0 10px 0;font-family:${font};font-size:13px;line-height:1.6;color:${c['text-muted']};font-variant-numeric:tabular-nums;|"
+                  <p th:style="|margin:0 0 10px 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};font-variant-numeric:tabular-nums;|"
                      th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
 
                   <p th:if="${card.oneLiner != null}"
-                     th:style="|margin:0 0 10px 0;font-family:${font};font-size:15px;line-height:1.7;color:${c['text']};word-break:keep-all;overflow-wrap:break-word;|"
+                     th:style="|margin:0 0 10px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"
                      th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
 
                   <!--/* reason 블록: null이면 블록 전체를 숨김 (DEC-13) */-->
                   <table th:if="${card.reason != null}"
                          role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 10px 0;">
                     <tr>
-                      <td th:style="|padding:2px 0 2px 12px;border-left:3px solid ${c['accent']};font-family:${font};font-size:14px;line-height:1.7;color:${c['text']};word-break:keep-all;overflow-wrap:break-word;|">
+                      <td th:style="|padding:2px 0 2px 12px;border-left:3px solid ${theme.light['accent']};font-family:${theme.fontMail};font-size:14px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|">
                         <strong style="display:block;">왜 주목받나요?</strong>
                         <span th:text="${card.reason}">어제 v2.0이 나오면서 ...</span>
                       </td>
@@ -71,7 +68,7 @@
                   </table>
 
                   <p style="margin:0;text-align:right;" align="right"><a th:href="${card.detailUrl}"
-                     th:style="|font-family:${font};font-size:14px;line-height:1.6;color:${c['accent']};text-decoration:none;font-weight:bold;|">자세히 보기 →</a></p>
+                     th:style="|font-family:${theme.fontMail};font-size:14px;line-height:1.6;color:${theme.light['accent']};text-decoration:none;font-weight:bold;|">자세히 보기 →</a></p>
                 </td>
               </tr>
             </table>
@@ -81,19 +78,19 @@
 
       <!--/* ── 짧은 소개 한 줄 (§4.4): 같은 순위 자리에 카드 대신 둔다.
            순위 · 순위 변화 · 이름(GitHub 링크) · ★ 오늘 · 총. 연속 탑10 일수·사유·Trending 원문 설명(#6)은 쓰지 않는다. */-->
-      <table th:unless="${kind == 'FULL'}"
+      <table th:unless="${card.full}"
              role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-             th:style="|width:100%;border-top:1px solid ${c['border']};border-bottom:1px solid ${c['border']};|">
+             th:style="|width:100%;border-top:1px solid ${theme.light['border']};border-bottom:1px solid ${theme.light['border']};|">
         <tr>
           <td valign="top"
-              th:style="|padding:10px 8px 10px 4px;width:1%;white-space:nowrap;font-family:${font};font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums;color:${c['text']};|"><span
+              th:style="|padding:10px 8px 10px 4px;width:1%;white-space:nowrap;font-family:${theme.fontMail};font-size:14px;line-height:1.7;font-variant-numeric:tabular-nums;color:${theme.light['text']};|"><span
               style="font-weight:bold;" th:text="${card.rankLabel}">3위</span><th:block
               th:if="${card.rankChange != null}">&nbsp;<span
-              th:style="|color:${trendColor};|" th:text="${card.rankChange}">▲1</span></th:block></td>
+              th:style="|color:${theme.light[card.trendToken]};|" th:text="${card.rankChange}">▲1</span></th:block></td>
           <td valign="top"
-              th:style="|padding:10px 4px 10px 0;font-family:${font};font-size:14px;line-height:1.7;color:${c['text-muted']};font-variant-numeric:tabular-nums;|"><a
+              th:style="|padding:10px 4px 10px 0;font-family:${theme.fontMail};font-size:14px;line-height:1.7;color:${theme.light['text-muted']};font-variant-numeric:tabular-nums;|"><a
               th:href="${card.githubUrl}"
-              th:style="|color:${c['accent']};text-decoration:none;font-weight:bold;word-break:break-all;|"
+              th:style="|color:${theme.light['accent']};text-decoration:none;font-weight:bold;word-break:break-all;|"
               th:text="${card.fullName}">owner/repo-a</a><br><span
               th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}|">★ 오늘 +2,104 · 총 45.2k</span></td>
         </tr>

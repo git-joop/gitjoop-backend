@@ -9,6 +9,7 @@ import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -111,7 +112,7 @@ class CommonFragmentsTest {
     void 유형_배지_조각과_스타일이_없다() throws Exception {
         // FE-005: 유형 배지(탑10·신규·재등장)는 지웠다 (04-ui-design.md §4.2, §6)
         assertThat(WebAssets.FRAGMENTS.resolve("badge.html")).doesNotExist();
-        assertThat(WebAssets.siteCssWithoutComments()).doesNotContain(".badge", "badge-");
+        assertThat(RenderedCss.withoutComments(RenderedCss.publicPage(mvc))).doesNotContain(".badge", "badge-");
         assertThat(page("")).doesNotContain("badge");
     }
 
@@ -121,13 +122,13 @@ class CommonFragmentsTest {
                     + "|newCount|stayingCount|newRepos|unanalyzed|staying|streakLabel|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
 
     @Test
-    void 웹_조각과_site_css에_삭제된_필드_이름이_없다() {
+    void 웹_조각과_site_css에_삭제된_필드_이름이_없다() throws Exception {
         for (var path : WebAssets.templates()) {
             if (path.startsWith(WebAssets.FRAGMENTS)) {
                 assertThat(WebAssets.read(path)).as(path.toString()).doesNotContainPattern(DELETED_FIELDS);
             }
         }
-        assertThat(WebAssets.siteCss())
+        assertThat(RenderedCss.publicPage(mvc))
                 .doesNotContainPattern(DELETED_FIELDS)
                 .doesNotContain("badge")
                 .doesNotContain("rank-change--new")

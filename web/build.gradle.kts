@@ -8,4 +8,5 @@ dependencies {
 
     testImplementation(testFixtures(project(":core")))
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.jsoup:jsoup:1.21.2")
 }

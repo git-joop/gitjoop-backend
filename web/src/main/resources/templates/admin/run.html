@@ -16,7 +16,7 @@
         </table>
     </div>
 
-    <div class="actions" th:if="${run.batchRunnable or run.previewResendable}">
+    <div class="actions" th:if="${run.hasActions}">
         <form method="post" th:if="${run.batchRunnable}" th:action="@{/admin/batch}">
             <input type="hidden" name="date" th:value="${run.summary.date}">
             <button type="submit">배치 실행</button>
@@ -29,7 +29,7 @@
     <p class="empty" th:unless="${run.exists}">이 날짜에는 배치 기록이 없어요.</p>
 
     <th:block th:if="${run.exists}">
-        <div class="table-wrap" th:unless="${run.repos.isEmpty()}">
+        <div class="table-wrap" th:unless="${#lists.isEmpty(run.repos)}">
             <table class="repos">
                 <thead>
                 <tr>
