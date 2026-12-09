@@ -1,0 +1,199 @@
+package com.gitjoop.web.rules;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Attribute;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+/**
+ * 렌더링 결과 검사 (06-code-rules.md §4 R-1~R-7, W-4, FS-2). 그린 HTML·텍스트를 받아 위반 메시지 목록을 돌려준다. 메시지는
+ * {@code [R-n] {페이지·메일 이름}: {무엇이 틀렸나}. {고칠 방법}. (design/06-code-rules.md R-n)} 모양이다. R-8(내부 링크)은 MockMvc로
+ * 불러야 해서 {@link RenderedPagesTest}가 본다.
+ */
+final class RenderedChecks {
+
+    static final Pattern LEFTOVER = Pattern.compile("\\bnull\\b|Optional\\[|\\?\\?|\\$\\{|\\[\\[");
+    static final Set<String> HIDDEN_INPUTS = Set.of("hidden", "submit", "button", "reset", "image");
+    static final String VIEW_PACKAGE = "com.gitjoop.core.view";
+
+    private RenderedChecks() {}
+
+    static String message(String id, String name, String what, String how) {
+        return "[" + id + "] " + name + ": " + what + ". " + how + ". (design/06-code-rules.md " + id + ")";
+    }
+
+    /** 웹 페이지 HTML: R-1~R-7(R-4는 W-4). */
+    static List<String> page(String name, String html) {
+        Document doc = Jsoup.parse(html);
+        List<String> out = new ArrayList<>();
+        int h1 = doc.select("h1").size();
+        if (h1 != 1) {
+            out.add(message("R-1", name, "<h1>이 " + h1 + "개입니다", "페이지마다 <h1>을 정확히 1개 두세요"));
+        }
+        out.addAll(langAndTitle(name, doc));
+        for (Element img : doc.select("img")) {
+            if (!img.hasAttr("alt")) {
+                out.add(message(
+                        "R-4",
+                        name,
+                        "<img src=\"" + img.attr("src") + "\">에 alt가 없습니다",
+                        "[W-4] <img>에 alt를" + " 다세요. 꾸밈 그림이면 alt=\"\"입니다"));
+            }
+        }
+        for (Element svg : doc.select("svg")) {
+            boolean labelled =
+                    svg.attr("role").equals("img") && !svg.attr("aria-label").isBlank();
+            if (!labelled && !svg.attr("aria-hidden").equals("true")) {
+                out.add(message(
+                        "R-4",
+                        name,
+                        "인라인 <svg>에 대체 글이 없습니다",
+                        "[W-4] role=\"img\"와 aria-label, 또는" + " aria-hidden=\"true\"를 다세요"));
+            }
+        }
+        for (Element input : doc.select("input, select, textarea")) {
+            if (input.tagName().equals("input")
+                    && HIDDEN_INPUTS.contains(input.attr("type").toLowerCase())) {
+                continue;
+            }
+            String id = input.id();
+            boolean labelled =
+                    (!id.isEmpty() && !doc.select("label[for=" + id + "]").isEmpty())
+                            || !input.parents().select("label").isEmpty()
+                            || !input.attr("aria-label").isBlank();
+            if (!labelled) {
+                String field = input.hasAttr("name") ? input.attr("name") : input.tagName();
+                out.add(message(
+                        "R-5",
+                        name,
+                        "입력칸 " + field + "에 label이 없습니다",
+                        "<label for=\"" + (id.isEmpty() ? field : id) + "\">을 다세요"));
+            }
+        }
+        out.addAll(resources(name, doc, null));
+        out.addAll(leftovers(name, doc));
+        return out;
+    }
+
+    /** 메일 HTML(웹이 내주는 메일 미리보기 등): R-2, R-3, R-6(메일 그림 예외), R-7. */
+    static List<String> mail(String name, String html, String publicBaseUrl) {
+        Document doc = Jsoup.parse(html);
+        List<String> out = new ArrayList<>(langAndTitle(name, doc));
+        out.addAll(resources(name, doc, publicBaseUrl));
+        out.addAll(leftovers(name, doc));
+        return out;
+    }
+
+    /** 메일 텍스트: R-7. */
+    static List<String> text(String name, String text) {
+        List<String> out = new ArrayList<>();
+        LEFTOVER.matcher(text).results().forEach(r -> {
+            String around = text.substring(Math.max(0, r.start() - 20), Math.min(text.length(), r.end() + 20))
+                    .replaceAll("\\s+", " ");
+            out.add(message(
+                    "R-7",
+                    name,
+                    "글자에 '" + r.group() + "'이 보입니다(…" + around + "…)",
+                    "값이 없으면 감추고 서버 화면 데이터에 빈 값 대신 표시용 글자를 넣으세요"));
+        });
+        return out;
+    }
+
+    private static List<String> langAndTitle(String name, Document doc) {
+        List<String> out = new ArrayList<>();
+        Element html = doc.selectFirst("html");
+        if (html == null || !html.attr("lang").equals("ko")) {
+            out.add(message("R-2", name, "<html lang=\"ko\">가 아닙니다", "<html lang=\"ko\">로 쓰세요"));
+        }
+        if (doc.title().isBlank()) {
+            out.add(message("R-3", name, "<title>이 비었습니다", "meta.title(메일은 제목)을 <title>에 넣으세요"));
+        }
+        return out;
+    }
+
+    /** R-6: 불러오는 자원이 앱 안 주소다. {@code publicBaseUrl}이 있으면(메일) 공개 기준 주소의 PNG 그림만 허용한다(M-2). */
+    private static List<String> resources(String name, Document doc, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (Element e : doc.select("link[href], script[src], img[src], source[src], source[srcset], iframe[src]")) {
+            String url = e.hasAttr("href") ? e.attr("href") : e.hasAttr("src") ? e.attr("src") : e.attr("srcset");
+            boolean internal = (url.startsWith("/") && !url.startsWith("//")) || url.startsWith("data:");
+            boolean mailImage = publicBaseUrl != null
+                    && e.tagName().equals("img")
+                    && url.startsWith(publicBaseUrl + "/brand/png/")
+                    && url.endsWith(".png");
+            if (publicBaseUrl != null ? !mailImage : !internal) {
+                out.add(message(
+                        "R-6",
+                        name,
+                        "<" + e.tagName() + ">가 " + url + "를 불러옵니다",
+                        "[W-1] 파일을 web의 static/에 두고" + " @{/…}로 부르세요(메일 그림은 공개 기준 주소의 /brand/png/ PNG)"));
+            }
+        }
+        return out;
+    }
+
+    /** R-7: 화면 글자와 사람이 읽는 속성 값에 null·Optional[·??·${·[[가 없다. 원문을 그대로 보여주는 {@code <pre>}는 보지 않는다(gitjoop-docs#141). */
+    private static List<String> leftovers(String name, Document doc) {
+        List<String> out = new ArrayList<>();
+        List<String> texts = new ArrayList<>();
+        texts.add(doc.title());
+        Element body = doc.body().clone();
+        body.select("pre").remove();
+        texts.add(body.text());
+        for (Element e : doc.getAllElements()) {
+            for (Attribute a : e.attributes()) {
+                if (List.of("alt", "title", "aria-label", "placeholder", "value", "content")
+                        .contains(a.getKey())) {
+                    texts.add(a.getValue());
+                }
+            }
+        }
+        for (String t : texts) {
+            out.addAll(text(name, t));
+        }
+        return out;
+    }
+
+    /**
+     * FS-2: 모델 값은 {@code com.gitjoop.core.view..}의 record·enum, {@code String}, 불리언·숫자, 그것들의 {@code List}·{@code Set}만.
+     * Spring이 넣는 {@code BindingResult} 칸은 모델 값이 아니다.
+     */
+    static List<String> modelTypes(String name, Map<String, Object> model) {
+        List<String> out = new ArrayList<>();
+        model.forEach((key, value) -> {
+            if (key.startsWith(org.springframework.validation.BindingResult.MODEL_KEY_PREFIX)) {
+                return;
+            }
+            String bad = badType(value);
+            if (bad != null) {
+                out.add("[FS-2] 모델에는 core.view의 record만 넣습니다. 엔티티를 넘기지 말고 서비스가 view record를 만들게 하세요."
+                        + " (design/06-code-rules.md FS-2) 위치: " + name + " 모델 '" + key + "' = " + bad);
+            }
+        });
+        return out;
+    }
+
+    private static String badType(Object value) {
+        if (value == null || value instanceof String || value instanceof Boolean || value instanceof Number) {
+            return null;
+        }
+        if (value instanceof Collection<?> items && (value instanceof List<?> || value instanceof Set<?>)) {
+            for (Object item : items) {
+                String bad = badType(item);
+                if (bad != null) {
+                    return bad;
+                }
+            }
+            return null;
+        }
+        Class<?> type = value instanceof Enum<?> constant ? constant.getDeclaringClass() : value.getClass();
+        boolean view = type.getPackageName().startsWith(VIEW_PACKAGE) && (type.isRecord() || type.isEnum());
+        return view ? null : type.getName();
+    }
+}

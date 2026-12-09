@@ -1,0 +1,566 @@
+package com.gitjoop.web.rules;
+
+import static com.gitjoop.web.admin.access.AdminRequests.admin;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willAnswer;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.port.BatchStartResult;
+import com.gitjoop.core.port.PreviewResendResult;
+import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.subscription.ActivationResult;
+import com.gitjoop.core.subscription.SubscribeResult;
+import com.gitjoop.core.subscription.SubscriptionService;
+import com.gitjoop.core.subscription.VerificationCheck;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.SubscribeError;
+import com.gitjoop.core.view.ThemeView;
+import com.gitjoop.core.view.archive.ArchiveQueryService;
+import com.gitjoop.core.view.sample.SampleViews;
+import com.gitjoop.mail.render.MailContentRenderer;
+import com.gitjoop.mail.render.MailTemplateRenderer;
+import com.gitjoop.mail.render.RenderedMail;
+import com.gitjoop.mail.send.DailyMailService;
+import com.gitjoop.mail.send.OutgoingMail;
+import com.gitjoop.web.WebSliceTest;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.RequestDispatcher;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+/**
+ * 렌더링 결과 검사 (06-code-rules.md §2.1, §4 R-1~R-8, W-4, FS-2). 모든 웹 경로와 화면(pages/·error/·admin/)을 실제 컨트롤러로
+ * 부르고(서비스는 {@link WebSliceTest}의 목 빈이 {@link SampleViews} 가짜 데이터를 돌려줌), 미리 보기({@code local} 프로필)로 모든 템플릿·시나리오를
+ * 한 번 더 그려 jsoup으로 본다. 경로 목록은 이 테스트가 갖고, 운영 컨트롤러의 GET 경로와 같은지 비교한다(경로가 늘면 실패).
+ */
+@WebSliceTest
+@ActiveProfiles("local")
+class RenderedPagesTest {
+
+    static final Path TEMPLATES = Path.of("src/main/resources/templates");
+    static final String HOST = "localhost";
+    static final String ORIGIN = "http://localhost";
+
+    /** 이 테스트가 그리는 GET 경로(운영 컨트롤러의 매핑 모양). */
+    static final Set<String> ROUTES = Set.of(
+            "/",
+            "/archive",
+            "/archive/{date}",
+            "/repos/{owner}/{name}",
+            "/privacy",
+            "/subscribe",
+            "/subscribe/sent",
+            "/subscribe/verify",
+            "/unsubscribe",
+            "/unsubscribe/done",
+            "/admin",
+            "/admin/runs/{date}",
+            "/admin/runs/{date}/mail",
+            "/admin/runs/{date}/repos/{owner}/{name}/input",
+            "/admin/settings",
+            "/_dev/preview",
+            "/_dev/preview/**",
+            "/error");
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    RequestMappingHandlerMapping mappings;
+
+    @Autowired
+    SiteView site;
+
+    @Autowired
+    ThemeView theme;
+
+    @Autowired
+    MailTemplateRenderer templateRenderer;
+
+    @Autowired
+    ArchiveQueryService archive;
+
+    @Autowired
+    SubscriptionService subscriptions;
+
+    @Autowired
+    AdminQueryService query;
+
+    @Autowired
+    AdminBatchPort batch;
+
+    @Autowired
+    DailyMailService mail;
+
+    SampleViews samples;
+
+    /** 그린 결과 하나. {@code view}는 템플릿 이름(메일·문자열 응답이면 null). */
+    record Rendered(
+            String name, String route, int status, String view, String body, Map<String, Object> model, Kind kind) {}
+
+    enum Kind {
+        PAGE,
+        MAIL_HTML,
+        MAIL_TEXT
+    }
+
+    @BeforeEach
+    void fakeData() {
+        samples = new SampleViews(site.baseUrl());
+        given(archive.latestDigest()).willReturn(Optional.of(samples.digestFull()));
+        given(archive.archive()).willReturn(samples.archive("list"));
+        given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
+        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(samples.repo("with-intro")));
+        given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
+        given(subscriptions.activate(any())).willReturn(ActivationResult.ACTIVATED);
+        given(subscriptions.hasSubscriberFor(any())).willReturn(true);
+        given(subscriptions.subscribe(any(), anyBoolean()))
+                .willReturn(SubscribeResult.rejected(Set.of(SubscribeError.INVALID_EMAIL)));
+        adminScreen(samples.adminRuns("list"));
+        given(query.runList(any())).willReturn(samples.adminRuns("list").model());
+        given(query.runDetail(any(), any())).willReturn(samples.adminRun("sent").model());
+        given(query.mailDigest(any())).willReturn(Optional.of(samples.digestPreview()));
+        given(query.inputView(any(), any(), any()))
+                .willReturn(Optional.of(samples.adminInput("default").model()));
+        given(query.settings()).willReturn(samples.adminSettings("production").model());
+        given(query.batchNeedsConfirmation()).willReturn(true);
+        given(query.confirm(any())).willReturn(samples.adminConfirm("default").model());
+        given(batch.runningDates()).willReturn(Set.of());
+        given(batch.analysisInput(any(), any())).willReturn(Optional.empty());
+        given(batch.startDailyBatch(any())).willReturn(BatchStartResult.STARTED);
+        given(batch.reanalyze(any(), any())).willReturn(ReanalyzeResult.DONE);
+        given(batch.resendPreview(any())).willReturn(PreviewResendResult.SENT);
+        willAnswer(call -> previewMail(call.getArgument(0))).given(mail).composePreview(any());
+    }
+
+    OutgoingMail previewMail(DigestView digest) {
+        RenderedMail m = new MailContentRenderer(templateRenderer, site, theme)
+                .daily(digest, site.baseUrl() + "/unsubscribe?token=preview");
+        return new OutgoingMail(
+                "from@gitjoop.test", "operator@gitjoop.test", m.subject(), m.html(), m.text(), Map.of());
+    }
+
+    void adminScreen(SampleViews.AdminScreen<?> screen) {
+        given(query.header()).willReturn(screen.admin());
+    }
+
+    // ── 그리기 ────────────────────────────────────────────────
+
+    Rendered render(String name, String route, MockHttpServletRequestBuilder request) throws Exception {
+        MvcResult result = mvc.perform(request).andReturn();
+        var mav = result.getModelAndView();
+        String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String type = String.valueOf(result.getResponse().getContentType());
+        Kind kind = name.contains("mail/") || route.endsWith("/mail")
+                ? (type.startsWith(MediaType.TEXT_PLAIN_VALUE) ? Kind.MAIL_TEXT : Kind.MAIL_HTML)
+                : Kind.PAGE;
+        return new Rendered(
+                name,
+                route,
+                result.getResponse().getStatus(),
+                mav == null ? null : mav.getViewName(),
+                body,
+                mav == null ? Map.of() : mav.getModel(),
+                kind);
+    }
+
+    static MockHttpServletRequestBuilder adminGet(String path) {
+        return admin(get(path), HOST);
+    }
+
+    static MockHttpServletRequestBuilder adminPost(String path) {
+        return admin(post(path), HOST).header(HttpHeaders.ORIGIN, ORIGIN);
+    }
+
+    static MockHttpServletRequestBuilder error(int status) {
+        return get("/error")
+                .accept(MediaType.TEXT_HTML)
+                .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, status)
+                .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/missing")
+                .with(request -> {
+                    request.setDispatcherType(DispatcherType.ERROR);
+                    return request;
+                });
+    }
+
+    /** 모든 경로·화면·시나리오를 그린 결과. */
+    List<Rendered> renderAll() throws Exception {
+        List<Rendered> out = new ArrayList<>();
+        String day = SampleViews.ADMIN_TODAY.toString();
+
+        out.add(render("W1 첫 화면(latest)", "/", get("/")));
+        given(archive.latestDigest()).willReturn(Optional.empty());
+        out.add(render("W1 첫 화면(none)", "/", get("/")));
+        out.add(render("W8 아카이브(list)", "/archive", get("/archive")));
+        given(archive.archive()).willReturn(samples.archive("empty"));
+        out.add(render("W8 아카이브(empty)", "/archive", get("/archive")));
+        for (String s : List.of("full", "preview", "small")) {
+            given(archive.digest(any())).willReturn(Optional.of(samples.digest(s)));
+            out.add(render("W9 날짜별(" + s + ")", "/archive/{date}", get("/archive/2025-11-25")));
+        }
+        given(archive.digest(any())).willReturn(Optional.empty());
+        out.add(render("W12 날짜 없음", "/archive/{date}", get("/archive/2025-11-24")));
+        for (String s : List.of("with-intro", "no-intro")) {
+            given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(samples.repo(s)));
+            out.add(render("W10 레포(" + s + ")", "/repos/{owner}/{name}", get("/repos/owner/repo")));
+        }
+        out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));
+
+        out.add(render("W2 구독", "/subscribe", get("/subscribe")));
+        for (SubscribeError e : SubscribeError.values()) {
+            given(subscriptions.subscribe(any(), anyBoolean())).willReturn(SubscribeResult.rejected(Set.of(e)));
+            out.add(render(
+                    "W2 구독 오류(" + e + ")", "POST /subscribe", post("/subscribe").param("email", "x")));
+        }
+        given(subscriptions.subscribe(any(), anyBoolean()))
+                .willReturn(SubscribeResult.rejected(Set.of(SubscribeError.values())));
+        out.add(render("W2 구독 오류(전부)", "POST /subscribe", post("/subscribe")));
+        out.add(render("W3 신청 안내", "/subscribe/sent", get("/subscribe/sent")));
+        out.add(render(
+                "W4a 구독 확인", "/subscribe/verify", get("/subscribe/verify").param("token", "t")));
+        out.add(render(
+                "W4 인증 완료", "POST /subscribe/verify", post("/subscribe/verify").param("token", "t")));
+        given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.INVALID);
+        given(subscriptions.activate(any())).willReturn(ActivationResult.INVALID);
+        out.add(render(
+                "W5 만료(GET)", "/subscribe/verify", get("/subscribe/verify").param("token", "x")));
+        out.add(render(
+                "W5 만료(POST)",
+                "POST /subscribe/verify",
+                post("/subscribe/verify").param("token", "x")));
+        out.add(render("W6 수신 거부 확인", "/unsubscribe", get("/unsubscribe").param("token", "t")));
+        given(subscriptions.hasSubscriberFor(any())).willReturn(false);
+        out.add(render("W7 모르는 토큰", "/unsubscribe", get("/unsubscribe").param("token", "x")));
+        out.add(render("W7 수신 거부 완료", "/unsubscribe/done", get("/unsubscribe/done")));
+
+        out.add(render("W12 찾을 수 없음", "/error", error(404)));
+        out.add(render("W13 서버 오류", "/error", error(500)));
+
+        for (String s : List.of("list", "list-production", "empty")) {
+            var screen = samples.adminRuns(s);
+            adminScreen(screen);
+            given(query.runList(any())).willReturn(screen.model());
+            out.add(render("A1 날짜별 상태(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+        }
+        for (String s : List.of("sent", "failed", "running", "none")) {
+            var screen = samples.adminRun(s);
+            adminScreen(screen);
+            given(query.runDetail(any(), any())).willReturn(screen.model());
+            out.add(render(
+                    "A2 날짜 상세(" + s + ")", "/admin/runs/{date}", noticed(adminGet("/admin/runs/" + day), screen)));
+        }
+        out.add(render("A3 메일 보기", "/admin/runs/{date}/mail", adminGet("/admin/runs/" + day + "/mail")));
+        for (String s : List.of("default", "none")) {
+            var screen = samples.adminInput(s);
+            adminScreen(screen);
+            given(query.inputView(any(), any(), any())).willReturn(Optional.of(screen.model()));
+            out.add(render(
+                    "A4 AI 입력(" + s + ")",
+                    "/admin/runs/{date}/repos/{owner}/{name}/input",
+                    noticed(adminGet("/admin/runs/" + day + "/repos/owner/repo/input"), screen)));
+        }
+        for (String s : List.of("production", "development")) {
+            var screen = samples.adminSettings(s);
+            adminScreen(screen);
+            given(query.settings()).willReturn(screen.model());
+            out.add(render("A5 설정(" + s + ")", "/admin/settings", noticed(adminGet("/admin/settings"), screen)));
+        }
+        var confirm = samples.adminConfirm("default");
+        adminScreen(confirm);
+        out.add(render("A 실행 확인", "POST /admin/batch", adminPost("/admin/batch").param("date", day)));
+
+        Rendered index = render("미리 보기 목록", "/_dev/preview", get("/_dev/preview"));
+        out.add(index);
+        fakeData();
+        for (Element link : Jsoup.parse(index.body()).select("a[href^=/_dev/preview/]")) {
+            String href = link.attr("href");
+            String template = href.substring("/_dev/preview/".length(), href.indexOf('?'));
+            String scenario = href.substring(href.indexOf("scenario=") + "scenario=".length());
+            out.add(render(
+                    "미리 보기 " + template + "(" + scenario + ")",
+                    "/_dev/preview/**",
+                    get("/_dev/preview/" + template).param("scenario", scenario)));
+        }
+        return out;
+    }
+
+    static MockHttpServletRequestBuilder noticed(MockHttpServletRequestBuilder request, SampleViews.AdminScreen<?> s) {
+        return s.notice() == null ? request : request.param("notice", s.notice().name());
+    }
+
+    // ── 검사 ──────────────────────────────────────────────────
+
+    @Test
+    void 모든_경로와_화면을_그리고_R_1부터_R_7과_W_4와_FS_2를_지킨다() throws Exception {
+        List<Rendered> all = renderAll();
+        List<String> violations = new ArrayList<>();
+        for (Rendered r : all) {
+            assertThat(r.status()).as(r.name()).isIn(200, 400, 404, 500);
+            switch (r.kind()) {
+                case PAGE -> violations.addAll(RenderedChecks.page(r.name(), r.body()));
+                case MAIL_HTML -> violations.addAll(RenderedChecks.mail(r.name(), r.body(), site.baseUrl()));
+                case MAIL_TEXT -> violations.addAll(RenderedChecks.text(r.name(), r.body()));
+            }
+            violations.addAll(RenderedChecks.modelTypes(r.name(), r.model()));
+        }
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void 운영_컨트롤러의_GET_경로를_빠짐없이_그린다() throws Exception {
+        Set<String> rendered = new TreeSet<>();
+        for (Rendered r : renderAll()) {
+            if (!r.route().startsWith("POST ")) {
+                rendered.add(r.route());
+            }
+        }
+        assertThat(rendered).isEqualTo(new TreeSet<>(ROUTES));
+        assertThat(new TreeSet<>(productionGetRoutes())).isEqualTo(new TreeSet<>(ROUTES));
+    }
+
+    @Test
+    void pages_error_admin의_모든_화면_템플릿을_그린다() throws Exception {
+        Set<String> views = new TreeSet<>();
+        for (Rendered r : renderAll()) {
+            if (r.view() != null && r.kind() == Kind.PAGE) {
+                views.add(r.view());
+            }
+        }
+        Set<String> templates = new TreeSet<>();
+        for (String folder : List.of("pages", "error", "admin")) {
+            try (Stream<Path> files = Files.list(TEMPLATES.resolve(folder))) {
+                files.map(p -> folder + "/" + p.getFileName().toString().replace(".html", ""))
+                        .filter(t -> !t.equals("admin/fragments"))
+                        .forEach(templates::add);
+            }
+        }
+        assertThat(views).containsAll(templates);
+    }
+
+    /** R-8: 그린 페이지의 내부 링크({@code a[href]}, {@code form[action]})를 같은 가짜 데이터로 부르면 404가 아니다. */
+    @Test
+    void R_8_내부_링크가_404가_아니다() throws Exception {
+        Map<String, String> links = new LinkedHashMap<>();
+        for (Rendered r : renderAll()) {
+            if (r.kind() != Kind.PAGE) {
+                continue;
+            }
+            Document doc = Jsoup.parse(r.body());
+            for (Element a : doc.select("a[href^=/]")) {
+                links.putIfAbsent("GET " + a.attr("href").replaceFirst("#.*", ""), r.name());
+            }
+            for (Element form : doc.select("form[action^=/]")) {
+                StringBuilder key =
+                        new StringBuilder(form.attr("method").toUpperCase().equals("POST") ? "POST " : "GET ");
+                key.append(form.attr("action"));
+                String sep = "?";
+                for (Element hidden : form.select("input[type=hidden]")) {
+                    key.append(sep).append(hidden.attr("name")).append('=').append(hidden.attr("value"));
+                    sep = "&";
+                }
+                links.putIfAbsent(key.toString(), r.name());
+            }
+        }
+        fakeData();
+        assertThat(links).isNotEmpty();
+        List<String> violations = new ArrayList<>();
+        for (var link : links.entrySet()) {
+            int status = call(link.getKey());
+            if (status == 404) {
+                violations.add(RenderedChecks.message(
+                        "R-8",
+                        link.getValue(),
+                        "내부 링크 " + link.getKey() + "가 404입니다",
+                        "있는 경로로 링크하거나 서버가 주는 주소(url 값)를 쓰세요"));
+            }
+        }
+        assertThat(violations).isEmpty();
+    }
+
+    int call(String link) throws Exception {
+        boolean isPost = link.startsWith("POST ");
+        String url = link.substring(link.indexOf(' ') + 1);
+        if (url.startsWith("//")) {
+            return 0;
+        }
+        String path = url.contains("?") ? url.substring(0, url.indexOf('?')) : url;
+        MockHttpServletRequestBuilder request = path.startsWith("/admin")
+                ? (isPost ? adminPost(path) : adminGet(path))
+                : (isPost ? post(path) : get(path));
+        if (url.contains("?")) {
+            for (String pair : url.substring(url.indexOf('?') + 1).split("&")) {
+                int eq = pair.indexOf('=');
+                request.param(
+                        decode(eq < 0 ? pair : pair.substring(0, eq)), eq < 0 ? "" : decode(pair.substring(eq + 1)));
+            }
+        }
+        return mvc.perform(request).andReturn().getResponse().getStatus();
+    }
+
+    static String decode(String s) {
+        return java.net.URLDecoder.decode(s, StandardCharsets.UTF_8);
+    }
+
+    /** 운영 컨트롤러(테스트 클래스가 아닌 것)의 GET으로 부를 수 있는 매핑 경로. */
+    Set<String> productionGetRoutes() throws URISyntaxException {
+        Set<String> routes = new LinkedHashSet<>();
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> e :
+                mappings.getHandlerMethods().entrySet()) {
+            Class<?> type = e.getValue().getBeanType();
+            String location = type.getProtectionDomain()
+                    .getCodeSource()
+                    .getLocation()
+                    .toURI()
+                    .getPath();
+            if (location.contains("/test/")) {
+                continue;
+            }
+            var methods = e.getKey().getMethodsCondition().getMethods();
+            if (methods.isEmpty() || methods.contains(org.springframework.web.bind.annotation.RequestMethod.GET)) {
+                routes.addAll(e.getKey().getPatternValues());
+            }
+        }
+        return routes;
+    }
+
+    /** 검사마다 일부러 어긴 예시가 그 규칙의 메시지로 실패한다 (06 §6-3). */
+    @Nested
+    class 어긴_예시 {
+
+        static final String OK_HEAD =
+                "<!DOCTYPE html><html lang=\"ko\"><head><title>제목</title><link rel=\"stylesheet\" href=\"/site.css\"></head>";
+
+        static List<String> page(String body) {
+            return RenderedChecks.page("pages/example", OK_HEAD + "<body>" + body + "</body></html>");
+        }
+
+        static void failsWith(List<String> violations, String id) {
+            assertThat(violations)
+                    .isNotEmpty()
+                    .allSatisfy(v -> assertThat(v)
+                            .startsWith("[" + id + "] pages/example: ")
+                            .endsWith("(design/06-code-rules.md " + id + ")"));
+        }
+
+        @Test
+        void 지키는_예시는_통과한다() {
+            assertThat(page("<h1>제목</h1><label for=\"e\">메일</label><input id=\"e\" name=\"email\">"
+                            + "<label><input type=\"checkbox\" name=\"c\"></label><img src=\"/a.png\" alt=\"\">"
+                            + "<svg aria-hidden=\"true\"></svg><input type=\"hidden\" name=\"t\" value=\"1\">"))
+                    .isEmpty();
+        }
+
+        @Test
+        void R_1() {
+            failsWith(page("<p>제목 없음</p>"), "R-1");
+            failsWith(page("<h1>하나</h1><h1>둘</h1>"), "R-1");
+        }
+
+        @Test
+        void R_2() {
+            failsWith(
+                    RenderedChecks.page(
+                            "pages/example", "<html><head><title>t</title></head><body><h1>x</h1></body></html>"),
+                    "R-2");
+        }
+
+        @Test
+        void R_3() {
+            failsWith(
+                    RenderedChecks.page(
+                            "pages/example",
+                            "<html lang=\"ko\"><head><title> </title></head><body><h1>x</h1></body></html>"),
+                    "R-3");
+        }
+
+        @Test
+        void R_4_W_4() {
+            failsWith(page("<h1>x</h1><img src=\"/a.png\">"), "R-4");
+            failsWith(page("<h1>x</h1><svg></svg>"), "R-4");
+            assertThat(page("<h1>x</h1><img src=\"/a.png\">").getFirst()).contains("[W-4]");
+        }
+
+        @Test
+        void R_5() {
+            failsWith(page("<h1>x</h1><input id=\"subscribe-email\" name=\"email\">"), "R-5");
+            failsWith(page("<h1>x</h1><select name=\"s\"></select>"), "R-5");
+        }
+
+        @Test
+        void R_6() {
+            failsWith(page("<h1>x</h1><img src=\"https://cdn.example.com/a.png\" alt=\"\">"), "R-6");
+            failsWith(page("<h1>x</h1><script src=\"//cdn.example.com/a.js\"></script>"), "R-6");
+            failsWith(page("<h1>x</h1><iframe src=\"https://example.com\" title=\"x\"></iframe>"), "R-6");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"null", "Optional[3]", "??greeting_ko??", "${digest.subject}", "[[${site.name}]]"})
+        void R_7(String leftover) {
+            failsWith(page("<h1>x</h1><p>" + leftover + "</p>"), "R-7");
+        }
+
+        @Test
+        void R_7_속성_값() {
+            failsWith(page("<h1>x</h1><label>메일<input name=\"e\" value=\"null\"></label>"), "R-7");
+        }
+
+        @Test
+        void R_8_메시지() {
+            assertThat(RenderedChecks.message("R-8", "pages/example", "내부 링크 GET /nowhere가 404입니다", "고치세요"))
+                    .isEqualTo("[R-8] pages/example: 내부 링크 GET /nowhere가 404입니다. 고치세요. (design/06-code-rules.md R-8)");
+        }
+
+        @Test
+        void R_8_없는_경로는_404다() throws Exception {
+            assertThat(call("GET /no-such-page")).isEqualTo(404);
+            assertThat(call("GET /admin/no-such-page")).isEqualTo(404);
+        }
+
+        @Test
+        void FS_2() {
+            assertThat(RenderedChecks.modelTypes("pages/example", Map.of("repo", new StringBuilder("entity"))))
+                    .singleElement()
+                    .satisfies(v -> assertThat(v).startsWith("[FS-2] ").contains("pages/example", "'repo'"));
+            assertThat(RenderedChecks.modelTypes(
+                            "pages/example", Map.of("digest", samples.digestFull(), "list", List.of("a"), "n", 1)))
+                    .isEmpty();
+        }
+    }
+}
