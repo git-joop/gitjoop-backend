@@ -253,6 +253,21 @@ class ArchiveQueryServiceTest {
     }
 
     @Test
+    void 레포_상세의_나이는_소개한_날이_아니라_오늘_KST_기준이다() {
+        Repo young = repo("young", Instant.parse("2026-10-27T15:30:00Z")); // 10/28 00:30 KST
+        DailyRun d27 = run(27, DailyRunStatus.SENT, false);
+        intro(d27, young, 1, IntroVolume.FULL, true, false, 10, 100);
+        em.flush();
+        em.clear();
+
+        RepoPageView page = service.repoPage("o", "young").orElseThrow();
+
+        assertThat(page.latestIntroDateLabel()).isEqualTo("11/27");
+        assertThat(page.latestIntro().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
+        assertThat(page.ageLabel()).as("오늘(11/29) 기준").isEqualTo("1개월 차");
+    }
+
+    @Test
     void 전체_소개가_없는_레포는_이력만_있다() {
         RepoPageView page = service.repoPage("o", "d").orElseThrow();
         assertThat(page.latestIntro()).isNull();

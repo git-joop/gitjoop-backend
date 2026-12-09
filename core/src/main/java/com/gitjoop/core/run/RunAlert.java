@@ -8,10 +8,6 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.time.Instant;
 
-/**
- * 하루 1통 운영자 알림을 보냈다는 기록 (02-architecture.md §2.4·§4.1, DEC-26, BE-031). 기본 키 {@code (run_id, alert_key)}.
- * 키는 {@code ALL_SHORT}, {@code STEP_FAILED:{상태}}. 행은 {@link RunAlertRepository#markIfAbsent}로만 만든다.
- */
 @Entity
 @Table(name = "run_alert")
 public class RunAlert {
@@ -32,7 +28,6 @@ public class RunAlert {
         return alertedAt;
     }
 
-    /** 기본 키 {@code (run_id, alert_key)}. */
     @Embeddable
     public record Key(
             @Column(name = "run_id", nullable = false) Long runId,

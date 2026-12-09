@@ -3,9 +3,6 @@ package com.gitjoop.core.repo;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/**
- * GitHub 정식 릴리스. (repo_id, tag) 유일. 새 릴리스 = 직전 상세 수집 이후 발행.
- */
 @Entity
 @Table(name = "release")
 public class Release {

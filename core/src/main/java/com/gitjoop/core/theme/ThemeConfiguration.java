@@ -6,7 +6,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ResourceLoader;
 
-/** 시작할 때 theme.yml을 한 번 읽는다. 값을 바꾸면 재시작해야 반영된다. */
 @Configuration(proxyBeanMethods = false)
 public class ThemeConfiguration {
 

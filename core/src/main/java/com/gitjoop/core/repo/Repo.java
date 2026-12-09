@@ -4,9 +4,6 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/**
- * 깃줍이 본 적 있는 레포. full_name(owner/name)으로 구분한다.
- */
 @Entity
 @Table(name = "repository")
 public class Repo {

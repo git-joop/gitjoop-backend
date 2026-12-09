@@ -4,11 +4,6 @@ import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
 
-/**
- * 관리 실행 결과 안내 (04-ui-design.md §11.3). 모델 속성 {@code notice}: 리다이렉트 주소의 {@code ?notice=} 값이고,
- * 값이 없거나 모르는 이름이면 null({@link #fromParam}). 결과 enum → 안내는 {@code from} 메서드로 바꾼다
- * (05-tickets.md §10.2). 결과가 {@code NOT_FOUND}면 안내 대신 404이므로 {@code from}이 받지 않는다.
- */
 public enum AdminNotice {
     BATCH_STARTED("배치를 시작했어요. 끝나면 상태가 바뀝니다.", true),
     BATCH_ALREADY_RUNNING("이 날짜 배치가 이미 돌고 있어요.", false),
@@ -33,17 +28,14 @@ public enum AdminNotice {
         this.success = success;
     }
 
-    /** 안내 줄 문구. */
     public String label() {
         return label;
     }
 
-    /** 성공이면 초록 계열, 아니면 노랑 계열 안내 줄. */
     public boolean success() {
         return success;
     }
 
-    /** 배치 실행 결과 → 안내. */
     public static AdminNotice from(BatchStartResult result) {
         return switch (result) {
             case STARTED -> BATCH_STARTED;
@@ -54,11 +46,6 @@ public enum AdminNotice {
         };
     }
 
-    /**
-     * 다시 분석 결과 → 안내.
-     *
-     * @throws IllegalArgumentException {@link ReanalyzeResult#NOT_FOUND} (안내 대신 404)
-     */
     public static AdminNotice from(ReanalyzeResult result) {
         return switch (result) {
             case DONE -> REANALYZED;
@@ -71,11 +58,6 @@ public enum AdminNotice {
         };
     }
 
-    /**
-     * 미리보기 다시 보내기 결과 → 안내.
-     *
-     * @throws IllegalArgumentException {@link PreviewResendResult#NOT_FOUND} (안내 대신 404)
-     */
     public static AdminNotice from(PreviewResendResult result) {
         return switch (result) {
             case SENT -> PREVIEW_SENT;
@@ -85,7 +67,6 @@ public enum AdminNotice {
         };
     }
 
-    /** {@code ?notice=} 값 → 안내. 값이 없거나 모르는 이름이면 null. */
     public static AdminNotice fromParam(String value) {
         if (value == null) {
             return null;

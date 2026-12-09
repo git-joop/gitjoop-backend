@@ -6,9 +6,6 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/**
- * 그날 소개한 레포 1개 = 소개 이력 (F-026). (run_id, repo_id) 유일.
- */
 @Entity
 @Table(name = "introduction")
 public class Introduction {
@@ -87,11 +84,9 @@ public class Introduction {
     @Column(name = "analyzed_at")
     private Instant analyzedAt;
 
-    /** 마지막 AI 응답 본문 (F-036). 응답이 오지 않았으면 null. */
     @Column(name = "ai_raw_output")
     private String aiRawOutput;
 
-    /** AI 실패({@link ShortReason#AI_FAILED})로 짧은 소개가 된 이유 (F-036). 그 밖에는 null. */
     @Column(name = "ai_failure_reason")
     private String aiFailureReason;
 
@@ -114,10 +109,6 @@ public class Introduction {
         this.updatedAt = now;
     }
 
-    /**
-     * 짧은 소개로 바꾼다 (F-024, F-025). 분량을 {@code SHORT}로, 사유와 분석 상태를 주어진 값으로 하고 {@code updated_at}을 갱신한다.
-     * 이미 짧은 소개인지는 부르는 쪽이 판단한다.
-     */
     public void downgradeToShort(ShortReason reason, AnalysisStatus status, Instant now) {
         this.volume = IntroVolume.SHORT;
         this.shortReason = reason;
@@ -125,19 +116,11 @@ public class Introduction {
         this.updatedAt = now;
     }
 
-    /**
-     * AI 실패로 짧은 소개로 바꾼다 (F-024, F-036). 분량을 {@code SHORT}, 사유를 {@link ShortReason#AI_FAILED}, 분석 상태를
-     * {@link AnalysisStatus#FAILED}로 하고 실패 이유를 남긴다. 응답 본문·토큰·비용은 {@link #recordResponse}로 따로 남긴다.
-     */
     public void failAnalysis(String failureReason, Instant now) {
         downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, now);
         this.aiFailureReason = failureReason;
     }
 
-    /**
-     * 전체 소개 AI 분석 결과를 저장한다 (F-023, F-032). 분석 상태를 {@code DONE}으로 하고 {@code analyzed_at}·{@code updated_at}을
-     * {@code now}로 한다. 근거를 거르고 이유를 비우는 판단(DEC-13)은 부르는 쪽이 한다.
-     */
     public void recordAnalysis(
             String hook,
             String oneLiner,
@@ -158,10 +141,6 @@ public class Introduction {
         this.updatedAt = now;
     }
 
-    /**
-     * 도착한 AI 응답의 토큰·비용과 본문을 남긴다 (F-032, F-036). 분량·분석 상태·실패 이유는 바꾸지 않는다.
-     * {@code analyzed_at}·{@code updated_at}을 {@code now}로 한다.
-     */
     public void recordResponse(int inputTokens, int outputTokens, BigDecimal costUsd, String rawOutput, Instant now) {
         this.inputTokens = inputTokens;
         this.outputTokens = outputTokens;
@@ -171,11 +150,6 @@ public class Introduction {
         this.updatedAt = now;
     }
 
-    /**
-     * 관리 페이지 다시 분석이 성공했을 때 (F-038, 02-architecture.md §6.5). 분량을 전체 소개로(최종 분량이 있으면 그것도 전체
-     * 소개로) 하고 짧은 소개 사유를 비운 뒤 {@link #recordAnalysis}와 같이 AI 글·근거를 바꾼다(분석 상태 {@code DONE}, 실패 이유
-     * 비움). 응답 토큰·비용·본문은 {@link #addResponse}로 따로 남긴다.
-     */
     public void recordReanalysis(
             String hook,
             String oneLiner,
@@ -192,20 +166,11 @@ public class Introduction {
         recordAnalysis(hook, oneLiner, easyExplanation, reason, evidenceIds, detail, now);
     }
 
-    /**
-     * 관리 페이지 다시 분석이 실패했을 때 (F-038). 소개 내용·분량·짧은 소개 사유·분석 상태는 그대로 두고 실패 이유만 바꾼다.
-     * 응답이 왔으면 토큰·비용·본문은 {@link #addResponse}로 따로 남긴다.
-     */
     public void recordReanalysisFailure(String failureReason, Instant now) {
         this.aiFailureReason = failureReason;
         this.updatedAt = now;
     }
 
-    /**
-     * 다시 분석에서 도착한 AI 응답을 남긴다 (F-032, F-036, F-038). 토큰·비용은 지금 값에 <b>더하고</b>(비어 있으면 0에서),
-     * 본문은 {@code ai_raw_output}을 바꾼다. 분량·분석 상태·실패 이유는 바꾸지 않는다. {@code analyzed_at}·{@code updated_at}을
-     * {@code now}로 한다. 정기 배치의 첫 응답은 {@link #recordResponse}다.
-     */
     public void addResponse(int inputTokens, int outputTokens, BigDecimal costUsd, String rawOutput, Instant now) {
         this.inputTokens = (this.inputTokens == null ? 0 : this.inputTokens) + inputTokens;
         this.outputTokens = (this.outputTokens == null ? 0 : this.outputTokens) + outputTokens;
@@ -215,11 +180,6 @@ public class Introduction {
         this.updatedAt = now;
     }
 
-    /**
-     * 메일 준비 때 지금 분량을 최종 분량으로 고정한다 (F-019, F-026). 이미 같으면 아무것도 바꾸지 않는다.
-     *
-     * @return 바꿨으면 true
-     */
     public boolean fixFinalVolume(Instant now) {
         if (finalVolume == volume) {
             return false;
@@ -229,15 +189,10 @@ public class Introduction {
         return true;
     }
 
-    /** 화면·메일에 쓰는 분량: 최종 분량, 아직 고정 전이면 지금 분량. */
     public IntroVolume effectiveVolume() {
         return effectiveVolume(finalVolume, volume);
     }
 
-    /**
-     * 최종 분량 대체 규칙의 유일한 자리: {@code finalVolume}이 있으면 그것, 없으면 {@code volume}.
-     * 엔티티 없이 칸 값만 읽은 집계 결과({@link com.gitjoop.core.run.PublicDaySummary})도 이것을 쓴다.
-     */
     public static IntroVolume effectiveVolume(IntroVolume finalVolume, IntroVolume volume) {
         return finalVolume != null ? finalVolume : volume;
     }

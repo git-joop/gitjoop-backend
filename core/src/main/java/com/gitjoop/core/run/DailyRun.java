@@ -4,9 +4,6 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/**
- * 하루 1행. 배치 상태이자 아카이브의 "날짜별 메일" (02-architecture.md §4.1). run_date 유일.
- */
 @Entity
 @Table(name = "daily_run")
 public class DailyRun {

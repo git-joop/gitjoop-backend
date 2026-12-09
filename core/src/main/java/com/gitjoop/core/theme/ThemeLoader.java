@@ -10,20 +10,6 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * {@code theme.yml}을 읽어 {@link ThemeView}로 만든다 (DEC-19, 03-frontend-stack.md §3).
- *
- * <pre>
- * colors:
- *   light: { bg: "#fff", accent: "#...", ... }   # 04-ui-design.md §6 토큰 이름
- *   dark:  { ... }
- * font:
- *   web: "..."
- *   mail: "..."
- * logo:
- *   text: "깃줍"
- * </pre>
- */
 public final class ThemeLoader {
 
     private ThemeLoader() {}

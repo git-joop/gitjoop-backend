@@ -299,6 +299,28 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
     }
 
     @Test
+    void BE_053_다시_분석한_뒤_미리보기를_다시_보내면_바뀐_내용으로_다시_조립한_메일이_간다() {
+        sentDay();
+        String hook = "다시 분석으로 바뀐 훅";
+        mail.reset();
+        assertThat(admin.resendPreview(PAST)).isEqualTo(PreviewResendResult.SENT);
+        assertThat(mail.sent)
+                .singleElement()
+                .satisfies(m -> assertThat(m.html()).doesNotContain(hook));
+        llm.byRepo.put(AdminFakes.Trending.name(3), r -> AdminFakes.Llm.ok(hook));
+        assertThat(admin.reanalyze(PAST, AdminFakes.Trending.name(3))).isEqualTo(ReanalyzeResult.DONE);
+        mail.reset();
+
+        assertThat(admin.resendPreview(PAST)).isEqualTo(PreviewResendResult.SENT);
+
+        assertThat(mail.sent).singleElement().satisfies(m -> {
+            assertThat(m.to()).isEqualTo(OPERATOR);
+            assertThat(m.html()).contains(hook);
+            assertThat(m.text()).contains(hook);
+        });
+    }
+
+    @Test
     void 메일_준비_전이면_NOT_PREPARED_행이_없으면_NOT_FOUND이고_메일이_가지_않는다() {
         LocalDate missed = PAST.minusDays(1);
         transitions.createMissed(missed, clock.instant());

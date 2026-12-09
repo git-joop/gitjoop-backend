@@ -30,6 +30,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -203,6 +204,40 @@ class ReanalyzerTest {
         assertThat(after.getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
         assertThat(after.getAiRawOutput()).isEqualTo(REFUSED);
         assertThat(after.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(refused)));
+    }
+
+    @Test
+    void BE_053_전체_소개를_다시_분석했는데_max_tokens나_읽을_수_없는_응답이면_글과_분량은_그대로이고_AI_FAILED다() {
+        Introduction maxed = pending("octo/max", 1, true);
+        Introduction unreadable = pending("octo/text", 2, true);
+        LlmResponse first = response("처음 훅", LlmResponse.StopReason.END_TURN, 1_000, 500);
+        llm.on("octo/max", r -> first);
+        llm.on("octo/text", r -> first);
+        step.run(run.getId());
+        LlmResponse cut = new LlmResponse("{\"hook\":\"잘", LlmResponse.StopReason.MAX_TOKENS, 800, 16_000);
+        LlmResponse notJson = ScriptedLlmClient.ok("죄송하지만 JSON이 아니에요");
+        llm.on("octo/max", r -> cut);
+        llm.on("octo/text", r -> notJson);
+
+        assertThat(reanalyzer.reanalyze(maxed.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+        assertThat(reanalyzer.reanalyze(unreadable.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        Introduction afterMax = reload(maxed);
+        Introduction afterText = reload(unreadable);
+        for (Introduction after : List.of(afterMax, afterText)) {
+            assertThat(after.getHook()).isEqualTo("처음 훅");
+            assertThat(after.getOneLiner()).isEqualTo("새 한 줄");
+            assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(after.getShortReason()).isNull();
+            assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        }
+        assertThat(afterMax.getAiFailureReason()).isEqualTo("응답이 MAX_TOKENS로 끝남");
+        assertThat(afterMax.getAiRawOutput()).isEqualTo(cut.text());
+        assertThat(afterMax.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(cut)));
+        assertThat(afterText.getAiFailureReason()).startsWith("응답을 읽을 수 없음: JSON이 아님");
+        assertThat(afterText.getAiRawOutput()).isEqualTo(notJson.text());
+        assertThat(afterText.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(notJson)));
+        assertThat(alerts.sent).as("운영자 알림 없음").isEmpty();
     }
 
     @Test

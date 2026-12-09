@@ -224,6 +224,26 @@ class GitjoopPropertiesTest {
                         + " resendWebhookSecret=(없음), discordWebhookUrl=***]");
     }
 
+    /** BE-053(C-5 ①): "비밀값을 더하면 toString()에도 더한다"를 테스트로 옮김. 칸을 더하고 toString을 고치지 않으면 실패한다. */
+    @Test
+    void 비밀값_toString은_모든_칸을_가린다() throws Exception {
+        var components = GitjoopProperties.Secrets.class.getRecordComponents();
+        Object[] values = new Object[components.length];
+        Class<?>[] types = new Class<?>[components.length];
+        for (int n = 0; n < components.length; n++) {
+            values[n] = "secret-value-" + n;
+            types[n] = components[n].getType();
+        }
+        var secrets =
+                GitjoopProperties.Secrets.class.getDeclaredConstructor(types).newInstance(values);
+
+        String text = secrets.toString();
+
+        for (int n = 0; n < components.length; n++) {
+            assertThat(text).contains(components[n].getName() + "=***").doesNotContain("secret-value-" + n);
+        }
+    }
+
     @Test
     void 설정_객체_전체의_toString에도_비밀값이_찍히지_않는다() {
         runner.withPropertyValues(TestGitjoopProperties.REQUIRED)

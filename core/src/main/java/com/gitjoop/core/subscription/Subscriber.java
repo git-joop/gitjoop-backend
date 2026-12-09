@@ -4,10 +4,6 @@ import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/**
- * 구독자. 로그인 없음, 이메일로만 구분 (02-architecture.md §4.1).
- * 수신 거부·영구 반송·스팸 신고·일시 반송 3일 연속이면 행 삭제 (DEC-15). 인증 토큰은 해시만 저장.
- */
 @Entity
 @Table(name = "subscriber")
 public class Subscriber {
