@@ -15,4 +15,8 @@ public record DigestView(
         List<RepoCardView> top10, // 그날 소개 행 전부, 순위순. FULL 카드와 SHORT 한 줄이 순위대로 섞임
         String archiveUrl, // {base}/archive
         String pageUrl) { // {base}/archive/{yyyy-MM-dd}
+
+    public boolean empty() {
+        return totalCount == 0;
+    }
 }

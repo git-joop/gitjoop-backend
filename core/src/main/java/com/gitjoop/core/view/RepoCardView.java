@@ -21,4 +21,29 @@ public record RepoCardView(
         String reason, // FULL만, null이면 블록 숨김
         String evidenceText, // "v2.0.0 릴리스 (11/24), README 업데이트". reason 없으면 null. 웹 전용
         String detail) { // FULL만, 웹 전용
+
+    public boolean full() {
+        return kind == CardKind.FULL;
+    }
+
+    public String trendClass() {
+        if (trend == null) {
+            return null;
+        }
+        return switch (trend) {
+            case UP -> "rank-change--up";
+            case DOWN -> "rank-change--down";
+            case SAME -> "rank-change--same";
+        };
+    }
+
+    public String trendToken() {
+        if (trend == RankTrend.UP) {
+            return "up";
+        }
+        if (trend == RankTrend.DOWN) {
+            return "down";
+        }
+        return "text-muted";
+    }
 }

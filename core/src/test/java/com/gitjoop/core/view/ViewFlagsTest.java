@@ -1,0 +1,189 @@
+package com.gitjoop.core.view;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminRunDetailView;
+import com.gitjoop.core.view.admin.AdminRunListView;
+import com.gitjoop.core.view.admin.AdminRunRowView;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/** BE-052: 템플릿이 하던 판정·계산을 화면 데이터가 값으로 준다 (06-code-rules.md FS-1). */
+class ViewFlagsTest {
+
+    private static final LocalDate DATE = LocalDate.of(2026, 12, 3);
+
+    @Nested
+    class 레포_카드 {
+
+        @Test
+        void full은_FULL일_때만_참() {
+            assertThat(card(CardKind.FULL, null).full()).isTrue();
+            assertThat(card(CardKind.SHORT, null).full()).isFalse();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"UP, rank-change--up", "DOWN, rank-change--down", "SAME, rank-change--same"})
+        void trendClass는_추세별_클래스(RankTrend trend, String expected) {
+            assertThat(card(CardKind.FULL, trend).trendClass()).isEqualTo(expected);
+        }
+
+        @Test
+        void trendClass는_추세가_없으면_null() {
+            assertThat(card(CardKind.FULL, null).trendClass()).isNull();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"UP, up", "DOWN, down", "SAME, text-muted"})
+        void trendToken은_추세별_테마_토큰(RankTrend trend, String expected) {
+            assertThat(card(CardKind.SHORT, trend).trendToken()).isEqualTo(expected);
+        }
+
+        @Test
+        void trendToken은_추세가_없으면_text_muted() {
+            assertThat(card(CardKind.SHORT, null).trendToken()).isEqualTo("text-muted");
+        }
+
+        @ParameterizedTest
+        @EnumSource(RankTrend.class)
+        void trendToken은_테마에_있는_토큰_이름(RankTrend trend) {
+            assertThat(List.of("up", "down", "text-muted"))
+                    .contains(card(CardKind.FULL, trend).trendToken());
+        }
+    }
+
+    @Nested
+    class 다이제스트 {
+
+        @Test
+        void empty는_실린_레포가_0개일_때만_참() {
+            assertThat(digest(0).empty()).isTrue();
+            assertThat(digest(1).empty()).isFalse();
+            assertThat(digest(10).empty()).isFalse();
+        }
+    }
+
+    @Nested
+    class 테마 {
+
+        static Stream<Arguments> fonts() {
+            return Stream.of(
+                    Arguments.of("Pretendard, -apple-system, sans-serif", "Pretendard"),
+                    Arguments.of("  Noto Sans KR  ,sans-serif", "Noto Sans KR"),
+                    Arguments.of("'Pretendard Variable', sans-serif", "'Pretendard Variable'"),
+                    Arguments.of("Pretendard", "Pretendard"),
+                    Arguments.of("  Pretendard  ", "Pretendard"));
+        }
+
+        @ParameterizedTest
+        @MethodSource("fonts")
+        void webFace는_fontWeb의_맨_앞_글꼴을_공백_없이(String fontWeb, String expected) {
+            assertThat(theme(fontWeb).webFace()).isEqualTo(expected);
+        }
+
+        @Test
+        void webFace는_fontWeb이_없으면_null() {
+            assertThat(theme(null).webFace()).isNull();
+        }
+    }
+
+    @Nested
+    class 관리_화면 {
+
+        @Test
+        void hasRunning은_도는_행이_하나라도_있으면_참() {
+            assertThat(new AdminRunListView(List.of(row(false), row(true)), "2026-12-03").hasRunning())
+                    .isTrue();
+            assertThat(new AdminRunListView(List.of(row(false), row(false)), "2026-12-03").hasRunning())
+                    .isFalse();
+            assertThat(new AdminRunListView(List.of(), "2026-12-03").hasRunning())
+                    .isFalse();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"sys, user, true", "sys, , true", ", user, true", ", , false"})
+        void hasPrompt는_시스템이나_사용자_프롬프트가_있으면_참(String system, String user, boolean expected) {
+            AdminAnalysisInputView input =
+                    new AdminAnalysisInputView(DATE, "12월 3일", "owner/name", "/admin/runs/2026-12-03", system, user);
+            assertThat(input.hasPrompt()).isEqualTo(expected);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"true, true, true", "true, false, true", "false, true, true", "false, false, false"})
+        void hasActions는_실행이나_미리보기_재발송이_되면_참(boolean batchRunnable, boolean previewResendable, boolean expected) {
+            AdminRunDetailView run =
+                    new AdminRunDetailView(row(false), true, List.of(), null, previewResendable, batchRunnable);
+            assertThat(run.hasActions()).isEqualTo(expected);
+        }
+    }
+
+    private static RepoCardView card(CardKind kind, RankTrend trend) {
+        String change = trend == null ? null : "▲1";
+        return new RepoCardView(
+                kind,
+                "owner/name",
+                "https://github.com/owner/name",
+                "owner--name",
+                "https://gitjoop.example/archive/2026-12-03#owner--name",
+                "/repos/owner/name",
+                1,
+                "1위",
+                change,
+                trend,
+                "+1,234",
+                "5,678",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static DigestView digest(int totalCount) {
+        return new DigestView(
+                DATE,
+                "12월 3일 (목)",
+                "12/3",
+                false,
+                "제목",
+                "머리말",
+                totalCount,
+                List.of(),
+                "/archive",
+                "/archive/2026-12-03");
+    }
+
+    private static ThemeView theme(String fontWeb) {
+        return new ThemeView(Map.of(), Map.of(), fontWeb, "sans-serif", "깃줍");
+    }
+
+    private static AdminRunRowView row(boolean running) {
+        return new AdminRunRowView(
+                DATE,
+                "12월 3일",
+                "/admin/runs/2026-12-03",
+                "SENT",
+                "보냄",
+                running,
+                "수집 10",
+                3,
+                7,
+                null,
+                "$0.00",
+                "발송 전",
+                false,
+                List.of());
+    }
+}

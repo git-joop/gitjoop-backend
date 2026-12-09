@@ -18,4 +18,9 @@ public record AdminRunDetailView(
         List<AdminRepoView> repos,
         String mailUrl,
         boolean previewResendable,
-        boolean batchRunnable) {}
+        boolean batchRunnable) {
+
+    public boolean hasActions() {
+        return batchRunnable || previewResendable;
+    }
+}

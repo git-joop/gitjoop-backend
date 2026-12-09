@@ -10,4 +10,9 @@ import java.time.LocalDate;
  * @param userPrompt   입력이 없으면(상세 수집 실패) null
  */
 public record AdminAnalysisInputView(
-        LocalDate date, String dateLabel, String fullName, String backUrl, String systemPrompt, String userPrompt) {}
+        LocalDate date, String dateLabel, String fullName, String backUrl, String systemPrompt, String userPrompt) {
+
+    public boolean hasPrompt() {
+        return systemPrompt != null || userPrompt != null;
+    }
+}
