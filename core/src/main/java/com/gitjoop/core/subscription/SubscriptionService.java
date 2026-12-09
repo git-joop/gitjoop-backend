@@ -182,7 +182,7 @@ public class SubscriptionService {
     private void dispatch(OutgoingMail mail) {
         try {
             mailExecutor.execute(() -> send(mail));
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("인증 메일 발송 작업을 맡기지 못함: subscriberId={}, error={}", mail.subscriberId(), LogSafe.describe(e));
         }
     }
@@ -196,7 +196,7 @@ public class SubscriptionService {
         String verifyUrl = publicBaseUrl + "/subscribe/verify?token=" + mail.token();
         try {
             verificationMail.sendVerificationMail(mail.email(), verifyUrl);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("인증 메일 발송 실패: subscriberId={}, error={}", mail.subscriberId(), LogSafe.describe(e));
         }
     }

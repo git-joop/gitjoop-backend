@@ -59,7 +59,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 집계, 알림 기록 — SQL 문 5개.
  */
 @Service
-@Transactional(readOnly = true)
 public class AdminQueryService {
 
     /** A1에 보이는 최대 행 수 (02-architecture.md §6.5). */
@@ -114,6 +113,7 @@ public class AdminQueryService {
     // ── 공통 머리 ─────────────────────────────────────────────
 
     /** 모든 관리 화면의 {@code admin} (F-034). */
+    @Transactional(readOnly = true)
     public AdminHeaderView header() {
         return new AdminHeaderView(runEnvironment, runEnvironment.label(), runEnvironment == RunEnvironment.PRODUCTION);
     }
@@ -121,6 +121,7 @@ public class AdminQueryService {
     // ── A1 ────────────────────────────────────────────────────
 
     /** A1: 최근 60행, 날짜 최신순. {@code running}에 있는 날짜의 행만 {@code running = true}. */
+    @Transactional(readOnly = true)
     public AdminRunListView runList(Set<LocalDate> running) {
         List<DailyRun> latest = runs.findAllByOrderByRunDateDesc(Limit.of(RUN_LIST_LIMIT));
         return new AdminRunListView(rows(latest, running), today().toString());
@@ -129,6 +130,7 @@ public class AdminQueryService {
     // ── A2 ────────────────────────────────────────────────────
 
     /** A2: 그날 요약과 소개 행(순위순). 행이 없는 날도 빈 상세를 돌려준다. */
+    @Transactional(readOnly = true)
     public AdminRunDetailView runDetail(LocalDate date, Set<LocalDate> running) {
         boolean isRunning = running.contains(date);
         Optional<DailyRun> found = runs.findByRunDate(date);
@@ -172,6 +174,7 @@ public class AdminQueryService {
      * A3: 그날 소개 행으로 지금 다시 조립한 {@code digest}(미리보기 여부는 그날 고정값). 그날 행이나 소개 행이 없으면 빈 값(404).
      * 미리보기 메일 HTML은 컨트롤러가 {@code DailyMailService.composePreview}로 만든다.
      */
+    @Transactional(readOnly = true)
     public Optional<DigestView> mailDigest(LocalDate date) {
         return runs.findByRunDate(date).filter(introductions::existsByRun).map(digests::build);
     }
@@ -183,6 +186,7 @@ public class AdminQueryService {
      * {@code prompt}는 {@code AdminBatchPort.analysisInput}의 결과이고, 비어 있으면(상세 수집 실패) 프롬프트 둘 다 null.
      * 레포 이름은 저장된 이름으로 보여 준다.
      */
+    @Transactional(readOnly = true)
     public Optional<AdminAnalysisInputView> inputView(LocalDate date, String fullName, Optional<AdminPrompt> prompt) {
         Optional<DailyRun> run = runs.findByRunDate(date);
         Optional<Repo> repo = repos.findBestByFullNameIgnoreCase(fullName);
@@ -204,6 +208,7 @@ public class AdminQueryService {
     // ── A5 ────────────────────────────────────────────────────
 
     /** A5: 지금 설정값. 비밀값은 들어 있는지만 담는다. */
+    @Transactional(readOnly = true)
     public AdminSettingsView settings() {
         GitjoopProperties.Secrets s = properties.secrets();
         List<AdminSecretView> secrets = List.of(
@@ -228,11 +233,13 @@ public class AdminQueryService {
     // ── 배치 실행 확인 ─────────────────────────────────────────
 
     /** 배치 실행 POST에 확인이 필요한지: 실행 환경이 운영이고 미리보기 모드가 꺼졌을 때만 (F-037). */
+    @Transactional(readOnly = true)
     public boolean batchNeedsConfirmation() {
         return runEnvironment == RunEnvironment.PRODUCTION && !properties.mail().previewMode();
     }
 
     /** 배치 실행 확인 화면. */
+    @Transactional(readOnly = true)
     public AdminConfirmView confirm(LocalDate date) {
         return new AdminConfirmView(date, DisplayText.dateLabel(date), date.toString(), ADMIN + "/batch", runUrl(date));
     }
@@ -352,7 +359,7 @@ public class AdminQueryService {
     }
 
     private LocalDate today() {
-        return LocalDate.now(clock.withZone(CoreConfiguration.ZONE));
+        return LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
     }
 
     private boolean flag(String key) {

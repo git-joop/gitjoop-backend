@@ -33,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 이 서비스는 이름에 {@code Public}이 붙은 리포지토리 메서드만 부른다. 수집 실패·건너뛴 날·발송을 놓친 날·진행 중인 날은 나오지 않는다.
  */
 @Service
-@Transactional(readOnly = true)
 public class ArchiveQueryService {
 
     private final DigestService digests;
@@ -65,11 +64,13 @@ public class ArchiveQueryService {
     }
 
     /** W1: 가장 최근 공개된 날의 digest. 없으면 빈 값. */
+    @Transactional(readOnly = true)
     public Optional<DigestView> latestDigest() {
         return runs.findLatestPublic().map(digests::build);
     }
 
     /** W9: 그날이 공개된 날이면 digest, 아니면 빈 값(404). */
+    @Transactional(readOnly = true)
     public Optional<DigestView> digest(LocalDate date) {
         return runs.findPublicByRunDate(date).map(digests::build);
     }
@@ -81,6 +82,7 @@ public class ArchiveQueryService {
      * digest 조립과 같은 미리보기 문구 함수({@link DigestAssembler#preheader})를 적용한다. {@code daily_run}의
      * 저장값({@code subject}·{@code preheader})은 읽지 않는다(gitjoop-docs#23, BE-026).
      */
+    @Transactional(readOnly = true)
     public ArchiveListView archive() {
         List<ArchiveItemView> items = runs.findPublicDaySummaries().stream()
                 .map(s -> new ArchiveItemView(
@@ -99,6 +101,7 @@ public class ArchiveQueryService {
      * 레포를 모르거나 공개된 소개가 없으면 빈 값(404). 이름은 대소문자를 구분하지 않는다
      * ({@link RepoRepository#findBestByFullNameIgnoreCase}).
      */
+    @Transactional(readOnly = true)
     public Optional<RepoPageView> repoPage(String owner, String name) {
         String fullName = owner + "/" + name;
         Optional<Repo> found = repos.findBestByFullNameIgnoreCase(fullName);
@@ -129,8 +132,8 @@ public class ArchiveQueryService {
         String totalStars = entries.findLatestPublicTotalStars(repo)
                 .map(DisplayText::totalStars)
                 .orElse(null);
-        String ageLabel =
-                DisplayText.ageLabel(repo.getGithubCreatedAt(), LocalDate.now(clock.withZone(CoreConfiguration.ZONE)));
+        String ageLabel = DisplayText.ageLabel(
+                repo.getGithubCreatedAt(), LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE));
 
         RepoCardView latestIntro = null;
         String latestIntroDateLabel = null;

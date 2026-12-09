@@ -354,7 +354,8 @@ public class DailyBatchRunner {
             DailyRunStatus status = run.getStatus();
             if (timed
                     && NOT_YET_SENDING.contains(status)
-                    && sendWindowClosed(run.getRunDate(), LocalDateTime.now(clock.withZone(CoreConfiguration.ZONE)))) {
+                    && sendWindowClosed(
+                            run.getRunDate(), LocalDateTime.ofInstant(clock.instant(), CoreConfiguration.ZONE))) {
                 markSendMissed(runId, run.getRunDate(), clock.instant());
                 return;
             }

@@ -24,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>AI 분석(BE-005)은 {@link #releasesToPass}로 그 레포에 넘길 릴리스를 얻는다.
  */
 @Component
-@Transactional(readOnly = true)
 public class DetailHistory {
 
     /** 직전 상세 수집 기록이 없을 때 넘기는 최근 정식 릴리스 수 (F-022). */
@@ -39,6 +38,7 @@ public class DetailHistory {
     }
 
     /** 직전 상세 수집 (범위 상관없음). 새 릴리스 판단 기준. */
+    @Transactional(readOnly = true)
     public Optional<RepoDetailSnapshot> previous(Repo repo, LocalDate runDate) {
         return previous(repo.getId(), runDate);
     }
@@ -58,6 +58,7 @@ public class DetailHistory {
     }
 
     /** 그날 그 레포의 상세 수집. */
+    @Transactional(readOnly = true)
     public Optional<RepoDetailSnapshot> of(Repo repo, DailyRun run) {
         return snapshots.findByRepoAndRun(repo, run);
     }
@@ -69,6 +70,7 @@ public class DetailHistory {
      *   <li>없으면: 그날 상세 수집 시각까지 발행된 최근 정식 릴리스 {@value #FIRST_RELEASE_COUNT}개.
      * </ul>
      */
+    @Transactional(readOnly = true)
     public List<Release> releasesToPass(Repo repo, DailyRun run) {
         Optional<RepoDetailSnapshot> today = of(repo, run).filter(RepoDetailSnapshot::isSuccess);
         if (today.isEmpty()) {

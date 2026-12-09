@@ -26,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 공개 여부는 따지지 않는다(호출하는 쪽이 정함).
  */
 @Component
-@Transactional(readOnly = true)
 public class DigestLoader {
 
     private final IntroductionRepository introductions;
@@ -41,12 +40,14 @@ public class DigestLoader {
     }
 
     /** 그날 소개 행 전부, 순위순. */
+    @Transactional(readOnly = true)
     public List<DigestRow> load(DailyRun run) {
         List<Introduction> intros = introductions.findByRunOrderByRankAsc(run);
         return intros.isEmpty() ? List.of() : toRows(intros, entries.findOfRun(run));
     }
 
     /** 그날 소개 행 중 {@code onlyRepo}의 것만 (null이면 전부), 순위순. */
+    @Transactional(readOnly = true)
     public List<DigestRow> load(DailyRun run, Repo onlyRepo) {
         if (onlyRepo == null) {
             return load(run);

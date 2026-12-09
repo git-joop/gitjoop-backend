@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 공개 여부는 따지지 않는다. 웹 조회는 {@code ArchiveQueryService}를 쓴다.
  */
 @Service
-@Transactional(readOnly = true)
 public class DigestService {
 
     private final TrendingEntryRepository entries;
@@ -30,6 +29,7 @@ public class DigestService {
      * <p>메일 준비(BE-013)는 {@code preview}를 먼저 고정한 뒤 이 함수를 불러 제목·미리보기 문구를 만들어야 한다
      * (02-architecture.md §2.3 단계 5). 순서가 바뀌면 미리보기 날의 {@code DigestView.preview}가 false로 나온다.
      */
+    @Transactional(readOnly = true)
     public DigestView build(DailyRun run) {
         return assembler.assemble(
                 run.getRunDate(), Boolean.TRUE.equals(run.getPreview()), loader.load(run), trendingFirst(run));
