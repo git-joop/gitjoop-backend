@@ -407,8 +407,8 @@ public final class SampleViews {
     public SubscribeForm form(String scenario) {
         return switch (scenario) {
             case "blank" -> SubscribeForm.blank();
-            case "invalid-email" -> new SubscribeForm("not-an-email", true);
-            case "consent-required" -> new SubscribeForm("reader@example.com", false);
+            case "invalid-email" -> new SubscribeForm("not-an-email", true, formErrors(scenario));
+            case "consent-required" -> new SubscribeForm("reader@example.com", false, formErrors(scenario));
             default -> throw unknown("form", scenario);
         };
     }

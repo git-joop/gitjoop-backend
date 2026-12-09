@@ -1,0 +1,198 @@
+package com.gitjoop.mail.rules;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/**
+ * 메일 템플릿 검사 (06-code-rules.md §2.1, §4: FS-1, FS-3, FS-4, FS-6, FS-7, W-1, W-2, W-3, M-1). 실제 파일은 위반이 0이고,
+ * 규칙마다 일부러 어긴 예시가 그 규칙의 메시지로 실패한다(06 §6-3).
+ */
+class MailTemplateRulesTest {
+
+    static List<String> overTemplates(BiFunction<String, String, List<String>> rule) {
+        List<String> out = new ArrayList<>();
+        for (String path : MailTemplateRules.templates()) {
+            out.addAll(rule.apply(path, MailTemplateRules.template(path)));
+        }
+        return out;
+    }
+
+    @Test
+    void 검사_대상_파일이_있다() {
+        assertThat(MailTemplateRules.templates())
+                .contains(
+                        "mail/daily.html",
+                        "mail/daily.txt",
+                        "mail/verify.html",
+                        "mail/verify.txt",
+                        "mail/operator-alert.txt",
+                        "mail/fragments/cards.html",
+                        "mail/fragments/card.txt");
+    }
+
+    @Test
+    void FS_1_템플릿_식에_판정_계산이_없고_th_with가_없다() {
+        assertThat(overTemplates(MailTemplateRules::fs1)).isEmpty();
+        assertThat(overTemplates((p, c) -> c.contains("th:with") ? List.of(p) : List.of()))
+                .isEmpty();
+    }
+
+    @Test
+    void FS_3_메일_템플릿은_mail과_mail_fragments에만_있다() {
+        assertThat(overTemplates(MailTemplateRules::fs3)).isEmpty();
+    }
+
+    @Test
+    void FS_4_조각은_mail_fragments에만_있다() {
+        assertThat(overTemplates(MailTemplateRules::fs4)).isEmpty();
+    }
+
+    @Test
+    void FS_6_메일_style의_색은_theme_light_토큰만_쓴다() {
+        assertThat(overTemplates(MailTemplateRules::fs6)).isEmpty();
+    }
+
+    @Test
+    void FS_7_인라인_스크립트와_on_속성이_없다() {
+        assertThat(overTemplates(MailTemplateRules::fs7)).isEmpty();
+    }
+
+    @Test
+    void W_1_바깥_주소에서_불러오지_않는다() {
+        assertThat(overTemplates(MailTemplateRules::w1)).isEmpty();
+    }
+
+    @Test
+    void W_2_th_utext가_없다() {
+        assertThat(overTemplates(MailTemplateRules::w2)).isEmpty();
+    }
+
+    @Test
+    void W_3_색_코드와_색_함수가_없다() {
+        assertThat(overTemplates(MailTemplateRules::w3)).isEmpty();
+    }
+
+    @Test
+    void M_1_SVG_웹_글꼴_style_link_script가_없다() {
+        assertThat(overTemplates(MailTemplateRules::m1)).isEmpty();
+    }
+
+    /** 규칙마다 일부러 어긴 예시가 그 규칙의 메시지로 실패한다 (06 §6-3). */
+    @Nested
+    class 어긴_예시 {
+
+        static void failsWith(List<String> violations, String message) {
+            assertThat(violations).isNotEmpty().allSatisfy(v -> assertThat(v).startsWith(message));
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<body th:with=\"c=${theme.light}, font=${theme.fontMail}\">",
+                    "<td th:with=\"kind=${card.kind.name()}\">",
+                    "<table th:if=\"${kind == 'FULL'}\">",
+                    "<tr th:if=\"${digest.totalCount == 0}\">",
+                    "<span th:style=\"|color:${trendName == 'UP' ? c['up'] : (trendName == 'DOWN' ? c['down'] : c['x'])};|\">",
+                    "[# th:if=\"${card.kind.name() == 'FULL'}\"]x[/]",
+                    "<td th:if='${a and b}'>",
+                    "<td th:if=${a.b.isEmpty()}>",
+                    "<td th:replace=\"~{fragments/card :: full-card(${a} == 'b')}\"></td>",
+                    "<td th:replace=\"~{fragments/card :: full-card(${a} and ${b})}\"></td>",
+                    "<a th:href=\"@{/archive(page=${a.page} - 1)}\">",
+                    "<td th:if=\"${a instanceof b}\">",
+                    "<td th:if=\"${a.name matches 'x'}\">",
+                    "<td th:text=\"${a.count + 1}\">",
+                    "<td th:text=\"${a['x' + b]}\">",
+                    "[[${#strings.toUpperCase(site.name)}]]"
+                })
+        void FS_1(String template) {
+            failsWith(MailTemplateRules.fs1("mail/example.html", template), "[FS-1] ");
+        }
+
+        @Test
+        void FS_1_허용하는_식은_통과한다() {
+            String ok = "<td th:style=\"|color:${theme.light['preview-text'] ?: theme.light['text']};|\""
+                    + " th:attr=\"bgcolor=${theme.light['bg']}\">"
+                    + "<p th:style=\"|margin:${card.hook != null ? '0' : '10px'} 0;|\" th:if=\"${card.full}\">"
+                    + "[# th:if=\"${digest.empty}\"]x[/][# th:each=\"card : ${digest.top10}\"][[${card.rankLabel}]][/]"
+                    + "<td th:if='${card.full}'></td><a th:href=\"@{${card.url}(utm=${site.name})}\"></a>";
+            assertThat(MailTemplateRules.fs1("mail/example.html", ok)).isEmpty();
+        }
+
+        @Test
+        void FS_3() {
+            failsWith(MailTemplateRules.fs3("mail/parts/card.html", ""), MailTemplateRules.FS3);
+            failsWith(MailTemplateRules.fs3("other/card.html", ""), MailTemplateRules.FS3);
+        }
+
+        @Test
+        void FS_4() {
+            failsWith(
+                    MailTemplateRules.fs4("mail/daily.html", "<td th:fragment=\"card(card)\"></td>"),
+                    MailTemplateRules.FS4);
+        }
+
+        @Test
+        void FS_6() {
+            failsWith(MailTemplateRules.fs6("mail/x.html", "<td style=\"color:white;\">"), MailTemplateRules.FS6);
+            failsWith(
+                    MailTemplateRules.fs6("mail/x.html", "<td th:style=\"|color:${card.color};|\">"),
+                    MailTemplateRules.FS6);
+            failsWith(
+                    MailTemplateRules.fs6("mail/x.html", "<td th:style=\"|border:1px solid #e5e7eb;|\">"),
+                    MailTemplateRules.FS6);
+            assertThat(MailTemplateRules.fs6(
+                            "mail/x.html",
+                            "<td th:style=\"|border-left:3px solid ${theme.light['accent']};text-decoration:none;|\">"))
+                    .isEmpty();
+        }
+
+        @Test
+        void FS_7() {
+            failsWith(MailTemplateRules.fs7("mail/x.html", "<script>go()</script>"), MailTemplateRules.FS7);
+            failsWith(MailTemplateRules.fs7("mail/x.html", "<a onclick=\"go()\">x</a>"), MailTemplateRules.FS7);
+        }
+
+        @Test
+        void W_1() {
+            failsWith(
+                    MailTemplateRules.w1("mail/x.html", "<img src=\"https://cdn.example.com/a.png\" alt=\"\">"),
+                    MailTemplateRules.W1);
+            failsWith(
+                    MailTemplateRules.w1("mail/x.html", "<td style=\"background:url(//x/a.png)\">"),
+                    MailTemplateRules.W1);
+        }
+
+        @Test
+        void W_2() {
+            failsWith(MailTemplateRules.w2("mail/x.html", "<p th:utext=\"${card.reason}\"></p>"), MailTemplateRules.W2);
+        }
+
+        @Test
+        void W_3() {
+            failsWith(MailTemplateRules.w3("mail/x.html", "<td style=\"color:#111827\">"), MailTemplateRules.W3);
+            failsWith(MailTemplateRules.w3("mail/x.html", "<td style=\"color:rgb(0,0,0)\">"), MailTemplateRules.W3);
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<svg></svg>",
+                    "<img src=\"/brand/logo.svg\">",
+                    "<style>a{}</style>",
+                    "<link rel=\"stylesheet\" href=\"/site.css\">",
+                    "<script src=\"/a.js\"></script>",
+                    "<td style=\"font-family:x\">@font-face</td>"
+                })
+        void M_1(String template) {
+            failsWith(MailTemplateRules.m1("mail/x.html", template), MailTemplateRules.M1);
+        }
+    }
+}

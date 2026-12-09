@@ -8,10 +8,7 @@ import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import com.gitjoop.web.rules.RenderedCss;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -26,22 +23,20 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebSliceTest
 class CardStyleTest {
 
-    static final Path SITE_CSS = Path.of("src/main/resources/static/site.css");
-
     @Autowired
     MockMvc mvc;
 
     final SampleViews samples = new SampleViews("https://gitjoop.test");
 
     @Test
-    void reason_블록에는_accent_왼쪽_강조선이_있다() {
+    void reason_블록에는_accent_왼쪽_강조선이_있다() throws Exception {
         assertThat(rule(".intro-reason"))
                 .containsPattern("(?m)^\\s*border-left:\\s*[0-9.]+(px|rem)\\s+solid\\s+var\\(--accent\\);")
                 .containsPattern("(?m)^\\s*padding:[^;]*;");
     }
 
     @Test
-    void 카드_안_소제목과_블록_간격_규칙이_있다() {
+    void 카드_안_소제목과_블록_간격_규칙이_있다() throws Exception {
         String css = css();
         assertThat(css).containsPattern("(?m)^\\.intro-easy h4,\\s*\\.intro-reason h4\\s*\\{[^}]*font-size:");
         assertThat(css)
@@ -69,18 +64,12 @@ class CardStyleTest {
         assertThat(reason.group(1)).contains("왜 주목받나요?", "근거: " + withReason.evidenceText());
     }
 
-    static String css() {
-        try {
-            return Files.readString(SITE_CSS).replaceAll("(?s)/\\*.*?\\*/", "");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    /** 공개 페이지가 부르는 CSS(주석 뺌, 06 §6-2). */
+    String css() throws Exception {
+        return RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
     }
 
-    static String rule(String selector) {
-        Matcher m = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}")
-                .matcher(css());
-        assertThat(m.find()).as("site.css에 '%s' 규칙이 있다", selector).isTrue();
-        return m.group(1);
+    String rule(String selector) throws Exception {
+        return RenderedCss.rule(css(), selector);
     }
 }

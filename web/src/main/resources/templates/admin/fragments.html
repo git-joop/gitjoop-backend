@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <!--/*
   관리 화면 공통 조각 (04-ui-design.md §11.1). 관리 화면은 테마 밖이라 공개 화면의 fragments/head·header·footer와
-  site.css를 쓰지 않고, 색은 /admin/admin.css에만 둔다 (04 §11).
+  site.css를 쓰지 않고, 색은 /admin/admin-tokens.css에만 둔다 (04 §11).
 
   쓰는 법:
     <head th:replace="~{admin/fragments :: head(${새로_고침_여부})}"></head>
@@ -16,13 +16,13 @@
     <meta http-equiv="refresh" content="10" th:if="${refresh}">
     <title th:text="${meta.title}">관리</title>
     <meta name="robots" content="noindex" th:if="${meta.noindex}">
+    <link rel="stylesheet" th:href="@{/admin/admin-tokens.css}">
     <link rel="stylesheet" th:href="@{/admin/admin.css}">
 </head>
 <body>
 <header class="admin-top" th:fragment="top">
     <div class="env-band"
-         th:classappend="${admin.production ? 'env-band--production'
-                 : (admin.environment.name() == 'DEVELOPMENT' ? 'env-band--development' : 'env-band--local')}"
+         th:classappend="${admin.bandClass}"
          th:text="|${admin.environmentLabel} · ${site.name} 관리|">개발 · 깃줍 관리</div>
     <nav class="menu">
         <a th:href="@{/admin}">날짜별 상태</a>
@@ -61,7 +61,7 @@
             <td th:text="${row.sendSummary}">구독자 12통 보냄</td>
             <td th:text="${row.preview} ? '예' : '아니오'">아니오</td>
             <td>
-                <ul class="alerts" th:unless="${row.alerts.isEmpty()}">
+                <ul class="alerts" th:unless="${#lists.isEmpty(row.alerts)}">
                     <li th:each="alert : ${row.alerts}" th:text="${alert}">STEP_FAILED:ANALYZING 06:12</li>
                 </ul>
             </td>

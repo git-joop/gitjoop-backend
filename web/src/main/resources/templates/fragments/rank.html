@@ -14,7 +14,7 @@
     <span th:replace="~{:: rank-change(${card})}"></span></span>
 
 <span class="rank-change num" th:fragment="rank-change(card)" th:if="${card.rankChange != null}"
-      th:classappend="${card.trend != null} ? |rank-change--${#strings.toLowerCase(card.trend)}|"
+      th:classappend="${card.trendClass}"
       th:text="${card.rankChange}">▲3</span>
 </body>
 </html>

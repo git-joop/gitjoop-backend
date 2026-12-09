@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Nested;
@@ -18,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * FE-001 수용 기준: theme.yml의 accent를 바꾸고 다시 시작하면 웹의 버튼 배경·링크·로고 점 색이 바뀐다.
  *
- * <p>① 그 세 요소의 색은 site.css에서 var(--accent)로만 정해지고, ② 공통 head가 theme.yml의 accent 값으로
+ * <p>① 그 세 요소의 색은 공개 페이지가 부르는 CSS에서 var(--accent)로만 정해지고, ② 공통 head가 theme.yml의 accent 값으로
  * :root의 --accent를 만든다. accent만 다른 테마 파일로 각각 컨텍스트를 띄워(= 다시 시작) ②의 값을 비교한다.
  */
 class AccentChangeTest {
@@ -40,19 +41,9 @@ class AccentChangeTest {
         return accent.group(1).trim();
     }
 
-    /** site.css에서 선택자 규칙의 선언 블록. */
-    static String rule(String selector) {
-        Matcher m = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}")
-                .matcher(WebAssets.siteCssWithoutComments());
-        assertThat(m.find()).as("site.css에 '%s' 규칙이 있다", selector).isTrue();
-        return m.group(1);
-    }
-
-    @Test
-    void 버튼_배경_링크_로고_점은_var_accent를_쓴다() {
-        assertThat(rule(".button")).containsPattern("(?m)^\\s*background:\\s*var\\(--accent\\);");
-        assertThat(rule("a")).containsPattern("(?m)^\\s*color:\\s*var\\(--accent\\);");
-        assertThat(rule(".logo__dot")).containsPattern("(?m)^\\s*background:\\s*var\\(--accent\\);");
+    /** 공개 페이지가 부르는 CSS(§6-2)에서 선택자 규칙의 선언 블록. */
+    static String rule(String css, String selector) {
+        return RenderedCss.rule(css, selector);
     }
 
     @Nested
@@ -60,6 +51,14 @@ class AccentChangeTest {
     class 기본_theme_yml {
         @Autowired
         MockMvc mvc;
+
+        @Test
+        void 버튼_배경_링크_로고_점은_var_accent를_쓴다() throws Exception {
+            String css = RenderedCss.publicPage(mvc);
+            assertThat(rule(css, ".button")).containsPattern("(?m)^\\s*background:\\s*var\\(--accent\\);");
+            assertThat(rule(css, "a")).containsPattern("(?m)^\\s*color:\\s*var\\(--accent\\);");
+            assertThat(rule(css, ".logo__dot")).containsPattern("(?m)^\\s*background:\\s*var\\(--accent\\);");
+        }
 
         @Test
         void head의_accent는_theme_yml_값이다() throws Exception {

@@ -1,5 +1,5 @@
 /*
- * 관리 화면 스타일 (04-ui-design.md §11). 관리 화면은 서비스 테마(theme.yml) 밖이라 색을 이 파일에 직접 둔다.
+ * 관리 화면 스타일 (04-ui-design.md §11). 관리 화면은 서비스 테마(theme.yml) 밖이라 색은 admin-tokens.css의 --admin-… 변수에 둔다.
  * 테마를 바꿔도 운영/개발 구분 색이 바뀌면 안 되기 때문이다. 시스템 글꼴, 넓은 PC 화면 기준(최소 폭 960px).
  * /admin/admin.css로 받는다(관리 포트는 관리 경로 밖을 404로 막음, 02 §6.5). 바깥 자원을 부르지 않는다.
  */
@@ -9,15 +9,15 @@
 body.admin {
     margin: 0;
     min-width: 960px;
-    background: #ffffff;
-    color: #111827;
+    background: var(--admin-bg);
+    color: var(--admin-text);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 14px;
     line-height: 1.5;
 }
 
-a { color: #1d4ed8; }
-a:visited { color: #6d28d9; }
+a { color: var(--admin-link); }
+a:visited { color: var(--admin-link-visited); }
 
 /* ── 실행 환경 띠 (§11.1): 흰 글자, 명암비 4.5:1 이상 ── */
 .env-band {
@@ -25,28 +25,28 @@ a:visited { color: #6d28d9; }
     align-items: center;
     min-height: 32px;
     padding: 0 16px;
-    color: #ffffff;
+    color: var(--admin-band-text);
     font-weight: 700;
 }
-.env-band--production { background: #b91c1c; min-height: 48px; font-size: 18px; } /* 운영: 흰 글자와 6.5:1 */
-.env-band--development { background: #1d4ed8; } /* 개발: 6.7:1 */
-.env-band--local { background: #4b5563; }       /* 로컬: 7.6:1 */
+.env-band--production { background: var(--admin-band-production); min-height: 48px; font-size: 18px; } /* 운영: 흰 글자와 6.5:1 */
+.env-band--development { background: var(--admin-band-development); } /* 개발: 6.7:1 */
+.env-band--local { background: var(--admin-band-local); }       /* 로컬: 7.6:1 */
 
 /* ── 메뉴·안내 줄 ── */
 .menu {
     padding: 8px 16px;
-    border-bottom: 1px solid #e5e7eb;
-    background: #f9fafb;
+    border-bottom: 1px solid var(--admin-border);
+    background: var(--admin-surface);
 }
-.menu__sep { margin: 0 6px; color: #6b7280; }
+.menu__sep { margin: 0 6px; color: var(--admin-separator); }
 
 .notice {
     margin: 0;
     padding: 8px 16px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--admin-border);
 }
-.notice--success { background: #dcfce7; color: #14532d; }
-.notice--warning { background: #fef9c3; color: #713f12; }
+.notice--success { background: var(--admin-success-bg); color: var(--admin-success-text); }
+.notice--warning { background: var(--admin-warning-bg); color: var(--admin-warning-text); }
 
 /* ── 본문 ── */
 .admin-main { padding: 16px; }
@@ -54,8 +54,8 @@ h1 { font-size: 20px; margin: 0 0 12px; }
 h2 { font-size: 16px; margin: 24px 0 8px; }
 h3 { font-size: 13px; margin: 12px 0 4px; }
 
-.hint { color: #4b5563; font-size: 12px; margin: 4px 0 16px; }
-.empty { color: #4b5563; padding: 16px 0; }
+.hint { color: var(--admin-text-muted); font-size: 12px; margin: 4px 0 16px; }
+.empty { color: var(--admin-text-muted); padding: 16px 0; }
 
 form { display: inline; margin: 0; }
 .batch-form { display: flex; gap: 8px; align-items: center; }
@@ -64,28 +64,28 @@ form { display: inline; margin: 0; }
 button, .button-link {
     display: inline-block;
     padding: 4px 12px;
-    border: 1px solid #9ca3af;
+    border: 1px solid var(--admin-button-border);
     border-radius: 4px;
-    background: #f3f4f6;
-    color: #111827;
+    background: var(--admin-button-bg);
+    color: var(--admin-text);
     font: inherit;
     text-decoration: none;
     cursor: pointer;
 }
-button:hover, .button-link:hover { background: #e5e7eb; }
-button.danger { border-color: #b91c1c; background: #b91c1c; color: #ffffff; }
-button.danger:hover { background: #991b1b; }
+button:hover, .button-link:hover { background: var(--admin-button-hover-bg); }
+button.danger { border-color: var(--admin-danger); background: var(--admin-danger); color: var(--admin-on-danger); }
+button.danger:hover { background: var(--admin-danger-hover); }
 
 /* ── 표: 가로 스크롤 허용 ── */
 .table-wrap { overflow-x: auto; margin: 8px 0 16px; }
 table { border-collapse: collapse; }
 th, td {
     padding: 6px 8px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--admin-border);
     text-align: left;
     vertical-align: top;
 }
-thead th { background: #f3f4f6; white-space: nowrap; }
+thead th { background: var(--admin-table-head-bg); white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .col-date { white-space: nowrap; }
 
@@ -94,23 +94,23 @@ thead th { background: #f3f4f6; white-space: nowrap; }
     margin-left: 4px;
     padding: 0 6px;
     border-radius: 4px;
-    background: #1d4ed8;
-    color: #ffffff;
+    background: var(--admin-running-bg);
+    color: var(--admin-running-text);
     font-size: 12px;
 }
-tr.is-running td { background: #eff6ff; }
+tr.is-running td { background: var(--admin-running-row-bg); }
 
 .alerts { margin: 0; padding-left: 16px; }
-.reason-detail { display: block; color: #4b5563; font-size: 12px; }
+.reason-detail { display: block; color: var(--admin-text-muted); font-size: 12px; }
 
-.repo-detail td { background: #f9fafb; }
-details summary { cursor: pointer; color: #374151; }
+.repo-detail td { background: var(--admin-surface); }
+details summary { cursor: pointer; color: var(--admin-summary-text); }
 
 pre {
     margin: 0;
     padding: 8px;
-    border: 1px solid #e5e7eb;
-    background: #f9fafb;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-surface);
     font-family: ui-monospace, Menlo, Consolas, monospace;
     font-size: 12px;
     white-space: pre-wrap;
@@ -118,18 +118,18 @@ pre {
 }
 .prompt { margin-bottom: 16px; }
 
-.mail-frame { width: 100%; height: 800px; border: 1px solid #e5e7eb; }
+.mail-frame { width: 100%; height: 800px; border: 1px solid var(--admin-border); }
 
-.settings th[scope="row"] { background: #f9fafb; white-space: nowrap; }
-.secrets .present { color: #14532d; }
-.secrets .absent { color: #b91c1c; font-weight: 700; }
+.settings th[scope="row"] { background: var(--admin-surface); white-space: nowrap; }
+.secrets .present { color: var(--admin-present); }
+.secrets .absent { color: var(--admin-absent); font-weight: 700; }
 
 .warning-box {
     max-width: 720px;
     padding: 16px;
-    border: 2px solid #b91c1c;
+    border: 2px solid var(--admin-warning-box-border);
     border-radius: 6px;
-    background: #fef2f2;
-    color: #7f1d1d;
+    background: var(--admin-warning-box-bg);
+    color: var(--admin-warning-box-text);
 }
 .warning-box p { margin: 0 0 12px; }

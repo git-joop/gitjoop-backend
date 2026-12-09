@@ -8,6 +8,7 @@ import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SubscribeError;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** 05-tickets.md §3.1 가짜 데이터 시나리오가 표의 조건을 지키는지. */
@@ -103,6 +104,9 @@ class SampleViewsTest {
         assertThat(samples.formErrors("blank")).isEmpty();
         assertThat(samples.formErrors("invalid-email")).containsExactly(SubscribeError.INVALID_EMAIL);
         assertThat(samples.formErrors("consent-required")).containsExactly(SubscribeError.CONSENT_REQUIRED);
+        for (String s : List.of("blank", "invalid-email", "consent-required")) { // FE-013, gitjoop-docs#138
+            assertThat(samples.form(s).errors()).as(s).isEqualTo(samples.formErrors(s));
+        }
         for (AlertType type : AlertType.values()) {
             assertThat(samples.alert(SampleViews.scenarioName(type)).type()).isEqualTo(type);
         }

@@ -3,7 +3,7 @@
 [/][[${site.name}]] · [[${digest.dateLabel}]]
 오늘 주운 레포 [[${digest.totalCount}]]개
 수신 거부: [[${unsubscribeUrl}]]
-[# th:if="${digest.totalCount == 0}"]
+[# th:if="${digest.empty}"]
 오늘은 주울 게 없었어요
 [/][# th:if="${!#lists.isEmpty(digest.top10)}"]
 ━━ 오늘의 탑10 ━━

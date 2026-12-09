@@ -7,4 +7,5 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jackson")
 
     testImplementation(testFixtures(project(":core")))
+    testImplementation("org.jsoup:jsoup:1.21.2")
 }

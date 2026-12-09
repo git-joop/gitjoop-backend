@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<section class="digest" th:fragment="digest(digest, standalone)">
+    <div class="section">
+        <h1 th:if="${standalone}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
+        <h2 th:unless="${standalone}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
+        <p class="muted num" th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</p>
+    </div>
+    <section class="section" th:if="${!#lists.isEmpty(digest.top10)}">
+        <h2 class="section__title">오늘의 탑10</h2>
+        <th:block th:each="card : ${digest.top10}">
+            <!--/* th:replace는 th:if보다 먼저 실행되므로 조건은 감싸는 th:block에 둔다 */-->
+            <th:block th:if="${card.full}">
+                <article th:replace="~{fragments/card :: full-card(${card})}"></article>
+            </th:block>
+            <th:block th:unless="${card.full}">
+                <div th:replace="~{fragments/card :: short-line(${card})}"></div>
+            </th:block>
+        </th:block>
+    </section>
+    <p class="section muted" th:if="${#lists.isEmpty(digest.top10)}">오늘은 주울 게 없었어요</p>
+</section>
+</body>
+</html>

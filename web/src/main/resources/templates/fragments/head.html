@@ -16,10 +16,9 @@
     <meta name="description" th:if="${meta.description != null}" th:content="${meta.description}">
     <meta name="robots" content="noindex" th:if="${meta.noindex}">
     <meta name="color-scheme" content="light dark">
-    <style th:inline="css"
-           th:with="webFace=${#strings.trim(#strings.substringBefore(theme.fontWeb + ',', ','))}">
-        @font-face { font-family: [(${webFace})]; font-style: normal; font-weight: 400; font-display: swap; src: url("[(@{/fonts/web-regular.woff2})]") format("woff2"); }
-        @font-face { font-family: [(${webFace})]; font-style: normal; font-weight: 700; font-display: swap; src: url("[(@{/fonts/web-bold.woff2})]") format("woff2"); }
+    <style th:inline="css">
+        @font-face { font-family: [(${theme.webFace})]; font-style: normal; font-weight: 400; font-display: swap; src: url("[(@{/fonts/web-regular.woff2})]") format("woff2"); }
+        @font-face { font-family: [(${theme.webFace})]; font-style: normal; font-weight: 700; font-display: swap; src: url("[(@{/fonts/web-bold.woff2})]") format("woff2"); }
         :root {
             [# th:each="token : ${theme.light}"]--[(${token.key})]: [(${token.value})];
             [/]--font-web: [(${theme.fontWeb})];
@@ -31,6 +30,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" th:href="@{/base.css}">
     <link rel="stylesheet" th:href="@{/site.css}">
     <link rel="icon" href="data:,">
 </head>

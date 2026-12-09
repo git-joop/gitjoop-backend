@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.ThemeView;
+import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,13 +18,28 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * FE-001 수용 기준: site.css와 템플릿에 색 코드·글꼴 이름이 없다(theme.yml에만 있음).
- * 색은 var(--토큰), 글꼴은 var(--font-web)으로만 쓴다.
+ * 색은 var(--토큰), 글꼴은 var(--font-web)으로만 쓴다. "site.css"는 공개 페이지가 부르는 CSS 전부다(06 §6-2).
  */
+@WebSliceTest
 class NoHardcodedThemeValuesTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    /** 공개 페이지가 부르는 CSS 전부(주석 포함). */
+    String siteCss() throws Exception {
+        return RenderedCss.publicPage(mvc);
+    }
+
+    String siteCssWithoutComments() throws Exception {
+        return RenderedCss.withoutComments(siteCss());
+    }
 
     /** #fff, #a34a06, #a34a06cc 같은 색 코드. */
     static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])");
@@ -76,8 +93,8 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void site_css에_색_코드가_없다() {
-        String css = WebAssets.siteCssWithoutComments();
+    void site_css에_색_코드가_없다() throws Exception {
+        String css = siteCssWithoutComments();
         assertThat(HEX_COLOR
                         .matcher(css)
                         .results()
@@ -93,9 +110,9 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void site_css의_색_속성은_var_토큰만_쓴다() {
+    void site_css의_색_속성은_var_토큰만_쓴다() throws Exception {
         List<String> violations = new ArrayList<>();
-        Matcher m = DECLARATION.matcher(WebAssets.siteCssWithoutComments());
+        Matcher m = DECLARATION.matcher(siteCssWithoutComments());
         while (m.find()) {
             String property = m.group(1).toLowerCase();
             String value = m.group(2).trim();
@@ -113,8 +130,8 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void site_css의_글꼴은_var_font_web만_쓴다() {
-        String css = WebAssets.siteCssWithoutComments();
+    void site_css의_글꼴은_var_font_web만_쓴다() throws Exception {
+        String css = siteCssWithoutComments();
         Matcher m = DECLARATION.matcher(css);
         while (m.find()) {
             String property = m.group(1).toLowerCase();
@@ -129,8 +146,8 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void site_css에_theme_yml의_글꼴_이름이_없다() {
-        String css = WebAssets.siteCss().toLowerCase();
+    void site_css에_theme_yml의_글꼴_이름이_없다() throws Exception {
+        String css = siteCss().toLowerCase();
         assertThat(fontNames()).isNotEmpty().allSatisfy(name -> assertThat(css).doesNotContain(name.toLowerCase()));
     }
 
@@ -155,9 +172,9 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void site_css가_쓰는_토큰은_theme_yml의_라이트_다크에_모두_있다() {
+    void site_css가_쓰는_토큰은_theme_yml의_라이트_다크에_모두_있다() throws Exception {
         ThemeView theme = theme();
-        Matcher m = Pattern.compile("var\\(--([a-z0-9-]+)\\)").matcher(WebAssets.siteCssWithoutComments());
+        Matcher m = Pattern.compile("var\\(--([a-z0-9-]+)\\)").matcher(siteCssWithoutComments());
         Set<String> used = new LinkedHashSet<>();
         while (m.find()) {
             used.add(m.group(1));

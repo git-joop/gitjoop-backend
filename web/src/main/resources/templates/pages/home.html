@@ -3,7 +3,7 @@
 <!--/*
   W1 첫 화면 (04-ui-design.md §7.2, F-029, DEC-20). 경로 GET /, 모델: form, digest(없으면 null), errors(없을 수 있음), site, theme, meta.
   위: 소개 문구 + 구독 폼(짧은 폼, fragments/subscribe-form).
-  아래: 가장 최근 발송 메일의 내용(W9와 같은 digest 조각, pages/archive-detail) + "지난 메일 모아 보기 →".
+  아래: 가장 최근 발송 메일의 내용(W9와 같은 digest 조각, fragments/digest) + "지난 메일 모아 보기 →".
   발송된 메일이 없으면(digest == null) 서비스 소개와 빈 상태 문구.
 */-->
 <head th:replace="~{fragments/head :: head}"></head>
@@ -17,7 +17,7 @@
         </section>
 
         <th:block th:if="${digest != null}">
-            <section th:replace="~{pages/archive-detail :: digest(${digest})}"></section>
+            <section th:replace="~{fragments/digest :: digest(${digest}, false)}"></section>
             <p class="section"><a th:href="@{/archive}">지난 메일 모아 보기 →</a></p>
         </th:block>
 
