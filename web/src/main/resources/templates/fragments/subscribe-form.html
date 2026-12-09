@@ -26,7 +26,7 @@
     <div class="field">
         <label class="checkbox">
             <input class="checkbox__input" type="checkbox" name="consent" value="true" required
-                   th:checked="${form != null and form.consent}"
+                   th:checked="${form.consent}"
                    th:attr="aria-invalid=${consentError} ? 'true' : null,
                             aria-describedby=${consentError} ? 'subscribe-consent-error' : null">
             <span class="checkbox__label">[필수] 개인정보 수집·이용에 동의해요</span>
