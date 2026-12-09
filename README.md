@@ -10,6 +10,7 @@
 - Java 25 (Gradle toolchain이 없으면 자동으로 받습니다), Docker
 - 빌드·테스트·코드 규칙 검사: `./gradlew check` (DB 테스트는 Testcontainers로 `postgres:18`을 띄웁니다). 규칙은 gitjoop-docs `design/06-code-rules.md`
 - 형식은 `./gradlew spotlessApply` (palantir-java-format, Java 파일만. 템플릿·CSS·YAML은 바꾸지 않음). `./gradlew check`가 `spotlessCheck`로 형식 위반을 막습니다.
+- 구조 검사: ArchUnit(`app/src/test/java/com/gitjoop/architecture/`, B-1~B-5·FS-2·G-1)과 Checkstyle(`config/checkstyle/main.xml`·`test.xml`, B-6·G-1)이 `./gradlew check`에서 돕니다.
 - 클론마다 한 번 커밋 전 비밀값 검사(gitleaks) hook을 켭니다. worktree도 같은 설정을 씁니다.
 
   ```bash
@@ -17,6 +18,11 @@
   ```
 
   `.githooks/pre-commit`이 스테이징한 내용을 `gitleaks git --pre-commit --staged`로 검사합니다. gitleaks 8.30.1 실행 파일이 없으면 Docker 이미지 `ghcr.io/gitleaks/gitleaks:v8.30.1`을 씁니다(둘 다 없으면 커밋이 멈춥니다).
+- `git blame`이 형식만 바꾼 커밋(Spotless 전체 정리)을 건너뛰게 클론마다 한 번 설정합니다. 건너뛸 커밋은 `.git-blame-ignore-revs`에 있습니다.
+
+  ```bash
+  git config blame.ignoreRevsFile .git-blame-ignore-revs
+  ```
 - 로컬 실행: `./gradlew :app:bootRun --args='--spring.profiles.active=local'`
   - 루트 `compose.yaml`의 `postgres:18`이 함께 뜨고, Flyway가 스키마를 만든 뒤 JPA가 검증(`ddl-auto: validate`)합니다.
   - 8080 포트가 사용 중이면 `--server.port=18080`을 덧붙입니다.
