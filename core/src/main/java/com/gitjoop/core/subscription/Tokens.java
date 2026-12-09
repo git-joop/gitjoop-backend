@@ -7,7 +7,6 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** 추측할 수 없는 토큰(256비트, URL에 그대로 쓸 수 있는 Base64)과 저장용 해시(SHA-256 hex). */
 final class Tokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();

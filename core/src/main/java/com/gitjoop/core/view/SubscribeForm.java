@@ -2,7 +2,6 @@ package com.gitjoop.core.view;
 
 import java.util.Set;
 
-/** {@code form}: 구독 폼 (W1, W2). */
 public record SubscribeForm(String email, boolean consent, Set<SubscribeError> errors) {
 
     public SubscribeForm {

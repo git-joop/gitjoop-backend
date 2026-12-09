@@ -16,13 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
 
-/**
- * 관리 화면 표시 문구 (04-ui-design.md §11.3, 05-tickets.md §10.2 주석). 템플릿은 이 값을 출력만 한다.
- * 모든 함수는 상태가 없고, 시각은 KST로 보여 준다.
- */
 final class AdminText {
 
-    /** 행이 없는 날의 상태 라벨. */
     static final String NO_RECORD = "기록 없음";
 
     static final String NOT_COLLECTED = "수집 전";
@@ -35,7 +30,6 @@ final class AdminText {
 
     private AdminText() {}
 
-    /** 상태 라벨 (§11.3). {@code SENT}이고 발송이 중단됐으면 "발송 끝 (중단)". */
     static String statusLabel(DailyRunStatus status, boolean sendInterrupted) {
         return switch (status) {
             case COLLECTING -> "수집 중";
@@ -51,7 +45,6 @@ final class AdminText {
         };
     }
 
-    /** "성공 (25개)" / "실패: {failure_reason}" / "수집 전"(스냅샷 없음). 실패 이유가 비어 있으면 "실패". */
     static String collectSummary(TrendingSnapshot snapshot) {
         if (snapshot == null) {
             return NOT_COLLECTED;
@@ -63,7 +56,6 @@ final class AdminText {
         return reason == null || reason.isBlank() ? "실패" : "실패: " + reason;
     }
 
-    /** 짧은 소개 사유 라벨: "상세 수집 실패" / "AI 실패" / "마감" / "비용 한도". */
     static String shortReasonLabel(ShortReason reason) {
         return switch (reason) {
             case DETAIL_FAILED -> "상세 수집 실패";
@@ -73,7 +65,6 @@ final class AdminText {
         };
     }
 
-    /** "AI 실패 1 · 비용 한도 2" (사유 enum 순서). 사유가 하나도 없으면 null. */
     static String shortReasons(Map<ShortReason, Long> counts) {
         StringJoiner joiner = new StringJoiner(SEPARATOR);
         for (ShortReason reason : ShortReason.values()) {
@@ -85,21 +76,14 @@ final class AdminText {
         return joiner.length() == 0 ? null : joiner.toString();
     }
 
-    /** "$1.23" (소수 둘째 자리 반올림). null이면 null. */
     static String cost(BigDecimal usd) {
         return usd == null ? null : "$" + usd.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
-    /** 그날 AI 비용: 비용이 없으면 "$0.00". */
     static String dayCost(BigDecimal usd) {
         return usd == null ? ZERO_COST : cost(usd);
     }
 
-    /**
-     * 발송 결과. 받는 사람 종류마다 "구독자 12통 보냄 · 실패 1", "미리보기 1통 보냄"처럼 보낸 수와(0이 아니면) 실패·아직 안 보낸
-     * 수("남음 n": {@code PENDING}·{@code SENDING})를 적고, 발송 행이 없으면 "발송 전"(그날이 {@code SENT}면 "구독자 0통 보냄").
-     * 발송이 중단됐으면 앞에 "중단 · ".
-     */
     static String sendSummary(List<DeliveryCount> counts, DailyRunStatus status, boolean sendInterrupted) {
         List<String> parts = new ArrayList<>();
         for (RecipientKind kind : RecipientKind.values()) {
@@ -151,12 +135,10 @@ final class AdminText {
         };
     }
 
-    /** "STEP_FAILED:ANALYZING 06:12" (KST 시:분). */
     static String alert(String key, Instant alertedAt) {
         return key + " " + HOUR_MINUTE.format(alertedAt.atZone(CoreConfiguration.ZONE));
     }
 
-    /** "12/3 06:41" (KST). null이면 null. */
     static String analyzedAt(Instant at) {
         return at == null ? null : ANALYZED_AT.format(at.atZone(CoreConfiguration.ZONE));
     }

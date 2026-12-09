@@ -4,9 +4,6 @@ import com.gitjoop.core.run.DailyRun;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/**
- * GitHub 상세 수집 1번 (F-021). (repo_id, run_id) 유일. 직전 상세 수집 = run_date < 오늘인 같은 레포의 최신 행.
- */
 @Entity
 @Table(name = "repo_detail_snapshot")
 public class RepoDetailSnapshot {

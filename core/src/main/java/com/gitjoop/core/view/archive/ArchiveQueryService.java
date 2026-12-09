@@ -27,11 +27,6 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 웹 아카이브 조회 (W1, W8, W9, W10). 공개된 날({@code daily_run.status = SENT}, 미리보기로 보낸 날 포함)만
- * 대상이다 (02-architecture.md §1.3, DEC-12, F-011). 공개 조건은 {@link DailyRunRepository#PUBLIC_STATUS} 한 곳에 있고,
- * 이 서비스는 이름에 {@code Public}이 붙은 리포지토리 메서드만 부른다. 수집 실패·건너뛴 날·발송을 놓친 날·진행 중인 날은 나오지 않는다.
- */
 @Service
 public class ArchiveQueryService {
 
@@ -63,25 +58,16 @@ public class ArchiveQueryService {
         this.clock = clock;
     }
 
-    /** W1: 가장 최근 공개된 날의 digest. 없으면 빈 값. */
     @Transactional(readOnly = true)
     public Optional<DigestView> latestDigest() {
         return runs.findLatestPublic().map(digests::build);
     }
 
-    /** W9: 그날이 공개된 날이면 digest, 아니면 빈 값(404). */
     @Transactional(readOnly = true)
     public Optional<DigestView> digest(LocalDate date) {
         return runs.findPublicByRunDate(date).map(digests::build);
     }
 
-    /**
-     * W8: 공개된 날 목록, 최신순. headline은 그날 미리보기 문구.
-     *
-     * <p>날마다 digest를 조립하지 않고 집계 조회 1번({@link DailyRunRepository#findPublicDaySummaries})의 결과에
-     * digest 조립과 같은 미리보기 문구 함수({@link DigestAssembler#preheader})를 적용한다. {@code daily_run}의
-     * 저장값({@code subject}·{@code preheader})은 읽지 않는다(gitjoop-docs#23, BE-026).
-     */
     @Transactional(readOnly = true)
     public ArchiveListView archive() {
         List<ArchiveItemView> items = runs.findPublicDaySummaries().stream()
@@ -96,11 +82,6 @@ public class ArchiveQueryService {
         return new ArchiveListView(items);
     }
 
-    /**
-     * W10: 레포 상세. 공개된 날의 소개 이력(최신순)과 가장 최근 공개 전체 소개를 담는다.
-     * 레포를 모르거나 공개된 소개가 없으면 빈 값(404). 이름은 대소문자를 구분하지 않는다
-     * ({@link RepoRepository#findBestByFullNameIgnoreCase}).
-     */
     @Transactional(readOnly = true)
     public Optional<RepoPageView> repoPage(String owner, String name) {
         String fullName = owner + "/" + name;
@@ -127,8 +108,6 @@ public class ArchiveQueryService {
                 })
                 .toList();
 
-        // 가장 최근 수집 값 = 이 레포가 Trending에 있었던 공개된 날 중 가장 최근 날의 값(소개 행이 없던 날 포함).
-        // 나이는 오늘(KST) 기준 (02-architecture.md §6.3).
         String totalStars = entries.findLatestPublicTotalStars(repo)
                 .map(DisplayText::totalStars)
                 .orElse(null);

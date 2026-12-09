@@ -4,9 +4,6 @@ import com.gitjoop.core.run.DailyRun;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/**
- * 그날 Trending 수집 1번. 비교 기준은 성공한 것만 (F-015).
- */
 @Entity
 @Table(name = "trending_snapshot")
 public class TrendingSnapshot {

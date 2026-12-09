@@ -5,10 +5,6 @@ import com.gitjoop.core.subscription.Subscriber;
 import jakarta.persistence.*;
 import java.time.Instant;
 
-/**
- * 하루 × 수신자 1행 (F-006). (run_id, subscriber_id) 유일, 운영자(미리보기) 행은 run마다 1개.
- * 구독자 삭제 시 함께 삭제 (DB on delete cascade). 이메일 주소는 저장하지 않는다.
- */
 @Entity
 @Table(name = "delivery")
 public class Delivery {
@@ -50,7 +46,6 @@ public class Delivery {
 
     protected Delivery() {}
 
-    /** 구독자에게 보내는 발송 행. */
     public static Delivery forSubscriber(DailyRun run, Subscriber subscriber, Instant now) {
         Delivery d = new Delivery();
         d.run = run;
@@ -61,7 +56,6 @@ public class Delivery {
         return d;
     }
 
-    /** 미리보기 모드에서 운영자 주소로 보내는 발송 행 (run마다 1개). */
     public static Delivery forOperator(DailyRun run, Instant now) {
         Delivery d = new Delivery();
         d.run = run;

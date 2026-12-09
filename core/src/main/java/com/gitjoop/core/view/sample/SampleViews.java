@@ -31,43 +31,24 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * 프론트엔드용 가짜 데이터 (05-tickets.md §3.1). 실제 조립(BE-006)과 상관없이 손으로 채운 값이다.
- *
- * <p>시나리오 이름: digest {@code full}·{@code preview}·{@code small}, W1 {@code latest}·{@code none},
- * archive {@code list}·{@code empty}, repo {@code with-intro}·{@code no-intro},
- * form {@code blank}·{@code invalid-email}·{@code consent-required}, alert는 {@link AlertType}마다 1개.
- * 관리 화면(05-tickets.md §10.2): {@code admin/runs} {@code list}·{@code list-production}·{@code empty},
- * {@code admin/run} {@code sent}·{@code failed}·{@code running}·{@code none}, {@code admin/input} {@code default}·{@code none},
- * {@code admin/settings} {@code production}·{@code development}, {@code admin/confirm} {@code default}.
- */
 public final class SampleViews {
 
     public static final LocalDate DATE = LocalDate.of(2026, 11, 25);
 
     private final String baseUrl;
 
-    /** @param baseUrl 링크에 쓸 공개 기준 주소 (끝 "/" 없음) */
     public SampleViews(String baseUrl) {
         this.baseUrl = baseUrl;
     }
 
-    // ── digest ────────────────────────────────────────────────
-
-    /**
-     * 1~10위 10개. 전체 소개 카드 9개와 짧은 소개 한 줄 1개(6위), {@code reason = null}인 카드 1개(3위),
-     * 직전 순위가 없어 {@code rankChange = null}인 카드 1개(8위)를 담는다.
-     */
     public DigestView digestFull() {
         return digest(false, fullDay());
     }
 
-    /** {@link #digestFull()}과 같고 preview = true. */
     public DigestView digestPreview() {
         return digest(true, fullDay());
     }
 
-    /** 짧은 소개가 많은 날: 전체 소개 3개(1·2·5위), 짧은 소개 7개 (비용 한도 같은 경우). */
     public DigestView digestSmall() {
         return digest(false, smallDay());
     }
@@ -81,7 +62,6 @@ public final class SampleViews {
         };
     }
 
-    /** W1 첫 화면의 digest: {@code latest}면 full, {@code none}이면 null. */
     public DigestView home(String scenario) {
         return switch (scenario) {
             case "latest" -> digestFull();
@@ -345,9 +325,6 @@ public final class SampleViews {
                 detail);
     }
 
-    // ── archive (W8) ──────────────────────────────────────────
-
-    /** 5일치, 최신순. */
     public ArchiveListView archiveList() {
         String[] weekdays = {"수", "화", "월", "일", "토"};
         String[] headlines = {
@@ -382,9 +359,6 @@ public final class SampleViews {
         };
     }
 
-    // ── repo (W10) ────────────────────────────────────────────
-
-    /** 전체 소개를 받은 적이 있는 레포. */
     public RepoPageView repoWithIntro() {
         RepoCardView latest = digestFull().top10().getFirst();
         return new RepoPageView(
@@ -400,7 +374,6 @@ public final class SampleViews {
                         history(DATE.minusDays(5), "7위", "전체 소개", latest.anchorId())));
     }
 
-    /** 전체 소개를 받은 적이 없는 레포 (짧은 소개 이력만). */
     public RepoPageView repoNoIntro() {
         String fullName = "classic/steady";
         String anchorId = "classic--steady";
@@ -431,8 +404,6 @@ public final class SampleViews {
                 "/archive/" + date + "#" + anchorId);
     }
 
-    // ── form (W1, W2) ─────────────────────────────────────────
-
     public SubscribeForm form(String scenario) {
         return switch (scenario) {
             case "blank" -> SubscribeForm.blank();
@@ -442,7 +413,6 @@ public final class SampleViews {
         };
     }
 
-    /** form 시나리오에 맞는 {@code errors} 값. */
     public Set<SubscribeError> formErrors(String scenario) {
         return switch (scenario) {
             case "blank" -> EnumSet.noneOf(SubscribeError.class);
@@ -451,8 +421,6 @@ public final class SampleViews {
             default -> throw unknown("form", scenario);
         };
     }
-
-    // ── alert (mail/operator-alert.txt) ───────────────────────
 
     public OperatorAlertView alert(AlertType type) {
         String message = switch (type) {
@@ -469,7 +437,6 @@ public final class SampleViews {
         return new OperatorAlertView(type, type.label(), DATE, message);
     }
 
-    /** 시나리오 이름은 AlertType 이름의 소문자·하이픈 형태 (예: {@code collect-failed}). */
     public OperatorAlertView alert(String scenario) {
         for (AlertType type : AlertType.values()) {
             if (scenarioName(type).equals(scenario)) {
@@ -483,19 +450,14 @@ public final class SampleViews {
         return type.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
-    // ── 관리 화면 (05-tickets.md §10.2) ───────────────────────
-
-    /** 관리 화면 미리 보기 한 벌: 공통 머리 {@code admin}, 안내 {@code notice}(없으면 null), 화면 모델. */
     public record AdminScreen<T>(AdminHeaderView admin, AdminNotice notice, T model) {}
 
-    /** 관리 화면 날짜 기준(오늘). */
     public static final LocalDate ADMIN_TODAY = LocalDate.of(2026, 12, 3);
 
     public static AdminHeaderView adminHeader(RunEnvironment environment) {
         return new AdminHeaderView(environment, environment.label(), environment == RunEnvironment.PRODUCTION);
     }
 
-    /** A1: {@code list}(개발, 여러 상태와 실행 중인 행), {@code list-production}(운영), {@code empty}(로컬, 행 없음). */
     public AdminScreen<AdminRunListView> adminRuns(String scenario) {
         return switch (scenario) {
             case "list" ->
@@ -657,11 +619,6 @@ public final class SampleViews {
                 alerts);
     }
 
-    /**
-     * A2: {@code sent}(개발, 전체 소개 10개, notice {@code REANALYZED}), {@code failed}(운영, 짧은 소개·실패 이유·
-     * {@code ai_raw_output} 없는 행 섞임, notice {@code REANALYZE_AI_FAILED}), {@code running}(개발, 실행 중),
-     * {@code none}(개발, 행 없음).
-     */
     public AdminScreen<AdminRunDetailView> adminRun(String scenario) {
         LocalDate date = ADMIN_TODAY.minusDays(1);
         return switch (scenario) {
@@ -896,7 +853,6 @@ public final class SampleViews {
                 reanalyzable);
     }
 
-    /** A4: {@code default}(개발, 프롬프트 있음), {@code none}(개발, 상세 수집 실패로 입력 없음). */
     public AdminScreen<AdminAnalysisInputView> adminInput(String scenario) {
         LocalDate date = ADMIN_TODAY.minusDays(1);
         String back = "/admin/runs/" + date + "#";
@@ -922,7 +878,6 @@ public final class SampleViews {
         };
     }
 
-    /** A5: {@code production}(운영, 미리보기 꺼짐, 비밀값 일부 없음), {@code development}(개발, 미리보기 켜짐). */
     public AdminScreen<AdminSettingsView> adminSettings(String scenario) {
         return switch (scenario) {
             case "production" ->
@@ -969,7 +924,6 @@ public final class SampleViews {
                 new AdminSecretView("DISCORD_WEBHOOK_URL", discord));
     }
 
-    /** 배치 실행 확인: {@code default}(운영). */
     public AdminScreen<AdminConfirmView> adminConfirm(String scenario) {
         LocalDate date = ADMIN_TODAY.minusDays(1);
         if (!scenario.equals("default")) {
@@ -986,7 +940,6 @@ public final class SampleViews {
         return new UnknownScenarioException(target, scenario);
     }
 
-    /** 없는 시나리오 이름. */
     public static final class UnknownScenarioException extends IllegalArgumentException {
         public UnknownScenarioException(String target, String scenario) {
             super(target + "에 '" + scenario + "' 시나리오가 없습니다");

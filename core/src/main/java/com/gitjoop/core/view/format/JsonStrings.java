@@ -3,12 +3,6 @@ package com.gitjoop.core.view.format;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * {@code ["a","b"]} 형식의 JSON 문자열 배열만 읽는 작은 파서 (introduction.evidence_ids).
- * core 모듈에 JSON 라이브러리 의존을 더하지 않기 위해 둔다. JSON 문법대로 원소 사이에 쉼표가 정확히 하나씩
- * 있어야 하고(빠지거나, 겹치거나, 맨 앞·맨 뒤에 있으면 안 됨), 원소는 문자열만 받는다.
- * 읽을 수 없으면 빈 목록을 돌려준다.
- */
 final class JsonStrings {
 
     private JsonStrings() {}
@@ -24,7 +18,7 @@ final class JsonStrings {
         List<String> out = new ArrayList<>();
         int i = 1;
         int end = s.length() - 1;
-        boolean expectValue = true; // 처음, 그리고 쉼표 뒤에는 문자열이 와야 한다
+        boolean expectValue = true;
         while (i < end) {
             char c = s.charAt(i);
             if (Character.isWhitespace(c)) {
@@ -33,7 +27,7 @@ final class JsonStrings {
             }
             if (c == ',') {
                 if (expectValue) {
-                    return List.of(); // 맨 앞 쉼표, 겹친 쉼표
+                    return List.of();
                 }
                 expectValue = true;
                 i++;
@@ -72,7 +66,7 @@ final class JsonStrings {
                         }
                         case '"', '\\', '/' -> sb.append(esc);
                         default -> {
-                            return List.of(); // JSON에 없는 이스케이프
+                            return List.of();
                         }
                     }
                 } else {
@@ -86,7 +80,7 @@ final class JsonStrings {
             expectValue = false;
         }
         if (expectValue && !out.isEmpty()) {
-            return List.of(); // 맨 뒤 쉼표
+            return List.of();
         }
         return out;
     }

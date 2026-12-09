@@ -51,20 +51,11 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 관리 페이지 조회 (02-architecture.md §6.5 "조회", F-034~F-036). 컨트롤러(BE-041)는 이 서비스와 {@code AdminBatchPort}만
- * 부르고, "지금 도는 날짜"({@code AdminBatchPort.runningDates()})를 받아 이 서비스에 넘긴다. 읽기만 한다.
- *
- * <p>A1은 행 수와 상관없이 표마다 한 번씩 묶어 읽는다: 날({@code daily_run}), 수집 기록, 소개 행 개수·비용 집계, 발송 행 개수
- * 집계, 알림 기록 — SQL 문 5개.
- */
 @Service
 public class AdminQueryService {
 
-    /** A1에 보이는 최대 행 수 (02-architecture.md §6.5). */
     public static final int RUN_LIST_LIMIT = 60;
 
-    /** 관리 경로 앞부분. */
     private static final String ADMIN = "/admin";
 
     private static final Set<DailyRunStatus> REANALYZABLE = Set.of(DailyRunStatus.SENT, DailyRunStatus.SEND_MISSED);
@@ -110,26 +101,17 @@ public class AdminQueryService {
         this.clock = clock;
     }
 
-    // ── 공통 머리 ─────────────────────────────────────────────
-
-    /** 모든 관리 화면의 {@code admin} (F-034). */
     @Transactional(readOnly = true)
     public AdminHeaderView header() {
         return new AdminHeaderView(runEnvironment, runEnvironment.label(), runEnvironment == RunEnvironment.PRODUCTION);
     }
 
-    // ── A1 ────────────────────────────────────────────────────
-
-    /** A1: 최근 60행, 날짜 최신순. {@code running}에 있는 날짜의 행만 {@code running = true}. */
     @Transactional(readOnly = true)
     public AdminRunListView runList(Set<LocalDate> running) {
         List<DailyRun> latest = runs.findAllByOrderByRunDateDesc(Limit.of(RUN_LIST_LIMIT));
         return new AdminRunListView(rows(latest, running), today().toString());
     }
 
-    // ── A2 ────────────────────────────────────────────────────
-
-    /** A2: 그날 요약과 소개 행(순위순). 행이 없는 날도 빈 상세를 돌려준다. */
     @Transactional(readOnly = true)
     public AdminRunDetailView runDetail(LocalDate date, Set<LocalDate> running) {
         boolean isRunning = running.contains(date);
@@ -170,22 +152,11 @@ public class AdminQueryService {
                 batchRunnable(date, run.getStatus(), isRunning));
     }
 
-    /**
-     * A3: 그날 소개 행으로 지금 다시 조립한 {@code digest}(미리보기 여부는 그날 고정값). 그날 행이나 소개 행이 없으면 빈 값(404).
-     * 미리보기 메일 HTML은 컨트롤러가 {@code DailyMailService.composePreview}로 만든다.
-     */
     @Transactional(readOnly = true)
     public Optional<DigestView> mailDigest(LocalDate date) {
         return runs.findByRunDate(date).filter(introductions::existsByRun).map(digests::build);
     }
 
-    // ── A4 ────────────────────────────────────────────────────
-
-    /**
-     * A4: 그날 그 레포(이름은 대소문자 무시)의 AI 입력 화면. 그날 그 레포의 소개 행이 없으면 빈 값(404).
-     * {@code prompt}는 {@code AdminBatchPort.analysisInput}의 결과이고, 비어 있으면(상세 수집 실패) 프롬프트 둘 다 null.
-     * 레포 이름은 저장된 이름으로 보여 준다.
-     */
     @Transactional(readOnly = true)
     public Optional<AdminAnalysisInputView> inputView(LocalDate date, String fullName, Optional<AdminPrompt> prompt) {
         Optional<DailyRun> run = runs.findByRunDate(date);
@@ -205,9 +176,6 @@ public class AdminQueryService {
                 prompt.map(AdminPrompt::userPrompt).orElse(null)));
     }
 
-    // ── A5 ────────────────────────────────────────────────────
-
-    /** A5: 지금 설정값. 비밀값은 들어 있는지만 담는다. */
     @Transactional(readOnly = true)
     public AdminSettingsView settings() {
         GitjoopProperties.Secrets s = properties.secrets();
@@ -230,23 +198,16 @@ public class AdminQueryService {
                 secrets);
     }
 
-    // ── 배치 실행 확인 ─────────────────────────────────────────
-
-    /** 배치 실행 POST에 확인이 필요한지: 실행 환경이 운영이고 미리보기 모드가 꺼졌을 때만 (F-037). */
     @Transactional(readOnly = true)
     public boolean batchNeedsConfirmation() {
         return runEnvironment == RunEnvironment.PRODUCTION && !properties.mail().previewMode();
     }
 
-    /** 배치 실행 확인 화면. */
     @Transactional(readOnly = true)
     public AdminConfirmView confirm(LocalDate date) {
         return new AdminConfirmView(date, DisplayText.dateLabel(date), date.toString(), ADMIN + "/batch", runUrl(date));
     }
 
-    // ── 내부 ──────────────────────────────────────────────────
-
-    /** 날 목록을 A1 행으로. 표마다 SQL 문 1개(수집 기록, 소개 행 집계, 발송 행 집계, 알림 기록). */
     private List<AdminRunRowView> rows(List<DailyRun> days, Set<LocalDate> running) {
         if (days.isEmpty()) {
             return List.of();
@@ -350,10 +311,6 @@ public class AdminQueryService {
                 statusAllowsReanalyze && detailSucceeded);
     }
 
-    /**
-     * A2 배치 실행 버튼: 오늘(KST)보다 뒤가 아니고, 지금 돌고 있지 않고, 행이 없거나 {@code SENT}·{@code SENDING}이 아님
-     * ({@code COLLECT_FAILED}·{@code MISSED}·{@code SEND_MISSED}·중간 상태는 실행 가능).
-     */
     private boolean batchRunnable(LocalDate date, DailyRunStatus status, boolean running) {
         return !date.isAfter(today()) && !running && (status == null || !NOT_RUNNABLE.contains(status));
     }

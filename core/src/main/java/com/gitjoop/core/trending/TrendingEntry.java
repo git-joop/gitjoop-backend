@@ -3,9 +3,6 @@ package com.gitjoop.core.trending;
 import com.gitjoop.core.repo.Repo;
 import jakarta.persistence.*;
 
-/**
- * 스냅샷 안의 레포 1개 (planning/03 §4.1). 스타 수는 화면 표시에 그대로 쓴다.
- */
 @Entity
 @Table(name = "trending_entry")
 public class TrendingEntry {
