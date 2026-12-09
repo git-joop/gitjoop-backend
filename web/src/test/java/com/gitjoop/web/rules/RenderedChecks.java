@@ -19,6 +19,9 @@ import org.jsoup.nodes.Element;
 final class RenderedChecks {
 
     static final Pattern LEFTOVER = Pattern.compile("\\bnull\\b|Optional\\[|\\?\\?|\\$\\{|\\[\\[");
+    /** 원문을 그대로 보여주는 {@code <pre>} 안: JSON의 null은 정상 값이라 null만 빼고 본다(gitjoop-docs#141). */
+    static final Pattern LEFTOVER_IN_PRE = Pattern.compile("Optional\\[|\\?\\?|\\$\\{|\\[\\[");
+
     static final Set<String> HIDDEN_INPUTS = Set.of("hidden", "submit", "button", "reset", "image");
     static final String VIEW_PACKAGE = "com.gitjoop.core.view";
 
@@ -92,8 +95,12 @@ final class RenderedChecks {
 
     /** 메일 텍스트: R-7. */
     static List<String> text(String name, String text) {
+        return text(name, text, LEFTOVER);
+    }
+
+    static List<String> text(String name, String text, Pattern leftover) {
         List<String> out = new ArrayList<>();
-        LEFTOVER.matcher(text).results().forEach(r -> {
+        leftover.matcher(text).results().forEach(r -> {
             String around = text.substring(Math.max(0, r.start() - 20), Math.min(text.length(), r.end() + 20))
                     .replaceAll("\\s+", " ");
             out.add(message(
@@ -138,7 +145,7 @@ final class RenderedChecks {
         return out;
     }
 
-    /** R-7: 화면 글자와 사람이 읽는 속성 값에 null·Optional[·??·${·[[가 없다. 원문을 그대로 보여주는 {@code <pre>}는 보지 않는다(gitjoop-docs#141). */
+    /** R-7: 화면 글자와 사람이 읽는 속성 값에 null·Optional[·??·${·[[가 없다. {@code <pre>} 안에서는 null만 보지 않는다(gitjoop-docs#141). */
     private static List<String> leftovers(String name, Document doc) {
         List<String> out = new ArrayList<>();
         List<String> texts = new ArrayList<>();
@@ -156,6 +163,9 @@ final class RenderedChecks {
         }
         for (String t : texts) {
             out.addAll(text(name, t));
+        }
+        for (Element pre : doc.select("pre")) {
+            out.addAll(text(name, pre.wholeText(), LEFTOVER_IN_PRE));
         }
         return out;
     }

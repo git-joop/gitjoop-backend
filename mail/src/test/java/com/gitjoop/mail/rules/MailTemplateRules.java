@@ -48,8 +48,7 @@ final class MailTemplateRules {
             Pattern.compile("color|background(-color)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
                     + "|text-decoration(-color)?|fill|stroke|caret-color|accent-color|box-shadow|text-shadow");
     static final String TOKEN = "theme\\.light\\[(?:'[a-z0-9-]+'|[a-zA-Z_][\\w.]*)]";
-    static final Pattern THEME_COLOR =
-            Pattern.compile("\\$\\{\\s*" + TOKEN + "\\s*(\\?:\\s*" + TOKEN + "\\s*)?}");
+    static final Pattern THEME_COLOR = Pattern.compile("\\$\\{\\s*" + TOKEN + "\\s*(\\?:\\s*" + TOKEN + "\\s*)?}");
     static final Set<String> NOT_COLOR_WORDS = Set.of(
             "transparent",
             "currentcolor",

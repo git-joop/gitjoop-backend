@@ -2,7 +2,9 @@ package com.gitjoop.core.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
@@ -145,6 +147,14 @@ class ViewFlagsTest {
 
     @Nested
     class 관리_화면 {
+
+        @ParameterizedTest // FE-013, gitjoop-docs#139
+        @CsvSource({"PRODUCTION, env-band--production", "DEVELOPMENT, env-band--development", "LOCAL, env-band--local"})
+        void bandClass는_실행_환경별_띠_클래스(RunEnvironment environment, String expected) {
+            assertThat(new AdminHeaderView(environment, environment.label(), environment == RunEnvironment.PRODUCTION)
+                            .bandClass())
+                    .isEqualTo(expected);
+        }
 
         @Test
         void hasRunning은_도는_행이_하나라도_있으면_참() {

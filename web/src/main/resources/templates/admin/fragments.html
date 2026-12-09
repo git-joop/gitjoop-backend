@@ -22,8 +22,7 @@
 <body>
 <header class="admin-top" th:fragment="top">
     <div class="env-band"
-         th:classappend="${admin.production ? 'env-band--production'
-                 : (admin.environment.name() == 'DEVELOPMENT' ? 'env-band--development' : 'env-band--local')}"
+         th:classappend="${admin.bandClass}"
          th:text="|${admin.environmentLabel} · ${site.name} 관리|">개발 · 깃줍 관리</div>
     <nav class="menu">
         <a th:href="@{/admin}">날짜별 상태</a>

@@ -537,6 +537,13 @@ class RenderedPagesTest {
         }
 
         @Test
+        void R_7_pre_안에서는_null만_보지_않는다() {
+            assertThat(page("<h1>x</h1><pre>{ \"reason\": null }</pre>")).isEmpty();
+            failsWith(page("<h1>x</h1><pre>{ \"reason\": ${card.reason} }</pre>"), "R-7");
+            failsWith(page("<h1>x</h1><pre>Optional[x]</pre>"), "R-7");
+        }
+
+        @Test
         void R_7_속성_값() {
             failsWith(page("<h1>x</h1><label>메일<input name=\"e\" value=\"null\"></label>"), "R-7");
         }
