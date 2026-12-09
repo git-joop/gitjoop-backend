@@ -73,7 +73,7 @@ class ViewContractTest {
                 Arguments.of(
                         IntroHistoryView.class,
                         "LocalDate date, String shortDateLabel, String rankLabel, " + "String volumeLabel, String url"),
-                Arguments.of(SubscribeForm.class, "String email, boolean consent"),
+                Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"),
                 Arguments.of(
                         OperatorAlertView.class, "AlertType type, String typeLabel, LocalDate date, String message"));
     }

@@ -87,7 +87,7 @@ class SubscriptionControllerTest {
         mvc.perform(request)
                 .andExpect(status().isBadRequest())
                 .andExpect(view().name("pages/subscribe"))
-                .andExpect(model().attribute("form", new SubscribeForm(email, consented)))
+                .andExpect(model().attribute("form", new SubscribeForm(email, consented, errors)))
                 .andExpect(model().attribute("errors", errors))
                 .andExpect(model().attribute("meta", meta("구독하기 · 깃줍", false)));
     }

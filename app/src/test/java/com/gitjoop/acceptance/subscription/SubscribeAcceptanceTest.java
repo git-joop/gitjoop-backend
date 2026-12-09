@@ -11,6 +11,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -42,7 +43,8 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
         assertThat(result.getResponse().getStatus()).isEqualTo(400);
         assertThat(viewName(result)).isEqualTo("pages/subscribe");
         assertThat(errors(result)).containsExactly(SubscribeError.INVALID_EMAIL);
-        assertThat(result.getModelAndView().getModel().get("form")).isEqualTo(new SubscribeForm(email, true));
+        assertThat(result.getModelAndView().getModel().get("form"))
+                .isEqualTo(new SubscribeForm(email, true, Set.of(SubscribeError.INVALID_EMAIL)));
         assertThat(subscriberCount()).isZero();
         assertThat(mailSender.attempts()).isEmpty();
     }

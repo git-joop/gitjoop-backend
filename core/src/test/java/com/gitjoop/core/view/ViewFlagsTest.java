@@ -7,8 +7,10 @@ import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -94,6 +96,50 @@ class ViewFlagsTest {
         @Test
         void webFace는_fontWeb이_없으면_null() {
             assertThat(theme(null).webFace()).isNull();
+        }
+    }
+
+    @Nested
+    class 구독_폼 {
+
+        @Test
+        void 기존_2인자_생성자와_blank는_오류가_없다() {
+            assertThat(new SubscribeForm("me@example.com", true).errors()).isEmpty();
+            assertThat(SubscribeForm.blank().errors()).isEmpty();
+            assertThat(SubscribeForm.blank().emailError()).isFalse();
+            assertThat(SubscribeForm.blank().consentError()).isFalse();
+        }
+
+        @Test
+        void 오류가_null이면_빈_오류() {
+            assertThat(new SubscribeForm("", false, null).errors()).isEmpty();
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "INVALID_EMAIL, true, false",
+            "CONSENT_REQUIRED, false, true",
+        })
+        void 오류_하나면_그_종류만_참(SubscribeError error, boolean emailError, boolean consentError) {
+            SubscribeForm form = new SubscribeForm("x", false, Set.of(error));
+            assertThat(form.emailError()).isEqualTo(emailError);
+            assertThat(form.consentError()).isEqualTo(consentError);
+        }
+
+        @Test
+        void 오류_둘이면_둘_다_참() {
+            SubscribeForm form = new SubscribeForm(
+                    "bad", false, Set.of(SubscribeError.INVALID_EMAIL, SubscribeError.CONSENT_REQUIRED));
+            assertThat(form.emailError()).isTrue();
+            assertThat(form.consentError()).isTrue();
+        }
+
+        @Test
+        void 오류는_바꿀_수_없는_사본() {
+            EnumSet<SubscribeError> source = EnumSet.of(SubscribeError.INVALID_EMAIL);
+            SubscribeForm form = new SubscribeForm("x", true, source);
+            source.add(SubscribeError.CONSENT_REQUIRED);
+            assertThat(form.consentError()).isFalse();
         }
     }
 
