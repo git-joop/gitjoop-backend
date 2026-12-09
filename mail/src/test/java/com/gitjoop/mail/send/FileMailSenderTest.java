@@ -10,8 +10,12 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+@ExtendWith(OutputCaptureExtension.class)
 class FileMailSenderTest {
 
     @TempDir
@@ -51,5 +55,16 @@ class FileMailSenderTest {
         assertThat(first).isNotEqualTo(second);
         assertThat(dir.resolve(first + ".html")).doesNotExist();
         assertThat(dir.resolve(first + ".txt")).exists();
+    }
+
+    @Test
+    void 저장_로그에는_받는_주소와_보내는_주소를_남기지_않는다(CapturedOutput output) {
+        FileMailSender sender = new FileMailSender(dir, clock);
+
+        String id = sender.send(new OutgoingMail("from@x.test", "reader@x.test", "제목", "<p>본문</p>", "본문", null))
+                .messageId();
+
+        assertThat(output.getAll()).contains("메일을 파일로 저장했습니다").contains(id);
+        assertThat(output.getAll()).doesNotContain("reader@x.test").doesNotContain("from@x.test");
     }
 }

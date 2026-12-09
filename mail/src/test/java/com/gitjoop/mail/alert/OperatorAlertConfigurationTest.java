@@ -9,15 +9,20 @@ import com.gitjoop.core.theme.ThemeConfiguration;
 import com.gitjoop.core.view.AlertType;
 import com.gitjoop.mail.send.MailSendConfiguration;
 import java.io.IOException;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -122,5 +127,22 @@ class OperatorAlertConfigurationTest {
         try (Stream<Path> s = Files.list(outbox)) {
             return s.toList();
         }
+    }
+
+    @Test
+    void 디스코드_구현은_연결_5초_응답_10초_요청_팩토리를_쓰고_받은_빌더는_바꾸지_않는다() {
+        runner().withPropertyValues(TestGitjoopProperties.DISCORD_WEBHOOK_URL).run(context -> {
+            assertThat(context).hasNotFailed();
+            RestClient client =
+                    (RestClient) ReflectionTestUtils.getField(context.getBean(OperatorAlertPort.class), "client");
+            ClientHttpRequestFactory factory =
+                    (ClientHttpRequestFactory) ReflectionTestUtils.getField(client, "clientRequestFactory");
+            assertThat(factory).isInstanceOf(JdkClientHttpRequestFactory.class);
+            HttpClient httpClient = (HttpClient) ReflectionTestUtils.getField(factory, "httpClient");
+            assertThat(httpClient.connectTimeout()).contains(Duration.ofSeconds(5));
+            assertThat(ReflectionTestUtils.getField(factory, "readTimeout")).isEqualTo(Duration.ofSeconds(10));
+            assertThat(ReflectionTestUtils.getField(builder.build(), "clientRequestFactory"))
+                    .isNotSameAs(factory);
+        });
     }
 }

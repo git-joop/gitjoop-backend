@@ -132,4 +132,16 @@ class ResendWebhookVerifierTest {
         assertThat(local.verify(ID, TS, svixSignature(SECRET, ID, TS, BODY), BODY))
                 .isTrue();
     }
+
+    @Test
+    void 서명은_시각_헤더_원문으로_계산한다() throws Exception {
+        String raw = "0" + TS;
+
+        assertThat(verifier.verify(ID, raw, svixSignature(SECRET, ID, raw, BODY), BODY))
+                .as("BE-055: 헤더 원문으로 만든 서명은 통과")
+                .isTrue();
+        assertThat(verifier.verify(ID, raw, svixSignature(SECRET, ID, TS, BODY), BODY))
+                .as("숫자로 다시 쓴 시각으로 만든 서명은 거절")
+                .isFalse();
+    }
 }

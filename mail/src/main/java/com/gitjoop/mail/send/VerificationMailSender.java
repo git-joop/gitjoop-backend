@@ -7,13 +7,6 @@ import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import org.springframework.stereotype.Component;
 
-/**
- * 인증 메일 (F-003). 보내는 주소는 설정의 보내는 주소, 받는 주소는 신청한 주소.
- * 인증 주소({@code {base}/subscribe/verify?token=…})는 부르는 쪽(구독 도메인)이 만들어 넘기고, 그대로 템플릿에 넣는다.
- *
- * <p>렌더링·발송 중 나는 모든 {@link RuntimeException}은 {@link MailDeliveryException}으로 감싸 던진다
- * (02-architecture.md §5 메일 포트의 예외 계약).
- */
 @Component
 public class VerificationMailSender implements VerificationMailPort {
 

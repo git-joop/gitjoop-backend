@@ -27,18 +27,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.view.RedirectView;
 
-/**
- * 구독·인증·수신 거부·원클릭 화면 (02-architecture.md §6.2, F-001~F-004, F-008~F-010, F-027).
- * 로직은 {@link SubscriptionService}에 있고, 여기서는 결과에 맞는 화면과 모델만 고른다.
- *
- * <ul>
- *   <li>폼 POST 성공은 303 리다이렉트다. 구독 확정 POST만 결과 화면(W4·W5)을 바로 보여준다 (§6.1).</li>
- *   <li>구독 신청은 형식 오류·동의 없음만 400이고, 예기치 못한 예외까지 포함해 나머지는 모두 같은 303이다 (F-002).</li>
- *   <li>수신 거부 POST는 항상 303, 원클릭 POST는 항상 200·본문 없음이다 (F-008, F-009).</li>
- *   <li>로그에는 이메일·토큰을 쓰지 않는다. 예외는 메시지·스택 없이 클래스 이름 사슬({@link LogSafe#describe})만 남긴다
- *       (02-architecture.md §4.3).</li>
- * </ul>
- */
 @Controller
 class SubscriptionController {
 
@@ -54,9 +42,6 @@ class SubscriptionController {
         this.previewMode = properties.mail().previewMode();
     }
 
-    // ── 구독 신청 ────────────────────────────────────────────────────
-
-    /** W2 구독 페이지. {@code errors}는 넣지 않는다 (gitjoop-docs#19). */
     @GetMapping("/subscribe")
     ModelAndView subscribePage() {
         return page(SUBSCRIBE).addObject("form", SubscribeForm.blank());
@@ -71,7 +56,6 @@ class SubscriptionController {
         try {
             result = subscriptions.subscribe(email, consented);
         } catch (RuntimeException e) {
-            // 신청 결과가 응답으로 드러나지 않게 같은 303으로 보낸다 (02-architecture.md §6.2).
             log.error("구독 신청 처리 중 예외. 같은 안내 화면으로 보냄: {}", LogSafe.describe(e));
             return redirect("/subscribe/sent");
         }
@@ -85,15 +69,11 @@ class SubscriptionController {
         return mav;
     }
 
-    /** W3 신청 결과 안내. */
     @GetMapping("/subscribe/sent")
     ModelAndView subscribeSent() {
         return page(SUBSCRIBE_SENT);
     }
 
-    // ── 인증 ─────────────────────────────────────────────────────────
-
-    /** W4a 구독 확인(유효) 또는 W5(만료·모름). 상태를 바꾸지 않는다 (F-003). */
     @GetMapping("/subscribe/verify")
     ModelAndView verifyPage(@RequestParam(name = "token", required = false) String token) {
         if (subscriptions.checkVerification(token) == VerificationCheck.VALID) {
@@ -102,7 +82,6 @@ class SubscriptionController {
         return page(VERIFY_EXPIRED);
     }
 
-    /** 구독 확정. 성공하면 W4, 만료·모름은 W5를 바로 보여준다. */
     @PostMapping("/subscribe/verify")
     ModelAndView verify(@RequestParam(name = "token", required = false) String token) {
         if (subscriptions.activate(token) == ActivationResult.ACTIVATED) {
@@ -111,9 +90,6 @@ class SubscriptionController {
         return page(VERIFY_EXPIRED);
     }
 
-    // ── 수신 거부 ────────────────────────────────────────────────────
-
-    /** W6 수신 거부 확인(구독자 있음, 인증 대기 포함) 또는 W7(모르는 토큰). 삭제하지 않는다 (F-008). */
     @GetMapping("/unsubscribe")
     ModelAndView unsubscribePage(@RequestParam(name = "token", required = false) String token) {
         if (subscriptions.hasSubscriberFor(token)) {
@@ -122,23 +98,17 @@ class SubscriptionController {
         return page(UNSUBSCRIBE_DONE);
     }
 
-    /** 수신 거부 처리. 토큰과 결과에 상관없이 항상 303 → W7. */
     @PostMapping("/unsubscribe")
     ModelAndView unsubscribe(@RequestParam(name = "token", required = false) String token) {
         unsubscribeQuietly(token);
         return redirect("/unsubscribe/done");
     }
 
-    /** W7 수신 거부 완료. */
     @GetMapping("/unsubscribe/done")
     ModelAndView unsubscribeDone() {
         return page(UNSUBSCRIBE_DONE);
     }
 
-    /**
-     * 원클릭 수신 거부 (RFC 8058, F-009). 토큰은 주소의 {@code token}이고, 본문은
-     * {@code List-Unsubscribe=One-Click}이다. 토큰과 결과에 상관없이 항상 200, 본문 없음.
-     */
     @PostMapping("/unsubscribe/one-click")
     ResponseEntity<Void> oneClickUnsubscribe(@RequestParam(name = "token", required = false) String token) {
         unsubscribeQuietly(token);
@@ -153,8 +123,6 @@ class SubscriptionController {
         }
     }
 
-    // ── 공통 ─────────────────────────────────────────────────────────
-
     private ModelAndView page(String template) {
         return new ModelAndView(template).addObject("meta", pages.meta(template));
     }
@@ -166,7 +134,6 @@ class SubscriptionController {
         return new ModelAndView(view);
     }
 
-    /** 체크박스 값. 폼은 {@code consent=true}를 보내고, 값 없이 보내는 브라우저 기본값 {@code on}도 동의로 본다. */
     private static boolean isChecked(String value) {
         return value != null && (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("on"));
     }

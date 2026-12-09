@@ -19,5 +19,15 @@
             <property name="format" value="^(?!(unchecked|rawtypes)$).*$"/>
             <message key="suppressed.warning.not.allowed" value="[G-1] 검사를 끄지 않습니다. 코드를 고치거나, 규칙이 맞지 않으면 설계에 이슈로 물으세요. (design/06-code-rules.md G-1)"/>
         </module>
+        <module name="TodoComment">
+            <property name="id" value="C-3-todo"/>
+            <property name="format" value="TODO(?!\(#\d+\))|FIXME|XXX"/>
+            <message key="todo.match" value="[C-3] TODO는 TODO(#이슈번호)로 쓰고, 주석 처리한 코드는 지우고(이력은 git에 있음), 템플릿 주석은 &lt;!--/* */--&gt;만 씁니다. (design/06-code-rules.md C-3)"/>
+        </module>
+        <module name="TodoComment">
+            <property name="id" value="C-3-code"/>
+            <property name="format" value="^[\s*/]*(import |return |if \()|[;{]\s*$|(^[\s*/]*|[;{}]\s*)\}\s*$"/>
+            <message key="todo.match" value="[C-3] TODO는 TODO(#이슈번호)로 쓰고, 주석 처리한 코드는 지우고(이력은 git에 있음), 템플릿 주석은 &lt;!--/* */--&gt;만 씁니다. (design/06-code-rules.md C-3)"/>
+        </module>
     </module>
 </module>

@@ -118,4 +118,19 @@ class ErrorPageControllerTest {
         assertThat(result.getResponse().getContentType()).startsWith(MediaType.TEXT_HTML_VALUE);
         assertThat(result.getResponse().getContentAsString()).contains("<html").doesNotStartWith("{");
     }
+
+    @Test
+    void 모르는_상태_코드는_500으로_본다() throws Exception {
+        MvcResult error = mvc.perform(errorDispatch(599, "/archive", null)).andReturn();
+        expectPage(error, 500, "error/500", SERVER_ERROR_META);
+    }
+
+    @Test
+    void 상태_코드_없이_예외만_있으면_500으로_본다() throws Exception {
+        IllegalStateException boom = new IllegalStateException("DB down");
+        MvcResult error = mvc.perform(
+                        get("/error").accept(MediaType.TEXT_HTML).requestAttr(RequestDispatcher.ERROR_EXCEPTION, boom))
+                .andReturn();
+        expectPage(error, 500, "error/500", SERVER_ERROR_META);
+    }
 }

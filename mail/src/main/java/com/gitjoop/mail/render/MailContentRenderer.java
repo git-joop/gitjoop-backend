@@ -8,19 +8,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/**
- * 메일 3종의 제목·본문을 만든다. 템플릿 이름·모델·제목은 02-architecture.md §6.4.
- *
- * <ul>
- *   <li>정기 메일: {@code mail/daily.html}·{@code .txt}, 모델 {@code digest}, {@code unsubscribeUrl}, {@code site},
- *       {@code theme}. 제목은 {@code digest.subject}. preheader는 {@code digest.preheader}로 템플릿에 넘어가고,
- *       숨은 preheader 요소는 템플릿(FE-004)이 출력한다.</li>
- *   <li>인증 메일: {@code mail/verify.html}·{@code .txt}, 모델 {@code verifyUrl}, {@code site}, {@code theme}.
- *       제목 {@code [{site.name}] 구독 인증을 완료해 주세요}.</li>
- *   <li>운영자 알림: {@code mail/operator-alert.txt}(텍스트만), 모델 {@code alert}, {@code site}.
- *       제목 {@code [{site.name} 운영] {AlertType.label()} {M/D}}.</li>
- * </ul>
- */
 @Component
 public class MailContentRenderer {
 
@@ -42,9 +29,6 @@ public class MailContentRenderer {
         this.theme = theme;
     }
 
-    /**
-     * @param unsubscribeUrl 이 수신자의 수신 거부 주소 {@code {base}/unsubscribe?token=…}
-     */
     public RenderedMail daily(DigestView digest, String unsubscribeUrl) {
         Map<String, Object> model =
                 Map.of("digest", digest, "unsubscribeUrl", unsubscribeUrl, "site", site, "theme", theme);

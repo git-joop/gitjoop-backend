@@ -16,11 +16,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * local 프로필용 운영자 알림 (01-backend-setup.md §5.4, BE-031). 디스코드를 부르지 않고 디스코드에 보낼 것과 같은 {@code content}를
- * {@code {outbox-dir}/{id}.alert.txt}로 저장한다. {@code {id}}는 파일 {@code MailSender}와 같은 형식
- * ({@code yyyyMMdd-HHmmss-SSS-순번}).
- */
 public class FileOperatorAlertSender implements OperatorAlertPort {
 
     private static final Logger log = LoggerFactory.getLogger(FileOperatorAlertSender.class);

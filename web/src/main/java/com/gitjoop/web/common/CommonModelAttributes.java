@@ -6,10 +6,6 @@ import com.gitjoop.core.view.ThemeView;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-/**
- * 모든 화면의 공통 모델 속성 {@code site}, {@code theme}, {@code meta} (02-architecture.md §6.1).
- * {@code meta}는 기본값이고, 화면 컨트롤러가 같은 이름으로 넣으면 그 값이 쓰인다.
- */
 @ControllerAdvice
 public class CommonModelAttributes {
 

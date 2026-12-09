@@ -27,14 +27,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.HtmlUtils;
 
-/**
- * 프론트엔드용 미리 보기 (05-tickets.md §3.1). {@code local} 프로필에서만 열린다.
- *
- * <p>{@code GET /_dev/preview/{템플릿 경로}?scenario={이름}}. 시나리오를 빼면 첫 번째 시나리오를 쓴다.
- * 웹 템플릿은 실제 화면처럼 뷰로 렌더링하고(공통 모델 속성 포함), 메일 템플릿({@code .html}, {@code .txt})은
- * 실제 발송과 같은 {@link MailContentRenderer}(정기 메일·인증 메일·운영자 알림)가 만든 {@code RenderedMail}의 HTML·텍스트를
- * 그대로 돌려준다. 목록은 {@code GET /_dev/preview}.
- */
 @Controller
 @Profile("local")
 public class DevPreviewController {
@@ -50,17 +42,12 @@ public class DevPreviewController {
     public DevPreviewController(SiteView site, ThemeView theme, MailTemplateRenderer mailRenderer) {
         this.samples = new SampleViews(site.baseUrl());
         this.site = site;
-        // 실제 발송과 같은 렌더러로 제목·본문을 만든다 (BE-025). 빈으로 받지 않는 것은 local 프로필의 web 슬라이스 테스트가
-        // MailTemplateRenderer만 가져오기 때문이다(WebSliceTest). 같은 클래스·같은 입력이라 결과도 같다.
         this.mailRenderer = new MailContentRenderer(mailRenderer, site, theme);
         registerPages();
         registerAdminPages();
         registerMails();
     }
 
-    /**
-     * 템플릿 경로 → 시나리오 목록과, 웹 템플릿이면 모델 만들기({@code model}), 메일이면 본문 만들기({@code mailBody}).
-     */
     private record Entry(
             List<String> scenarios, BiConsumer<String, Map<String, Object>> model, Function<String, String> mailBody) {}
 
@@ -94,7 +81,6 @@ public class DevPreviewController {
         add("error/500", List.of(DEFAULT), (s, m) -> {});
     }
 
-    /** 관리 화면 (05-tickets.md §10.2): 공통 머리 {@code admin}, 안내 {@code notice}, 화면 모델. */
     private void registerAdminPages() {
         addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), samples::adminRuns);
         addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), samples::adminRun);
@@ -144,17 +130,14 @@ public class DevPreviewController {
         entries.put(template, new Entry(scenarios, null, body));
     }
 
-    /** 정기 메일 미리 보기의 수신 거부 주소. */
     String unsubscribeUrl() {
         return site.baseUrl() + "/unsubscribe?token=sample-unsubscribe-token";
     }
 
-    /** 인증 메일 미리 보기의 인증 주소. */
     String verifyUrl() {
         return site.baseUrl() + "/subscribe/verify?token=sample-verify-token";
     }
 
-    /** 미리 보기 주소 목록 (템플릿 × 시나리오). */
     @GetMapping(PREFIX)
     public ResponseEntity<String> index() {
         StringBuilder html = new StringBuilder("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"UTF-8\">"
@@ -205,7 +188,6 @@ public class DevPreviewController {
         return template;
     }
 
-    /** 테스트용: 등록된 템플릿과 시나리오. */
     Map<String, List<String>> scenarios() {
         Map<String, List<String>> result = new LinkedHashMap<>();
         entries.forEach((k, v) -> result.put(k, v.scenarios()));
