@@ -17,7 +17,6 @@ public interface SubscriberRepository extends JpaRepository<Subscriber, Long> {
 
     Optional<Subscriber> findByVerificationTokenHash(String verificationTokenHash);
 
-    // 같은 주소로 동시에 신청해도 하루 인증 메일 수를 넘지 않게 행을 잠근다.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Subscriber s where s.email = :email")
     Optional<Subscriber> findForUpdateByEmail(@Param("email") String email);
