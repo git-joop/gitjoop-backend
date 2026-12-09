@@ -123,4 +123,84 @@ class IntroductionTest {
 
         assertThat(i.getAiFailureReason()).isNull();
     }
+
+    // ── BE-053(C-5 ①): 관리 페이지 다시 분석 (F-038, 02 §6.5) ──────────
+
+    @Test
+    void 다시_분석이_성공하면_전체_소개가_되고_사유와_실패_이유가_비워지며_최종_분량도_전체_소개다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.failAnalysis("호출 실패: timeout", CREATED);
+        i.fixFinalVolume(CREATED);
+
+        i.recordReanalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "자세히", LATER);
+
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(i.getShortReason()).isNull();
+        assertThat(i.getAiFailureReason()).isNull();
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(i.getHook()).isEqualTo("hook");
+        assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
+        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+    }
+
+    @Test
+    void 최종_분량이_없으면_다시_분석이_성공해도_최종_분량은_비어_있다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.failAnalysis("호출 실패: timeout", CREATED);
+
+        i.recordReanalysis("hook", "한 줄", "쉬운 설명", null, "[]", "자세히", LATER);
+
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(i.getFinalVolume()).isNull();
+    }
+
+    @Test
+    void 다시_분석이_실패하면_실패_이유와_updated_at만_바뀐다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.failAnalysis("호출 실패: timeout", CREATED);
+        i.fixFinalVolume(CREATED);
+
+        i.recordReanalysisFailure("응답이 REFUSAL로 끝남", LATER);
+
+        assertThat(i.getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(i.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(i.getHook()).isNull();
+        assertThat(i.getAnalyzedAt()).isNull();
+    }
+
+    @Test
+    void 다시_분석_응답은_토큰과_비용을_더하고_본문을_바꾸며_분량과_상태는_그대로다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.recordResponse(1000, 200, new BigDecimal("0.10"), "{\"hook\":\"첫\"}", CREATED);
+        i.failAnalysis("응답을 읽을 수 없음", CREATED);
+
+        i.addResponse(500, 100, new BigDecimal("0.05"), "{\"hook\":\"둘\"}", LATER);
+
+        assertThat(i.getInputTokens()).isEqualTo(1500);
+        assertThat(i.getOutputTokens()).isEqualTo(300);
+        assertThat(i.getCostUsd()).isEqualByComparingTo("0.15");
+        assertThat(i.getAiRawOutput()).isEqualTo("{\"hook\":\"둘\"}");
+        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(i.getAiFailureReason()).isEqualTo("응답을 읽을 수 없음");
+    }
+
+    @Test
+    void 응답이_없던_행의_다시_분석_응답은_0에서_더한다() {
+        Introduction i = intro(IntroVolume.FULL);
+
+        i.addResponse(500, 100, new BigDecimal("0.05"), "{}", LATER);
+
+        assertThat(i.getInputTokens()).isEqualTo(500);
+        assertThat(i.getOutputTokens()).isEqualTo(100);
+        assertThat(i.getCostUsd()).isEqualByComparingTo("0.05");
+    }
 }

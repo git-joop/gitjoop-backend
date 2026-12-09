@@ -149,4 +149,31 @@ class PublicDayQueryTest {
                 .isEqualTo("acme/turbo"); // 똑같은 이름
         assertThat(repos.findBestByFullNameIgnoreCase("acme/none")).isEmpty();
     }
+
+    @Test
+    void 아카이브_목록_집계는_1위_소개_행이_여럿이면_id가_가장_작은_행을_쓴다() {
+        Repo first = repos.findByFullName("acme/turbo").orElseThrow();
+        Repo second = repos.findByFullName("acme/other").orElseThrow();
+        DailyRun run = new DailyRun(nov(25), DailyRunStatus.SENT, NOW);
+        em.persist(run);
+        Introduction earlier = new Introduction(run, first, 1, IntroVolume.FULL, NOW);
+        earlier.recordAnalysis("먼저 넣은 hook", "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
+        em.persist(earlier);
+        Introduction later = new Introduction(run, second, 1, IntroVolume.SHORT, NOW);
+        later.recordAnalysis("나중에 넣은 hook", "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
+        em.persist(later);
+        em.flush();
+        em.clear();
+
+        assertThat(earlier.getId()).isLessThan(later.getId());
+        assertThat(runs.findPublicDaySummaries())
+                .filteredOn(summary -> summary.runDate().equals(nov(25)))
+                .singleElement()
+                .satisfies(summary -> {
+                    assertThat(summary.introCount()).isEqualTo(2);
+                    assertThat(summary.firstFullName()).isEqualTo("acme/turbo");
+                    assertThat(summary.firstHook()).isEqualTo("먼저 넣은 hook");
+                    assertThat(summary.firstEffectiveVolume()).isEqualTo(IntroVolume.FULL);
+                });
+    }
 }
