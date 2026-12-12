@@ -234,10 +234,10 @@ class DevPreviewControllerTest {
     }
 
     @Test
-    void W1_none은_digest가_null이다() throws Exception {
+    void W1_none은_latest가_null이다() throws Exception {
         mvc.perform(get("/_dev/preview/pages/home").param("scenario", "none"))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("digest", (Object) null))
+                .andExpect(model().attributeDoesNotExist("digest"))
                 .andExpect(model().attribute("latest", (Object) null))
                 .andExpect(model().attributeExists("form"));
     }
@@ -247,7 +247,7 @@ class DevPreviewControllerTest {
         DigestView digest = samples().home("latest");
         mvc.perform(get("/_dev/preview/pages/home").param("scenario", "latest"))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("digest", digest))
+                .andExpect(model().attributeDoesNotExist("digest"))
                 .andExpect(model().attribute("latest", HomePreviewView.from(digest)));
     }
 

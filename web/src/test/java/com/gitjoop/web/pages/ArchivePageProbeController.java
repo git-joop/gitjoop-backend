@@ -2,6 +2,7 @@ package com.gitjoop.web.pages;
 
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RankTrend;
@@ -10,6 +11,7 @@ import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import com.gitjoop.core.view.sample.SampleViews;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 05-tickets.md §3.1 가짜 데이터(SampleViews)와 테스트용 {@code meta}로 렌더링한다.
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
- * <p>SampleViews에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개).
+ * <p>SampleViews에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), home {@code faces}.
  */
 @Controller
 class ArchivePageProbeController {
@@ -40,8 +42,8 @@ class ArchivePageProbeController {
         model.addAttribute("meta", meta(page));
         switch (page) {
             case "home" -> {
-                model.addAttribute("form", SubscribeForm.blank());
-                model.addAttribute("digest", samples.home(scenario)); // GET W1은 errors를 넣지 않을 수 있다
+                model.addAttribute("form", SubscribeForm.blank()); // GET W1은 errors를 넣지 않을 수 있다
+                model.addAttribute("latest", latest(scenario));
             }
             case "archive-list" -> model.addAttribute("archive", samples.archive(scenario));
             case "archive-detail" -> model.addAttribute("digest", digest(scenario));
@@ -54,6 +56,17 @@ class ArchivePageProbeController {
     /** 화면마다 다른 meta: 템플릿이 기본값이 아니라 모델 값을 출력하는지 본다. */
     static PageMeta meta(String page) {
         return new PageMeta("제목 " + page + " · 깃줍", "설명 " + page, false);
+    }
+
+    /** W1 {@code latest}. {@code faces}: 표정 셋(웃는·놀란·기본)과 hook 없는 짧은 소개가 섞인 미리보기(FE-011). */
+    private @Nullable HomePreviewView latest(String scenario) {
+        if (scenario.equals("faces")) {
+            DigestView d = samples.digestFull();
+            List<RepoCardView> cards = d.top10();
+            return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(cards.get(0), cards.get(7), cards.get(5)));
+        }
+        DigestView digest = samples.home(scenario);
+        return digest == null ? null : HomePreviewView.from(digest);
     }
 
     private DigestView digest(String scenario) {

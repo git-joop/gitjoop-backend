@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** FE-009: 메일 탑10 표정의 그림 파일과 대체 글 (DESIGN.md §5.2·§8.1, gitjoop-docs#166). */
+/** FE-009: 메일 탑10 표정의 그림 파일과 대체 글 (DESIGN.md §5.2·§8.1, gitjoop-docs#166). FE-011: 웹 SVG 파일(gitjoop-docs#171). */
 class MoleFaceTest {
 
     @ParameterizedTest
@@ -17,5 +17,11 @@ class MoleFaceTest {
     void 표정마다_메일_그림_파일과_대체_글이_있다(MoleFace face, String mailFile, String mailAlt) {
         assertThat(face.mailFile()).isEqualTo(mailFile);
         assertThat(face.mailAlt()).isEqualTo(mailAlt);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"HAPPY, mole-face-happy.svg", "SURPRISED, mole-face-surprised.svg", "BASIC, mole-face-basic.svg"})
+    void 표정마다_웹_SVG_파일이_있다(MoleFace face, String webFile) {
+        assertThat(face.webFile()).isEqualTo(webFile);
     }
 }

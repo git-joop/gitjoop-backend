@@ -65,13 +65,12 @@ class ArchivePagesTest {
                 Arguments.of("repo", "no-intro"));
     }
 
-    /** digest를 그리는 화면: W9의 digest 시나리오와 W1 latest(= full). */
+    /** digest를 그리는 화면: W9의 digest 시나리오. W1은 FE-011(DEC-32)부터 digest를 그리지 않는다. */
     static Stream<Arguments> digest_화면() {
         return Stream.of(
                 Arguments.of("archive-detail", "full", "full"),
                 Arguments.of("archive-detail", "small", "small"),
-                Arguments.of("archive-detail", "preview", "preview"),
-                Arguments.of("home", "latest", "full"));
+                Arguments.of("archive-detail", "preview", "preview"));
     }
 
     // ── 탑10 한 목록 ─────────────────────────────────────────
@@ -254,19 +253,23 @@ class ArchivePagesTest {
     // ── 빈 상태 ────────────────────────────────────────────
 
     @Test
-    void W1_none은_최근_메일_대신_서비스_소개와_빈_상태_문구다() throws Exception {
+    void W1_none은_최근_메일_미리보기_없이_서비스_소개와_구독_폼이다() throws Exception {
         String html = render("home", "none");
-        assertThat(html).contains("첫 메일이 나가면 여기에서 볼 수 있어요.", "subscribe-form");
-        assertThat(html).doesNotContain("오늘의 탑10", "지난 메일 모아 보기");
+        assertThat(html).contains("이렇게 받아요", "자주 묻는 질문", "subscribe-form");
+        assertThat(html).doesNotContain("최근 메일 미리보기", "mail-frame", "오늘의 탑10", "지난 메일 모아 보기");
     }
 
     @Test
-    void W1_latest는_구독_폼과_최근_메일과_지난_메일_링크가_있다() throws Exception {
+    void W1_latest는_구독_폼과_최근_메일_미리보기와_그날_전체_보기_링크가_있다() throws Exception {
         String html = render("home", "latest");
+        DigestView digest = samples.digestFull();
         assertThat(html)
                 .contains(
-                        "subscribe-form", "action=\"/subscribe\"", "오늘의 탑10", "<a href=\"/archive\">지난 메일 모아 보기 →</a>");
-        assertThat(html).doesNotContain("첫 메일이 나가면");
+                        "subscribe-form",
+                        "action=\"/subscribe\"",
+                        "최근 메일 미리보기",
+                        "href=\"" + digest.pageUrl() + "\">" + digest.dateLabel() + " 메일 전체 보기 →</a>");
+        assertThat(html).doesNotContain("오늘의 탑10", "첫 메일이 나가면");
         assertThat(html).doesNotContain("이메일 주소 형식을 확인해 주세요.", "동의가 필요해요."); // errors 없음
     }
 
@@ -396,18 +399,16 @@ class ArchivePagesTest {
     // ── digest 조각 자리 (gitjoop-docs#63) ───────────────────
 
     @Test
-    void digest_조각은_archive_detail의_digest_조각이고_W9는_h1_W1은_h2로_날짜를_쓴다() throws Exception {
-        // 06 §6-2: W9·W1이 같은 digest 조각을 쓴다 → 같은 digest로 그린 두 화면의 section.digest 카드 목록 HTML이 같다
+    void digest_조각은_W9가_h1로_날짜를_쓰고_W1은_digest를_그리지_않는다() throws Exception {
+        // FE-011(DEC-32): W1은 digest 조각 대신 latest 메일 모양 틀을 그린다
         String detail = render("archive-detail", "full");
         String home = render("home", "latest");
-        assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         Element detailCards = digestCards(detail);
         assertThat(detailCards.select("li.rank-item"))
                 .hasSize(samples.digestFull().top10().size());
-        assertThat(digestCards(home).outerHtml()).isEqualTo(detailCards.outerHtml());
         String date = samples.digestFull().dateLabel();
         assertThat(detail).contains("<h1 class=\"tnum\">" + date + "</h1>");
-        assertThat(home).contains("<h2 class=\"tnum\">" + date + "</h2>").doesNotContain("<h1 class=\"tnum\">" + date);
+        assertThat(Jsoup.parse(home).select("section.digest, li.rank-item")).isEmpty();
     }
 
     // ── 도우미 ────────────────────────────────────────────

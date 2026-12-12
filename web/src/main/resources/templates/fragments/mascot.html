@@ -2,5 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <span class="mascot" th:fragment="face(name)"><img class="mascot__img" th:src="@{|/brand/svg/mole-face-${name}.svg|}" alt="" width="88" height="88"></span>
+<span class="mascot mascot--symbol" th:fragment="symbol"><img class="mascot__img" th:src="@{/brand/svg/mole-symbol.svg}" alt="" width="168" height="168"></span>
+<span class="mascot mascot--small" th:fragment="face-small(file, alt)"><img class="mascot__img" th:src="@{|/brand/svg/${file}|}" th:alt="${alt}" width="44" height="44"></span>
 </body>
 </html>

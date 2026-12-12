@@ -2,31 +2,31 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <form class="subscribe-form" method="post" th:action="@{/subscribe}"
-      th:fragment="subscribe-form(compact)">
+      th:fragment="subscribe-form(compact, idSuffix, big)">
     <div class="field">
-        <label class="field__label" for="subscribe-email">이메일 주소</label>
-        <input class="field__input" id="subscribe-email" type="email" name="email" required
+        <label class="field__label" th:for="|subscribe-email${idSuffix}|" for="subscribe-email">이메일 주소</label>
+        <input class="field__input" id="subscribe-email" th:id="|subscribe-email${idSuffix}|" type="email" name="email" required
                autocomplete="email" inputmode="email" placeholder="you@example.com"
                th:value="${form != null ? form.email : ''}"
                th:attr="aria-invalid=${form.emailError} ? 'true' : null,
-                        aria-describedby=${form.emailError} ? 'subscribe-email-error' : null">
-        <p class="field__error" id="subscribe-email-error" th:if="${form.emailError}">이메일 주소 형식을 확인해 주세요.</p>
+                        aria-describedby=${form.emailError} ? |subscribe-email-error${idSuffix}| : null">
+        <p class="field__error" id="subscribe-email-error" th:id="|subscribe-email-error${idSuffix}|" th:if="${form.emailError}">이메일 주소 형식을 확인해 주세요.</p>
     </div>
     <div class="field">
         <label class="checkbox">
             <input class="checkbox__input" type="checkbox" name="consent" value="true" required
                    th:checked="${form.consent}"
                    th:attr="aria-invalid=${form.consentError} ? 'true' : null,
-                            aria-describedby=${form.consentError} ? 'subscribe-consent-error' : null">
+                            aria-describedby=${form.consentError} ? |subscribe-consent-error${idSuffix}| : null">
             <span class="checkbox__label">[필수] 개인정보 수집·이용에 동의해요</span>
         </label>
         <p class="field__hint" th:unless="${compact}">
             수집 항목: 이메일 주소, 동의 일시 · 이용 목적: 메일 발송 · 보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)
         </p>
         <p class="field__hint"><a th:href="@{/privacy}">개인정보 처리방침 전체 보기 →</a></p>
-        <p class="field__error" id="subscribe-consent-error" th:if="${form.consentError}">동의가 필요해요.</p>
+        <p class="field__error" id="subscribe-consent-error" th:id="|subscribe-consent-error${idSuffix}|" th:if="${form.consentError}">동의가 필요해요.</p>
     </div>
-    <button class="button button--block" type="submit">구독하기</button>
+    <button class="button button--block" type="submit" th:classappend="${big} ? 'button--big'" th:text="${compact} ? '무료로 구독하기' : '구독하기'">구독하기</button>
 </form>
 </body>
 </html>
