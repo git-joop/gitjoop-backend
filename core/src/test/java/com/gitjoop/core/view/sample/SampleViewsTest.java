@@ -136,6 +136,7 @@ class SampleViewsTest {
                 .containsOnly("전체 소개", "짧은 소개");
         assertThat(samples.archive("empty").items()).isEmpty();
         assertThat(samples.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);
+        assertThat(samples.repo("with-intro").latestIntro().face()).isEqualTo(MoleFace.BASIC);
         assertThat(samples.repo("no-intro").latestIntro()).isNull();
         assertThat(samples.repo("no-intro").history()).isNotEmpty();
         assertThat(samples.formErrors("blank")).isEmpty();

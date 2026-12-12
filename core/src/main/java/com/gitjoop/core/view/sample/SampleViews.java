@@ -240,6 +240,14 @@ public final class SampleViews {
     }
 
     private static RepoCardView withoutPreviousRank(RepoCardView c, MoleFace face) {
+        return copy(c, null, null, face);
+    }
+
+    private static RepoCardView withFace(RepoCardView c, MoleFace face) {
+        return copy(c, c.rankChange(), c.trend(), face);
+    }
+
+    private static RepoCardView copy(RepoCardView c, String rankChange, RankTrend trend, MoleFace face) {
         return new RepoCardView(
                 c.kind(),
                 c.fullName(),
@@ -249,8 +257,8 @@ public final class SampleViews {
                 c.repoPageUrl(),
                 c.rank(),
                 c.rankLabel(),
-                null,
-                null,
+                rankChange,
+                trend,
                 face,
                 c.todayStars(),
                 c.totalStars(),
@@ -413,7 +421,7 @@ public final class SampleViews {
     }
 
     public RepoPageView repoWithIntro() {
-        RepoCardView latest = digestFull().top10().getFirst();
+        RepoCardView latest = withFace(digestFull().top10().getFirst(), MoleFace.BASIC);
         return new RepoPageView(
                 latest.fullName(),
                 latest.githubUrl(),

@@ -267,6 +267,36 @@ class DigestAssemblerTest {
         assertThat(d.top10().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.BASIC);
     }
 
+    /** 1위만 직전 순위가 있고 나머지는 모두 없는 날은 첫 성공 수집한 날이 아니다: 2위 이하 SURPRISED (BE-048). */
+    @Test
+    void 표정_1위만_직전_순위가_있는_날은_2위_이하가_SURPRISED다_짧은_소개도_같다() {
+        DigestView d = assembler.assemble(
+                DAY,
+                false,
+                List.of(
+                        row("new-short", 3, null, IntroVolume.SHORT),
+                        row("new-full", 2, null, IntroVolume.FULL),
+                        row("first", 1, 3, IntroVolume.FULL)),
+                null);
+
+        assertThat(d.top10())
+                .extracting(RepoCardView::kind)
+                .containsExactly(CardKind.FULL, CardKind.FULL, CardKind.SHORT);
+        assertThat(d.top10())
+                .extracting(RepoCardView::face)
+                .containsExactly(MoleFace.HAPPY, MoleFace.SURPRISED, MoleFace.SURPRISED);
+    }
+
+    /** 1위 행이 없는 날도 첫 행의 직전 순위로 첫날 여부를 가른다: (2위, 1) BASIC, (3위, 없음) SURPRISED (BE-048). */
+    @Test
+    void 표정_1위_행이_없는_날은_직전_순위가_있으면_BASIC_없으면_SURPRISED다() {
+        DigestView d = assembler.assemble(
+                DAY, false, List.of(row("new", 3, null, IntroVolume.FULL), row("kept", 2, 1, IntroVolume.FULL)), null);
+
+        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(2, 3);
+        assertThat(d.top10()).extracting(RepoCardView::face).containsExactly(MoleFace.BASIC, MoleFace.SURPRISED);
+    }
+
     /** 규칙 한 곳(정적 메서드)의 모든 경우 (BE-048). */
     @Test
     void 표정_규칙() {
