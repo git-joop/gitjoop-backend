@@ -143,18 +143,18 @@ class ArchiveControllerTest {
         assertThat(result.getModelAndView().getModel().get("latest")).isNull();
     }
 
-    // ── GET /archive (W8) ────────────────────────────────────────────
+    // ── GET /archive/dates (W8) ──────────────────────────────────────
 
     @Test
     void 아카이브_목록은_archive와_아카이브_제목을_넘긴다() throws Exception {
         ArchiveListView list = archives.archiveList();
         given(archive.archive()).willReturn(list);
 
-        mvc.perform(get("/archive"))
+        mvc.perform(get("/archive/dates"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/archive-list"))
                 .andExpect(model().attribute("archive", list))
-                .andExpect(model().attribute("meta", new PageMeta("아카이브 · 깃줍", DEFAULT_DESCRIPTION, false)))
+                .andExpect(model().attribute("meta", new PageMeta("날짜별 소개 · 깃줍", DEFAULT_DESCRIPTION, false)))
                 .andExpect(model().attributeExists("site", "theme"));
     }
 
@@ -162,7 +162,7 @@ class ArchiveControllerTest {
     void 공개된_날이_없어도_아카이브_목록은_200이다() throws Exception {
         given(archive.archive()).willReturn(archives.archiveEmpty());
 
-        mvc.perform(get("/archive"))
+        mvc.perform(get("/archive/dates"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("archive", archives.archiveEmpty()));
     }

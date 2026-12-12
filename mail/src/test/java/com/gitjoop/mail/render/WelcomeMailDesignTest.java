@@ -207,7 +207,7 @@ class WelcomeMailDesignTest {
         assertThat(links.getLast().closest("td[bgcolor]").text()).contains("지난 메일 모아 보기 →");
         assertThat(doc.select("a[href=" + UNSUBSCRIBE_URL + "]")).hasSize(2);
         assertThat(doc.selectFirst("a:matchesOwn(^지난 메일 모아 보기 →$)").attr("href"))
-                .isEqualTo(BASE + "/archive");
+                .isEqualTo(BASE + "/archive/dates");
     }
 
     @Test
@@ -274,7 +274,7 @@ class WelcomeMailDesignTest {
                 order.add(card.fullName());
             }
         }
-        order.add("지난 메일 모아 보기 → " + BASE + "/archive");
+        order.add("지난 메일 모아 보기 → " + BASE + "/archive/dates");
         order.add("수신 거부: " + UNSUBSCRIBE_URL);
         assertInOrder(text, order.toArray(String[]::new));
         assertThat(text.split(Pattern.quote(UNSUBSCRIBE_URL), -1)).hasSize(3);

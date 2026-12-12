@@ -182,7 +182,7 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
         screens.put("W2 구독 페이지", open("/subscribe"));
         screens.put("W2 구독 페이지 (오류)", perform(post("/subscribe").param("email", "not-an-email")));
         screens.put("W3 신청 결과 안내", open("/subscribe/sent"));
-        screens.put("W8 날짜별 목록", open("/archive"));
+        screens.put("W8 날짜별 목록", open("/archive/dates"));
         screens.put("W9 날짜별 상세", open("/archive/" + DAY));
         screens.put("W10 레포 상세", open("/repos/owner1/repo1"));
         screens.put("W11 개인정보 처리방침", open("/privacy"));

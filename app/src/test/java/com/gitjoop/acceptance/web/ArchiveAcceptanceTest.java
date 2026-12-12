@@ -45,7 +45,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
     void F011_발송된_날이_최신_날짜순으로_보인다() throws Exception {
         prepareDays();
 
-        Page page = open("/archive");
+        Page page = open("/archive/dates");
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("pages/archive-list");
@@ -62,7 +62,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
     void F011_DEC12_미리보기로_보낸_날도_목록과_상세에_나온다() throws Exception {
         prepareDays();
 
-        Page list = open("/archive");
+        Page list = open("/archive/dates");
         Page detail = open("/archive/" + PREVIEW_DAY);
 
         assertThat(list.all(ARCHIVE_LINK)).contains(PREVIEW_DAY.toString());
@@ -79,7 +79,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
     void F011_수집_실패_건너뛴_날_진행_중인_날은_목록과_상세에_나오지_않는다() throws Exception {
         prepareDays();
 
-        Page list = open("/archive");
+        Page list = open("/archive/dates");
 
         assertThat(list.all(ARCHIVE_LINK))
                 .doesNotContain(
@@ -96,7 +96,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
     void F011_발송된_날이_없으면_빈_상태_문구가_보인다() throws Exception {
         data.failedSnapshot(FAILED_DAY, "HTTP 503");
 
-        Page page = open("/archive");
+        Page page = open("/archive/dates");
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.all(ARCHIVE_LINK)).isEmpty();

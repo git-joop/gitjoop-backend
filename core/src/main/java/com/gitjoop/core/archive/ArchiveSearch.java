@@ -1,0 +1,146 @@
+package com.gitjoop.core.archive;
+
+import com.gitjoop.core.view.HighlightSpan;
+import com.gitjoop.core.view.HitView;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+
+final class ArchiveSearch {
+
+    static final int MAX_QUERY_LENGTH = 50;
+    static final int MAX_TERMS = 5;
+    static final int BEFORE = 20;
+    static final int AFTER = 70;
+    static final String ELLIPSIS = "…";
+    static final String JOIN = " · ";
+
+    private static final Pattern SPACES = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
+
+    private final String query;
+    private final List<String> terms;
+
+    private ArchiveSearch(String query, List<String> terms) {
+        this.query = query;
+        this.terms = terms;
+    }
+
+    static ArchiveSearch of(@Nullable String raw) {
+        String query = raw == null ? "" : raw.strip();
+        if (query.length() > MAX_QUERY_LENGTH) {
+            int end = Character.isHighSurrogate(query.charAt(MAX_QUERY_LENGTH - 1))
+                    ? MAX_QUERY_LENGTH - 1
+                    : MAX_QUERY_LENGTH;
+            query = query.substring(0, end).strip();
+        }
+        List<String> terms = query.isEmpty()
+                ? List.of()
+                : Arrays.stream(SPACES.split(query))
+                        .filter(t -> !t.isEmpty())
+                        .limit(MAX_TERMS)
+                        .toList();
+        return new ArchiveSearch(query, terms);
+    }
+
+    String query() {
+        return query;
+    }
+
+    List<String> terms() {
+        return terms;
+    }
+
+    boolean active() {
+        return !terms.isEmpty();
+    }
+
+    String[] likePatterns() {
+        return terms.stream().map(t -> "%" + escapeLike(t) + "%").toArray(String[]::new);
+    }
+
+    static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    static String stripMarks(@Nullable String text) {
+        return text == null ? "" : text.replace("**", "").replace("`", "");
+    }
+
+    List<HighlightSpan> highlight(@Nullable String text) {
+        String s = text == null ? "" : text;
+        return highlight(s, 0, s.length());
+    }
+
+    List<HighlightSpan> highlight(String whole, int from, int to) {
+        List<HighlightSpan> spans = new ArrayList<>();
+        if (from >= to) {
+            return spans;
+        }
+        boolean[] marked = marks(whole);
+        int start = from;
+        for (int i = from + 1; i <= to; i++) {
+            if (i == to || marked[i] != marked[start]) {
+                spans.add(new HighlightSpan(whole.substring(start, i), marked[start]));
+                start = i;
+            }
+        }
+        return spans;
+    }
+
+    private boolean[] marks(String s) {
+        boolean[] marked = new boolean[s.length()];
+        for (String term : terms) {
+            int len = term.length();
+            for (int i = 0; i + len <= s.length(); i++) {
+                if (s.regionMatches(true, i, term, 0, len)) {
+                    Arrays.fill(marked, i, i + len, true);
+                }
+            }
+        }
+        return marked;
+    }
+
+    boolean containsAll(String text) {
+        return terms.stream().allMatch(t -> indexOf(text, t) >= 0);
+    }
+
+    int firstHit(String text) {
+        int first = -1;
+        for (String term : terms) {
+            int at = indexOf(text, term);
+            if (at >= 0 && (first < 0 || at < first)) {
+                first = at;
+            }
+        }
+        return first;
+    }
+
+    @Nullable HitView hit(String label, String text) {
+        int at = firstHit(text);
+        if (at < 0) {
+            return null;
+        }
+        int from = Math.max(0, at - BEFORE);
+        int to = Math.min(text.length(), at + AFTER);
+        if (from > 0 && Character.isLowSurrogate(text.charAt(from))) {
+            from--;
+        }
+        if (to < text.length() && Character.isLowSurrogate(text.charAt(to))) {
+            to++;
+        }
+        String snippet = (from > 0 ? ELLIPSIS : "") + text.substring(from, to) + (to < text.length() ? ELLIPSIS : "");
+        return new HitView(label, highlight(snippet));
+    }
+
+    private static int indexOf(String text, String term) {
+        int len = term.length();
+        for (int i = 0; i + len <= text.length(); i++) {
+            if (text.regionMatches(true, i, term, 0, len)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+}

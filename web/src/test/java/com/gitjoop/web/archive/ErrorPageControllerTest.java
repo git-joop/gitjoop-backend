@@ -64,10 +64,11 @@ class ErrorPageControllerTest {
         IllegalStateException boom = new IllegalStateException("DB down");
         given(archive.archive()).willThrow(boom);
 
-        assertThatThrownBy(() -> mvc.perform(get("/archive").accept(MediaType.TEXT_HTML)))
+        assertThatThrownBy(() -> mvc.perform(get("/archive/dates").accept(MediaType.TEXT_HTML)))
                 .hasRootCause(boom);
 
-        MvcResult error = mvc.perform(errorDispatch(500, "/archive", boom)).andReturn();
+        MvcResult error =
+                mvc.perform(errorDispatch(500, "/archive/dates", boom)).andReturn();
         expectPage(error, 500, "error/500", SERVER_ERROR_META);
     }
 

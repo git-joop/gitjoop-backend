@@ -80,7 +80,7 @@ public class ArchiveQueryService {
                                 s.firstEffectiveVolume(), s.firstHook(), s.firstFullName(), s.trendingFirstFullName()),
                         Math.toIntExact(s.introCount())))
                 .toList();
-        return new ArchiveListView(items);
+        return new ArchiveListView(items, RepoArchiveQuery.ARCHIVE_URL);
     }
 
     @Transactional(readOnly = true)

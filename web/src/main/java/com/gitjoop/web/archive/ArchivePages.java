@@ -2,6 +2,7 @@ package com.gitjoop.web.archive;
 
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.web.common.CommonModelAttributes;
@@ -10,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 class ArchivePages {
 
     static final String HOME = "pages/home";
+    static final String REPO_ARCHIVE = "pages/repo-archive";
     static final String ARCHIVE_LIST = "pages/archive-list";
     static final String ARCHIVE_DETAIL = "pages/archive-detail";
     static final String REPO = "pages/repo";
@@ -32,8 +34,15 @@ class ArchivePages {
         return defaults;
     }
 
+    PageMeta repoArchive(RepoArchiveView view) {
+        return new PageMeta(
+                "레포 아카이브 · " + site.name(),
+                defaults.description(),
+                !view.query().isEmpty());
+    }
+
     PageMeta archiveList() {
-        return titled("아카이브");
+        return titled("날짜별 소개");
     }
 
     PageMeta archiveDetail(DigestView digest) {

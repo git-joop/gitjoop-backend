@@ -5,19 +5,24 @@ import static com.gitjoop.web.archive.ArchivePages.ARCHIVE_LIST;
 import static com.gitjoop.web.archive.ArchivePages.HOME;
 import static com.gitjoop.web.archive.ArchivePages.PRIVACY;
 import static com.gitjoop.web.archive.ArchivePages.REPO;
+import static com.gitjoop.web.archive.ArchivePages.REPO_ARCHIVE;
 
 import com.gitjoop.core.archive.ArchiveQueryService;
+import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 @Controller
@@ -26,11 +31,13 @@ class ArchiveController {
     private static final DateTimeFormatter DATE_PATH = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final ArchiveQueryService archive;
+    private final RepoArchiveQuery repoArchive;
     private final ArchivePages pages;
     private final ErrorPages errors;
 
-    ArchiveController(ArchiveQueryService archive, SiteView site) {
+    ArchiveController(ArchiveQueryService archive, RepoArchiveQuery repoArchive, SiteView site) {
         this.archive = archive;
+        this.repoArchive = repoArchive;
         this.pages = new ArchivePages(site);
         this.errors = new ErrorPages(pages);
     }
@@ -45,6 +52,17 @@ class ArchiveController {
     }
 
     @GetMapping("/archive")
+    ModelAndView repoArchive(
+            @RequestParam(name = "q", required = false) @Nullable String q,
+            @RequestParam(name = "cat", required = false) @Nullable String cat,
+            @RequestParam(name = "lang", required = false) @Nullable String lang,
+            @RequestParam(name = "sort", required = false) @Nullable String sort,
+            @RequestParam(name = "page", required = false) @Nullable String page) {
+        RepoArchiveView view = repoArchive.archive(q, cat, lang, sort, page);
+        return new ModelAndView(REPO_ARCHIVE).addObject("repoArchive", view).addObject("meta", pages.repoArchive(view));
+    }
+
+    @GetMapping("/archive/dates")
     ModelAndView archiveList() {
         return new ModelAndView(ARCHIVE_LIST)
                 .addObject("archive", archive.archive())

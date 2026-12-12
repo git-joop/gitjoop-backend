@@ -1,0 +1,96 @@
+package com.gitjoop.core.sample;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.gitjoop.core.view.HighlightSpan;
+import com.gitjoop.core.view.RepoArchiveView;
+import com.gitjoop.core.view.RepoRowView;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** BE-071 W13 가짜 데이터 시나리오가 FE가 기대는 조건을 지키는지. */
+class RepoArchiveSamplesTest {
+
+    private final RepoArchiveSamples samples = new RepoArchiveSamples();
+
+    private static boolean marked(List<HighlightSpan> spans) {
+        return spans.stream().anyMatch(HighlightSpan::mark);
+    }
+
+    @Test
+    void repos는_검색어_없이_여러_페이지이고_강조가_없다() {
+        RepoArchiveView v = samples.repoArchive("repos");
+
+        assertThat(v.query()).isEmpty();
+        assertThat(v.rows()).isNotEmpty().allSatisfy(r -> {
+            assertThat(r.hit()).isNull();
+            assertThat(marked(r.owner()) || marked(r.name()) || marked(r.summary()))
+                    .isFalse();
+        });
+        assertThat(v.pager()).isNotNull();
+        assertThat(v.pager().pages()).hasSizeGreaterThan(1);
+        assertThat(v.empty()).isFalse();
+        assertThat(v.archiveEmpty()).isFalse();
+    }
+
+    @Test
+    void search는_검색어가_있고_hit_있는_줄과_없는_줄_모두_mark_조각을_가진다() {
+        RepoArchiveView v = samples.repoArchive("search");
+
+        assertThat(v.query()).isNotBlank();
+        assertThat(v.rows()).anySatisfy(r -> {
+            assertThat(r.hit()).isNotNull();
+            assertThat(marked(r.hit().spans())).isTrue();
+        });
+        assertThat(v.rows()).anySatisfy(r -> assertThat(r.hit()).isNull());
+        assertThat(v.rows()).allSatisfy(r -> assertThat(marked(r.summary())).isTrue());
+        assertThat(v.empty()).isFalse();
+    }
+
+    @Test
+    void empty_result는_검색어가_있고_줄이_없으며_아카이브는_비지_않았다() {
+        RepoArchiveView v = samples.repoArchive("empty-result");
+
+        assertThat(v.query()).isNotBlank();
+        assertThat(v.rows()).isEmpty();
+        assertThat(v.pager()).isNull();
+        assertThat(v.empty()).isTrue();
+        assertThat(v.archiveEmpty()).isFalse();
+    }
+
+    @Test
+    void empty_archive는_아카이브가_비었고_칩은_전체_하나다() {
+        RepoArchiveView v = samples.repoArchive("empty-archive");
+
+        assertThat(v.rows()).isEmpty();
+        assertThat(v.pager()).isNull();
+        assertThat(v.empty()).isTrue();
+        assertThat(v.archiveEmpty()).isTrue();
+        assertThat(v.categories())
+                .singleElement()
+                .satisfies(c -> assertThat(c.countLabel()).isEqualTo("0"));
+    }
+
+    @Test
+    void no_description은_분류_없는_줄과_한_문장_언어_별_없는_줄이_있다() {
+        RepoArchiveView v = samples.repoArchive("no-description");
+
+        assertThat(v.rows()).anySatisfy(r -> assertThat(r.categoryLabel()).isNotNull());
+        assertThat(v.rows()).filteredOn(r -> r.categoryLabel() == null).hasSizeGreaterThanOrEqualTo(1);
+        assertThat(v.rows()).anySatisfy(r -> {
+            assertThat(r.categoryLabel()).isNull();
+            assertThat(r.summary()).isEmpty();
+            assertThat(r.language()).isNull();
+            assertThat(r.starsLabel()).isNull();
+        });
+        assertThat(v.rows()).extracting(RepoRowView::hit).containsOnlyNulls();
+    }
+
+    @Test
+    void 모르는_시나리오는_예외다() {
+        assertThat(RepoArchiveSamples.SCENARIOS)
+                .containsExactly("repos", "search", "empty-result", "empty-archive", "no-description");
+        assertThatThrownBy(() -> samples.repoArchive("nope")).isInstanceOf(IllegalArgumentException.class);
+    }
+}

@@ -61,7 +61,7 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         // W1(메일 없음)을 먼저 연다
         Map<String, Page> screens = new LinkedHashMap<>();
         screens.put("W1 첫 화면 (발송된 메일 없음)", open("/"));
-        screens.put("W8 아카이브 목록 (빈 상태)", open("/archive"));
+        screens.put("W8 아카이브 목록 (빈 상태)", open("/archive/dates"));
 
         publishedDay(DAY, true, 4);
         Subscriber subscriber = data.activeSubscriber("active@example.test");
@@ -76,7 +76,7 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         screens.put("W5 인증 만료·무효", perform(get("/subscribe/verify").param("token", "unknown")));
         screens.put("W6 수신 거부 확인", perform(get("/unsubscribe").param("token", subscriber.getUnsubscribeToken())));
         screens.put("W7 수신 거부 완료", open("/unsubscribe/done"));
-        screens.put("W8 아카이브 목록", open("/archive"));
+        screens.put("W8 아카이브 목록", open("/archive/dates"));
         screens.put("W9 아카이브 날짜별 상세", open("/archive/" + DAY));
         screens.put("W10 레포 상세", open("/repos/" + repoOf(1)));
         screens.put("W11 개인정보 처리방침", open("/privacy"));

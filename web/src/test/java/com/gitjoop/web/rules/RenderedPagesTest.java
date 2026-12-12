@@ -15,6 +15,7 @@ import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
+import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
@@ -24,6 +25,7 @@ import com.gitjoop.core.repoimage.ServedRepoImage;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.subscription.ActivationResult;
 import com.gitjoop.core.subscription.SubscribeResult;
@@ -100,6 +102,7 @@ class RenderedPagesTest {
     static final Map<String, Kind> ROUTES = Map.ofEntries(
             Map.entry("/", Kind.PAGE),
             Map.entry("/archive", Kind.PAGE),
+            Map.entry("/archive/dates", Kind.PAGE),
             Map.entry("/archive/{date}", Kind.PAGE),
             Map.entry("/repos/{owner}/{name}", Kind.PAGE),
             Map.entry("/repo-images/{file}", Kind.IMAGE),
@@ -140,6 +143,9 @@ class RenderedPagesTest {
     ArchiveQueryService archive;
 
     @Autowired
+    RepoArchiveQuery repoArchive;
+
+    @Autowired
     RepoImageQuery repoImages;
 
     @Autowired
@@ -162,6 +168,7 @@ class RenderedPagesTest {
 
     DigestSamples samples;
     ArchiveSamples archives;
+    final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     AdminSamples admins;
 
     /** 그린 결과 하나. {@code view}는 템플릿 이름(메일·문자열·그림 응답이면 null). */
@@ -189,6 +196,7 @@ class RenderedPagesTest {
         admins = new AdminSamples(site.baseUrl());
         given(archive.latestDigest()).willReturn(Optional.of(samples.digestFull()));
         given(archive.archive()).willReturn(archives.archive("list"));
+        given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
         given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo("with-intro")));
         given(repoImages.served(anyLong(), anyString(), anyString()))
@@ -290,9 +298,13 @@ class RenderedPagesTest {
         out.add(render("W1 첫 화면(latest)", "/", get("/")));
         given(archive.latestDigest()).willReturn(Optional.empty());
         out.add(render("W1 첫 화면(none)", "/", get("/")));
-        out.add(render("W8 아카이브(list)", "/archive", get("/archive")));
+        for (String s : RepoArchiveSamples.SCENARIOS) {
+            given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive(s));
+            out.add(render("W13 레포 아카이브(" + s + ")", "/archive", get("/archive")));
+        }
+        out.add(render("W8 아카이브(list)", "/archive/dates", get("/archive/dates")));
         given(archive.archive()).willReturn(archives.archive("empty"));
-        out.add(render("W8 아카이브(empty)", "/archive", get("/archive")));
+        out.add(render("W8 아카이브(empty)", "/archive/dates", get("/archive/dates")));
         for (String s : List.of("full", "preview", "small")) {
             given(archive.digest(any())).willReturn(Optional.of(samples.digest(s)));
             out.add(render("W9 날짜별(" + s + ")", "/archive/{date}", get("/archive/2025-11-25")));
