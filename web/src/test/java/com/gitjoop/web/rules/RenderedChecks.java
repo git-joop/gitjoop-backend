@@ -149,6 +149,70 @@ final class RenderedChecks {
         return out;
     }
 
+    /** R-9 낱말이 없는 아카이브 링크 문구와 그 경로(04-ui-design.md §8.3 "링크 문구와 주소" 표). */
+    static final Map<String, String> ARCHIVE_LINK_TABLE = Map.of("계속 받을래요", "/archive");
+
+    static final Pattern URL_IN_TEXT = Pattern.compile("https?://\\S+");
+
+    /** R-9: 링크 글자에 '지난 메일'·'날짜별 소개'가 있으면 /archive/dates, 아니고 '아카이브'가 있으면 /archive, 표의 문구는 표의 경로. */
+    static List<String> archiveLinks(String name, String html, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (Element a : Jsoup.parse(html).select("a[href]")) {
+            String label = linkLabel(a);
+            String path = archivePath(a.attr("href"), publicBaseUrl);
+            String expected = expectedArchivePath(label);
+            if (expected != null && !expected.equals(path)) {
+                out.add(archiveMessage(name, label, path));
+            }
+        }
+        return out;
+    }
+
+    /** R-9 메일 텍스트: '지난 메일'이 있는 줄의 주소 경로가 /archive/dates다. */
+    static List<String> archiveText(String name, String text, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (String line : text.lines().toList()) {
+            if (!line.contains("지난 메일")) {
+                continue;
+            }
+            URL_IN_TEXT.matcher(line).results().forEach(r -> {
+                String path = archivePath(r.group(), publicBaseUrl);
+                if (!path.equals("/archive/dates")) {
+                    out.add(archiveMessage(name, line.trim(), path));
+                }
+            });
+        }
+        return out;
+    }
+
+    static String linkLabel(Element a) {
+        return a.text().replaceAll("\\s+", " ").trim();
+    }
+
+    static String archivePath(String href, String publicBaseUrl) {
+        String path =
+                publicBaseUrl != null && href.startsWith(publicBaseUrl) ? href.substring(publicBaseUrl.length()) : href;
+        return path.replaceFirst("[?#].*", "");
+    }
+
+    static String expectedArchivePath(String label) {
+        if (label.contains("지난 메일") || label.contains("날짜별 소개")) {
+            return "/archive/dates";
+        }
+        if (label.contains("아카이브")) {
+            return "/archive";
+        }
+        return ARCHIVE_LINK_TABLE.get(label);
+    }
+
+    static String archiveMessage(String name, String label, String path) {
+        return message(
+                "R-9",
+                name,
+                "링크 '" + label + "'가 " + path + "로 갑니다",
+                "'지난 메일'·'날짜별 소개'는 /archive/dates, '아카이브'는 /archive로 보내세요");
+    }
+
     private static List<String> langAndTitle(String name, Document doc) {
         List<String> out = new ArrayList<>();
         Element html = doc.selectFirst("html");

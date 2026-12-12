@@ -456,6 +456,30 @@ class RenderedPagesTest {
         assertThat(violations).isEmpty();
     }
 
+    /** R-9: 모든 웹 경로·화면과 메일 미리 보기에서 아카이브 링크 문구와 주소가 맞고, 표의 문구로 된 링크가 그려진 화면 어딘가에 있다. */
+    @Test
+    void R_9_아카이브_링크의_문구와_주소가_맞는다() throws Exception {
+        List<String> violations = new ArrayList<>();
+        Set<String> tableLabels = new TreeSet<>();
+        for (Rendered r : renderAll()) {
+            switch (r.kind()) {
+                case PAGE, MAIL_HTML -> {
+                    violations.addAll(RenderedChecks.archiveLinks(r.name(), r.body(), site.baseUrl()));
+                    for (Element a : Jsoup.parse(r.body()).select("a[href]")) {
+                        tableLabels.add(RenderedChecks.linkLabel(a));
+                    }
+                }
+                case MAIL_TEXT -> violations.addAll(RenderedChecks.archiveText(r.name(), r.body(), site.baseUrl()));
+                case IMAGE -> {}
+            }
+        }
+        assertThat(violations).isEmpty();
+        assertThat(tableLabels)
+                .as("[R-9] 표의 문구로 된 링크가 그려진 화면에 없습니다. 문구가 바뀌었으면 표를 04 §8.3과 같게 고치세요."
+                        + " (design/06-code-rules.md R-9)")
+                .containsAll(RenderedChecks.ARCHIVE_LINK_TABLE.keySet());
+    }
+
     @Test
     void 운영_컨트롤러의_GET_경로를_빠짐없이_그린다() throws Exception {
         Set<String> rendered = new TreeSet<>();
@@ -698,6 +722,34 @@ class RenderedPagesTest {
         void R_8_없는_경로는_404다() throws Exception {
             assertThat(call("GET /no-such-page")).isEqualTo(404);
             assertThat(call("GET /admin/no-such-page")).isEqualTo(404);
+        }
+
+        @Test
+        void R_9() {
+            failsWith(RenderedChecks.archiveLinks("pages/example", "<a href=\"/archive\">지난 메일 보기</a>", ORIGIN), "R-9");
+            failsWith(
+                    RenderedChecks.archiveLinks("pages/example", "<a href=\"/archive/dates\">아카이브로</a>", ORIGIN),
+                    "R-9");
+            failsWith(
+                    RenderedChecks.archiveLinks("pages/example", "<a href=\"/archive/dates\">계속 받을래요</a>", ORIGIN),
+                    "R-9");
+            failsWith(
+                    RenderedChecks.archiveText(
+                            "pages/example", "지난 메일 모아 보기 → https://example.com/archive", "https://example.com"),
+                    "R-9");
+            assertThat(RenderedChecks.archiveLinks(
+                            "pages/example",
+                            "<a href=\"/archive/dates?x=1#y\">지난 메일 보기</a><a href=\"https://example.com/archive\">아카이브로</a>"
+                                    + "<a href=\"/archive\">계속 받을래요</a><a href=\"/\">홈으로</a>",
+                            "https://example.com"))
+                    .isEmpty();
+            assertThat(RenderedChecks.archiveText(
+                            "pages/example", "지난 메일 모아 보기 → https://example.com/archive/dates", "https://example.com"))
+                    .isEmpty();
+            assertThat(RenderedChecks.archiveLinks(
+                            "pages/example", "<a href=\"/archive\">지난 메일 보기</a>", "https://example.com"))
+                    .containsExactly("[R-9] pages/example: 링크 '지난 메일 보기'가 /archive로 갑니다. '지난 메일'·'날짜별 소개'는"
+                            + " /archive/dates, '아카이브'는 /archive로 보내세요. (design/06-code-rules.md R-9)");
         }
 
         @Test

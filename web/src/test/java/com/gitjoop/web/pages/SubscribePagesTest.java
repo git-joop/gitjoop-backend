@@ -92,13 +92,13 @@ class SubscribePagesTest {
                         "live",
                         "구독이 완료됐어요",
                         "다음 아침 8시 메일부터 주운 레포를 보내 드릴게요.",
-                        List.of("지난 메일 먼저 보기", "/archive")),
+                        List.of("지난 메일 먼저 보기", "/archive/dates")),
                 Arguments.of(
                         "pages/verify-done",
                         "preview-mode",
                         "구독이 완료됐어요",
                         "정식 발송이 시작되면 아침 8시에 보내 드려요.",
-                        List.of("지난 메일 먼저 보기", "/archive")),
+                        List.of("지난 메일 먼저 보기", "/archive/dates")),
                 Arguments.of(
                         "pages/verify-expired",
                         "default",
@@ -116,7 +116,7 @@ class SubscribePagesTest {
                         "default",
                         "수신 거부가 완료됐어요",
                         "이메일 주소를 삭제했어요. 그동안 함께해 주셔서 고마워요.",
-                        List.of("다시 구독하기", "/subscribe", "지난 메일 보기", "/archive")),
+                        List.of("다시 구독하기", "/subscribe", "지난 메일 보기", "/archive/dates")),
                 Arguments.of(
                         "error/404",
                         "default",
