@@ -351,6 +351,31 @@ class TemplateRulesTest {
             failsWith(TemplateRules.w2("pages/x.html", "<p th:utext=\"${card.reason}\"></p>"), TemplateRules.W2);
         }
 
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<p th:utext=\"${x}\"></p>",
+                    "<p>[(${x})]</p>",
+                    "<div class=\"a\">[(${card.reason})]</div>",
+                    "<script th:inline=\"javascript\">var a = [(${x})];</script>",
+                    "<style th:inline=\"css\">a {}</style><div>[(${x})]</div>",
+                    "<style>:root { --a: [(${x})]; }</style>"
+                })
+        void W_2_이스케이프하지_않는_식(String template) {
+            assertThat(TemplateRules.w2("pages/x.html", template))
+                    .isNotEmpty()
+                    .allSatisfy(v -> assertThat(v).startsWith(TemplateRules.W2).contains("pages/x.html"));
+        }
+
+        @Test
+        void W_2_style_th_inline_css_안의_식과_이스케이프하는_식은_통과한다() {
+            assertThat(TemplateRules.w2(
+                            "pages/x.html",
+                            "<style th:inline=\"css\">\n  body { font-family: [(${theme.webFace})]; }\n</style>"
+                                    + "<p>[[${x}]]</p><p th:text=\"${x}\">x</p>"))
+                    .isEmpty();
+        }
+
         @Test
         void W_3() {
             failsWith(TemplateRules.w3Css("admin/admin.css", ".env-band { color: #ffffff; }"), TemplateRules.W3);

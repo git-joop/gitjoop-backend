@@ -483,6 +483,18 @@ class RenderedPagesTest {
                 .containsAll(RenderedChecks.ARCHIVE_LINK_TABLE.keySet());
     }
 
+    /** R-10: 모든 웹 경로·화면과 메일 미리 보기 HTML에 src 없는 script와 on… 속성이 없다. */
+    @Test
+    void R_10_src_없는_script와_on_속성이_없다() throws Exception {
+        List<String> violations = new ArrayList<>();
+        for (Rendered r : renderAll()) {
+            if (r.kind() == Kind.PAGE || r.kind() == Kind.MAIL_HTML) {
+                violations.addAll(RenderedChecks.escaped(r.name(), r.body()));
+            }
+        }
+        assertThat(violations).isEmpty();
+    }
+
     @Test
     void 운영_컨트롤러의_GET_경로를_빠짐없이_그린다() throws Exception {
         Set<String> rendered = new TreeSet<>();
@@ -753,6 +765,28 @@ class RenderedPagesTest {
                             "pages/example", "<a href=\"/archive\">지난 메일 보기</a>", "https://example.com"))
                     .containsExactly("[R-9] pages/example: 링크 '지난 메일 보기'가 /archive로 갑니다. '지난 메일'·'날짜별 소개'는"
                             + " /archive/dates, '아카이브'는 /archive로 보내세요. (design/06-code-rules.md R-9)");
+        }
+
+        @Test
+        void R_10() {
+            failsWith(
+                    RenderedChecks.escaped(
+                            "pages/example", OK_HEAD + "<body><p><script>alert(1)</script></p></body></html>"),
+                    "R-10");
+            failsWith(
+                    RenderedChecks.escaped(
+                            "pages/example",
+                            OK_HEAD + "<body><img src=\"/a.png\" alt=\"\" onerror=\"go()\"></body></html>"),
+                    "R-10");
+            failsWith(RenderedChecks.escaped("pages/example", "<p><img src=x onerror=gitjoopR10()></p>"), "R-10");
+            assertThat(RenderedChecks.escaped("pages/example", "<p><script>alert(1)</script></p>"))
+                    .containsExactly("[R-10] pages/example: 바깥 글자가 이스케이프되지 않아 <script>가 생겼습니다. th:text로 내세요."
+                            + " (design/06-code-rules.md R-10)");
+            assertThat(
+                            RenderedChecks.escaped(
+                                    "pages/example",
+                                    "<p>&lt;script&gt;gitjoop-r10&lt;/script&gt;</p><script src=\"/js/archive.js\" defer></script>"))
+                    .isEmpty();
         }
 
         @Test

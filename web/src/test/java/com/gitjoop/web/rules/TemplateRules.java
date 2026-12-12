@@ -41,6 +41,10 @@ final class TemplateRules {
             + " (design/06-code-rules.md W-1)";
     static final String W2 =
             "[W-2] th:utext 대신 th:text를 쓰세요. 꾸밈은 서버가 조각(InlineSpan)으로 나눠 줍니다." + " (design/06-code-rules.md W-2)";
+    static final Pattern UNESCAPED_INLINE = Pattern.compile("\\[\\(");
+    static final Pattern CSS_INLINE_STYLE = Pattern.compile(
+            "<style\\b[^>]*\\b(?:data-)?th[:-]inline\\s*=\\s*[\"']css[\"'][^>]*>.*?</style\\s*>",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     static final String W3 = "[W-3] 색 값은 theme.yml(관리 화면은 admin/admin-tokens.css)에만 둡니다. CSS는 var(--토큰),"
             + " 메일은 theme.light['토큰']을 쓰세요. (design/06-code-rules.md W-3)";
 
@@ -284,12 +288,17 @@ final class TemplateRules {
         return out;
     }
 
+    /** W-2: {@code th:utext}와, {@code <style th:inline="css">} 요소 밖의 이스케이프하지 않는 인라인 식 {@code [(…)]}. */
     static List<String> w2(String path, String content) {
         List<String> out = new ArrayList<>();
-        if (Pattern.compile("(?:data-)?th[:-]utext\\s*=")
-                .matcher(withoutComments(content))
-                .find()) {
+        String html = withoutComments(content);
+        if (Pattern.compile("(?:data-)?th[:-]utext\\s*=").matcher(html).find()) {
             out.add(at(W2, path));
+        }
+        if (UNESCAPED_INLINE
+                .matcher(CSS_INLINE_STYLE.matcher(html).replaceAll(""))
+                .find()) {
+            out.add(at(W2, path + " ([(…)]는 <style th:inline=\"css\"> 안에서만)"));
         }
         return out;
     }

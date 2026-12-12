@@ -1,0 +1,315 @@
+package com.gitjoop.web.rules;
+
+import static com.gitjoop.web.admin.access.AdminRequests.admin;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.admin.AdminRepoQuery;
+import com.gitjoop.core.archive.ArchiveQueryService;
+import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.sample.AdminSamples;
+import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.SampleCommon;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminRepoCallView;
+import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
+import com.gitjoop.core.view.admin.AdminRepoPageView;
+import com.gitjoop.core.view.admin.AdminRepoVersionView;
+import com.gitjoop.core.view.admin.AdminRepoView;
+import com.gitjoop.core.view.admin.AdminRunDetailView;
+import com.gitjoop.web.WebSliceTest;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templateresolver.StringTemplateResolver;
+
+/**
+ * R-10 이스케이프 시나리오 (06-code-rules.md §4 R-10). 바깥 글자 자리에 표지 글자를 넣은 모델을 이 테스트 안에서 만들어(공용 샘플은 그대로) 실제
+ * 컨트롤러로 그리고(A2·A4·A7·W9·W1), 그 자리의 보이는 글자에 표지 글자가 그대로 있으며 결과 전체에 src 없는 script·on… 속성이 없음을 본다. W10은 BE-072·FE-018 작업
+ * 중이라 뺀다(모든 렌더링 결과 검사는 {@link RenderedPagesTest}).
+ */
+@WebSliceTest
+class EscapedTextTest {
+
+    static final String MARKER = "<script>gitjoop-r10</script><img src=x onerror=gitjoopR10()>";
+    static final String HOST = "localhost";
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    SiteView site;
+
+    @Autowired
+    ArchiveQueryService archive;
+
+    @Autowired
+    AdminQueryService query;
+
+    @Autowired
+    AdminBatchPort batch;
+
+    @Autowired
+    AdminRepoQuery repoQuery;
+
+    AdminSamples admins;
+
+    /** 표지 글자를 넣은 자리: 이름과 그 자리의 요소를 고르는 선택자. */
+    record Place(String name, String selector) {}
+
+    @BeforeEach
+    void fakeData() {
+        admins = new AdminSamples(site.baseUrl());
+        given(query.header()).willReturn(AdminSamples.adminHeader(RunEnvironment.DEVELOPMENT));
+        given(batch.runningDates()).willReturn(Set.of());
+    }
+
+    String render(MockHttpServletRequestBuilder request) throws Exception {
+        var response = mvc.perform(request).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        return response.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    /** 자리마다 보이는 글자가 표지 글자 그대로이고, 결과 전체에 표지에서 생긴 요소가 없다. */
+    static List<String> violations(String name, String html, List<Place> places) {
+        Document doc = Jsoup.parse(html);
+        List<String> out = new ArrayList<>(RenderedChecks.escaped(name, html));
+        for (Place place : places) {
+            boolean shown =
+                    doc.select(place.selector()).stream().map(Element::text).anyMatch(MARKER::equals);
+            if (!shown) {
+                out.add(RenderedChecks.message(
+                        "R-10", name, place.name() + "에 바깥 글자가 글자 그대로 보이지 않습니다", "th:text로 내세요"));
+            }
+        }
+        return out;
+    }
+
+    @Test
+    void A2_AI_원본_출력과_AI_실패_이유() throws Exception {
+        AdminRunDetailView sample = admins.adminRun("sent").model();
+        AdminRepoView r = sample.repos().getFirst();
+        AdminRepoView marked = new AdminRepoView(
+                r.rank(),
+                r.rankLabel(),
+                r.fullName(),
+                r.githubUrl(),
+                r.anchorId(),
+                r.volumeLabel(),
+                r.shortReasonLabel(),
+                r.shortReasonDetail(),
+                r.analysisStatus(),
+                MARKER,
+                MARKER,
+                r.cost(),
+                r.analyzedAtLabel(),
+                r.inputUrl(),
+                r.reanalyzeUrl(),
+                r.reanalyzable());
+        given(query.runDetail(any(), any()))
+                .willReturn(new AdminRunDetailView(
+                        sample.summary(),
+                        sample.exists(),
+                        List.of(marked),
+                        sample.mailUrl(),
+                        sample.previewResendable(),
+                        sample.batchRunnable()));
+
+        String html = render(admin(get("/admin/runs/" + SampleCommon.ADMIN_TODAY), HOST));
+
+        assertThat(violations(
+                        "A2 날짜 상세",
+                        html,
+                        List.of(
+                                new Place("AI 원본 출력", "h3:containsOwn(AI 원본 출력) + pre"),
+                                new Place("AI 실패 이유", "h3:containsOwn(AI 실패 이유) + pre"))))
+                .isEmpty();
+    }
+
+    @Test
+    void A4_사용자_프롬프트() throws Exception {
+        AdminAnalysisInputView s = admins.adminInput("default").model();
+        given(query.inputView(any(), any(), any()))
+                .willReturn(Optional.of(new AdminAnalysisInputView(
+                        s.date(), s.dateLabel(), s.fullName(), s.backUrl(), s.systemPrompt(), MARKER)));
+
+        String html =
+                render(admin(get("/admin/runs/" + SampleCommon.ADMIN_TODAY + "/repos/acme/turbo-lint/input"), HOST));
+
+        assertThat(violations("A4 AI 입력", html, List.of(new Place("사용자 프롬프트", "h2:containsOwn(사용자 프롬프트) + pre"))))
+                .isEmpty();
+    }
+
+    @Test
+    void A7_레포_설명_한_문장_흐름_한_줄_AI_원본_출력_판_변경_한_줄() throws Exception {
+        AdminRepoPageView s = admins.adminRepo("described").model();
+        AdminRepoDescriptionView d = s.description();
+        assertThat(d).isNotNull();
+        AdminRepoPageView marked = new AdminRepoPageView(
+                s.fullName(),
+                s.githubUrl(),
+                s.publicUrl(),
+                s.remakeUrl(),
+                s.imageLabel(),
+                s.hasImage(),
+                s.imageHidden(),
+                s.imageUrl(),
+                s.imageActionUrl(),
+                new AdminRepoDescriptionView(
+                        d.dateLabel(),
+                        d.kindLabel(),
+                        d.categoryLabel(),
+                        MARKER,
+                        d.features(),
+                        d.what(),
+                        d.how(),
+                        List.of(MARKER),
+                        d.who(),
+                        d.changeNote()),
+                List.of(new AdminRepoVersionView("12/2", "관리자 다시 만들기", MARKER, true)),
+                List.of(new AdminRepoCallView("12/2", "관리자 다시 만들기", "성공", null, "$0.08", null, MARKER)));
+        given(repoQuery.repoPage(anyString(), anyString())).willReturn(Optional.of(marked));
+
+        String html = render(admin(get("/admin/repos/acme/turbo-lint"), HOST));
+
+        assertThat(violations(
+                        "A7 레포 상세",
+                        html,
+                        List.of(
+                                new Place("레포 설명 한 문장", "table.description tr:has(th:containsOwn(한 문장)) td"),
+                                new Place("흐름 한 줄", "table.description tr:has(th:containsOwn(흐름)) li"),
+                                new Place("AI 원본 출력", "tr.repo-detail details pre"),
+                                new Place("판 변경 한 줄", "table.versions tbody td:nth-child(3)"))))
+                .isEmpty();
+    }
+
+    /** 1위 카드의 한 줄 소개에 표지 글자를 넣은 digest(나머지는 공용 샘플 그대로). */
+    DigestView markedDigest() {
+        DigestView d = new DigestSamples(site.baseUrl()).digestFull();
+        List<RepoCardView> cards = new ArrayList<>();
+        for (RepoCardView c : d.top10()) {
+            cards.add(c.rank() == 1 ? withOneLiner(c, MARKER) : c);
+        }
+        return new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                d.totalCount(),
+                cards,
+                d.archiveUrl(),
+                d.pageUrl());
+    }
+
+    static RepoCardView withOneLiner(RepoCardView c, String oneLiner) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoPageUrl(),
+                c.rank(),
+                c.rankLabel(),
+                c.rankChange(),
+                c.trend(),
+                c.face(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                oneLiner,
+                c.easyExplanation(),
+                c.reason(),
+                c.evidenceText(),
+                c.detail(),
+                c.detailView());
+    }
+
+    @Test
+    void W9_아카이브_날짜별_상세_카드_한_줄_소개() throws Exception {
+        given(archive.digest(any())).willReturn(Optional.of(markedDigest()));
+
+        String html = render(get("/archive/2025-11-25"));
+
+        assertThat(violations("W9 날짜별", html, List.of(new Place("카드 한 줄 소개", "article.card p.pre-line"))))
+                .isEmpty();
+    }
+
+    @Test
+    void W1_메일_미리보기_한_줄_소개() throws Exception {
+        given(archive.latestDigest()).willReturn(Optional.of(markedDigest()));
+
+        String html = render(get("/"));
+
+        assertThat(violations("W1 첫 화면", html, List.of(new Place("메일 미리보기 한 줄 소개", "p.mail-frame__line"))))
+                .isEmpty();
+    }
+
+    /** 이 시나리오 검사의 어긴 예시가 R-10 메시지로 실패한다 (06 §6-3). */
+    @Nested
+    class 어긴_예시 {
+
+        static final Place PLACE = new Place("한 줄 소개", "p.line");
+
+        static String fragment(String template) {
+            SpringTemplateEngine engine = new SpringTemplateEngine();
+            engine.setTemplateResolver(new StringTemplateResolver());
+            return engine.process(
+                    "<!DOCTYPE html><html lang=\"ko\"><head><title>t</title></head><body>" + template
+                            + "</body></html>",
+                    new Context(null, Map.of("x", MARKER)));
+        }
+
+        @Test
+        void 표지_글자를_th_utext로_낸_조각은_실패한다() {
+            assertThat(violations(
+                            "pages/example", fragment("<p class=\"line\" th:utext=\"${x}\">x</p>"), List.of(PLACE)))
+                    .isNotEmpty()
+                    .allSatisfy(v -> assertThat(v)
+                            .startsWith("[R-10] pages/example: ")
+                            .endsWith("(design/06-code-rules.md R-10)"))
+                    .anySatisfy(v -> assertThat(v).contains("한 줄 소개에 바깥 글자가 글자 그대로 보이지 않습니다"))
+                    .anySatisfy(v -> assertThat(v).contains("<script>가 생겼습니다"))
+                    .anySatisfy(v -> assertThat(v).contains("<img onerror>가 생겼습니다"));
+        }
+
+        @Test
+        void 표지_글자를_th_text로_낸_조각은_통과한다() {
+            assertThat(violations(
+                            "pages/example", fragment("<p class=\"line\" th:text=\"${x}\">x</p>"), List.of(PLACE)))
+                    .isEmpty();
+        }
+
+        @Test
+        void 자리에_표지_글자가_없으면_실패한다() {
+            assertThat(violations("pages/example", fragment("<p class=\"line\">다른 글자</p>"), List.of(PLACE)))
+                    .singleElement()
+                    .satisfies(v -> assertThat(v).startsWith("[R-10] pages/example: 한 줄 소개에"));
+        }
+    }
+}
