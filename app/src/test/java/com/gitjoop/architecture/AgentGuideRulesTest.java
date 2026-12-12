@@ -28,6 +28,12 @@ class AgentGuideRulesTest {
     }
 
     @Test
+    void 마지막_줄바꿈_없는_줄_201개_예시도_B16에_걸린다() {
+        assertThat(lineViolation("줄\n".repeat(200) + "줄"))
+                .hasValue("[B-16] 코드 레포 CLAUDE.md가 201줄입니다(200줄까지). " + HOW_TO_FIX);
+    }
+
+    @Test
     void 줄_200개_예시는_통과한다() {
         assertThat(lineViolation("줄\n".repeat(200))).isEmpty();
     }
