@@ -39,9 +39,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -289,9 +291,9 @@ class DescribeJobTest {
         assertThat(calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited()))
                 .extracting(RepoDescriptionCall::getKind, RepoDescriptionCall::getStatus)
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.OK),
-                        org.assertj.core.groups.Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.OK),
-                        org.assertj.core.groups.Tuple.tuple(DescriptionCallKind.NEW, DescriptionCallStatus.OK));
+                        Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.OK),
+                        Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.OK),
+                        Tuple.tuple(DescriptionCallKind.NEW, DescriptionCallStatus.OK));
     }
 
     @Test
@@ -672,7 +674,7 @@ class DescribeJobTest {
     }
 
     static long id(Repo repo) {
-        return java.util.Objects.requireNonNull(repo.getId());
+        return Objects.requireNonNull(repo.getId());
     }
 
     RepoDescriptionCall onlyCall(Repo repo) {

@@ -7,6 +7,8 @@ import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.batch.analyze.LlmResponse.StopReason;
 import com.gitjoop.core.port.AlertType;
 import java.math.BigDecimal;
+import java.sql.Date;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalTime;
 import java.util.List;
@@ -242,7 +244,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(llm.requests()).hasSize(called);
         assertThat(costLimitAlerts()).isEqualTo(1);
         assertThat(jdbc.queryForObject(
-                        "select ai_cost_limit_alerted_at from daily_run where id = ?", java.sql.Timestamp.class, runId))
+                        "select ai_cost_limit_alerted_at from daily_run where id = ?", Timestamp.class, runId))
                 .isNotNull();
     }
 
@@ -299,7 +301,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(intros).hasSize(10);
         assertThat(intros.values()).extracting(r -> r.get("rank")).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         assertThat(intros.values()).allSatisfy(r -> {
-            assertThat(r.get("run_date")).isEqualTo(java.sql.Date.valueOf(D1));
+            assertThat(r.get("run_date")).isEqualTo(Date.valueOf(D1));
             assertThat(r.get("planned_volume")).isEqualTo("FULL");
             assertThat(r.get("volume")).isIn("FULL", "SHORT");
             if ("SHORT".equals(r.get("volume"))) {
@@ -332,11 +334,11 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 """, repo(1));
         assertThat(history).hasSize(2);
         assertThat(history.get(0))
-                .containsEntry("run_date", java.sql.Date.valueOf(D1))
+                .containsEntry("run_date", Date.valueOf(D1))
                 .containsEntry("rank", 1)
                 .containsEntry("volume", "FULL");
         assertThat(history.get(1))
-                .containsEntry("run_date", java.sql.Date.valueOf(D2))
+                .containsEntry("run_date", Date.valueOf(D2))
                 .containsEntry("rank", 1)
                 .containsEntry("volume", "SHORT");
     }

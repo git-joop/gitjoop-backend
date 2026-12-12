@@ -2,6 +2,8 @@ package com.gitjoop.core.subscription;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Locale;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
@@ -49,15 +51,15 @@ class EmailAddressTest {
         assertThat(EmailAddress.normalize(raw)).isEmpty();
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void 켈빈_기호는_소문자로_바꾸기_전에_걸러진다() {
         // 소문자로 먼저 바꾸면 "kim@example.com"이 되어 통과하던 문제 (BE-014)
-        assertThat("\u212Aim@example.com".toLowerCase(java.util.Locale.ROOT)).isEqualTo("kim@example.com");
+        assertThat("\u212Aim@example.com".toLowerCase(Locale.ROOT)).isEqualTo("kim@example.com");
         assertThat(EmailAddress.normalize("\u212Aim@example.com")).isEmpty();
         assertThat(EmailAddress.normalize("Kim@example.com")).contains("kim@example.com");
     }
 
-    @org.junit.jupiter.api.Test
+    @Test
     void 너무_긴_주소는_틀린_형식이다() {
         String local65 = "a".repeat(65);
         assertThat(EmailAddress.normalize(local65 + "@example.com")).isEmpty();

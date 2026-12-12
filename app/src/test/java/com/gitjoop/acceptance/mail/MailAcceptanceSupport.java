@@ -13,6 +13,7 @@ import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.mail.send.OutgoingMail;
 import java.time.LocalDate;
@@ -86,7 +87,7 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
             yesterdayItems.add(TrendingFixtures.item(rank + 1, repoAt(rank)));
         }
         data.successfulSnapshot(today.minusDays(1), yesterdayItems);
-        runId = data.successfulSnapshot(today, com.gitjoop.core.run.DailyRunStatus.ANALYZING, TrendingFixtures.normal())
+        runId = data.successfulSnapshot(today, DailyRunStatus.ANALYZING, TrendingFixtures.normal())
                 .runId();
 
         for (int rank = 10; rank >= 1; rank--) {

@@ -13,6 +13,7 @@ import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.web.WebSliceTest;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,6 +22,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
@@ -300,8 +302,7 @@ class ArchivePagesTest {
 
     @Test
     void W1_짧은_구독_폼도_브라우저_검사로_이메일_형식과_동의를_요구한다() throws Exception {
-        org.jsoup.nodes.Element form =
-                org.jsoup.Jsoup.parse(render("home", "latest")).selectFirst("form.subscribe-form");
+        Element form = Jsoup.parse(render("home", "latest")).selectFirst("form.subscribe-form");
         assertThat(form).isNotNull();
         assertThat(form.attr("action")).isEqualTo("/subscribe");
         assertThat(form.select("input[type=email][name=email][required]")).hasSize(1);
@@ -311,7 +312,7 @@ class ArchivePagesTest {
 
     @Test
     void W8_list는_모든_날짜를_한_페이지에_보이고_페이지_나눔과_미리보기_표시가_없다() throws Exception {
-        org.jsoup.nodes.Document html = org.jsoup.Jsoup.parse(render("archive-list", "list"));
+        Document html = Jsoup.parse(render("archive-list", "list"));
         List<String> links = html.select("main a[href^=/archive/]").eachAttr("href");
         assertThat(links)
                 .containsExactlyElementsOf(archives.archiveList().items().stream()
@@ -480,7 +481,7 @@ class ArchivePagesTest {
         try {
             return Files.readString(PAGES.resolve(template + ".html")).replaceAll("(?s)<!--.*?-->", "");
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            throw new UncheckedIOException(e);
         }
     }
 }

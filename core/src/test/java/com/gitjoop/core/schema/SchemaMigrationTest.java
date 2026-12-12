@@ -32,8 +32,11 @@ import com.gitjoop.core.webhook.ProcessedWebhookEventRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -293,8 +296,8 @@ class SchemaMigrationTest {
         }
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"planned_volume", "volume", "final_volume"})
+    @ParameterizedTest
+    @ValueSource(strings = {"planned_volume", "volume", "final_volume"})
     void V16_1_적용_뒤에_CHANGE_분량은_저장할_수_없다(String column) {
         DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
         Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
@@ -330,7 +333,7 @@ class SchemaMigrationTest {
                 column);
     }
 
-    private java.util.List<String> columns(String table) {
+    private List<String> columns(String table) {
         return jdbc.queryForList(
                 "select column_name from information_schema.columns"
                         + " where table_schema = 'public' and table_name = ?",

@@ -23,6 +23,7 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import com.gitjoop.mail.support.MailTestSupport;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -282,7 +283,7 @@ class ResendMailSenderTest {
     @Test
     void HTTP_응답이_아닌_실패는_예외_종류만_남긴다() {
         server.expect(requestTo(RESEND + "/emails")).andRespond(request -> {
-            throw new java.io.IOException("connection reset for someone@example.com");
+            throw new IOException("connection reset for someone@example.com");
         });
 
         assertThatThrownBy(() -> sender.send(plainMail()))

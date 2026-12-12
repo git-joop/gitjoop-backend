@@ -4,6 +4,7 @@ import static com.gitjoop.mail.support.MailTestSupport.BASE_URL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.support.MailTestSupport;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ class ArchiveDatesLinkTest {
 
     @Test
     void 환영_메일은_담을_날이_있든_없든() {
-        for (var digest : new com.gitjoop.core.view.DigestView[] {samples.digestFull(), null}) {
+        for (var digest : new DigestView[] {samples.digestFull(), null}) {
             RenderedMail mail = contents.welcome(digest, BASE_URL + "/unsubscribe?token=t", false);
 
             assertThat(htmlLink(mail.html())).isEqualTo(DATES);

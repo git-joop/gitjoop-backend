@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -162,8 +164,7 @@ class SubscribePagesTest {
 
     @Test
     void W2_구독_폼은_POST_subscribe이고_브라우저_검사로_이메일_형식과_동의를_요구한다() throws Exception {
-        org.jsoup.nodes.Element form =
-                org.jsoup.Jsoup.parse(render("pages/subscribe", "blank")).selectFirst("form.subscribe-form");
+        Element form = Jsoup.parse(render("pages/subscribe", "blank")).selectFirst("form.subscribe-form");
         assertThat(form).isNotNull();
         assertThat(form.attr("method")).isEqualTo("post");
         assertThat(form.attr("action")).isEqualTo("/subscribe");

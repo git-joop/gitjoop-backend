@@ -6,6 +6,8 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.RankTrend;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +20,7 @@ class DisplayTextTest {
     private static Instant kst(int y, int m, int d) {
         return LocalDate.of(y, m, d)
                 .atTime(0, 30)
-                .atZone(java.time.ZoneId.of("Asia/Seoul"))
+                .atZone(ZoneId.of("Asia/Seoul"))
                 .toInstant();
     }
 
@@ -77,7 +79,7 @@ class DisplayTextTest {
         assertThat(DisplayText.rankLabel(3)).isEqualTo("3위");
         assertThat(DisplayText.volumeLabel(IntroVolume.FULL)).isEqualTo("전체 소개");
         assertThat(DisplayText.volumeLabel(IntroVolume.SHORT)).isEqualTo("짧은 소개");
-        assertThat(java.util.Arrays.stream(IntroVolume.values()).map(DisplayText::volumeLabel))
+        assertThat(Arrays.stream(IntroVolume.values()).map(DisplayText::volumeLabel))
                 .as("W10 소개 이력의 volumeLabel은 둘뿐")
                 .containsExactly("전체 소개", "짧은 소개");
         assertThat(DisplayText.anchorId("owner", "repo-name")).isEqualTo("owner--repo-name");

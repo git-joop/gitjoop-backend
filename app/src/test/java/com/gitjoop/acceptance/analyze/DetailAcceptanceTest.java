@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.batch.detail.GitHubRelease;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,7 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("latest_release_tag", "v1.0.0");
         assertThat(jdbc.queryForObject(
                                 "select github_created_at from repository where full_name = ?",
-                                java.sql.Timestamp.class,
+                                Timestamp.class,
                                 repo(1))
                         .toInstant())
                 .isEqualTo(Instant.parse("2026-11-18T03:00:00Z"));

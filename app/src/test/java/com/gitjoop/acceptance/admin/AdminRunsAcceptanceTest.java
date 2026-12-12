@@ -15,6 +15,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.util.HtmlUtils;
@@ -145,7 +146,7 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
         AdminRunDetailView run = page.model("run", AdminRunDetailView.class);
         assertThat(run.repos())
                 .extracting(AdminRepoView::fullName)
-                .containsExactly(java.util.stream.IntStream.rangeClosed(1, 10)
+                .containsExactly(IntStream.rangeClosed(1, 10)
                         .mapToObj(AdminAcceptanceSupport::repoOf)
                         .toArray(String[]::new));
         String html = page.html();

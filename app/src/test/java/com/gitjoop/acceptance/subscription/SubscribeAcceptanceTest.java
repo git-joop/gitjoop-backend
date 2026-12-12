@@ -163,8 +163,7 @@ class SubscribeAcceptanceTest extends SubscriptionAcceptanceSupport {
     }
 
     @SuppressWarnings("unchecked")
-    private static java.util.Set<SubscribeError> errors(MvcResult result) {
-        return (java.util.Set<SubscribeError>)
-                result.getModelAndView().getModel().get("errors");
+    private static Set<SubscribeError> errors(MvcResult result) {
+        return (Set<SubscribeError>) result.getModelAndView().getModel().get("errors");
     }
 }

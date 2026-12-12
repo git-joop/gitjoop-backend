@@ -23,9 +23,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -206,7 +209,7 @@ class AdminPagesTest {
         assertThat(RenderedCss.declaration(css, "body.admin", "font-family")).startsWith("system-ui,");
         assertThat(RenderedCss.declaration(css, ".table-wrap", "overflow-x")).isEqualTo("auto");
         for (String[] page : new String[][] {{"runs", "list"}, {"run", "sent"}}) {
-            org.jsoup.nodes.Document html = org.jsoup.Jsoup.parse(render(page[0], page[1]));
+            Document html = Jsoup.parse(render(page[0], page[1]));
             assertThat(html.select("table"))
                     .as(page[0])
                     .isNotEmpty()
@@ -219,21 +222,21 @@ class AdminPagesTest {
 
     @Test
     void A1_행과_A2_요약은_날짜_칸을_뺀_같은_칸을_쓴다() throws Exception {
-        List<String> a1 = org.jsoup.Jsoup.parse(render("runs", "list"))
+        List<String> a1 = Jsoup.parse(render("runs", "list"))
                 .select("table.runs thead th")
                 .eachText();
-        List<String> a2 = org.jsoup.Jsoup.parse(render("run", "sent"))
+        List<String> a2 = Jsoup.parse(render("run", "sent"))
                 .select("table.summary thead th")
                 .eachText();
         assertThat(a1.getFirst()).isEqualTo("날짜");
         assertThat(a1.subList(1, a1.size())).isEqualTo(a2);
-        assertThat(org.jsoup.Jsoup.parse(render("runs", "list"))
+        assertThat(Jsoup.parse(render("runs", "list"))
                         .select("table.runs tbody tr")
                         .first()
                         .select("> td")
                         .size())
                 .isEqualTo(a1.size());
-        assertThat(org.jsoup.Jsoup.parse(render("run", "sent"))
+        assertThat(Jsoup.parse(render("run", "sent"))
                         .select("table.summary tbody tr")
                         .first()
                         .select("> td")
@@ -546,7 +549,7 @@ class AdminPagesTest {
         Pattern.compile("<form\\b[^>]*>")
                 .matcher(html)
                 .results()
-                .map(java.util.regex.MatchResult::group)
+                .map(MatchResult::group)
                 .forEach(f -> assertThat(f).contains("method=\"post\"").containsPattern("action=\"/admin[/\"]"));
         List<String> loaded = Pattern.compile("<(link|script|img|iframe|source)\\b[^>]*\\s(href|src)=\"([^\"]*)\"")
                 .matcher(html)
@@ -622,7 +625,7 @@ class AdminPagesTest {
         return Pattern.compile("(?s)<tr\\b.*?</tr>")
                 .matcher(body)
                 .results()
-                .map(java.util.regex.MatchResult::group)
+                .map(MatchResult::group)
                 .toList();
     }
 

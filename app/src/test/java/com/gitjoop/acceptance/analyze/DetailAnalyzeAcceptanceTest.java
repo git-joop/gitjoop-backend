@@ -16,6 +16,7 @@ import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.run.DailyRunStatus;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -108,9 +109,7 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
 
     /** 스키마에 맞는 응답 (planning/03 §4.4 출력 필드). */
     protected static String validJson(String reason, String... evidenceIds) {
-        String ids = java.util.Arrays.stream(evidenceIds)
-                .map(id -> "\"" + id + "\"")
-                .collect(Collectors.joining(", ", "[", "]"));
+        String ids = Arrays.stream(evidenceIds).map(id -> "\"" + id + "\"").collect(Collectors.joining(", ", "[", "]"));
         return """
                 {"hook": "생긴 지 6일 된 신인이 단숨에 1위로",
                  "oneLiner": "회의록을 AI가 대신 정리해 주는 도구예요.",

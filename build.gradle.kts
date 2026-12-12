@@ -102,6 +102,7 @@ subprojects {
         options.errorprone {
             disableWarningsInGeneratedCode = true
             disable("UnicodeInCode")
+            error("UnnecessarilyFullyQualified")
             nullaway {
                 if (name == "compileJava") error() else disable()
             }

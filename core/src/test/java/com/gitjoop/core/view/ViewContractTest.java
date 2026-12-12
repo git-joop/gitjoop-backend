@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.digest.DigestRow;
+import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AdminPrompt;
 import com.gitjoop.core.port.AlertType;
@@ -30,10 +34,13 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -178,15 +185,12 @@ class ViewContractTest {
     /** 연속 탑10 제외: core 어디에도 streakLabel·top10StreakDays가 없다 (BE-016). */
     @Test
     void 연속_탑10_값이_core에_없다() {
-        assertThat(componentNames(com.gitjoop.core.digest.DigestRow.class)).doesNotContain("top10StreakDays");
-        assertThat(Arrays.stream(com.gitjoop.core.intro.Introduction.class.getDeclaredFields())
-                        .map(java.lang.reflect.Field::getName))
+        assertThat(componentNames(DigestRow.class)).doesNotContain("top10StreakDays");
+        assertThat(Arrays.stream(Introduction.class.getDeclaredFields()).map(Field::getName))
                 .doesNotContain("top10StreakDays");
-        assertThat(Arrays.stream(com.gitjoop.core.format.DisplayText.class.getDeclaredMethods())
-                        .map(java.lang.reflect.Method::getName))
+        assertThat(Arrays.stream(DisplayText.class.getDeclaredMethods()).map(Method::getName))
                 .doesNotContain("streakLabel");
-        assertThat(Arrays.stream(com.gitjoop.core.intro.IntroVolume.values()).map(Enum::name))
-                .containsExactly("FULL", "SHORT");
+        assertThat(Arrays.stream(IntroVolume.values()).map(Enum::name)).containsExactly("FULL", "SHORT");
     }
 
     // ── 관리 화면 (05-tickets.md §10.2, BE-039) ───────────────────
@@ -453,7 +457,7 @@ class ViewContractTest {
         assertThat(parser.parseExpression("run.summary.statusLabel").getValue(context))
                 .isEqualTo("발송 끝");
         assertThat(parser.parseExpression("runs.rows[0].alerts").getValue(context))
-                .isInstanceOf(java.util.List.class);
+                .isInstanceOf(List.class);
         assertThat(parser.parseExpression("notice.label").getValue(context)).isEqualTo("다시 분석했어요.");
         assertThat(parser.parseExpression("notice.success").getValue(context)).isEqualTo(true);
         assertThat(parser.parseExpression("admin.environmentLabel").getValue(context))
@@ -468,9 +472,9 @@ class ViewContractTest {
                 .collect(Collectors.joining(", "));
     }
 
-    private static java.util.List<String> componentNames(Class<? extends Record> type) {
+    private static List<String> componentNames(Class<? extends Record> type) {
         return Arrays.stream(type.getRecordComponents())
-                .map(java.lang.reflect.RecordComponent::getName)
+                .map(RecordComponent::getName)
                 .toList();
     }
 

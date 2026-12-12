@@ -27,6 +27,8 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -640,8 +642,7 @@ class GitHubDetailStepTest {
                                 "secret 2",
                                 new UnsupportedOperationException(
                                         "secret 3",
-                                        new java.io.UncheckedIOException(
-                                                "secret 4", new java.io.IOException("secret 5"))))));
+                                        new UncheckedIOException("secret 4", new IOException("secret 5"))))));
         gitHub.repo("octo/one").onCall = what -> {
             if (what.equals("repo")) {
                 throw chain;

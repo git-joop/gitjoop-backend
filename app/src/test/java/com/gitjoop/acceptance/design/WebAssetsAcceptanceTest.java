@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -243,7 +244,7 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     private static boolean isExternal(String address) {
-        String a = address.trim().toLowerCase(java.util.Locale.ROOT);
+        String a = address.trim().toLowerCase(Locale.ROOT);
         return a.startsWith("http") || a.startsWith("//");
     }
 

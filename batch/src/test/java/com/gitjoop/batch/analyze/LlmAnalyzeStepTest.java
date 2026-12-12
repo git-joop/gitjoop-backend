@@ -40,6 +40,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -688,7 +689,7 @@ class LlmAnalyzeStepTest {
     @Test
     void 누적_비용이_한도를_넘은_뒤의_레포는_호출되지_않고_운영자_알림은_그날_1번만() {
         DailyRun run = run(DAY1);
-        List<Introduction> intros = new java.util.ArrayList<>();
+        List<Introduction> intros = new ArrayList<>();
         for (int rank = 1; rank <= 6; rank++) {
             intros.add(pending(run, "octo/r" + rank, rank));
         }
@@ -728,7 +729,7 @@ class LlmAnalyzeStepTest {
     @Test
     void BE_069_그날_레포_설명_호출_비용을_더한_값으로_한도를_보므로_그만큼_일찍_멈춘다() {
         DailyRun run = run(DAY1);
-        List<Introduction> intros = new java.util.ArrayList<>();
+        List<Introduction> intros = new ArrayList<>();
         for (int rank = 1; rank <= 6; rank++) {
             intros.add(pending(run, "octo/r" + rank, rank));
         }
@@ -1002,7 +1003,7 @@ class LlmAnalyzeStepTest {
     @Timeout(30)
     void 기본_동시_호출_수_4로_동시에_부르고_모두_전체_소개로_저장된다() {
         DailyRun run = run(DAY1);
-        List<Introduction> intros = new java.util.ArrayList<>();
+        List<Introduction> intros = new ArrayList<>();
         for (int rank = 1; rank <= 8; rank++) {
             intros.add(pending(run, "octo/r" + rank, rank));
         }
@@ -1041,7 +1042,7 @@ class LlmAnalyzeStepTest {
     @Timeout(30)
     void 단계를_부른_스레드가_인터럽트되면_남은_행은_대기로_두고_재실행_때_이어서_한다() throws Exception {
         DailyRun run = run(DAY1);
-        List<Introduction> intros = new java.util.ArrayList<>();
+        List<Introduction> intros = new ArrayList<>();
         for (int rank = 1; rank <= 6; rank++) {
             intros.add(pending(run, "octo/r" + rank, rank));
         }

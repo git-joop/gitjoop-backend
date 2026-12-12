@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Objects;
 import java.util.Optional;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
@@ -251,7 +252,7 @@ class RepoImageRefreshTest {
         repo.setGithubNodeId(FakeRepoInfoClient.nodeIdOf(fullName));
         repo = repos.save(repo);
         introductions.save(new Introduction(sentRun, repo, 1, IntroVolume.FULL, clock.instant()));
-        return java.util.Objects.requireNonNull(repo.getId());
+        return Objects.requireNonNull(repo.getId());
     }
 
     Repo reload(String fullName) {

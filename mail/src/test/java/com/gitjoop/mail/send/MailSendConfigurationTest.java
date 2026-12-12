@@ -17,6 +17,8 @@ import com.gitjoop.mail.render.MailTemplateRenderer;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -143,7 +145,7 @@ class MailSendConfigurationTest {
     }
 
     private Stream<Path> files(String glob) throws IOException {
-        java.util.List<Path> result = new java.util.ArrayList<>();
+        List<Path> result = new ArrayList<>();
         try (var stream = Files.newDirectoryStream(outbox, glob)) {
             stream.forEach(result::add);
         }

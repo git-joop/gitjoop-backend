@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -265,7 +266,7 @@ class ResourceCommentRulesTest {
 
     @Test
     void 대상_파일은_모두_주석을_읽는_형식_주석_없는_형식_글자가_아닌_파일_중_하나다() {
-        Set<String> known = new java.util.HashSet<>();
+        Set<String> known = new HashSet<>();
         Stream.of(MARKUP, BLOCK, SCRIPT, HASH, NO_COMMENT, BINARY).forEach(known::addAll);
         assertThat(targets()).allSatisfy(p -> assertThat(known).as(p).contains(extension(p)));
         assertThat(targets()).contains("web/src/main/resources/static/site.webmanifest");

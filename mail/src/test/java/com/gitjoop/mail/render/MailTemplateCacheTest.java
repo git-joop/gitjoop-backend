@@ -2,6 +2,8 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
@@ -32,8 +34,8 @@ class MailTemplateCacheTest {
             String first = renderer.render(TEMPLATE, Map.of());
             try {
                 Files.writeString(file, "두 번째");
-            } catch (java.io.IOException e) {
-                throw new java.io.UncheckedIOException(e);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
             return first + "/" + renderer.render(TEMPLATE, Map.of());
         });

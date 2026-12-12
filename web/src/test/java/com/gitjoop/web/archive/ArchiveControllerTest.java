@@ -28,8 +28,10 @@ import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import com.gitjoop.web.WebSliceTest;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -73,8 +75,7 @@ class ArchiveControllerTest {
                 .andReturn();
         // errors는 넣지 않아도 된다 (gitjoop-docs#19). 넣는다면 비어 있어야 한다.
         Object errors = result.getModelAndView().getModel().get("errors");
-        assertThat(errors == null || ((java.util.Collection<?>) errors).isEmpty())
-                .isTrue();
+        assertThat(errors == null || ((Collection<?>) errors).isEmpty()).isTrue();
     }
 
     @Test
@@ -257,13 +258,13 @@ class ArchiveControllerTest {
                 null,
                 null,
                 null,
-                java.util.List.of(),
+                List.of(),
                 null,
                 sample.info(),
-                java.util.List.of(),
+                List.of(),
                 null,
                 sample.log(),
-                java.util.List.of());
+                List.of());
         given(archive.repoPage("vercel", "next.js")).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/vercel/next.js"))
@@ -304,6 +305,6 @@ class ArchiveControllerTest {
                 .containsKeys("site", "theme")
                 .containsEntry("meta", new PageMeta("주울 게 없는 곳이에요 · 깃줍", DEFAULT_DESCRIPTION, false));
         assertThat(result.getResponse().getContentType()).startsWith(MediaType.TEXT_HTML_VALUE);
-        content().string(org.hamcrest.Matchers.containsString("<html")).match(result);
+        content().string(Matchers.containsString("<html")).match(result);
     }
 }

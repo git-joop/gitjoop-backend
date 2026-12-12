@@ -9,7 +9,10 @@ import com.gitjoop.batch.analyze.AnalyzeStep;
 import com.gitjoop.batch.analyze.LlmAnalyzeStep;
 import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.analyze.LocalLlmClient;
+import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.mail.alert.FileOperatorAlertSender;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -17,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -47,16 +51,16 @@ class LocalProfileApplicationTest {
     AnalyzeStep analyzeStep;
 
     @Autowired
-    org.springframework.core.env.Environment env;
+    Environment env;
 
     @Autowired
-    com.gitjoop.core.port.OperatorAlertPort operatorAlerts;
+    OperatorAlertPort operatorAlerts;
 
     /** BE-031: local은 DISCORD_WEBHOOK_URL 없이 뜨고 운영자 알림을 파일로 저장한다(디스코드 요청 0건). */
     @Test
     void local에서는_DISCORD_WEBHOOK_URL_없이_파일_운영자_알림이_쓰인다() {
         assertThat(env.getProperty("gitjoop.secrets.discord-webhook-url", "")).isBlank();
-        assertThat(operatorAlerts).isInstanceOf(com.gitjoop.mail.alert.FileOperatorAlertSender.class);
+        assertThat(operatorAlerts).isInstanceOf(FileOperatorAlertSender.class);
     }
 
     /** BE-005: local은 ANTHROPIC_API_KEY 없이 뜨고 가짜 LlmClient를 쓴다 (Claude API 요청 0건). */
@@ -75,9 +79,7 @@ class LocalProfileApplicationTest {
         assertThat(env.getProperty("gitjoop.secrets.resend-webhook-secret", "")).isBlank();
         mvc.perform(post("/webhooks/resend")
                         .header("svix-id", "msg_local")
-                        .header(
-                                "svix-timestamp",
-                                String.valueOf(java.time.Instant.now().getEpochSecond()))
+                        .header("svix-timestamp", String.valueOf(Instant.now().getEpochSecond()))
                         .header("svix-signature", "v1,AAAA")
                         .contentType("application/json")
                         .content("{\"type\":\"email.complained\",\"data\":{}}"))

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.collect.TrendingItem;
+import java.sql.Date;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -225,11 +226,11 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
                 """);
         assertThat(history).hasSize(2);
         assertThat(history.get(0))
-                .containsEntry("run_date", java.sql.Date.valueOf(D1))
+                .containsEntry("run_date", Date.valueOf(D1))
                 .containsEntry("rank", 4)
                 .containsEntry("planned_volume", "FULL");
         assertThat(history.get(1))
-                .containsEntry("run_date", java.sql.Date.valueOf(D3))
+                .containsEntry("run_date", Date.valueOf(D3))
                 .containsEntry("rank", 1)
                 .containsEntry("planned_volume", "FULL");
         assertThat(jdbc.queryForObject(

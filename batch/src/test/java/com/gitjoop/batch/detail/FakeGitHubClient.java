@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /** 테스트용 메모리 GitHub. 레포마다 응답을 정하고, 받은 요청을 기록한다. */
 class FakeGitHubClient implements GitHubClient {
@@ -19,7 +20,7 @@ class FakeGitHubClient implements GitHubClient {
         /** REST가 주는 {@code node_id}. 없으면 {@link #nodeId}. */
         String restNodeId;
         /** 이 레포 요청마다 먼저 부른다(받은 요청 이름). 인터럽트·예기치 못한 예외를 흉내 낼 때 쓴다. */
-        java.util.function.Consumer<String> onCall = what -> {};
+        Consumer<String> onCall = what -> {};
     }
 
     final Map<String, RepoState> repos = new HashMap<>();
