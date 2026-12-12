@@ -1055,14 +1055,28 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 var(--space-2);
     color: var(--text-muted);
     font-size: 0.8125rem;
 }
 
-.repo-row__meta > * + *::before {
+.repo-row__meta > * {
+    position: relative;
+}
+
+.repo-row__meta > * {
+    white-space: nowrap;
+}
+
+.repo-row__meta > :not(:last-child) {
+    margin-right: var(--space-5);
+}
+
+.repo-row__meta > :not(:last-child)::after {
     content: "·";
-    margin-right: var(--space-2);
+    position: absolute;
+    left: 100%;
+    width: var(--space-5);
+    text-align: center;
 }
 
 .repo-row__tag {
@@ -1194,14 +1208,33 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 var(--space-2);
     color: var(--text-muted);
     font-size: 0.875rem;
 }
 
-.repo-head__meta > * + *::before {
+.repo-head__meta > * {
+    position: relative;
+}
+
+.repo-head__meta > *,
+.repo-head__topic {
+    white-space: nowrap;
+}
+
+.repo-head__meta > :has(.repo-head__topic) {
+    white-space: normal;
+}
+
+.repo-head__meta > :not(:last-child) {
+    margin-right: var(--space-5);
+}
+
+.repo-head__meta > :not(:last-child)::after {
     content: "·";
-    margin-right: var(--space-2);
+    position: absolute;
+    left: 100%;
+    width: var(--space-5);
+    text-align: center;
 }
 
 .repo-head__tag {

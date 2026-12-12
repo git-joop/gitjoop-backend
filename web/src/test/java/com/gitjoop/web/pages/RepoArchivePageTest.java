@@ -23,6 +23,7 @@ import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -268,6 +269,36 @@ class RepoArchivePageTest {
         List<String> expected = current.isEmpty() ? List.of() : List.of(current);
         assertThat(doc.select("[aria-current=page]").eachAttr("href")).containsExactlyElementsOf(expected);
         assertThat(doc.select("script")).isEmpty();
+    }
+
+    @Test
+    void 결과_수는_포커스를_받고_select에_기본값이_적혀_있다() throws Exception {
+        Document doc = render(chosen());
+
+        assertThat(doc.select("[data-archive-results] [data-archive-count]").attr("tabindex"))
+                .isEqualTo("-1");
+        Element lang = doc.selectFirst("form[data-archive-form] select[name=lang]");
+        Element sort = doc.selectFirst("form[data-archive-form] select[name=sort]");
+        assertThat(lang).isNotNull();
+        assertThat(sort).isNotNull();
+        assertThat(lang.hasAttr("data-archive-default")).isTrue();
+        assertThat(lang.attr("data-archive-default")).isEmpty();
+        assertThat(sort.attr("data-archive-default")).isEqualTo("recent");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"/archive, repo-row__meta", "/_test/pages/repo?scenario=repo, repo-head__meta"})
+    void 작은_글자_줄의_점은_앞_칸_끝의_after이고_칸은_끊지_않는다(String path, String meta) throws Exception {
+        given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(chosen());
+        String html = mvc.perform(get(path)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String css = RenderedCss.withoutComments(RenderedCss.linked(mvc, html, UnaryOperator.identity()));
+
+        assertThat(RenderedCss.declaration(css, "." + meta + " > :not(:last-child)::after", "content"))
+                .isEqualTo("\"·\"");
+        assertThat(RenderedCss.declaration(css, "." + meta + " > :not(:last-child)::after", "left"))
+                .isEqualTo("100%");
+        assertThat(css).containsPattern("\\." + meta + " > \\*[^{]*\\{\\s*white-space: nowrap;");
+        assertThat(css).doesNotContainPattern("\\." + meta + "[^{]*::before\\s*\\{[^}]*content:\\s*\"·\"");
     }
 
     @Test

@@ -16,17 +16,17 @@
                     <button class="button" type="submit">찾기</button>
                 </div>
                 <div class="archive-search__row">
-                    <select class="archive-search__select" name="lang" aria-label="언어">
+                    <select class="archive-search__select" name="lang" aria-label="언어" data-archive-default="">
                         <option th:each="option : ${repoArchive.languages}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">모든 언어</option>
                     </select>
-                    <select class="archive-search__select" name="sort" aria-label="정렬">
+                    <select class="archive-search__select" name="sort" aria-label="정렬" data-archive-default="recent">
                         <option th:each="option : ${repoArchive.sorts}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">최근 소개순</option>
                     </select>
                 </div>
             </form>
 
             <div class="archive-results" th:unless="${repoArchive.archiveEmpty}" data-archive-results>
-                <p class="archive-results__count" aria-live="polite" data-archive-count th:text="${repoArchive.countLabel}">레포 42개</p>
+                <p class="archive-results__count" aria-live="polite" tabindex="-1" data-archive-count th:text="${repoArchive.countLabel}">레포 42개</p>
                 <nav class="chips" aria-label="분류">
                     <a class="chip" th:each="chip : ${repoArchive.categories}" th:href="${chip.url}" th:attr="aria-current=${chip.current} ? 'true' : null"><span th:text="${chip.label}">전체</span> <span class="chip__count" th:text="${chip.countLabel}">42</span></a>
                 </nav>

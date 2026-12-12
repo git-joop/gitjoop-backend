@@ -33,9 +33,12 @@ public final class ScriptTable {
             if (!script.hasAttr("th:src")) {
                 out.add(TemplateRules.at(TemplateRules.FS7, path + " (<script>에 th:src 없음)"));
             }
-            String src = TemplateRules.scriptSource(script);
             if (!script.hasAttr("defer") && !script.attr("type").equalsIgnoreCase("module")) {
                 out.add(TemplateRules.at(TemplateRules.FS7, path + " (<script>에 defer·type=\"module\" 없음)"));
+            }
+            String src = TemplateRules.scriptSource(script);
+            if (!script.hasAttr("th:src") || src.isEmpty()) {
+                continue;
             }
             String file = src.startsWith("/js/") ? src.substring("/js/".length()) : src;
             if (!src.startsWith("/js/") || !path.equals(FILES.get(file))) {

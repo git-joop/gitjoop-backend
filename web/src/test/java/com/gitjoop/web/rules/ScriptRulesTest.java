@@ -82,6 +82,17 @@ class ScriptRulesTest {
     }
 
     @Test
+    void FS_7_주소가_없는_script는_표_밖_메시지를_내지_않고_표에_없는_파일은_그_주소로_낸다() {
+        assertThat(ScriptTable.violations("pages/x.html", "<body><script>alert(1)</script></body>"))
+                .isNotEmpty()
+                .allSatisfy(m -> assertThat(m).startsWith(TemplateRules.FS7).doesNotContain(": 은"));
+        assertThat(ScriptTable.violations(
+                        "pages/repo-archive.html", "<body><script th:src=\"@{/js/other.js}\" defer></script></body>"))
+                .anySatisfy(m ->
+                        assertThat(m).startsWith("[FS-7] pages/repo-archive.html: /js/other.js은 스크립트 파일 표에 없습니다."));
+    }
+
+    @Test
     void FS_8_static의_자바스크립트_파일에_금지_글자가_없다() {
         List<String> out = new ArrayList<>();
         for (String path : scripts()) {
