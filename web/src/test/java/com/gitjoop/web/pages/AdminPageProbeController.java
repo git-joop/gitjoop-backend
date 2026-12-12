@@ -5,6 +5,8 @@ import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoListView;
+import com.gitjoop.core.view.admin.AdminRepoPageView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
 import java.util.List;
@@ -50,6 +52,8 @@ class AdminPageProbeController {
             case "input" -> samples.adminInput(scenario);
             case "settings" -> samples.adminSettings(scenario);
             case "confirm" -> samples.adminConfirm(scenario);
+            case "repos" -> repos(scenario);
+            case "repo" -> repo(scenario);
             default -> throw new IllegalArgumentException(page);
         };
         model.addAttribute("meta", meta(page));
@@ -64,6 +68,41 @@ class AdminPageProbeController {
     /** 관리 화면 meta (02-architecture.md §6.5): noindex, 화면마다 다른 제목. */
     static PageMeta meta(String page) {
         return new PageMeta(page + " · 관리 · 깃줍", null, true);
+    }
+
+    /** AdminSamples에 없는 A6 시나리오: {@code empty-no-query}(찾지 않았는데 레포가 0개). */
+    private AdminSamples.AdminScreen<?> repos(String scenario) {
+        if (scenario.equals("empty-no-query")) {
+            var base = samples.adminRepos("empty");
+            return new AdminSamples.AdminScreen<>(
+                    base.admin(), base.notice(), new AdminRepoListView(List.of(), null, "$0.00"));
+        }
+        return samples.adminRepos(scenario);
+    }
+
+    /** AdminSamples에 없는 A7 시나리오: {@code hidden-no-calls}(hidden에서 AI 호출 기록만 비움). */
+    private AdminSamples.AdminScreen<?> repo(String scenario) {
+        if (scenario.equals("hidden-no-calls")) {
+            var base = samples.adminRepo("hidden");
+            AdminRepoPageView p = base.model();
+            return new AdminSamples.AdminScreen<>(
+                    base.admin(),
+                    base.notice(),
+                    new AdminRepoPageView(
+                            p.fullName(),
+                            p.githubUrl(),
+                            p.publicUrl(),
+                            p.remakeUrl(),
+                            p.imageLabel(),
+                            p.hasImage(),
+                            p.imageHidden(),
+                            p.imageUrl(),
+                            p.imageActionUrl(),
+                            p.description(),
+                            p.versions(),
+                            List.of()));
+        }
+        return samples.adminRepo(scenario);
     }
 
     private AdminSamples.AdminScreen<AdminRunDetailView> run(String scenario) {

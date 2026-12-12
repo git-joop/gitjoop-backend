@@ -4,10 +4,108 @@
 <body class="admin">
 <header th:replace="~{admin/fragments :: top}"></header>
 <main class="admin-main">
-    <h1 th:text="${repo.fullName}">owner/name</h1>
-    <p><a th:href="@{${repo.publicUrl}}">레포 상세</a></p>
-    <p th:text="${repo.imageLabel}">없음</p>
-    <p th:if="${repo.description != null}" th:text="${repo.description.summary}">한 문장 설명</p>
+    <h1 th:text="${repo.fullName}">acme/turbo-lint</h1>
+    <p class="repo-links">
+        <a th:href="@{${repo.publicUrl}}">공개 레포 상세</a>
+        <span class="menu__sep" aria-hidden="true">·</span>
+        <a th:href="${repo.githubUrl}">GitHub</a>
+    </p>
+
+    <div class="actions">
+        <form method="post" th:action="@{${repo.remakeUrl}}">
+            <button type="submit">레포 설명 다시 만들기</button>
+        </form>
+        <form method="post" th:if="${repo.hasImage}" th:action="@{${repo.imageActionUrl}}">
+            <input type="hidden" name="hidden" value="true" th:unless="${repo.imageHidden}">
+            <input type="hidden" name="hidden" value="false" th:if="${repo.imageHidden}">
+            <button type="submit" th:unless="${repo.imageHidden}">이미지 숨기기</button>
+            <button type="submit" th:if="${repo.imageHidden}">이미지 다시 보이기</button>
+        </form>
+    </div>
+
+    <section th:if="${repo.imageUrl != null}">
+        <h2>레포 이미지</h2>
+        <img class="repo-image" th:src="@{${repo.imageUrl}}" alt="레포 이미지">
+        <p class="hint" th:text="${repo.imageLabel}">있음</p>
+    </section>
+
+    <section>
+        <h2>레포 설명</h2>
+        <p class="empty" th:if="${repo.description == null}">아직 레포 설명이 없어요.</p>
+        <div class="table-wrap" th:if="${repo.description != null}">
+            <table class="description">
+                <tbody>
+                <tr><th scope="row">분류</th><td th:text="${repo.description.categoryLabel}">개발 도구</td></tr>
+                <tr><th scope="row">한 문장</th><td th:text="${repo.description.summary}">코드를 빠르게 검사하는 린터예요.</td></tr>
+                <tr><th scope="row">주요 기능</th><td><ul><li th:each="line : ${repo.description.features}" th:text="${line}">자동 고침</li></ul></td></tr>
+                <tr><th scope="row">무엇</th><td><ul><li th:each="line : ${repo.description.what}" th:text="${line}">무엇</li></ul></td></tr>
+                <tr><th scope="row">어떻게</th><td><ul><li th:each="line : ${repo.description.how}" th:text="${line}">어떻게</li></ul></td></tr>
+                <tr><th scope="row">흐름</th><td><ul><li th:each="line : ${repo.description.flow}" th:text="${line}">1. 읽기 — 파일을 읽어요</li></ul></td></tr>
+                <tr><th scope="row">누구</th><td><ul><li th:each="line : ${repo.description.who}" th:text="${line}">누구</li></ul></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section>
+        <h2>판 목록</h2>
+        <p class="empty" th:if="${#lists.isEmpty(repo.versions)}">판이 없어요.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(repo.versions)}">
+            <table class="versions">
+                <thead>
+                <tr>
+                    <th scope="col">날짜</th>
+                    <th scope="col">종류</th>
+                    <th scope="col">변경 한 줄</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="version : ${repo.versions}" th:classappend="${version.current} ? 'is-current'">
+                    <td class="num" th:text="${version.dateLabel}">12/2</td>
+                    <td th:text="${version.kind}">ADMIN</td>
+                    <td th:text="${version.changeNote}">설치 방법이 추가됐어요</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section>
+        <h2>AI 호출 기록</h2>
+        <p class="empty" th:if="${#lists.isEmpty(repo.calls)}">AI 호출 기록이 없어요.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(repo.calls)}">
+            <table class="calls">
+                <thead>
+                <tr>
+                    <th scope="col">날짜</th>
+                    <th scope="col">종류</th>
+                    <th scope="col">상태</th>
+                    <th scope="col">판단 결과와 이유</th>
+                    <th scope="col">비용</th>
+                    <th scope="col">실패 이유</th>
+                </tr>
+                </thead>
+                <tbody th:each="call : ${repo.calls}">
+                <tr class="call">
+                    <td class="num" th:text="${call.dateLabel}">12/2</td>
+                    <td th:text="${call.kind}">ADMIN</td>
+                    <td th:text="${call.status}">OK</td>
+                    <td th:text="${call.judgement}">영향 없음</td>
+                    <td class="num" th:text="${call.cost}">$0.08</td>
+                    <td th:text="${call.failureReason}">호출 실패</td>
+                </tr>
+                <tr class="repo-detail">
+                    <td colspan="6">
+                        <details>
+                            <summary>AI 원본 출력</summary>
+                            <pre th:text="${call.aiRawOutput ?: '(기록 없음)'}">(기록 없음)</pre>
+                        </details>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </main>
 </body>
 </html>

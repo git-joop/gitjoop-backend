@@ -20,6 +20,11 @@ import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.port.RepoDescriptionPort;
+import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
+import com.gitjoop.core.port.RepoDescriptionRunResult;
+import com.gitjoop.core.port.RepoInfoRefreshPort;
+import com.gitjoop.core.port.RepoInfoRefreshResult;
 import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.repoimage.ServedRepoImage;
 import com.gitjoop.core.sample.AdminSamples;
@@ -35,6 +40,7 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeError;
 import com.gitjoop.core.view.ThemeView;
+import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -164,6 +170,12 @@ class RenderedPagesTest {
     AdminRepoImageService repoImageAdmin;
 
     @Autowired
+    RepoInfoRefreshPort repoInfo;
+
+    @Autowired
+    RepoDescriptionPort repoDescriptions;
+
+    @Autowired
     DailyMailService mail;
 
     DigestSamples samples;
@@ -225,6 +237,11 @@ class RenderedPagesTest {
         given(repoQuery.repoPage(anyString(), anyString()))
                 .willReturn(Optional.of(admins.adminRepo("described").model()));
         given(repoImageAdmin.image(anyString())).willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
+        given(repoQuery.archivedFullName(anyString(), anyString())).willReturn(Optional.of("acme/turbo-lint"));
+        given(repoImageAdmin.setHidden(anyString(), anyBoolean())).willReturn(Optional.of(AdminNotice.IMAGE_HIDDEN));
+        given(repoInfo.refreshRepoInfoNow()).willReturn(RepoInfoRefreshResult.STARTED);
+        given(repoDescriptions.runRepoDescriptionsNow()).willReturn(RepoDescriptionRunResult.STARTED);
+        given(repoDescriptions.regenerateDescription(anyString())).willReturn(RepoDescriptionRegenerateResult.DONE);
     }
 
     OutgoingMail previewMail(DigestView digest) {
