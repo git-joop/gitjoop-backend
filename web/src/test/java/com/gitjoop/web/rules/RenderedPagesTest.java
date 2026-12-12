@@ -4,6 +4,7 @@ import static com.gitjoop.web.admin.access.AdminRequests.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
@@ -16,6 +17,8 @@ import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.repoimage.RepoImageQuery;
+import com.gitjoop.core.repoimage.ServedRepoImage;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
@@ -36,6 +39,10 @@ import com.gitjoop.mail.send.OutgoingMail;
 import com.gitjoop.web.WebSliceTest;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -51,6 +58,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import javax.imageio.ImageIO;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -83,26 +91,30 @@ class RenderedPagesTest {
     static final String HOST = "localhost";
     static final String ORIGIN = "http://localhost";
 
-    /** 이 테스트가 그리는 GET 경로(운영 컨트롤러의 매핑 모양). */
-    static final Set<String> ROUTES = Set.of(
-            "/",
-            "/archive",
-            "/archive/{date}",
-            "/repos/{owner}/{name}",
-            "/privacy",
-            "/subscribe",
-            "/subscribe/sent",
-            "/subscribe/verify",
-            "/unsubscribe",
-            "/unsubscribe/done",
-            "/admin",
-            "/admin/runs/{date}",
-            "/admin/runs/{date}/mail",
-            "/admin/runs/{date}/repos/{owner}/{name}/input",
-            "/admin/settings",
-            "/_dev/preview",
-            "/_dev/preview/**",
-            "/error");
+    /**
+     * 이 테스트가 그리는 GET 경로(운영 컨트롤러의 매핑 모양)와 응답 종류. {@link Kind#PAGE}는 HTML(메일 미리 보기는 그린 뒤 메일로 본다),
+     * {@link Kind#IMAGE}는 그림을 주는 경로다(06 §4 R 규칙 아래 그림 경로 줄, gitjoop-docs#182).
+     */
+    static final Map<String, Kind> ROUTES = Map.ofEntries(
+            Map.entry("/", Kind.PAGE),
+            Map.entry("/archive", Kind.PAGE),
+            Map.entry("/archive/{date}", Kind.PAGE),
+            Map.entry("/repos/{owner}/{name}", Kind.PAGE),
+            Map.entry("/repo-images/{file}", Kind.IMAGE),
+            Map.entry("/privacy", Kind.PAGE),
+            Map.entry("/subscribe", Kind.PAGE),
+            Map.entry("/subscribe/sent", Kind.PAGE),
+            Map.entry("/subscribe/verify", Kind.PAGE),
+            Map.entry("/unsubscribe", Kind.PAGE),
+            Map.entry("/unsubscribe/done", Kind.PAGE),
+            Map.entry("/admin", Kind.PAGE),
+            Map.entry("/admin/runs/{date}", Kind.PAGE),
+            Map.entry("/admin/runs/{date}/mail", Kind.PAGE),
+            Map.entry("/admin/runs/{date}/repos/{owner}/{name}/input", Kind.PAGE),
+            Map.entry("/admin/settings", Kind.PAGE),
+            Map.entry("/_dev/preview", Kind.PAGE),
+            Map.entry("/_dev/preview/**", Kind.PAGE),
+            Map.entry("/error", Kind.PAGE));
 
     @Autowired
     MockMvc mvc;
@@ -123,6 +135,9 @@ class RenderedPagesTest {
     ArchiveQueryService archive;
 
     @Autowired
+    RepoImageQuery repoImages;
+
+    @Autowired
     SubscriptionService subscriptions;
 
     @Autowired
@@ -138,14 +153,22 @@ class RenderedPagesTest {
     ArchiveSamples archives;
     AdminSamples admins;
 
-    /** 그린 결과 하나. {@code view}는 템플릿 이름(메일·문자열 응답이면 null). */
+    /** 그린 결과 하나. {@code view}는 템플릿 이름(메일·문자열·그림 응답이면 null). */
     record Rendered(
-            String name, String route, int status, String view, String body, Map<String, Object> model, Kind kind) {}
+            String name,
+            String route,
+            int status,
+            String view,
+            String contentType,
+            String body,
+            Map<String, Object> model,
+            Kind kind) {}
 
     enum Kind {
         PAGE,
         MAIL_HTML,
-        MAIL_TEXT
+        MAIL_TEXT,
+        IMAGE
     }
 
     @BeforeEach
@@ -157,6 +180,8 @@ class RenderedPagesTest {
         given(archive.archive()).willReturn(archives.archive("list"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
         given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo("with-intro")));
+        given(repoImages.served(anyLong(), anyString(), anyString()))
+                .willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
         given(subscriptions.activate(any())).willReturn(ActivationResult.ACTIVATED);
         given(subscriptions.hasSubscriberFor(any())).willReturn(true);
@@ -186,6 +211,16 @@ class RenderedPagesTest {
                 "from@gitjoop.test", "operator@gitjoop.test", m.subject(), m.html(), m.text(), Map.of());
     }
 
+    static byte[] smallPng() {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(new BufferedImage(4, 2, BufferedImage.TYPE_INT_RGB), "png", out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     void adminScreen(AdminSamples.AdminScreen<?> screen) {
         given(query.header()).willReturn(screen.admin());
     }
@@ -197,14 +232,17 @@ class RenderedPagesTest {
         var mav = result.getModelAndView();
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         String type = String.valueOf(result.getResponse().getContentType());
-        Kind kind = name.contains("mail/") || route.endsWith("/mail")
-                ? (type.startsWith(MediaType.TEXT_PLAIN_VALUE) ? Kind.MAIL_TEXT : Kind.MAIL_HTML)
-                : Kind.PAGE;
+        Kind kind = ROUTES.get(route) == Kind.IMAGE
+                ? Kind.IMAGE
+                : name.contains("mail/") || route.endsWith("/mail")
+                        ? (type.startsWith(MediaType.TEXT_PLAIN_VALUE) ? Kind.MAIL_TEXT : Kind.MAIL_HTML)
+                        : Kind.PAGE;
         return new Rendered(
                 name,
                 route,
                 result.getResponse().getStatus(),
                 mav == null ? null : mav.getViewName(),
+                type,
                 body,
                 mav == null ? Map.of() : mav.getModel(),
                 kind);
@@ -251,6 +289,7 @@ class RenderedPagesTest {
             out.add(render("W10 레포(" + s + ")", "/repos/{owner}/{name}", get("/repos/owner/repo")));
         }
         out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));
+        out.add(render("레포 이미지", "/repo-images/{file}", get("/repo-images/1-0a1b2c3d.png")));
 
         out.add(render("W2 구독", "/subscribe", get("/subscribe")));
         for (SubscribeError e : SubscribeError.values()) {
@@ -343,7 +382,11 @@ class RenderedPagesTest {
         for (Rendered r : all) {
             assertThat(r.status()).as(r.name()).isIn(200, 400, 404, 500);
             switch (r.kind()) {
-                case PAGE -> violations.addAll(RenderedChecks.page(r.name(), r.body()));
+                case PAGE -> {
+                    violations.addAll(RenderedChecks.notImage(r.name(), r.contentType()));
+                    violations.addAll(RenderedChecks.page(r.name(), r.body()));
+                }
+                case IMAGE -> violations.addAll(RenderedChecks.image(r.name(), r.status(), r.contentType(), r.body()));
                 case MAIL_HTML -> violations.addAll(RenderedChecks.mail(r.name(), r.body(), site.baseUrl()));
                 case MAIL_TEXT -> violations.addAll(RenderedChecks.text(r.name(), r.body()));
             }
@@ -360,8 +403,8 @@ class RenderedPagesTest {
                 rendered.add(r.route());
             }
         }
-        assertThat(rendered).isEqualTo(new TreeSet<>(ROUTES));
-        assertThat(new TreeSet<>(productionGetRoutes())).isEqualTo(new TreeSet<>(ROUTES));
+        assertThat(rendered).isEqualTo(new TreeSet<>(ROUTES.keySet()));
+        assertThat(new TreeSet<>(productionGetRoutes())).isEqualTo(new TreeSet<>(ROUTES.keySet()));
     }
 
     @Test
@@ -496,6 +539,31 @@ class RenderedPagesTest {
                             + "<label><input type=\"checkbox\" name=\"c\"></label><img src=\"/a.png\" alt=\"\">"
                             + "<svg aria-hidden=\"true\"></svg><input type=\"hidden\" name=\"t\" value=\"1\">"))
                     .isEmpty();
+        }
+
+        @Test
+        void 그림_경로는_200_image_png나_jpeg_본문이_있으면_통과한다() {
+            assertThat(RenderedChecks.image("pages/example", 200, "image/png", "x"))
+                    .isEmpty();
+            assertThat(RenderedChecks.image("pages/example", 200, "image/jpeg", "x"))
+                    .isEmpty();
+            assertThat(RenderedChecks.notImage("pages/example", "text/html;charset=UTF-8"))
+                    .isEmpty();
+        }
+
+        @Test
+        void 그림_경로로_적었는데_HTML을_주면_실패한다() {
+            failsWith(
+                    RenderedChecks.image("pages/example", 200, "text/html;charset=UTF-8", "<h1>x</h1>"),
+                    RenderedChecks.IMAGE_RULE);
+            failsWith(RenderedChecks.image("pages/example", 404, "image/png", "x"), RenderedChecks.IMAGE_RULE);
+            failsWith(RenderedChecks.image("pages/example", 200, "image/png", ""), RenderedChecks.IMAGE_RULE);
+            failsWith(RenderedChecks.image("pages/example", 200, "image/gif", "x"), RenderedChecks.IMAGE_RULE);
+        }
+
+        @Test
+        void HTML_경로로_적었는데_그림을_주면_실패한다() {
+            failsWith(RenderedChecks.notImage("pages/example", "image/png"), RenderedChecks.IMAGE_RULE);
         }
 
         @Test
