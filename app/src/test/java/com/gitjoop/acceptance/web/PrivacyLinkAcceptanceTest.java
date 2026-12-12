@@ -35,7 +35,7 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         assertThat(main)
                 .contains(
                         "이메일 주소, 수집·이용 동의 일시",
-                        "인증 메일, 정기 메일",
+                        "인증 메일, 환영 메일, 정기 메일",
                         "수신 거부하면 바로 삭제해요",
                         "24시간 안에 인증하지 않은 신청은 삭제해요",
                         "일시 반송이 3일 연속이면 삭제해요",

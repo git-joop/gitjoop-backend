@@ -54,14 +54,14 @@ class ArchiveControllerTest {
     // ── GET / (W1) ───────────────────────────────────────────────────
 
     @Test
-    void 첫_화면은_공개된_날이_있으면_최근_digest와_빈_폼을_넘긴다() throws Exception {
+    void 첫_화면은_공개된_날이_있으면_최근_latest와_빈_폼을_넘긴다() throws Exception {
         DigestView digest = samples.digestFull();
         given(archive.latestDigest()).willReturn(Optional.of(digest));
 
         MvcResult result = mvc.perform(get("/").accept(MediaType.TEXT_HTML))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/home"))
-                .andExpect(model().attribute("digest", digest))
+                .andExpect(model().attributeDoesNotExist("digest"))
                 .andExpect(model().attribute("form", SubscribeForm.blank()))
                 .andExpect(model().attribute("meta", new PageMeta("깃줍", DEFAULT_DESCRIPTION, false)))
                 .andExpect(model().attributeExists("site", "theme"))
@@ -73,17 +73,15 @@ class ArchiveControllerTest {
     }
 
     @Test
-    void 첫_화면은_공개된_날이_없으면_digest_null과_빈_폼을_넘긴다() throws Exception {
+    void 첫_화면은_공개된_날이_없으면_latest_null과_빈_폼을_넘긴다() throws Exception {
         given(archive.latestDigest()).willReturn(Optional.empty());
 
-        MvcResult result = mvc.perform(get("/"))
+        mvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/home"))
                 .andExpect(model().attribute("form", SubscribeForm.blank()))
                 .andExpect(model().attributeExists("site", "theme", "meta"))
-                .andReturn();
-        assertThat(result.getModelAndView().getModel()).containsKey("digest");
-        assertThat(result.getModelAndView().getModel().get("digest")).isNull();
+                .andExpect(model().attributeDoesNotExist("digest"));
     }
 
     @Test

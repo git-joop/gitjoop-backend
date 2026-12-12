@@ -11,7 +11,7 @@
     --space-7: 48px;
     --space-8: 64px;
     --reading-width: 45rem;
-    --hero-min-height: min(46rem, calc(100svh - 3.5rem));
+    --hero-min-height: min(46rem, calc(100svh - 4rem));
     --grid-size: 40px;
 }
 

@@ -66,7 +66,6 @@ public class DevPreviewController {
         add("pages/home", List.of("latest", "none"), (s, m) -> {
             m.put("form", SubscribeForm.blank());
             DigestView digest = samples.home(s);
-            m.put("digest", digest);
             m.put("latest", digest == null ? null : HomePreviewView.from(digest));
         });
         add("pages/subscribe", List.of("blank", "invalid-email", "consent-required"), (s, m) -> {

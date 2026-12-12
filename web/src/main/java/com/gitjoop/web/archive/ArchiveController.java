@@ -40,7 +40,6 @@ class ArchiveController {
         Optional<DigestView> latest = archive.latestDigest();
         return new ModelAndView(HOME)
                 .addObject("form", SubscribeForm.blank())
-                .addObject("digest", latest.orElse(null))
                 .addObject("latest", latest.map(HomePreviewView::from).orElse(null))
                 .addObject("meta", pages.home());
     }

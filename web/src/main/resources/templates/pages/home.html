@@ -3,24 +3,113 @@
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="container">
+<main class="page page--home">
+    <section class="hero">
+        <div class="container hero__inner">
+            <span th:replace="~{fragments/mascot :: symbol}"></span>
+            <h1 class="hero__title">매일 아침 8시, GitHub 탑10을<br><em class="hero__em" th:text="${site.name}">깃줍</em>이 주워 드려요</h1>
+            <p class="hero__lead">무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요.</p>
+            <p class="hero__note">구독하면 가장 최근 메일을 바로 보내 드려요.</p>
+            <div class="hero__form">
+                <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-top', true)}"></form>
+            </div>
+        </div>
+    </section>
+
+    <div class="container home-sections">
         <section class="section">
-            <h1>어제와 뭐가 달라졌는지,<br>아침 8시에 한국어로 알려드려요.</h1>
-            <form th:replace="~{fragments/subscribe-form :: subscribe-form(true)}"></form>
+            <h2>이렇게 받아요</h2>
+            <ol class="steps">
+                <li class="steps__item">
+                    <span class="steps__num">01</span>
+                    <div class="steps__body">
+                        <p class="steps__title">매일 아침 탑10 메일</p>
+                        <p class="steps__text">매일 아침 8시(KST)에 그날 GitHub Trending 1~10위를 메일로 보내 드려요.</p>
+                    </div>
+                </li>
+                <li class="steps__item">
+                    <span class="steps__num">02</span>
+                    <div class="steps__body">
+                        <p class="steps__title">쉬운 한국어 설명과 주목받는 이유</p>
+                        <p class="steps__text">무슨 레포인지, 왜 지금 뜨는지 README와 릴리스 노트를 바탕으로 짧게 알려 드려요.</p>
+                    </div>
+                </li>
+                <li class="steps__item">
+                    <span class="steps__num">03</span>
+                    <div class="steps__body">
+                        <p class="steps__title">웹 아카이브의 자세한 분석</p>
+                        <p class="steps__text">지난 메일과 레포별 자세한 분석은 웹 아카이브에서 언제든 볼 수 있어요.</p>
+                    </div>
+                </li>
+            </ol>
         </section>
 
-        <th:block th:if="${digest != null}">
-            <section th:replace="~{fragments/digest :: digest(${digest}, false)}"></section>
-            <p class="section"><a th:href="@{/archive}">지난 메일 모아 보기 →</a></p>
-        </th:block>
+        <section class="section home-preview" id="latest-mail" th:if="${latest != null}">
+            <h2 class="home-preview__title">최근 메일 미리보기 <small class="home-preview__date tnum" th:text="${latest.dateLabel}">12월 7일 (월)</small></h2>
+            <div class="mail-frame">
+                <div class="mail-frame__head">
+                    <picture><source media="(prefers-color-scheme: dark)" th:srcset="@{/brand/svg/logo-horizontal-on-dark.svg}"><img class="mail-frame__logo" th:src="@{/brand/svg/logo-horizontal.svg}" th:alt="${theme.logoText}" alt="깃줍" width="92" height="40"></picture>
+                    <span class="mail-frame__greet">
+                        <span th:replace="~{fragments/mascot :: face-small('mole-face-sleepy.svg', '좋은 아침이에요')}"></span>
+                        <span class="mail-frame__hello">좋은 아침이에요</span>
+                    </span>
+                </div>
+                <p class="mail-frame__date tnum" th:text="${latest.dateLabel}">12월 7일 (월)</p>
+                <ol class="mail-frame__list">
+                    <li class="mail-frame__item" th:each="card : ${latest.top3}">
+                        <span th:replace="~{fragments/mascot :: face-small(${card.face.webFile}, ${card.face.mailAlt})}"></span>
+                        <span th:replace="~{fragments/rank :: rank(${card})}"></span>
+                        <div class="mail-frame__body">
+                            <a class="mail-frame__hook" th:href="${card.detailUrl}" th:text="${card.hook ?: card.fullName}">hook</a>
+                            <p class="mail-frame__line" th:if="${card.hook != null}" th:text="${card.oneLiner}">oneLiner</p>
+                        </div>
+                    </li>
+                </ol>
+                <p class="mail-frame__more"><a class="mail-frame__more-link" th:href="${latest.pageUrl}" th:text="|${latest.dateLabel} 메일 전체 보기 →|">메일 전체 보기 →</a></p>
+            </div>
+        </section>
 
-        <section class="section" th:if="${digest == null}">
-            <h2 class="section__title">매일 아침 주운 레포를 보내 드려요</h2>
-            <p>GitHub Trending 탑10을 매일 주워 와서, 무슨 레포인지와 왜 지금 주목받는지 한국어로 알려 드려요.</p>
-            <p class="muted">첫 메일이 나가면 여기에서 볼 수 있어요.</p>
+        <section class="section">
+            <h2>자주 묻는 질문</h2>
+            <dl class="faq">
+                <div class="faq__item">
+                    <dt class="faq__q">무료인가요?</dt>
+                    <dd class="faq__a">네, 무료예요.</dd>
+                </div>
+                <div class="faq__item">
+                    <dt class="faq__q">언제 오나요?</dt>
+                    <dd class="faq__a">매일 아침 8시(KST)에 와요. Trending 수집에 실패한 날은 오지 않아요.</dd>
+                </div>
+                <div class="faq__item">
+                    <dt class="faq__q">어떤 레포를 소개하나요?</dt>
+                    <dd class="faq__a">그날 GitHub Trending(전체 언어, 일간) 1~10위예요.</dd>
+                </div>
+                <div class="faq__item">
+                    <dt class="faq__q">글은 누가 쓰나요?</dt>
+                    <dd class="faq__a">README와 릴리스 노트를 바탕으로 AI가 써요. 순위와 스타 수는 GitHub에서 그대로 가져와요. AI 글에는 틀린 내용이 있을 수 있어요.</dd>
+                </div>
+                <div class="faq__item">
+                    <dt class="faq__q">그만 받고 싶으면요?</dt>
+                    <dd class="faq__a">매일 받는 메일과 환영 메일의 맨 위와 맨 아래에 있는 "수신 거부"를 누르면 돼요.</dd>
+                </div>
+                <div class="faq__item">
+                    <dt class="faq__q">지난 메일은 어디서 보나요?</dt>
+                    <dd class="faq__a">웹 아카이브의 날짜별 소개에서 볼 수 있어요.</dd>
+                </div>
+            </dl>
         </section>
     </div>
+
+    <section class="home-cta">
+        <div class="container home-cta__inner">
+            <span th:replace="~{fragments/mascot :: face('happy')}"></span>
+            <div class="home-cta__body">
+                <h2>내일 아침 8시에 만나요</h2>
+                <p class="home-cta__lead">구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.</p>
+                <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-bottom', false)}"></form>
+            </div>
+        </div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
