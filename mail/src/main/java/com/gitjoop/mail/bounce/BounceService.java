@@ -189,7 +189,6 @@ public class BounceService {
         SentTo sent = delivery.getSubscriber() == null
                 ? null
                 : new SentTo(delivery.getSubscriber().getId(), delivery.getRun().getRunDate());
-        entityManager.detach(delivery);
         return Optional.ofNullable(sent);
     }
 
