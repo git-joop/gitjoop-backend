@@ -116,6 +116,13 @@ class BrandAssetsTest {
     }
 
     @Test
+    void manifest가_application_manifest_json으로_나온다() throws Exception {
+        mvc.perform(get("/site.webmanifest"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/manifest+json"));
+    }
+
+    @Test
     void manifest가_192와_512_PNG_아이콘_두_개를_가리킨다() throws Exception {
         byte[] body = mvc.perform(get("/site.webmanifest"))
                 .andExpect(status().isOk())
