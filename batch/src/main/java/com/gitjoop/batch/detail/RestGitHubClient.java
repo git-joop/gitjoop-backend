@@ -49,7 +49,8 @@ class RestGitHubClient implements GitHubClient {
         if (repo == null || repo.fullName() == null) {
             throw new GitHubClientException(owner + "/" + name + " 기본 정보 응답이 비어 있습니다.");
         }
-        return new GitHubRepoInfo(repo.fullName(), repo.description(), repo.createdAt(), repo.stargazersCount());
+        return new GitHubRepoInfo(
+                repo.fullName(), repo.description(), repo.createdAt(), repo.stargazersCount(), repo.nodeId());
     }
 
     @Override
@@ -162,7 +163,8 @@ class RestGitHubClient implements GitHubClient {
             @JsonProperty("full_name") String fullName,
             @JsonProperty("description") String description,
             @JsonProperty("created_at") Instant createdAt,
-            @JsonProperty("stargazers_count") int stargazersCount) {}
+            @JsonProperty("stargazers_count") int stargazersCount,
+            @JsonProperty("node_id") @Nullable String nodeId) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     record ReleaseJson(

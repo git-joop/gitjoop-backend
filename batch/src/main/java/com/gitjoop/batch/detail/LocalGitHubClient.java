@@ -18,6 +18,7 @@ public class LocalGitHubClient implements GitHubClient {
     static final String README_RESOURCE = "local/detail/README.md";
     static final Instant CREATED_AT = Instant.parse("2025-06-01T00:00:00Z");
     static final int STARS = 12_345;
+    static final String NODE_ID_PREFIX = "R_local_";
     static final String RELEASE_TAG = "v1.0.0";
     static final Instant RELEASE_PUBLISHED_AT = Instant.parse("2026-01-15T00:00:00Z");
 
@@ -33,7 +34,12 @@ public class LocalGitHubClient implements GitHubClient {
 
     @Override
     public GitHubRepoInfo fetchRepo(String owner, String name) {
-        return new GitHubRepoInfo(owner + "/" + name, "local 가짜 GitHub 클라이언트가 돌려준 설명", CREATED_AT, STARS);
+        return new GitHubRepoInfo(
+                owner + "/" + name, "local 가짜 GitHub 클라이언트가 돌려준 설명", CREATED_AT, STARS, nodeId(owner, name));
+    }
+
+    static String nodeId(String owner, String name) {
+        return NODE_ID_PREFIX + owner + "/" + name;
     }
 
     @Override

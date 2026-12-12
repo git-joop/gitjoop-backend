@@ -206,6 +206,10 @@ public class GitHubDetailStep implements DetailStep {
         if (fetched.info() != null && fetched.info().createdAt() != null) {
             repo.setGithubCreatedAt(fetched.info().createdAt());
         }
+        String nodeId = fetched.info() == null ? null : fetched.info().nodeId();
+        if (nodeId != null && repo.getGithubNodeId() == null) {
+            repo.setGithubNodeId(nodeId);
+        }
         if (snapshot.isSuccess()) {
             for (GitHubRelease r : fetched.toKeep()) {
                 upsert(repo, r, fetched.fetchedAt());
