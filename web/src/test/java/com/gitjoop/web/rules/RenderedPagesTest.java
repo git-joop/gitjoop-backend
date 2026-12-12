@@ -495,6 +495,43 @@ class RenderedPagesTest {
         assertThat(violations).isEmpty();
     }
 
+    /** R-11: 공개 웹 화면(POST 응답·오류 화면 포함)의 꼬리말이 1개이고 W1과 같으며, 그 화면들이 pages/·error/ 템플릿을 모두 덮는다. */
+    @Test
+    void R_11_공개_화면의_꼬리말이_W1과_같다() throws Exception {
+        List<Rendered> publicPages = renderAll().stream()
+                .filter(r -> r.kind() == Kind.PAGE)
+                .filter(r -> {
+                    String path = r.route().replaceFirst("^POST ", "");
+                    return !path.startsWith("/admin") && !path.startsWith("/_dev/preview");
+                })
+                .toList();
+        Rendered home = publicPages.stream()
+                .filter(r -> r.route().equals("/"))
+                .findFirst()
+                .orElseThrow();
+        List<String> violations = new ArrayList<>(RenderedChecks.footerLinks(home.name(), home.body()));
+        String expected = RenderedChecks.footerHtml(home.body());
+        Set<String> views = new TreeSet<>();
+        for (Rendered r : publicPages) {
+            violations.addAll(RenderedChecks.footer(r.name(), r.body(), expected));
+            if (r.view() != null) {
+                views.add(r.view());
+            }
+        }
+        assertThat(violations).isEmpty();
+        Set<String> templates = new TreeSet<>();
+        for (String folder : List.of("pages", "error")) {
+            try (Stream<Path> files = Files.list(TEMPLATES.resolve(folder))) {
+                files.map(p -> folder + "/" + p.getFileName().toString().replace(".html", ""))
+                        .forEach(templates::add);
+            }
+        }
+        assertThat(views)
+                .as("[R-11] 공개 경로로 그리지 않는 pages/·error/ 템플릿이 있습니다. 그 화면의 경로를 이 테스트에서 그리세요."
+                        + " (design/06-code-rules.md R-11)")
+                .containsAll(templates);
+    }
+
     @Test
     void 운영_컨트롤러의_GET_경로를_빠짐없이_그린다() throws Exception {
         Set<String> rendered = new TreeSet<>();
@@ -787,6 +824,48 @@ class RenderedPagesTest {
                                     "pages/example",
                                     "<p>&lt;script&gt;gitjoop-r10&lt;/script&gt;</p><script src=\"/js/archive.js\" defer></script>"))
                     .isEmpty();
+        }
+
+        static final String FOOTER = "<footer class=\"site-footer\"><nav>"
+                + "<a href=\"/archive\">레포 아카이브</a><a href=\"/archive/dates\">날짜별 소개</a>"
+                + "<a href=\"/subscribe\">구독하기</a><a href=\"/privacy\">개인정보 처리방침</a></nav></footer>";
+
+        static List<String> footer(String body) {
+            return RenderedChecks.footer(
+                    "pages/example",
+                    OK_HEAD + "<body><h1>x</h1>" + body + "</body></html>",
+                    RenderedChecks.footerHtml(OK_HEAD + "<body>" + FOOTER + "</body></html>"));
+        }
+
+        @Test
+        void R_11_W1과_같은_꼬리말_1개는_통과한다() {
+            assertThat(footer(FOOTER)).isEmpty();
+            assertThat(RenderedChecks.footerLinks("pages/example", FOOTER)).isEmpty();
+        }
+
+        @Test
+        void R_11_꼬리말_없는_페이지() {
+            failsWith(footer(""), "R-11");
+            assertThat(footer(""))
+                    .containsExactly("[R-11] pages/example: 꼬리말이 첫 화면과 다릅니다(꼬리말 0개). 꼬리말은 fragments/footer 조각을"
+                            + " th:replace로 넣으세요. (design/06-code-rules.md R-11)");
+        }
+
+        @Test
+        void R_11_꼬리말_2개인_페이지() {
+            failsWith(footer(FOOTER + FOOTER), "R-11");
+            assertThat(footer(FOOTER + FOOTER)).singleElement().asString().contains("(꼬리말 2개)");
+        }
+
+        @Test
+        void R_11_W1과_링크_하나가_다른_꼬리말() {
+            String changed = FOOTER.replace("/privacy", "/privacy-policy");
+            failsWith(footer(changed), "R-11");
+            assertThat(footer(changed))
+                    .singleElement()
+                    .asString()
+                    .contains("링크 4번째가 '개인정보 처리방침 /privacy-policy', 첫 화면은 '개인정보 처리방침 /privacy'");
+            failsWith(RenderedChecks.footerLinks("pages/example", changed), "R-11");
         }
 
         @Test
