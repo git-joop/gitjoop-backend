@@ -12,9 +12,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.support.MailTestSupport;
 import java.net.SocketTimeoutException;
@@ -35,7 +35,7 @@ import org.thymeleaf.exceptions.TemplateInputException;
  */
 class MailFailureContractTest {
 
-    private final DigestView digest = new SampleViews(BASE_URL).digestFull();
+    private final DigestView digest = new DigestSamples(BASE_URL).digestFull();
     private final SubscriberRepository subscribers = mock(SubscriberRepository.class);
 
     {

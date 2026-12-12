@@ -3,10 +3,10 @@ package com.gitjoop.web.archive;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.theme.ThemeConfiguration;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.WebTestApplication;

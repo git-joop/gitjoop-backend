@@ -3,6 +3,8 @@ package com.gitjoop.mail.render;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.sample.AlertSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
@@ -10,7 +12,6 @@ import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +32,7 @@ import org.springframework.web.util.HtmlUtils;
 /**
  * FE-004·FE-005 수용 기준: 정기 메일·인증 메일·운영자 알림 템플릿 (04-ui-design.md §4, 03-frontend-stack.md §4).
  *
- * <p>구조 검사는 core의 실제 DTO({@link DigestView}·{@link RepoCardView})를 {@link SampleViews}로 채워 렌더링한다(BE-025).
+ * <p>구조 검사는 core의 실제 DTO({@link DigestView}·{@link RepoCardView})를 {@link DigestSamples}·{@link AlertSamples}로 채워 렌더링한다(BE-025).
  * DTO 칸 이름이 바뀌어 템플릿이 읽지 못하면 렌더링이 실패한다. 순위 변화·짧은 소개 등 경우는 §3.1 표의 digest 시나리오
  * ({@code full}: 6위 짧은 소개, 3위 reason = null, 8위 rankChange = null / {@code small}: 짧은 소개 7개, 8위 짧은 소개의
  * rankChange = null)를 쓴다.
@@ -54,7 +55,8 @@ class MailTemplatesTest {
     static final ThemeView THEME = theme("#a00001");
 
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
-    final SampleViews samples = new SampleViews(BASE);
+    final DigestSamples samples = new DigestSamples(BASE);
+    final AlertSamples alerts = new AlertSamples();
 
     static ThemeView theme(String accent) {
         return theme(accent, "#0000bb");
@@ -489,7 +491,7 @@ class MailTemplatesTest {
         @ParameterizedTest
         @EnumSource(AlertType.class)
         void 종류_날짜_내용을_담는다(AlertType type) {
-            OperatorAlertView alert = samples.alert(type);
+            OperatorAlertView alert = alerts.alert(type);
             String text = renderer.render("mail/operator-alert.txt", Map.of("alert", alert, "site", SITE));
             assertThat(text).contains("종류: " + type.label(), "날짜: 2026-11-25", alert.message());
             assertThat(text).doesNotContain("[[").doesNotContain("${");
@@ -503,7 +505,7 @@ class MailTemplatesTest {
         static final List<String> GONE = List.of("새로 등장한 레포", "계속 머무는 레포", "아직 분석하지 못한 레포");
 
         /**
-         * 순위 행: n위가 처음 나오는 곳. SampleViews에서 rankLabel 외의 "n위"는 "1위로", "3위로"처럼 뒤에 글자가 붙어 걸리지
+         * 순위 행: n위가 처음 나오는 곳. DigestSamples에서 rankLabel 외의 "n위"는 "1위로", "3위로"처럼 뒤에 글자가 붙어 걸리지
          * 않는다. 텍스트에서 변화 표기가 없는 전체 소개 카드는 "n위"로 줄이 끝난다.
          */
         static int rankAt(String out, RepoCardView card) {
@@ -517,7 +519,7 @@ class MailTemplatesTest {
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
         void digest_full_미리_보기는_오늘의_탑10_섹션_하나에_순위순이다(String ext) {
-            // §3.1 digest=full 시나리오 (미리 보기 주소와 같은 SampleViews 값)
+            // §3.1 digest=full 시나리오 (미리 보기 주소와 같은 DigestSamples 값)
             DigestView digest = samples.digest("full");
             String out = ext.equals("html") ? flatText(daily(digest, ext)) : daily(digest, ext);
             assertThat(count(out, "오늘의 탑10")).isEqualTo(1);

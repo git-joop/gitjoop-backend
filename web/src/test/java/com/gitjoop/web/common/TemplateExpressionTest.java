@@ -2,9 +2,9 @@ package com.gitjoop.web.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import java.util.Locale;
 import java.util.Map;
@@ -25,7 +25,7 @@ class TemplateExpressionTest {
 
     @Test
     void record_필드를_이름으로_읽는다() {
-        DigestView digest = new SampleViews("https://gitjoop.test").digestFull();
+        DigestView digest = new DigestSamples("https://gitjoop.test").digestFull();
 
         String html =
                 engine.process("probe/digest", new Context(Locale.KOREAN, Map.of("digest", digest, "theme", theme)));

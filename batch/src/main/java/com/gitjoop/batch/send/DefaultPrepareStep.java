@@ -1,12 +1,12 @@
 package com.gitjoop.batch.send;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.digest.DigestService;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;

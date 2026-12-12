@@ -13,6 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
+import com.gitjoop.core.sample.ArchiveSamples;
+import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
@@ -21,8 +25,6 @@ import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import java.time.LocalDate;
 import java.util.List;
@@ -49,7 +51,8 @@ class ArchiveControllerTest {
     @Autowired
     ArchiveQueryService archive;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
+    final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
 
     // ── GET / (W1) ───────────────────────────────────────────────────
 
@@ -144,7 +147,7 @@ class ArchiveControllerTest {
 
     @Test
     void 아카이브_목록은_archive와_아카이브_제목을_넘긴다() throws Exception {
-        ArchiveListView list = samples.archiveList();
+        ArchiveListView list = archives.archiveList();
         given(archive.archive()).willReturn(list);
 
         mvc.perform(get("/archive"))
@@ -157,11 +160,11 @@ class ArchiveControllerTest {
 
     @Test
     void 공개된_날이_없어도_아카이브_목록은_200이다() throws Exception {
-        given(archive.archive()).willReturn(samples.archiveEmpty());
+        given(archive.archive()).willReturn(archives.archiveEmpty());
 
         mvc.perform(get("/archive"))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("archive", samples.archiveEmpty()));
+                .andExpect(model().attribute("archive", archives.archiveEmpty()));
     }
 
     // ── GET /archive/{yyyy-MM-dd} (W9) ───────────────────────────────
@@ -169,7 +172,7 @@ class ArchiveControllerTest {
     @Test
     void 공개된_날짜는_그날_digest와_날짜_제목_미리보기_설명을_넘긴다() throws Exception {
         DigestView digest = samples.digestFull();
-        given(archive.digest(SampleViews.DATE)).willReturn(Optional.of(digest));
+        given(archive.digest(SampleCommon.DATE)).willReturn(Optional.of(digest));
 
         mvc.perform(get("/archive/2026-11-25"))
                 .andExpect(status().isOk())
@@ -199,7 +202,7 @@ class ArchiveControllerTest {
 
     @Test
     void 레포_상세는_repo와_이름_제목_한_줄_요약_설명을_넘긴다() throws Exception {
-        RepoPageView repo = samples.repoWithIntro();
+        RepoPageView repo = archives.repoWithIntro();
         String[] parts = repo.fullName().split("/", -1);
         given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
 
@@ -218,7 +221,7 @@ class ArchiveControllerTest {
 
     @Test
     void 전체_소개가_없는_레포는_설명이_기본값이다() throws Exception {
-        RepoPageView repo = samples.repoNoIntro();
+        RepoPageView repo = archives.repoNoIntro();
         String[] parts = repo.fullName().split("/", -1);
         given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
 

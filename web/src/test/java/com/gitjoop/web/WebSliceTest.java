@@ -1,13 +1,13 @@
 package com.gitjoop.web;
 
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.bounce.BounceService;
 import com.gitjoop.mail.bounce.ResendWebhookVerifier;
 import com.gitjoop.mail.render.MailTemplateRenderer;

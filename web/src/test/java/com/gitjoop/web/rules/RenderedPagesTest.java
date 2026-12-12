@@ -11,10 +11,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.sample.AdminSamples;
+import com.gitjoop.core.sample.ArchiveSamples;
+import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.subscription.ActivationResult;
 import com.gitjoop.core.subscription.SubscribeResult;
 import com.gitjoop.core.subscription.SubscriptionService;
@@ -23,8 +28,6 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeError;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -69,7 +72,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 /**
  * 렌더링 결과 검사 (06-code-rules.md §2.1, §4 R-1~R-8, W-4, FS-2). 모든 웹 경로와 화면(pages/·error/·admin/)을 실제 컨트롤러로
- * 부르고(서비스는 {@link WebSliceTest}의 목 빈이 {@link SampleViews} 가짜 데이터를 돌려줌), 미리 보기({@code local} 프로필)로 모든 템플릿·시나리오를
+ * 부르고(서비스는 {@link WebSliceTest}의 목 빈이 {@link DigestSamples} 등 가짜 데이터를 돌려줌), 미리 보기({@code local} 프로필)로 모든 템플릿·시나리오를
  * 한 번 더 그려 jsoup으로 본다. 경로 목록은 이 테스트가 갖고, 운영 컨트롤러의 GET 경로와 같은지 비교한다(경로가 늘면 실패).
  */
 @WebSliceTest
@@ -131,7 +134,9 @@ class RenderedPagesTest {
     @Autowired
     DailyMailService mail;
 
-    SampleViews samples;
+    DigestSamples samples;
+    ArchiveSamples archives;
+    AdminSamples admins;
 
     /** 그린 결과 하나. {@code view}는 템플릿 이름(메일·문자열 응답이면 null). */
     record Rendered(
@@ -145,25 +150,27 @@ class RenderedPagesTest {
 
     @BeforeEach
     void fakeData() {
-        samples = new SampleViews(site.baseUrl());
+        samples = new DigestSamples(site.baseUrl());
+        archives = new ArchiveSamples(site.baseUrl());
+        admins = new AdminSamples(site.baseUrl());
         given(archive.latestDigest()).willReturn(Optional.of(samples.digestFull()));
-        given(archive.archive()).willReturn(samples.archive("list"));
+        given(archive.archive()).willReturn(archives.archive("list"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
-        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(samples.repo("with-intro")));
+        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo("with-intro")));
         given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
         given(subscriptions.activate(any())).willReturn(ActivationResult.ACTIVATED);
         given(subscriptions.hasSubscriberFor(any())).willReturn(true);
         given(subscriptions.subscribe(any(), anyBoolean()))
                 .willReturn(SubscribeResult.rejected(Set.of(SubscribeError.INVALID_EMAIL)));
-        adminScreen(samples.adminRuns("list"));
-        given(query.runList(any())).willReturn(samples.adminRuns("list").model());
-        given(query.runDetail(any(), any())).willReturn(samples.adminRun("sent").model());
+        adminScreen(admins.adminRuns("list"));
+        given(query.runList(any())).willReturn(admins.adminRuns("list").model());
+        given(query.runDetail(any(), any())).willReturn(admins.adminRun("sent").model());
         given(query.mailDigest(any())).willReturn(Optional.of(samples.digestPreview()));
         given(query.inputView(any(), any(), any()))
-                .willReturn(Optional.of(samples.adminInput("default").model()));
-        given(query.settings()).willReturn(samples.adminSettings("production").model());
+                .willReturn(Optional.of(admins.adminInput("default").model()));
+        given(query.settings()).willReturn(admins.adminSettings("production").model());
         given(query.batchNeedsConfirmation()).willReturn(true);
-        given(query.confirm(any())).willReturn(samples.adminConfirm("default").model());
+        given(query.confirm(any())).willReturn(admins.adminConfirm("default").model());
         given(batch.runningDates()).willReturn(Set.of());
         given(batch.analysisInput(any(), any())).willReturn(Optional.empty());
         given(batch.startDailyBatch(any())).willReturn(BatchStartResult.STARTED);
@@ -179,7 +186,7 @@ class RenderedPagesTest {
                 "from@gitjoop.test", "operator@gitjoop.test", m.subject(), m.html(), m.text(), Map.of());
     }
 
-    void adminScreen(SampleViews.AdminScreen<?> screen) {
+    void adminScreen(AdminSamples.AdminScreen<?> screen) {
         given(query.header()).willReturn(screen.admin());
     }
 
@@ -225,13 +232,13 @@ class RenderedPagesTest {
     /** 모든 경로·화면·시나리오를 그린 결과. */
     List<Rendered> renderAll() throws Exception {
         List<Rendered> out = new ArrayList<>();
-        String day = SampleViews.ADMIN_TODAY.toString();
+        String day = SampleCommon.ADMIN_TODAY.toString();
 
         out.add(render("W1 첫 화면(latest)", "/", get("/")));
         given(archive.latestDigest()).willReturn(Optional.empty());
         out.add(render("W1 첫 화면(none)", "/", get("/")));
         out.add(render("W8 아카이브(list)", "/archive", get("/archive")));
-        given(archive.archive()).willReturn(samples.archive("empty"));
+        given(archive.archive()).willReturn(archives.archive("empty"));
         out.add(render("W8 아카이브(empty)", "/archive", get("/archive")));
         for (String s : List.of("full", "preview", "small")) {
             given(archive.digest(any())).willReturn(Optional.of(samples.digest(s)));
@@ -240,7 +247,7 @@ class RenderedPagesTest {
         given(archive.digest(any())).willReturn(Optional.empty());
         out.add(render("W12 날짜 없음", "/archive/{date}", get("/archive/2025-11-24")));
         for (String s : List.of("with-intro", "no-intro")) {
-            given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(samples.repo(s)));
+            given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo(s)));
             out.add(render("W10 레포(" + s + ")", "/repos/{owner}/{name}", get("/repos/owner/repo")));
         }
         out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));
@@ -276,13 +283,13 @@ class RenderedPagesTest {
         out.add(render("W13 서버 오류", "/error", error(500)));
 
         for (String s : List.of("list", "list-production", "empty")) {
-            var screen = samples.adminRuns(s);
+            var screen = admins.adminRuns(s);
             adminScreen(screen);
             given(query.runList(any())).willReturn(screen.model());
             out.add(render("A1 날짜별 상태(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
         }
         for (String s : List.of("sent", "failed", "running", "none")) {
-            var screen = samples.adminRun(s);
+            var screen = admins.adminRun(s);
             adminScreen(screen);
             given(query.runDetail(any(), any())).willReturn(screen.model());
             out.add(render(
@@ -290,7 +297,7 @@ class RenderedPagesTest {
         }
         out.add(render("A3 메일 보기", "/admin/runs/{date}/mail", adminGet("/admin/runs/" + day + "/mail")));
         for (String s : List.of("default", "none")) {
-            var screen = samples.adminInput(s);
+            var screen = admins.adminInput(s);
             adminScreen(screen);
             given(query.inputView(any(), any(), any())).willReturn(Optional.of(screen.model()));
             out.add(render(
@@ -299,12 +306,12 @@ class RenderedPagesTest {
                     noticed(adminGet("/admin/runs/" + day + "/repos/owner/repo/input"), screen)));
         }
         for (String s : List.of("production", "development")) {
-            var screen = samples.adminSettings(s);
+            var screen = admins.adminSettings(s);
             adminScreen(screen);
             given(query.settings()).willReturn(screen.model());
             out.add(render("A5 설정(" + s + ")", "/admin/settings", noticed(adminGet("/admin/settings"), screen)));
         }
-        var confirm = samples.adminConfirm("default");
+        var confirm = admins.adminConfirm("default");
         adminScreen(confirm);
         out.add(render("A 실행 확인", "POST /admin/batch", adminPost("/admin/batch").param("date", day)));
 
@@ -323,7 +330,7 @@ class RenderedPagesTest {
         return out;
     }
 
-    static MockHttpServletRequestBuilder noticed(MockHttpServletRequestBuilder request, SampleViews.AdminScreen<?> s) {
+    static MockHttpServletRequestBuilder noticed(MockHttpServletRequestBuilder request, AdminSamples.AdminScreen<?> s) {
         return s.notice() == null ? request : request.param("notice", s.notice().name());
     }
 

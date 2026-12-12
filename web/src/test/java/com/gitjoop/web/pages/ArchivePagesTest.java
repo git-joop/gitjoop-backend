@@ -4,11 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.sample.ArchiveSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,7 +42,8 @@ class ArchivePagesTest {
     @Autowired
     MockMvc mvc;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
+    final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
 
     String render(String page, String scenario) throws Exception {
         return mvc.perform(get(ArchivePageProbeController.PATH + page).param("scenario", scenario))
@@ -284,7 +286,7 @@ class ArchivePagesTest {
     void W8_list는_날짜별_한_줄이_최신순이다() throws Exception {
         String html = render("archive-list", "list");
         int prev = -1;
-        for (var item : samples.archiveList().items()) {
+        for (var item : archives.archiveList().items()) {
             int at = html.indexOf("<a class=\"tnum\" href=\"" + item.url() + "\">" + item.dateLabel() + "</a>");
             assertThat(at).as(item.dateLabel()).isGreaterThan(prev);
             prev = at;
@@ -309,7 +311,7 @@ class ArchivePagesTest {
         org.jsoup.nodes.Document html = org.jsoup.Jsoup.parse(render("archive-list", "list"));
         List<String> links = html.select("main a[href^=/archive/]").eachAttr("href");
         assertThat(links)
-                .containsExactlyElementsOf(samples.archiveList().items().stream()
+                .containsExactlyElementsOf(archives.archiveList().items().stream()
                         .map(item -> item.url())
                         .toList());
         assertThat(html.select("a[href*=page=], a[rel=next], a[rel=prev], nav.pagination"))
@@ -320,7 +322,7 @@ class ArchivePagesTest {
     @Test
     void W10_no_intro는_빈_상태_문구와_이력만_보여준다() throws Exception {
         String html = render("repo", "no-intro");
-        var repo = samples.repoNoIntro();
+        var repo = archives.repoNoIntro();
         assertThat(html)
                 .contains(
                         "아직 자세히 소개한 적이 없어요",
@@ -337,7 +339,7 @@ class ArchivePagesTest {
     @Test
     void W10_with_intro는_가장_최근_소개와_이력이_최신순이다() throws Exception {
         String html = render("repo", "with-intro");
-        var repo = samples.repoWithIntro();
+        var repo = archives.repoWithIntro();
         RepoCardView intro = repo.latestIntro();
         assertThat(Jsoup.parse(html).select("h2.section__title").eachText())
                 .contains("가장 최근 소개 · " + repo.latestIntroDateLabel());

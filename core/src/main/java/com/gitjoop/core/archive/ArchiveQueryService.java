@@ -1,6 +1,11 @@
-package com.gitjoop.core.view.archive;
+package com.gitjoop.core.archive;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.digest.DigestAssembler;
+import com.gitjoop.core.digest.DigestLoader;
+import com.gitjoop.core.digest.DigestRow;
+import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -15,11 +20,6 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.IntroHistoryView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
-import com.gitjoop.core.view.digest.DigestAssembler;
-import com.gitjoop.core.view.digest.DigestLoader;
-import com.gitjoop.core.view.digest.DigestRow;
-import com.gitjoop.core.view.digest.DigestService;
-import com.gitjoop.core.view.format.DisplayText;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;

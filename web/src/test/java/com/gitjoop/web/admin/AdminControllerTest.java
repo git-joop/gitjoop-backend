@@ -22,6 +22,8 @@ import com.gitjoop.core.port.AdminPrompt;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.sample.AdminSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
@@ -31,7 +33,6 @@ import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.send.DailyMailService;
 import com.gitjoop.mail.send.OutgoingMail;
 import com.gitjoop.web.WebSliceTest;
@@ -54,7 +55,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /**
  * BE-041 수용 기준: 관리 페이지 컨트롤러 (02-architecture.md §6.5 "화면과 경로", 05-tickets.md §10.2). 요청은 관리 포트·
  * {@code Host: localhost}(POST는 같은 {@code Origin})로 보낸다({@link com.gitjoop.web.admin.access.AdminRequests}).
- * 조회 서비스·관리 실행 포트·메일 서비스는 {@link WebSliceTest}의 목 빈이고, 템플릿은 §10.2 가짜 데이터({@link SampleViews})로
+ * 조회 서비스·관리 실행 포트·메일 서비스는 {@link WebSliceTest}의 목 빈이고, 템플릿은 §10.2 가짜 데이터({@link AdminSamples})로
  * 실제로 그린다.
  */
 @WebSliceTest
@@ -78,8 +79,8 @@ class AdminControllerTest {
     @Autowired
     DailyMailService mail;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
-    final AdminHeaderView header = SampleViews.adminHeader(RunEnvironment.DEVELOPMENT);
+    final AdminSamples samples = new AdminSamples("https://gitjoop.test");
+    final AdminHeaderView header = AdminSamples.adminHeader(RunEnvironment.DEVELOPMENT);
 
     @BeforeEach
     void stubCommon() {
@@ -370,7 +371,7 @@ class AdminControllerTest {
 
     @Test
     void A3는_미리보기_메일_HTML을_text_html로_돌려준다() throws Exception {
-        DigestView digest = samples.digestFull();
+        DigestView digest = new DigestSamples("https://gitjoop.test").digestFull();
         String html = "<!DOCTYPE html><html><body>오늘 주운 레포</body></html>";
         given(query.mailDigest(DAY)).willReturn(Optional.of(digest));
         given(mail.composePreview(digest))

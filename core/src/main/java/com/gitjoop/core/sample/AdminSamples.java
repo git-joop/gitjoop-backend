@@ -1,0 +1,515 @@
+package com.gitjoop.core.sample;
+
+import static com.gitjoop.core.sample.SampleCommon.ADMIN_TODAY;
+import static com.gitjoop.core.sample.SampleCommon.unknown;
+
+import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminHeaderView;
+import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoView;
+import com.gitjoop.core.view.admin.AdminRunDetailView;
+import com.gitjoop.core.view.admin.AdminRunListView;
+import com.gitjoop.core.view.admin.AdminRunRowView;
+import com.gitjoop.core.view.admin.AdminSecretView;
+import com.gitjoop.core.view.admin.AdminSettingsView;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+
+public final class AdminSamples {
+
+    private final String baseUrl;
+
+    public AdminSamples(String baseUrl) {
+        this.baseUrl = baseUrl;
+    }
+
+    public record AdminScreen<T>(
+            AdminHeaderView admin, @Nullable AdminNotice notice, T model) {}
+
+    public static AdminHeaderView adminHeader(RunEnvironment environment) {
+        return new AdminHeaderView(environment, environment.label(), environment == RunEnvironment.PRODUCTION);
+    }
+
+    public AdminScreen<AdminRunListView> adminRuns(String scenario) {
+        return switch (scenario) {
+            case "list" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminRunListView(adminRows(true), ADMIN_TODAY.toString()));
+            case "list-production" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        AdminNotice.BATCH_STARTED,
+                        new AdminRunListView(adminRows(false), ADMIN_TODAY.toString()));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL),
+                        null,
+                        new AdminRunListView(List.of(), ADMIN_TODAY.toString()));
+            default -> throw unknown("admin/runs", scenario);
+        };
+    }
+
+    private List<AdminRunRowView> adminRows(boolean withRunning) {
+        LocalDate d = ADMIN_TODAY;
+        return List.of(
+                withRunning
+                        ? adminRow(
+                                d,
+                                "ANALYZING",
+                                "AI 분석 중",
+                                true,
+                                "성공 (25개)",
+                                4,
+                                0,
+                                null,
+                                "$0.88",
+                                "발송 전",
+                                false,
+                                List.of())
+                        : adminRow(
+                                d,
+                                "SENT",
+                                "발송 끝",
+                                false,
+                                "성공 (25개)",
+                                10,
+                                0,
+                                null,
+                                "$2.41",
+                                "구독자 128통 보냄",
+                                false,
+                                List.of()),
+                adminRow(
+                        d.minusDays(1),
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (25개)",
+                        7,
+                        3,
+                        "AI 실패 1 · 비용 한도 2",
+                        "$1.23",
+                        "구독자 12통 보냄 · 실패 1",
+                        false,
+                        List.of("AI_COST_LIMIT 07:12")),
+                adminRow(
+                        d.minusDays(2),
+                        "SENT",
+                        "발송 끝 (중단)",
+                        false,
+                        "성공 (25개)",
+                        9,
+                        1,
+                        "상세 수집 실패 1",
+                        "$2.05",
+                        "중단 · 구독자 45통 보냄 · 남음 75",
+                        false,
+                        List.of()),
+                adminRow(
+                        d.minusDays(3),
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (24개)",
+                        10,
+                        0,
+                        null,
+                        "$2.30",
+                        "미리보기 1통 보냄",
+                        true,
+                        List.of()),
+                adminRow(
+                        d.minusDays(4),
+                        "SEND_MISSED",
+                        "발송 놓침",
+                        false,
+                        "성공 (25개)",
+                        6,
+                        4,
+                        "마감 4",
+                        "$1.70",
+                        "발송 전",
+                        true,
+                        List.of("STEP_FAILED:ANALYZING 06:12")),
+                adminRow(
+                        d.minusDays(5),
+                        "COLLECT_FAILED",
+                        "수집 실패",
+                        false,
+                        "실패: Trending에서 레포 7개만 읽었어요(10개 미만)",
+                        0,
+                        0,
+                        null,
+                        "$0.00",
+                        "발송 전",
+                        false,
+                        List.of()),
+                adminRow(
+                        d.minusDays(6),
+                        "MISSED",
+                        "수집 놓침",
+                        false,
+                        "수집 전",
+                        0,
+                        0,
+                        null,
+                        "$0.00",
+                        "발송 전",
+                        false,
+                        List.of()));
+    }
+
+    private static AdminRunRowView adminRow(
+            LocalDate date,
+            @Nullable String status,
+            String statusLabel,
+            boolean running,
+            String collect,
+            int full,
+            int shortCount,
+            @Nullable String reasons,
+            String cost,
+            String send,
+            boolean preview,
+            List<String> alerts) {
+        return new AdminRunRowView(
+                date,
+                DisplayText.dateLabel(date),
+                "/admin/runs/" + date,
+                status,
+                statusLabel,
+                running,
+                collect,
+                full,
+                shortCount,
+                reasons,
+                cost,
+                send,
+                preview,
+                alerts);
+    }
+
+    public AdminScreen<AdminRunDetailView> adminRun(String scenario) {
+        LocalDate date = ADMIN_TODAY.minusDays(1);
+        return switch (scenario) {
+            case "sent" -> {
+                List<AdminRepoView> repos = new ArrayList<>();
+                for (int rank = 1; rank <= 10; rank++) {
+                    repos.add(adminRepo(
+                            date,
+                            rank,
+                            "acme",
+                            "repo-" + rank,
+                            "전체 소개",
+                            null,
+                            null,
+                            "DONE",
+                            fullOutput(rank),
+                            null,
+                            "$0.2" + (rank % 10),
+                            "12/2 06:4" + (rank % 10),
+                            true));
+                }
+                AdminRunRowView summary = adminRow(
+                        date, "SENT", "발송 끝", false, "성공 (25개)", 10, 0, null, "$2.45", "미리보기 1통 보냄", true, List.of());
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.REANALYZED,
+                        new AdminRunDetailView(summary, true, repos, "/admin/runs/" + date + "/mail", true, false));
+            }
+            case "failed" -> {
+                List<AdminRepoView> repos = List.of(
+                        adminRepo(
+                                date,
+                                1,
+                                "acme",
+                                "turbo-lint",
+                                "전체 소개",
+                                null,
+                                null,
+                                "DONE",
+                                fullOutput(1),
+                                null,
+                                "$0.31",
+                                "12/2 06:41",
+                                true),
+                        adminRepo(
+                                date,
+                                2,
+                                "byte",
+                                "dance-ui",
+                                "짧은 소개",
+                                "AI 실패",
+                                "응답이 REFUSAL로 끝남",
+                                "FAILED",
+                                "{\"stop_reason\":\"refusal\"}",
+                                "응답이 REFUSAL로 끝남",
+                                "$0.12",
+                                "12/2 06:42",
+                                true),
+                        adminRepo(
+                                date,
+                                3,
+                                "cloud",
+                                "kit",
+                                "짧은 소개",
+                                "AI 실패",
+                                "호출 실패: Read timed out",
+                                "FAILED",
+                                null,
+                                "호출 실패: Read timed out",
+                                null,
+                                null,
+                                true),
+                        adminRepo(
+                                date,
+                                4,
+                                "data",
+                                "flow",
+                                "짧은 소개",
+                                "상세 수집 실패",
+                                "README를 찾을 수 없음 (404)",
+                                "NOT_REQUIRED",
+                                null,
+                                null,
+                                null,
+                                null,
+                                false),
+                        adminRepo(
+                                date,
+                                5,
+                                "edge",
+                                "proxy",
+                                "짧은 소개",
+                                "비용 한도",
+                                null,
+                                "COST_LIMIT",
+                                null,
+                                null,
+                                null,
+                                null,
+                                true),
+                        adminRepo(
+                                date,
+                                6,
+                                "fast",
+                                "query",
+                                "짧은 소개",
+                                "마감",
+                                null,
+                                "DEADLINE_PASSED",
+                                "{\"hook\":\"늦게 도착한 응답\"}",
+                                null,
+                                "$0.29",
+                                "12/2 07:51",
+                                true));
+                AdminRunRowView summary = adminRow(
+                        date,
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (25개)",
+                        1,
+                        5,
+                        "상세 수집 실패 1 · AI 실패 2 · 마감 1 · 비용 한도 1",
+                        "$0.72",
+                        "구독자 12통 보냄 · 실패 1",
+                        false,
+                        List.of("AI_COST_LIMIT 07:12"));
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        AdminNotice.REANALYZE_AI_FAILED,
+                        new AdminRunDetailView(summary, true, repos, "/admin/runs/" + date + "/mail", true, false));
+            }
+            case "running" -> {
+                List<AdminRepoView> repos = List.of(
+                        adminRepo(
+                                ADMIN_TODAY,
+                                1,
+                                "acme",
+                                "turbo-lint",
+                                "전체 소개",
+                                null,
+                                null,
+                                "DONE",
+                                fullOutput(1),
+                                null,
+                                "$0.31",
+                                "12/3 06:41",
+                                false),
+                        adminRepo(
+                                ADMIN_TODAY,
+                                2,
+                                "byte",
+                                "dance-ui",
+                                "전체 소개",
+                                null,
+                                null,
+                                "PENDING",
+                                null,
+                                null,
+                                null,
+                                null,
+                                false));
+                AdminRunRowView summary = adminRow(
+                        ADMIN_TODAY,
+                        "ANALYZING",
+                        "AI 분석 중",
+                        true,
+                        "성공 (25개)",
+                        2,
+                        0,
+                        null,
+                        "$0.31",
+                        "발송 전",
+                        false,
+                        List.of());
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.BATCH_STARTED,
+                        new AdminRunDetailView(
+                                summary, true, repos, "/admin/runs/" + ADMIN_TODAY + "/mail", false, false));
+            }
+            case "none" -> {
+                AdminRunRowView summary =
+                        adminRow(date, null, "기록 없음", false, "수집 전", 0, 0, null, "$0.00", "발송 전", false, List.of());
+                yield new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminRunDetailView(summary, false, List.of(), null, false, true));
+            }
+            default -> throw unknown("admin/run", scenario);
+        };
+    }
+
+    private static String fullOutput(int rank) {
+        return "{\n  \"hook\": \"" + rank + "위 레포의 한 줄 훅\",\n  \"one_liner\": \"무엇을 하는 레포인지 한 문장\",\n"
+                + "  \"easy_explanation\": \"쉬운 설명이 여러 줄로 이어집니다. 아주 긴 줄도 화면에서 감싸져야 합니다.\",\n"
+                + "  \"reason\": null,\n  \"evidence_ids\": [],\n  \"detail\": \"자세한 설명\"\n}";
+    }
+
+    private static AdminRepoView adminRepo(
+            LocalDate date,
+            int rank,
+            String owner,
+            String name,
+            String volumeLabel,
+            @Nullable String reasonLabel,
+            @Nullable String reasonDetail,
+            String analysisStatus,
+            @Nullable String rawOutput,
+            @Nullable String failureReason,
+            @Nullable String cost,
+            @Nullable String analyzedAt,
+            boolean reanalyzable) {
+        String fullName = owner + "/" + name;
+        String repoUrl = "/admin/runs/" + date + "/repos/" + fullName;
+        return new AdminRepoView(
+                rank,
+                rank + "위",
+                fullName,
+                "https://github.com/" + fullName,
+                owner + "--" + name,
+                volumeLabel,
+                reasonLabel,
+                reasonDetail,
+                analysisStatus,
+                rawOutput,
+                failureReason,
+                cost,
+                analyzedAt,
+                repoUrl + "/input",
+                repoUrl + "/reanalyze",
+                reanalyzable);
+    }
+
+    public AdminScreen<AdminAnalysisInputView> adminInput(String scenario) {
+        LocalDate date = ADMIN_TODAY.minusDays(1);
+        String back = "/admin/runs/" + date + "#";
+        return switch (scenario) {
+            case "default" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminAnalysisInputView(
+                                date,
+                                DisplayText.dateLabel(date),
+                                "acme/turbo-lint",
+                                back + "acme--turbo-lint",
+                                "너는 GitHub 레포를 한국어로 소개하는 편집자야.\n출력은 JSON 객체 하나로만 답해.",
+                                "레포: acme/turbo-lint\n오늘 순위: 1위\n\n<readme>\n# turbo-lint\n빠른 린터\n</readme>"));
+            case "none" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminAnalysisInputView(
+                                date, DisplayText.dateLabel(date), "data/flow", back + "data--flow", null, null));
+            default -> throw unknown("admin/input", scenario);
+        };
+    }
+
+    public AdminScreen<AdminSettingsView> adminSettings(String scenario) {
+        return switch (scenario) {
+            case "production" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        null,
+                        new AdminSettingsView(
+                                "운영",
+                                false,
+                                "claude-opus-5-5",
+                                "low",
+                                "$5.00",
+                                true,
+                                true,
+                                baseUrl,
+                                "operator@example.com",
+                                adminSecrets(true, true, true, true, false)));
+            case "development" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        null,
+                        new AdminSettingsView(
+                                "개발",
+                                true,
+                                "claude-opus-5-5",
+                                "low",
+                                "$1.00",
+                                false,
+                                false,
+                                "http://localhost:8081",
+                                "operator@example.com",
+                                adminSecrets(true, true, false, false, false)));
+            default -> throw unknown("admin/settings", scenario);
+        };
+    }
+
+    private static List<AdminSecretView> adminSecrets(
+            boolean github, boolean anthropic, boolean resend, boolean webhook, boolean discord) {
+        return List.of(
+                new AdminSecretView("GITHUB_TOKEN", github),
+                new AdminSecretView("ANTHROPIC_API_KEY", anthropic),
+                new AdminSecretView("RESEND_API_KEY", resend),
+                new AdminSecretView("RESEND_WEBHOOK_SECRET", webhook),
+                new AdminSecretView("DISCORD_WEBHOOK_URL", discord));
+    }
+
+    public AdminScreen<AdminConfirmView> adminConfirm(String scenario) {
+        LocalDate date = ADMIN_TODAY.minusDays(1);
+        if (!scenario.equals("default")) {
+            throw unknown("admin/confirm", scenario);
+        }
+        return new AdminScreen<>(
+                adminHeader(RunEnvironment.PRODUCTION),
+                null,
+                new AdminConfirmView(
+                        date, DisplayText.dateLabel(date), date.toString(), "/admin/batch", "/admin/runs/" + date));
+    }
+}

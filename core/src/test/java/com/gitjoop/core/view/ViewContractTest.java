@@ -10,6 +10,7 @@ import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
@@ -20,7 +21,6 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -123,11 +123,11 @@ class ViewContractTest {
     /** 연속 탑10 제외: core 어디에도 streakLabel·top10StreakDays가 없다 (BE-016). */
     @Test
     void 연속_탑10_값이_core에_없다() {
-        assertThat(componentNames(com.gitjoop.core.view.digest.DigestRow.class)).doesNotContain("top10StreakDays");
+        assertThat(componentNames(com.gitjoop.core.digest.DigestRow.class)).doesNotContain("top10StreakDays");
         assertThat(Arrays.stream(com.gitjoop.core.intro.Introduction.class.getDeclaredFields())
                         .map(java.lang.reflect.Field::getName))
                 .doesNotContain("top10StreakDays");
-        assertThat(Arrays.stream(com.gitjoop.core.view.format.DisplayText.class.getDeclaredMethods())
+        assertThat(Arrays.stream(com.gitjoop.core.format.DisplayText.class.getDeclaredMethods())
                         .map(java.lang.reflect.Method::getName))
                 .doesNotContain("streakLabel");
         assertThat(Arrays.stream(com.gitjoop.core.intro.IntroVolume.values()).map(Enum::name))
@@ -293,7 +293,7 @@ class ViewContractTest {
     /** 템플릿(Thymeleaf·Spring의 SpEL)에서 {@code ${run.repos[0].aiRawOutput}} 형태로 읽힌다. */
     @Test
     void 관리_화면_record를_템플릿_식으로_이름으로_읽는다() {
-        SampleViews samples = new SampleViews("https://gitjoop.test");
+        AdminSamples samples = new AdminSamples("https://gitjoop.test");
         AdminRunDetailView run = samples.adminRun("failed").model();
         StandardEvaluationContext context = new StandardEvaluationContext(Map.of(
                 "run",

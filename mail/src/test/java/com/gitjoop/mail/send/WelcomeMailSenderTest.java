@@ -9,15 +9,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.port.MailDeliveryException;
+import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.support.MailTestSupport;
@@ -46,11 +47,11 @@ class WelcomeMailSenderTest {
 
     static final String EMAIL = "reader@example.com";
     static final String TOKEN = "unsub-token-1";
-    static final LocalDate DATE = SampleViews.DATE;
+    static final LocalDate DATE = SampleCommon.DATE;
     static final String UNSUBSCRIBE_URL = BASE_URL + "/unsubscribe?token=" + TOKEN;
     static final String PREVIEW_SENTENCE = "지금은 준비 기간이라, 정기 메일은 정식 발송이 시작되면 보내드려요.";
 
-    final SampleViews samples = new SampleViews(BASE_URL);
+    final DigestSamples samples = new DigestSamples(BASE_URL);
     final ArchiveQueryService archive = mock(ArchiveQueryService.class);
     final List<OutgoingMail> sent = new ArrayList<>();
     final MailSender recording = mail -> {

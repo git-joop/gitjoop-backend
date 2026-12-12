@@ -1,10 +1,10 @@
 package com.gitjoop.mail.send;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.WelcomeMailPort;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import java.time.LocalDate;

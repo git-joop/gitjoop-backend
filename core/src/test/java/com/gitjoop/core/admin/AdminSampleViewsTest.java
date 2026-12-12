@@ -4,16 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.sample.AdminSamples;
+import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
-import com.gitjoop.core.view.sample.SampleViews;
 import org.junit.jupiter.api.Test;
 
 /** 05-tickets.md §10.2 "가짜 데이터": 관리 화면 시나리오가 표의 조건을 지키는지. */
 class AdminSampleViewsTest {
 
-    private final SampleViews samples = new SampleViews("https://gitjoop.test");
+    private final AdminSamples samples = new AdminSamples("https://gitjoop.test");
 
     @Test
     void A1_list는_개발_list_production은_운영_empty는_로컬이고_행이_없다() {
@@ -89,11 +90,12 @@ class AdminSampleViewsTest {
 
     @Test
     void 없는_시나리오는_예외다() {
-        assertThatThrownBy(() -> samples.adminRuns("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
-        assertThatThrownBy(() -> samples.adminRun("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
-        assertThatThrownBy(() -> samples.adminInput("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminRuns("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminRun("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminInput("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
         assertThatThrownBy(() -> samples.adminSettings("nope"))
-                .isInstanceOf(SampleViews.UnknownScenarioException.class);
-        assertThatThrownBy(() -> samples.adminConfirm("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
+                .isInstanceOf(SampleCommon.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminConfirm("nope"))
+                .isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
 }

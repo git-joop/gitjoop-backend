@@ -5,9 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.util.List;
@@ -26,9 +26,9 @@ class CommonFragmentsTest {
     @Autowired
     MockMvc mvc;
 
-    /** probe 페이지의 카드: SampleViews digest full (FragmentProbeController). */
+    /** probe 페이지의 카드: DigestSamples digest full (FragmentProbeController). */
     static final List<RepoCardView> CARDS =
-            new SampleViews("https://gitjoop.test").digestFull().top10();
+            new DigestSamples("https://gitjoop.test").digestFull().top10();
 
     static List<String> changes(RankTrend trend) {
         return CARDS.stream()

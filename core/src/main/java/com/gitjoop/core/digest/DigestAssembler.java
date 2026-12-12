@@ -1,12 +1,12 @@
-package com.gitjoop.core.view.digest;
+package com.gitjoop.core.digest;
 
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
-import com.gitjoop.core.view.format.DisplayText;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;

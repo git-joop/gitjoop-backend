@@ -9,9 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.sample.AlertSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.OperatorAlertView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.support.MailTestSupport;
 import java.time.LocalDate;
 import java.util.List;
@@ -24,7 +25,8 @@ import org.mockito.ArgumentCaptor;
 /** 메일 3종의 제목·모델·본문. 본문은 실제 템플릿(FE-004) 문구로 확인한다. */
 class MailContentRendererTest {
 
-    private final SampleViews samples = new SampleViews(BASE_URL);
+    private final DigestSamples samples = new DigestSamples(BASE_URL);
+    private final AlertSamples alerts = new AlertSamples();
     private final MailContentRenderer contents = MailTestSupport.contents();
 
     @ParameterizedTest
@@ -40,7 +42,7 @@ class MailContentRendererTest {
 
     @Test
     void 운영자_알림_제목_예시() {
-        RenderedMail mail = contents.operatorAlert(samples.alert(AlertType.COLLECT_FAILED));
+        RenderedMail mail = contents.operatorAlert(alerts.alert(AlertType.COLLECT_FAILED));
 
         assertThat(mail.subject()).isEqualTo("[깃줍 운영] 수집 실패 11/25");
     }
@@ -130,7 +132,7 @@ class MailContentRendererTest {
                 .containsEntry("verifyUrl", BASE_URL + "/subscribe/verify?token=v")
                 .containsKeys("site", "theme");
 
-        OperatorAlertView alert = samples.alert(AlertType.AI_COST_LIMIT);
+        OperatorAlertView alert = alerts.alert(AlertType.AI_COST_LIMIT);
         c.operatorAlert(alert);
         verify(renderer).render(eq("mail/operator-alert.txt"), model.capture());
         assertThat(model.getValue()).containsEntry("alert", alert).containsKey("site");

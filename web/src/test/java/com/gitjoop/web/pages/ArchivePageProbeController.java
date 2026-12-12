@@ -1,5 +1,7 @@
 package com.gitjoop.web.pages;
 
+import com.gitjoop.core.sample.ArchiveSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
@@ -9,7 +11,6 @@ import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
@@ -20,10 +21,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * 테스트 전용: FE-002의 실제 화면 템플릿(pages/home, archive-list, archive-detail, repo)을
- * 05-tickets.md §3.1 가짜 데이터(SampleViews)와 테스트용 {@code meta}로 렌더링한다.
+ * 05-tickets.md §3.1 가짜 데이터(DigestSamples·ArchiveSamples)와 테스트용 {@code meta}로 렌더링한다.
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
- * <p>SampleViews에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), home {@code faces}.
+ * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), home {@code faces}.
  */
 @Controller
 class ArchivePageProbeController {
@@ -31,10 +32,12 @@ class ArchivePageProbeController {
     static final String PATH = "/_test/pages/";
     static final String XSS = "<script>alert('x')</script><b>굵게</b>";
 
-    private final SampleViews samples;
+    private final DigestSamples samples;
+    private final ArchiveSamples archives;
 
     ArchivePageProbeController(SiteView site) {
-        this.samples = new SampleViews(site.baseUrl());
+        this.samples = new DigestSamples(site.baseUrl());
+        this.archives = new ArchiveSamples(site.baseUrl());
     }
 
     @GetMapping(PATH + "{page}")
@@ -45,9 +48,9 @@ class ArchivePageProbeController {
                 model.addAttribute("form", SubscribeForm.blank()); // GET W1은 errors를 넣지 않을 수 있다
                 model.addAttribute("latest", latest(scenario));
             }
-            case "archive-list" -> model.addAttribute("archive", samples.archive(scenario));
+            case "archive-list" -> model.addAttribute("archive", archives.archive(scenario));
             case "archive-detail" -> model.addAttribute("digest", digest(scenario));
-            case "repo" -> model.addAttribute("repo", samples.repo(scenario));
+            case "repo" -> model.addAttribute("repo", archives.repo(scenario));
             default -> throw new IllegalArgumentException(page);
         }
         return "pages/" + page;

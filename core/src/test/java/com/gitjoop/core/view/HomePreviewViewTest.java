@@ -2,7 +2,7 @@ package com.gitjoop.core.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.view.sample.SampleViews;
+import com.gitjoop.core.sample.DigestSamples;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** BE-046 수용 기준: 첫 화면 메일 미리보기는 그날 1~3위 카드만 순위순으로 담는다 (02-architecture.md §6.3). */
 class HomePreviewViewTest {
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
 
     @Test
     void 그날_1_2_3위_카드를_순위순으로_담고_날짜_제목과_주소는_digest_그대로다() {

@@ -44,14 +44,14 @@
 | 반송 웹훅 | `webhook` | `bounce` | — | `webhook` |
 | 운영자 알림 | `port`(`OperatorAlertPort`) | `alert` | 보내는 쪽(`schedule`·`analyze`) | — |
 | 관리 페이지 | `admin`, `port`(`AdminBatchPort`) | — | `admin` | `admin`, `admin.access` |
-| 아카이브·레포 화면 | `view` 아래 조회·조립 | — | — | `archive` |
+| 아카이브·레포 화면 | `archive`(조회), `digest`(내용 조립), `format`(표시 문구) | — | — | `archive` |
 | 화면·메일 공용 DTO | `view` | — | — | — |
 | 테마 토큰 | `theme`(`theme/theme.yml`) | — | — | — |
 | 설정값 | `config`(`GitjoopProperties`) | — | — | — |
-| 개발용 미리 보기 | `view` 아래 샘플 | — | — | `devpreview` |
+| 개발용 미리 보기 | `sample`(대상별 파일) | — | — | `devpreview` |
 | 공통(예외 로그 도우미·웹 공통 모델 속성) | `log`(`LogSafe`) | — | — | `common` |
 
-- `core.view` 아래 하위 패키지(조립·조회·문구·샘플)의 자리는 `02` §3 "패키지 규칙"이 기준입니다(BE-065가 옮김). 클래스는 이름으로 찾습니다.
+- `core.view`에는 화면·메일 공용 record·enum만 둡니다(B-14, `ViewRulesTest`). 조립·조회·문구·샘플의 자리는 `02` §3 "패키지 규칙"이 기준입니다. 클래스는 이름으로 찾습니다.
 - 새 패키지 이름은 다른 모듈에 같은 기능 패키지가 있으면 그 이름을 씁니다(`02` §3 패키지 규칙).
 - 템플릿: 웹 `web/src/main/resources/templates/`(`pages`·`fragments`·`error`·`admin`), 메일 `mail/src/main/resources/templates/mail/`. 정적 파일: `web/src/main/resources/static/`.
 - 마이그레이션: `core/src/main/resources/db/migration/`.
@@ -64,7 +64,7 @@
 1. `core.view`의 record에 칸을 더합니다(B-14, FS-2, `02` §6.3).
 2. 값은 `core`의 서비스·조립 코드에서 채웁니다. 템플릿에서 계산하지 않습니다(FS-1).
 3. 웹은 컨트롤러가 모델에 담기만 합니다(B-4, `02` §3). 템플릿 표시는 프론트엔드 티켓 몫입니다(`01` §9, `05` §2).
-4. 개발용 샘플(`SampleViews` 등)과 그 테스트, record를 만드는 테스트의 생성자 인자를 맞춥니다(`06` §6-2).
+4. 개발용 샘플(`core.sample`의 `DigestSamples` 등)과 그 테스트, record를 만드는 테스트의 생성자 인자를 맞춥니다(`06` §6-2).
 
 **배치 단계 고치기**
 1. `02` §2.3·§2.5에서 단계의 규칙을 확인합니다. 단계 클래스는 `batch`의 `*Step`, 흐름은 `schedule.DailyBatchRunner`입니다.
@@ -78,7 +78,7 @@
 3. 엔티티를 맞춥니다. 앱은 `ddl-auto: validate`라 어긋나면 시작하지 못합니다.
 
 **운영자 알림 종류 더하기**
-1. 알림 종류 enum `AlertType`에 값을 더합니다(자리는 `02` §3, 클래스는 이름으로 찾습니다). 따라 고칠 테스트(`SampleViews.alert`·`ViewContractTest`)는 `05` §2.
+1. 알림 종류 enum `AlertType`에 값을 더합니다(자리는 `02` §3, 클래스는 이름으로 찾습니다). 따라 고칠 테스트(`AlertSamples.alert`·`ViewContractTest`)는 `05` §2.
 2. 문구는 `mail.alert.OperatorAlertContent`와 `templates/mail/operator-alert.txt`, 보내는 쪽은 `OperatorAlertPort`를 부르는 `batch` 코드입니다.
 3. 언제 보내는지는 `02` §2(상태 전이·단계)와 `01` §5.4.
 4. 확인은 가짜 `RecordingOperatorAlerts`(인수 테스트)와 `mail.alert` 테스트.

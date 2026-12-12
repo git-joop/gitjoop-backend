@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.gitjoop.core.view.archive.ArchiveQueryService;
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.web.WebSliceTest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;

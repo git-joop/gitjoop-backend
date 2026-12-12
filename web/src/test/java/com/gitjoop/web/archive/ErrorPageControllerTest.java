@@ -6,8 +6,8 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.view.PageMeta;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.web.WebSliceTest;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;

@@ -2,6 +2,7 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
@@ -9,7 +10,6 @@ import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -44,7 +44,7 @@ class MailDesignTest {
             Map.of(MoleFace.HAPPY, "1위", MoleFace.SURPRISED, "새로 들어온 레포", MoleFace.BASIC, "두더지");
 
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
-    final SampleViews samples = new SampleViews(BASE);
+    final DigestSamples samples = new DigestSamples(BASE);
 
     String daily(DigestView digest, ThemeView theme) {
         return renderer.render(
