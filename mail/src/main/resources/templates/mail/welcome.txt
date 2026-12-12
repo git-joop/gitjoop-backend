@@ -8,6 +8,7 @@
 첫 메일이 나가면 아침 8시에 보내 드릴게요.
 [/][# th:if="${previewMode}"]지금은 준비 기간이라, 정기 메일은 정식 발송이 시작되면 보내드려요.
 [/][# th:if="${digest != null}"]
+━━ 오늘의 탑10 ━━
 [# th:each="card : ${digest.top10}"][# th:insert="~{mail/fragments/card.txt}" /][/][/]
 
 ──────────

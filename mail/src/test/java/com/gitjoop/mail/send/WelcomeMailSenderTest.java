@@ -29,6 +29,8 @@ import java.util.Map;
 import java.util.Optional;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -254,6 +256,22 @@ class WelcomeMailSenderTest {
                 .isSameAs(original);
     }
 
+    /** DESIGN.md §8.1: 모든 {@code <img>}는 {@code {base}/brand/png/…png}, 비지 않은 alt, width·height이고 링크로 감싸지 않는다. */
+    static void assertImagesFollowRules(String html) {
+        Elements images = Jsoup.parse(html).select("img");
+        assertThat(images).isNotEmpty();
+        for (Element img : images) {
+            assertThat(img.attr("src")).startsWith(BASE_URL + "/brand/png/").endsWith(".png");
+            assertThat(img.attr("alt")).as(img.attr("src") + " alt").isNotBlank();
+            assertThat(img.hasAttr("width") && img.hasAttr("height"))
+                    .as(img.attr("src") + " width·height")
+                    .isTrue();
+            assertThat(img.hasAttr("srcset")).isFalse();
+            assertThat(img.parent().tagName()).as("그림을 링크로 감싸지 않는다").isNotEqualTo("a");
+        }
+        assertThat(html).doesNotContainPattern("(?i)\\.svg\\b|data:|cid:|background-image");
+    }
+
     @Test
     void HTML에_style_link_script_var_media가_없고_탑10이_모두_전체_소개여도_102KB_미만이다() {
         DigestView full = allFull(samples.digestFull());
@@ -272,6 +290,7 @@ class WelcomeMailSenderTest {
                     .doesNotContainIgnoringCase("<script")
                     .doesNotContain("var(")
                     .doesNotContain("@media");
+            assertImagesFollowRules(html);
             assertThat(html.getBytes(StandardCharsets.UTF_8).length).isLessThan(102 * 1024);
         }
     }
