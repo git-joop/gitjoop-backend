@@ -396,6 +396,37 @@ class TemplateRulesTest {
                     .isEmpty();
         }
 
+        /** FE-024: 예외 요소는 속성으로 고르고, 빼는 주석은 파서 주석뿐이다(06 W-2). */
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<style title=\"th:inline='css'\">[(${x})]</style>",
+                    "<!--/*/ <p>[(${x})]</p> /*/-->",
+                    "<!--/*/ <p th:utext=\"${x}\"></p> /*/-->",
+                    "<!-- <p>[(${x})]</p> -->",
+                    "<style data-th-inline=\"text\">[(${x})]</style>"
+                })
+        void W_2_예외_속성이_아닌_style과_파서_주석이_아닌_주석_안의_식(String template) {
+            failsWith(TemplateRules.w2("pages/x.html", template), TemplateRules.W2);
+        }
+
+        @Test
+        void W_2_data_th_inline_css_안의_식과_파서_주석_안의_식은_통과한다() {
+            assertThat(TemplateRules.w2(
+                            "pages/x.html", "<style data-th-inline=\"css\">a { b: [(${theme.webFace})]; }</style>"))
+                    .isEmpty();
+            assertThat(TemplateRules.w2(
+                            "pages/x.html", "<!--/* [(${x})] */--><p>a</p><!--/* <p th:utext=\"${x}\"></p> */-->"))
+                    .isEmpty();
+        }
+
+        @Test
+        void FS_1_프로토타입_전용_주석_안의_식도_보고_파서_주석_안의_식은_보지_않는다() {
+            failsWith(TemplateRules.fs1("pages/x.html", "<!--/*/ <p th:if=\"${a == b}\"></p> /*/-->"), "[FS-1] ");
+            assertThat(TemplateRules.fs1("pages/x.html", "<!--/* <p th:if=\"${a == b}\"></p> */-->"))
+                    .isEmpty();
+        }
+
         @Test
         void W_3() {
             failsWith(TemplateRules.w3Css("admin/admin.css", ".env-band { color: #ffffff; }"), TemplateRules.W3);

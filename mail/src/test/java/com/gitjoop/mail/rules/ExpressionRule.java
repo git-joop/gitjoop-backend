@@ -21,7 +21,7 @@ final class ExpressionRule {
     static final Pattern TH_ATTRIBUTE =
             Pattern.compile("(?<![\\w-])(?:data-)?th[:-]([a-zA-Z-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))");
     static final Pattern INLINE = Pattern.compile("(?s)\\[\\[(.*?)]]|\\[\\((.*?)\\)]");
-    static final Pattern PARSER_COMMENT = Pattern.compile("(?s)<!--/\\*.*?\\*/-->");
+    static final Pattern PARSER_COMMENT = Pattern.compile("(?s)<!--/\\*(?!/).*?\\*/-->");
     static final Pattern METHOD_CALL = Pattern.compile("(#?[A-Za-z_][\\w.]*)\\s*\\(");
     static final Pattern COMPARISON = Pattern.compile("==|!=|<=|>=|<|>|\\b(?:eq|ne|lt|gt|le|ge)\\b");
     static final Pattern LOGIC = Pattern.compile("\\b(?:and|or|not)\\b|&&|\\|\\|");

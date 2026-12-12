@@ -17,6 +17,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Range;
+import org.jsoup.parser.Parser;
 
 /**
  * 웹 템플릿·CSS 검사 (06-code-rules.md §4: FS-1, FS-3, FS-4, FS-5, FS-7, W-1, W-2, W-3). 검사마다 파일 하나(웹 템플릿은
@@ -42,9 +44,6 @@ final class TemplateRules {
     static final String W2 =
             "[W-2] th:utext 대신 th:text를 쓰세요. 꾸밈은 서버가 조각(InlineSpan)으로 나눠 줍니다." + " (design/06-code-rules.md W-2)";
     static final Pattern UNESCAPED_INLINE = Pattern.compile("\\[\\(");
-    static final Pattern CSS_INLINE_STYLE = Pattern.compile(
-            "<style\\b[^>]*\\b(?:data-)?th[:-]inline\\s*=\\s*[\"']css[\"'][^>]*>.*?</style\\s*>",
-            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     static final String W3 = "[W-3] 색 값은 theme.yml(관리 화면은 admin/admin-tokens.css)에만 둡니다. CSS는 var(--토큰),"
             + " 메일은 theme.light['토큰']을 쓰세요. (design/06-code-rules.md W-3)";
 
@@ -308,16 +307,31 @@ final class TemplateRules {
     /** W-2: {@code th:utext}와, {@code <style th:inline="css">} 요소 밖의 이스케이프하지 않는 인라인 식 {@code [(…)]}. */
     static List<String> w2(String path, String content) {
         List<String> out = new ArrayList<>();
-        String html = withoutComments(content);
+        String html = ExpressionRule.PARSER_COMMENT.matcher(content).replaceAll("");
         if (Pattern.compile("(?:data-)?th[:-]utext\\s*=").matcher(html).find()) {
             out.add(at(W2, path));
         }
-        if (UNESCAPED_INLINE
-                .matcher(CSS_INLINE_STYLE.matcher(html).replaceAll(""))
-                .find()) {
+        if (UNESCAPED_INLINE.matcher(withoutCssInlineStyles(html)).find()) {
             out.add(at(W2, path + " ([(…)]는 <style th:inline=\"css\"> 안에서만)"));
         }
         return out;
+    }
+
+    /** W-2 예외 요소: {@code th:inline}·{@code data-th-inline} 속성 값이 {@code css}인 {@code <style>}을 여는 태그부터 닫는 태그까지 뺀 글자. */
+    static String withoutCssInlineStyles(String html) {
+        Document doc = Jsoup.parse(html, "", Parser.htmlParser().setTrackPosition(true));
+        StringBuilder out = new StringBuilder();
+        int from = 0;
+        for (Element style : doc.select("style")) {
+            String inline = style.hasAttr("th:inline") ? style.attr("th:inline") : style.attr("data-th-inline");
+            if (!inline.equalsIgnoreCase("css")) {
+                continue;
+            }
+            Range end = style.endSourceRange();
+            out.append(html, from, style.sourceRange().startPos());
+            from = end.isTracked() ? end.endPos() : html.length();
+        }
+        return out.append(html, from, html.length()).toString();
     }
 
     static List<String> w3Template(String path, String content) {
