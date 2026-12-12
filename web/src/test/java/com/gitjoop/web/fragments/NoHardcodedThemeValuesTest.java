@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -115,13 +116,13 @@ class NoHardcodedThemeValuesTest {
         List<String> violations = new ArrayList<>();
         Matcher m = DECLARATION.matcher(siteCssWithoutComments());
         while (m.find()) {
-            String property = m.group(1).toLowerCase();
+            String property = m.group(1).toLowerCase(Locale.ROOT);
             String value = m.group(2).trim();
             if (!COLOR_PROPERTY.matcher(property).matches()) {
                 continue;
             }
             String withoutVars = value.replaceAll("var\\(--[a-z0-9-]+\\)", " ");
-            for (String word : withoutVars.toLowerCase().split("[^a-z]+")) {
+            for (String word : withoutVars.toLowerCase(Locale.ROOT).split("[^a-z]+", -1)) {
                 if (!word.isEmpty() && !ALLOWED_WORDS.contains(word)) {
                     violations.add(property + ": " + value);
                 }
@@ -135,7 +136,7 @@ class NoHardcodedThemeValuesTest {
         String css = siteCssWithoutComments();
         Matcher m = DECLARATION.matcher(css);
         while (m.find()) {
-            String property = m.group(1).toLowerCase();
+            String property = m.group(1).toLowerCase(Locale.ROOT);
             String value = m.group(2).trim();
             if (property.equals("font-family")) {
                 assertThat(value)
@@ -150,8 +151,10 @@ class NoHardcodedThemeValuesTest {
 
     @Test
     void site_css에_theme_yml의_글꼴_이름이_없다() throws Exception {
-        String css = siteCss().toLowerCase();
-        assertThat(fontNames()).isNotEmpty().allSatisfy(name -> assertThat(css).doesNotContain(name.toLowerCase()));
+        String css = siteCss().toLowerCase(Locale.ROOT);
+        assertThat(fontNames())
+                .isNotEmpty()
+                .allSatisfy(name -> assertThat(css).doesNotContain(name.toLowerCase(Locale.ROOT)));
     }
 
     @Test
@@ -200,8 +203,8 @@ class NoHardcodedThemeValuesTest {
                         .map(java.util.regex.MatchResult::group)
                         .toList())
                 .isEmpty();
-        String lower = html.toLowerCase();
-        assertThat(fontNames()).allSatisfy(name -> assertThat(lower).doesNotContain(name.toLowerCase()));
+        String lower = html.toLowerCase(Locale.ROOT);
+        assertThat(fontNames()).allSatisfy(name -> assertThat(lower).doesNotContain(name.toLowerCase(Locale.ROOT)));
     }
 
     @Test

@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * 가짜 단계 6개와 가짜 운영자 알림. 단계는 상태를 바꾸지 않고, 불릴 때 {@code "단계@그때 상태"}를 기록한다.
- * 단계마다 다음 호출에서 할 일(예외 던지기, 시계 바꾸기 등)을 {@link #onNext}로 정할 수 있다.
+ * 단계마다 다음 호출에서 할 일(예외 던지기, 시계 바꾸기 등)을 {@link StepLog#onNext}로 정할 수 있다.
  */
 @Configuration(proxyBeanMethods = false)
 class FakeSteps {

@@ -202,7 +202,7 @@ class ArchiveControllerTest {
     @Test
     void 레포_상세는_repo와_이름_제목_한_줄_요약_설명을_넘긴다() throws Exception {
         RepoPageView repo = samples.repoWithIntro();
-        String[] parts = repo.fullName().split("/");
+        String[] parts = repo.fullName().split("/", -1);
         given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/" + repo.fullName()))
@@ -221,7 +221,7 @@ class ArchiveControllerTest {
     @Test
     void 전체_소개가_없는_레포는_설명이_기본값이다() throws Exception {
         RepoPageView repo = samples.repoNoIntro();
-        String[] parts = repo.fullName().split("/");
+        String[] parts = repo.fullName().split("/", -1);
         given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/" + repo.fullName()))

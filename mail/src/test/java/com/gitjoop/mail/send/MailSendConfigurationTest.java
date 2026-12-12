@@ -56,7 +56,7 @@ class MailSendConfigurationTest {
                         VerificationMailSender.class)
                 .withBean(SubscriberRepository.class, () -> subscribers)
                 .withBean(RestClient.Builder.class, () -> resendBuilder)
-                .withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .withPropertyValues(TestGitjoopProperties.required())
                 .withPropertyValues("gitjoop.mail-send.outbox-dir=" + outbox);
     }
 

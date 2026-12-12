@@ -20,7 +20,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 class SubscriptionServiceWiringTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withPropertyValues(TestGitjoopProperties.REQUIRED)
+            .withPropertyValues(TestGitjoopProperties.required())
             .withUserConfiguration(CoreConfiguration.class, VerificationMailExecutorConfiguration.class)
             .withBean(SubscriberRepository.class, () -> mock(SubscriberRepository.class))
             .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))

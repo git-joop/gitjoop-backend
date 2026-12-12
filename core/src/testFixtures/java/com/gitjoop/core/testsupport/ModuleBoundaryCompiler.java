@@ -20,7 +20,12 @@ import javax.tools.ToolProvider;
  */
 public final class ModuleBoundaryCompiler {
 
-    /** @param success 컴파일 성공 여부, @param diagnostics 컴파일러 메시지 */
+    /**
+     * 컴파일 결과.
+     *
+     * @param success 컴파일 성공 여부
+     * @param diagnostics 컴파일러 메시지
+     */
     public record Result(boolean success, String diagnostics) {}
 
     private ModuleBoundaryCompiler() {}

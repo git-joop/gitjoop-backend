@@ -18,7 +18,7 @@ public class RecordingPauser implements Pauser {
     private volatile long nanos;
 
     @Override
-    public void pause(Duration duration) {
+    public synchronized void pause(Duration duration) {
         pauses.add(duration);
         if (!duration.isNegative()) {
             nanos += duration.toNanos();

@@ -16,7 +16,7 @@ class FakePauser implements Pauser {
     private volatile boolean interruptNext;
 
     @Override
-    public void pause(Duration duration) throws InterruptedException {
+    public synchronized void pause(Duration duration) throws InterruptedException {
         if (interruptNext) {
             interruptNext = false;
             throw new InterruptedException("테스트: 기다리는 중 앱 종료");

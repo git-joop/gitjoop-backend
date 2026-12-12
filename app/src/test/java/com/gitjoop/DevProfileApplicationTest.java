@@ -58,7 +58,7 @@ class DevProfileApplicationTest {
 
     /** dev 앱에 넘기는 값: 필수 값 3개 + GitHub·Anthropic 가짜 키. Resend·웹훅·디스코드는 비운다. */
     private static Map<String, String> devProperties() {
-        Map<String, String> properties = TestGitjoopProperties.asMap(TestGitjoopProperties.REQUIRED);
+        Map<String, String> properties = TestGitjoopProperties.asMap(TestGitjoopProperties.required());
         properties.putAll(TestGitjoopProperties.asMap(
                 TestGitjoopProperties.GITHUB_TOKEN, TestGitjoopProperties.ANTHROPIC_API_KEY));
         properties.put("gitjoop.secrets.resend-api-key", "");

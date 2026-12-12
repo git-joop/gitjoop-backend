@@ -120,7 +120,7 @@ class ReanalyzerTest {
     }
 
     Introduction pending(String fullName, int rank, boolean detailSuccess) {
-        String[] parts = fullName.split("/");
+        String[] parts = fullName.split("/", -1);
         Repo repo = repos.save(new Repo(parts[0], parts[1], DAY, clock.instant()));
         entries.save(new TrendingEntry(
                 snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go", 10_000, 100));

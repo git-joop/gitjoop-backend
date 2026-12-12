@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -311,7 +312,7 @@ class RenderedMailsTest {
 
         @Test
         void FS_2() {
-            assertThat(modelTypes("mail/example", Map.of("digest", new StringBuilder("entity"))))
+            assertThat(modelTypes("mail/example", Map.of("digest", Optional.of("entity"))))
                     .singleElement()
                     .satisfies(v -> assertThat(v).startsWith("[FS-2] ").contains("'digest'"));
         }

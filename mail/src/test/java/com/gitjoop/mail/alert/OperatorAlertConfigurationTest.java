@@ -49,7 +49,7 @@ class OperatorAlertConfigurationTest {
                         MailSendConfiguration.class,
                         OperatorAlertConfiguration.class)
                 .withBean(RestClient.Builder.class, () -> builder)
-                .withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .withPropertyValues(TestGitjoopProperties.required())
                 .withPropertyValues(
                         "gitjoop.secrets.resend-api-key=test-resend-key", "gitjoop.mail-send.outbox-dir=" + outbox);
     }
@@ -87,7 +87,7 @@ class OperatorAlertConfigurationTest {
 
                     context.getBean(OperatorAlertPort.class)
                             .sendAlert(AlertType.COLLECT_FAILED, LocalDate.of(2026, 12, 2), "Trending 수집에 실패했습니다.");
-                    assertThat(files()).singleElement();
+                    assertThat(files()).hasSize(1);
                     discord.verify(); // 외부 요청 없음
                 });
     }

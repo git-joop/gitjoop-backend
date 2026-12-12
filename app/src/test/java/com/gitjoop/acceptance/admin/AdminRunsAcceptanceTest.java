@@ -52,7 +52,7 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("admin/runs");
-        AdminRunListView runs = page.model("runs");
+        AdminRunListView runs = page.model("runs", AdminRunListView.class);
         assertThat(runs.rows()).extracting(AdminRunRowView::date).containsExactly(DAY_2, DAY_1);
 
         String html = page.html();
@@ -142,7 +142,7 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("admin/run");
-        AdminRunDetailView run = page.model("run");
+        AdminRunDetailView run = page.model("run", AdminRunDetailView.class);
         assertThat(run.repos())
                 .extracting(AdminRepoView::fullName)
                 .containsExactly(java.util.stream.IntStream.rangeClosed(1, 10)
@@ -213,7 +213,7 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("admin/input");
-        AdminAnalysisInputView input = page.model("input");
+        AdminAnalysisInputView input = page.model("input", AdminAnalysisInputView.class);
         assertThat(input.userPrompt())
                 .contains(fullName)
                 .isEqualTo(sentForRepo.getFirst().userPrompt());

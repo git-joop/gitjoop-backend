@@ -43,7 +43,7 @@ class RunEnvironmentTest {
             .withConfiguration(AutoConfigurations.of(
                     ConfigurationPropertiesAutoConfiguration.class, ValidationAutoConfiguration.class))
             .withUserConfiguration(CoreConfiguration.class)
-            .withPropertyValues(TestGitjoopProperties.REQUIRED);
+            .withPropertyValues(TestGitjoopProperties.required());
 
     @ParameterizedTest
     @CsvSource({"'', PRODUCTION", "dev, DEVELOPMENT", "local, LOCAL"})

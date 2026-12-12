@@ -175,7 +175,7 @@ public record AnalysisOutput(
                 if (!p.isString()) {
                     throw new DetailFormatException(path);
                 }
-                for (String piece : BLANK_LINE.split(p.asString().strip())) {
+                for (String piece : BLANK_LINE.split(p.asString().strip(), -1)) {
                     String paragraph = LINE_BREAK.matcher(piece.strip()).replaceAll(" ");
                     if (!paragraph.isEmpty()) {
                         paragraphs.add(paragraph);

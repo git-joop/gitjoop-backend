@@ -36,9 +36,9 @@ class TestGitjoopPropertiesHelperTest {
         String[] all = TestGitjoopProperties.requiredAndSecrets();
 
         assertThat(all)
-                .hasSize(TestGitjoopProperties.REQUIRED.length + TestGitjoopProperties.SECRETS.length)
-                .startsWith(TestGitjoopProperties.REQUIRED)
-                .endsWith(TestGitjoopProperties.SECRETS);
+                .hasSize(TestGitjoopProperties.required().length + TestGitjoopProperties.secrets().length)
+                .startsWith(TestGitjoopProperties.required())
+                .endsWith(TestGitjoopProperties.secrets());
         assertThat(TestGitjoopProperties.asMap(all)).hasSize(all.length);
         assertThat(TestGitjoopProperties.PUBLIC_BASE_URL).endsWith("=" + TestGitjoopProperties.PUBLIC_BASE_URL_VALUE);
     }

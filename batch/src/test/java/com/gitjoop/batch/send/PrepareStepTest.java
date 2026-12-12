@@ -142,7 +142,7 @@ class PrepareStepTest {
     /** AI·상세 수집 결과까지 반영된 소개 행. 짧은 소개 사유가 있으면 앞 단계가 바꾼 대로 {@code volume = SHORT}. */
     private void intro(
             DailyRun run, String fullName, int rank, AnalysisStatus status, ShortReason shortReason, String hook) {
-        String[] parts = fullName.split("/");
+        String[] parts = fullName.split("/", -1);
         Repo repo = repos.save(new Repo(parts[0], parts[1], TODAY, EARLIER));
         TrendingSnapshot snapshot = snapshots.findByRun(run).orElseThrow();
         entries.save(new TrendingEntry(snapshot, repo, rank, "설명", "Java", 1000 * rank, 100 * rank));

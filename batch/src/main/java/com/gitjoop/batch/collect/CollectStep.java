@@ -1,5 +1,7 @@
 package com.gitjoop.batch.collect;
 
+import java.util.concurrent.CancellationException;
+
 public interface CollectStep {
 
     enum Result {
@@ -7,6 +9,5 @@ public interface CollectStep {
         FAILED
     }
 
-    /** @throws java.util.concurrent.CancellationException 인터럽트되면. 재시작 때 이 단계를 다시 부른다 */
-    Result run(long runId);
+    Result run(long runId) throws CancellationException;
 }

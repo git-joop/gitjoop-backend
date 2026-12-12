@@ -298,9 +298,11 @@ class AnalysisPromptTest {
         String user =
                 prompt.request(input("# README", true, null, null, List.of())).userPrompt();
 
-        assertThat(user)
-                .endsWith("\n## 자세한 분석의 \"최근에 바뀐 점\"\n"
-                        + "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n");
+        assertThat(user).endsWith("""
+
+                        ## 자세한 분석의 "최근에 바뀐 점"
+                        - 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
+                        """);
     }
 
     @Test

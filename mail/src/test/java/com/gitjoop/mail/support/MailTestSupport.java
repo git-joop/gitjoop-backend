@@ -21,7 +21,7 @@ public final class MailTestSupport {
     private MailTestSupport() {}
 
     public static GitjoopProperties properties() {
-        Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.REQUIRED);
+        Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.required());
         values.put("gitjoop.mail.from-address", FROM);
         return new Binder(new MapConfigurationPropertySource(values))
                 .bind("gitjoop", GitjoopProperties.class)

@@ -120,7 +120,7 @@ class LlmAnalyzeStepTest {
         volatile boolean failNext;
 
         @Override
-        public void sendAlert(AlertType type, LocalDate date, String message) {
+        public synchronized void sendAlert(AlertType type, LocalDate date, String message) {
             attempts++;
             if (failNext) {
                 failNext = false;
@@ -221,7 +221,7 @@ class LlmAnalyzeStepTest {
     }
 
     Repo repo(String fullName) {
-        String[] parts = fullName.split("/");
+        String[] parts = fullName.split("/", -1);
         return repos.findByFullName(fullName).orElseGet(() -> {
             Repo repo = new Repo(parts[0], parts[1], DAY1, clock.instant());
             repo.setGithubCreatedAt(Instant.parse("2026-11-18T03:00:00Z"));
@@ -527,9 +527,10 @@ class LlmAnalyzeStepTest {
 
         step.run(day2.getId());
 
-        assertThat(llm.requestFor("octo/cat").userPrompt())
-                .endsWith("## 자세한 분석의 \"최근에 바뀐 점\"\n"
-                        + "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n");
+        assertThat(llm.requestFor("octo/cat").userPrompt()).endsWith("""
+                        ## 자세한 분석의 "최근에 바뀐 점"
+                        - 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
+                        """);
         DetailDoc doc = DetailDocJson.read(reload(intro).getDetailDoc()).orElseThrow();
         assertThat(doc.sections())
                 .extracting(DetailDoc.Section::title)

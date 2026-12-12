@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,7 +32,7 @@ class GitjoopPropertiesTest {
 
     @Test
     void 필수_값이_모두_있으면_시작되고_기본값이_채워진다() {
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED).run(context -> {
+        runner.withPropertyValues(TestGitjoopProperties.required()).run(context -> {
             assertThat(context).hasNotFailed();
             GitjoopProperties p = context.getBean(GitjoopProperties.class);
             assertThat(p.publicBaseUrl()).isEqualTo("https://gitjoop.test");
@@ -63,7 +64,7 @@ class GitjoopPropertiesTest {
     @ParameterizedTest(name = "{0} 없음")
     @MethodSource("빠진_필수_값")
     void 필수_값이_빠지면_시작되지_않는다(String field, String missing) {
-        String[] others = Arrays.stream(TestGitjoopProperties.REQUIRED)
+        String[] others = Arrays.stream(TestGitjoopProperties.required())
                 .filter(v -> !v.equals(missing))
                 .toArray(String[]::new);
         runner.withPropertyValues(others).run(context -> {
@@ -107,7 +108,7 @@ class GitjoopPropertiesTest {
     // ── BE-022: 형식 검사 (01-backend-setup.md §6.1) ─────────────────────────
 
     private void 시작된다(String... values) {
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED)
+        runner.withPropertyValues(TestGitjoopProperties.required())
                 .withPropertyValues(values)
                 .run(context -> assertThat(context).hasNotFailed());
     }
@@ -116,8 +117,8 @@ class GitjoopPropertiesTest {
     private void 시작되지_않는다(String key, String... values) {
         String field = java.util.regex.Pattern.compile("-([a-z])")
                 .matcher(key.substring("gitjoop.".length()))
-                .replaceAll(m -> m.group(1).toUpperCase());
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .replaceAll(m -> m.group(1).toUpperCase(Locale.ROOT));
+        runner.withPropertyValues(TestGitjoopProperties.required())
                 .withPropertyValues(values)
                 .run(context -> {
                     assertThat(context).hasFailed();
@@ -246,8 +247,8 @@ class GitjoopPropertiesTest {
 
     @Test
     void 설정_객체_전체의_toString에도_비밀값이_찍히지_않는다() {
-        runner.withPropertyValues(TestGitjoopProperties.REQUIRED)
-                .withPropertyValues(TestGitjoopProperties.SECRETS)
+        runner.withPropertyValues(TestGitjoopProperties.required())
+                .withPropertyValues(TestGitjoopProperties.secrets())
                 .run(context -> {
                     String text = context.getBean(GitjoopProperties.class).toString();
                     assertThat(text)

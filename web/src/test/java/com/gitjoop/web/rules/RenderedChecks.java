@@ -3,6 +3,7 @@ package com.gitjoop.web.rules;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -62,7 +63,7 @@ final class RenderedChecks {
         }
         for (Element input : doc.select("input, select, textarea")) {
             if (input.tagName().equals("input")
-                    && HIDDEN_INPUTS.contains(input.attr("type").toLowerCase())) {
+                    && HIDDEN_INPUTS.contains(input.attr("type").toLowerCase(Locale.ROOT))) {
                 continue;
             }
             String id = input.id();

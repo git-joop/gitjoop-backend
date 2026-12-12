@@ -17,7 +17,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 class SubscriptionWelcomeWiringTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withPropertyValues(TestGitjoopProperties.REQUIRED)
+            .withPropertyValues(TestGitjoopProperties.required())
             .withUserConfiguration(CoreConfiguration.class, VerificationMailExecutorConfiguration.class)
             .withBean(SubscriberRepository.class, () -> mock(SubscriberRepository.class))
             .withBean(DailyRunRepository.class, () -> mock(DailyRunRepository.class))

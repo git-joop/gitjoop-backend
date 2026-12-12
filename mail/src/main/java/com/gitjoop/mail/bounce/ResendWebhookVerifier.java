@@ -65,7 +65,7 @@ public class ResendWebhookVerifier {
             return false;
         }
         byte[] expected = sign(id + "." + timestamp + "." + body);
-        for (String part : signatureHeader.strip().split(" +")) {
+        for (String part : signatureHeader.strip().split(" +", -1)) {
             int comma = part.indexOf(',');
             if (comma < 0 || !part.substring(0, comma).equals("v1")) {
                 continue;
