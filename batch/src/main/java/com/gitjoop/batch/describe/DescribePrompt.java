@@ -59,14 +59,14 @@ public final class DescribePrompt {
         }
 
         sb.append("\n## 레포 기본 정보\n");
-        sb.append("- 이름: ").append(in.fullName()).append('\n');
-        sb.append("- GitHub 설명: ").append(orNone(in.githubDescription())).append('\n');
+        sb.append("- 이름: ").append(line(in.fullName())).append('\n');
+        sb.append("- GitHub 설명: ").append(line(orNone(in.githubDescription()))).append('\n');
         sb.append("- 토픽: ")
-                .append(in.topics().isEmpty() ? "(없음)" : String.join(", ", in.topics()))
+                .append(in.topics().isEmpty() ? "(없음)" : line(String.join(", ", in.topics())))
                 .append('\n');
-        sb.append("- 주 언어: ").append(orNone(in.language())).append('\n');
+        sb.append("- 주 언어: ").append(line(orNone(in.language()))).append('\n');
         sb.append("- 라이선스: ")
-                .append(license(in.licenseName(), in.licenseSpdx()))
+                .append(line(license(in.licenseName(), in.licenseSpdx())))
                 .append('\n');
 
         sb.append("\n## README\n");
@@ -125,6 +125,10 @@ public final class DescribePrompt {
             return orNone(spdx);
         }
         return spdx == null || spdx.isBlank() || spdx.equals(name) ? name : name + " (" + spdx + ")";
+    }
+
+    private static String line(String s) {
+        return AnalysisPrompt.neutralize(s.replaceAll("\\s+", " "));
     }
 
     private static String orNone(@Nullable String s) {

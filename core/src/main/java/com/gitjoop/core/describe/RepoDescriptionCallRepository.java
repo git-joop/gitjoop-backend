@@ -16,6 +16,8 @@ public interface RepoDescriptionCallRepository extends JpaRepository<RepoDescrip
 
     Optional<RepoDescriptionCall> findFirstByRepoIdOrderByIdDesc(long repoId);
 
+    Optional<RepoDescriptionCall> findFirstByRepoIdAndKindNotOrderByIdDesc(long repoId, DescriptionCallKind kind);
+
     List<RepoDescriptionCall> findByRepoIdOrderByIdDesc(long repoId);
 
     @Query("select sum(c.costUsd) from RepoDescriptionCall c where c.callDate = :date")

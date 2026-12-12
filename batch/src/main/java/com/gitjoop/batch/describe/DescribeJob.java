@@ -231,8 +231,8 @@ public class DescribeJob {
         if (source.isEmpty()) {
             return;
         }
-        Optional<RepoDescriptionCall> last =
-                Objects.requireNonNull(tx.execute(status -> calls.findFirstByRepoIdOrderByIdDesc(repoId)));
+        Optional<RepoDescriptionCall> last = Objects.requireNonNull(tx.execute(
+                status -> calls.findFirstByRepoIdAndKindNotOrderByIdDesc(repoId, DescriptionCallKind.ADMIN)));
         Optional<RepoDescriptionContent> current = currentContent(repoId);
         if (current.isEmpty()) {
             describe(day, repoId, source.get(), DescriptionCallKind.NEW, null);

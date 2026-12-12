@@ -35,10 +35,12 @@ public interface RepoDescriptionRepository extends JpaRepository<RepoDescription
 
     @Query(
             value = LAST_PUBLIC_INTRO
-                    + ", latest_call as (select distinct on (c.repo_id) c.repo_id, c.kind, c.status, c.call_date"
-                    + " from repo_description_call c order by c.repo_id, c.id desc)"
+                    + ", latest_call as (select distinct on (c.repo_id) c.id, c.repo_id, c.status, c.call_date"
+                    + " from repo_description_call c where c.kind <> 'ADMIN' order by c.repo_id, c.id desc)"
                     + " select c.repo_id from latest_call c left join last_intro l on l.repo_id = c.repo_id"
-                    + " where c.status in ('FAILED', 'SKIPPED_COST') and c.kind <> 'ADMIN' and c.call_date < :today"
+                    + " where c.status in ('FAILED', 'SKIPPED_COST') and c.call_date < :today"
+                    + " and not exists (select 1 from repo_description_call a where a.repo_id = c.repo_id"
+                    + " and a.kind = 'ADMIN' and a.status = 'OK' and a.id > c.id)"
                     + " order by l.run_date desc nulls last, l.rank, c.repo_id",
             nativeQuery = true)
     List<Long> findRepoIdsToRetry(@Param("today") LocalDate today);
