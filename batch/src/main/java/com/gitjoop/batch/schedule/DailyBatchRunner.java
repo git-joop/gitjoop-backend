@@ -165,9 +165,10 @@ public class DailyBatchRunner {
                 return;
             }
             if (local.isBefore(collectStart.plus(START_GRACE))) {
-                transitions.createCollecting(today, now);
-                log.info("하루 배치 시작: {}", today);
-                startIntegrationCheck(today);
+                if (transitions.createCollectingIfAbsent(today, now)) {
+                    log.info("하루 배치 시작: {}", today);
+                    startIntegrationCheck(today);
+                }
             } else if (transitions.createMissed(today, now)) {
                 log.warn(
                         "수집 놓침: {} {}까지 수집을 시작하지 못함",

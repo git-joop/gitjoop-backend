@@ -1,6 +1,7 @@
 package com.gitjoop.batch.schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
@@ -26,6 +27,7 @@ import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.run.RunAlertRepository;
@@ -33,13 +35,20 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.mail.check.IntegrationCheckService;
 import com.gitjoop.mail.send.DailyMailService;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -49,6 +58,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * BE-062 수용 기준: 05:00 tick이 오늘 행을 {@code COLLECTING}으로 새로 만들 때만 배치 시작 외부 연동 확인
@@ -109,6 +119,13 @@ class BatchStartCheckTest {
     /** 앱을 다시 띄운 것처럼 같은 빈과 주어진 실행기·확인 서비스로 새 {@link DailyBatchRunner}를 만든다. */
     private DailyBatchRunner runnerWith(
             BatchStartCheckExecutor executor, ObjectProvider<IntegrationCheckService> integrationCheck) {
+        return runnerWith(executor, integrationCheck, transitions);
+    }
+
+    private DailyBatchRunner runnerWith(
+            BatchStartCheckExecutor executor,
+            ObjectProvider<IntegrationCheckService> integrationCheck,
+            DailyRunTransitions runTransitions) {
         return new DailyBatchRunner(
                 context.getBean(CollectStep.class),
                 context.getBean(SelectStep.class),
@@ -116,7 +133,7 @@ class BatchStartCheckTest {
                 context.getBean(AnalyzeStep.class),
                 context.getBean(PrepareStep.class),
                 context.getBean(SendStep.class),
-                transitions,
+                runTransitions,
                 context.getBean(OperatorAlertPort.class),
                 context.getBean(RunAlertRepository.class),
                 context.getBean(DigestService.class),
@@ -200,27 +217,69 @@ class BatchStartCheckTest {
     void 확인이_끝나지_않아도_tick은_기다리지_않고_수집_단계가_불린다() throws Exception {
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
+        AtomicReference<String> checkThread = new AtomicReference<>();
         doAnswer(inv -> {
+                    checkThread.set(Thread.currentThread().getName());
                     started.countDown();
-                    release.await(30, TimeUnit.SECONDS);
+                    release.await();
                     return null;
                 })
                 .when(check)
                 .checkOnBatchStart(any());
         BatchStartCheckExecutor executor = BatchStartCheckExecutor.platformThread();
+        ExecutorService tickThread = Executors.newSingleThreadExecutor(
+                Thread.ofPlatform().name("test-tick").factory());
         try {
             at("05:00");
-            runnerWith(executor).tick();
+            DailyBatchRunner runner = runnerWith(executor);
+            Future<?> tick = tickThread.submit(runner::tick);
 
+            assertThatCode(() -> tick.get(10, TimeUnit.SECONDS))
+                    .as("멈춘 확인을 기다리지 않고 tick이 끝남")
+                    .doesNotThrowAnyException();
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(checkThread.get()).isEqualTo(BatchStartCheckExecutor.THREAD_NAME);
             assertThat(release.getCount()).as("확인은 아직 멈춰 있음").isEqualTo(1);
             assertThat(steps.calls).startsWith("collect@COLLECTING");
             assertThat(status()).isEqualTo(DailyRunStatus.READY);
         } finally {
             release.countDown();
             executor.close();
+            tickThread.shutdownNow();
+            assertThat(tickThread.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
         }
         verify(check, timeout(5000)).checkOnBatchStart(TODAY);
+    }
+
+    @Test
+    void find와_행_만들기_사이에_다른_쪽이_오늘_행을_만들면_확인하지_않는다() {
+        at("05:00");
+        transitions.createCollecting(TODAY, clock.instant());
+        DailyRunTransitions racing =
+                new DailyRunTransitions(
+                        runs,
+                        context.getBean(TrendingSnapshotRepository.class),
+                        context.getBean(EntityManager.class),
+                        context.getBean(PlatformTransactionManager.class)) {
+                    private boolean first = true;
+
+                    @Override
+                    public Optional<DailyRun> find(LocalDate runDate) {
+                        if (first) {
+                            first = false;
+                            return Optional.empty();
+                        }
+                        return super.find(runDate);
+                    }
+                };
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("integrationCheckService", check);
+
+        runnerWith(BatchStartCheckExecutor.sync(), beans.getBeanProvider(IntegrationCheckService.class), racing)
+                .checkClock();
+
+        verify(check, never()).checkOnBatchStart(any());
+        assertThat(runs.findAll()).hasSize(1);
     }
 
     @Test
