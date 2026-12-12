@@ -227,6 +227,41 @@ class RepoInfoRefresherTest {
         assertThat(noId.getFullName()).isEqualTo("octo/noid");
     }
 
+    /** BE-074: 저장된 id가 응답 id와 다르면(옛 형식) 응답 id로 바꾸고, 같으면 그대로 둔다. 이름은 바꾸지 않는다. */
+    @Test
+    void 저장된_node_id가_응답_id와_다르면_응답_id로_바꾸고_같으면_그대로_둔다() {
+        String legacy = "MDEwOlJlcG9zaXRvcnkxMjM0NQ==";
+        Repo old = repo("octo/old", false);
+        old.setGithubNodeId(legacy);
+        repos.save(old);
+        introductions.save(new Introduction(sentRun, old, 1, IntroVolume.FULL, clock.instant()));
+        client.legacyIds.put(legacy, "octo/old");
+        archived("octo/same", true);
+
+        assertThat(refresher.refresh()).contains(new RepoInfoRefresher.Summary(2, 2, 0, 0));
+
+        assertThat(client.calls).containsExactly(List.of("ids", "octo/old", "octo/same"));
+        assertThat(reload("octo/old").getGithubNodeId()).isEqualTo(FakeRepoInfoClient.nodeIdOf("octo/old"));
+        assertThat(reload("octo/old").getFullName()).isEqualTo("octo/old");
+        assertThat(reload("octo/same").getGithubNodeId()).isEqualTo(FakeRepoInfoClient.nodeIdOf("octo/same"));
+    }
+
+    /** BE-074: 응답에 없는(null) 레포는 저장된 id를 그대로 둔다. */
+    @Test
+    void 응답이_null인_레포는_저장된_node_id를_그대로_둔다() {
+        String legacy = "MDEwOlJlcG9zaXRvcnk5OTk=";
+        Repo gone = repo("octo/gone", false);
+        gone.setGithubNodeId(legacy);
+        repos.save(gone);
+        introductions.save(new Introduction(sentRun, gone, 1, IntroVolume.FULL, clock.instant()));
+        client.legacyIds.put(legacy, "octo/gone");
+        client.missing.add("octo/gone");
+
+        refresher.refresh();
+
+        assertThat(reload("octo/gone").getGithubNodeId()).isEqualTo(legacy);
+    }
+
     // ── 묶음 ──────────────────────────────────────────────
 
     @Test

@@ -16,6 +16,8 @@ class FakeGitHubClient implements GitHubClient {
         String changelog;
         List<GitHubRelease> releases = new ArrayList<>();
         boolean fail;
+        /** REST가 주는 {@code node_id}. 없으면 {@link #nodeId}. */
+        String restNodeId;
         /** 이 레포 요청마다 먼저 부른다(받은 요청 이름). 인터럽트·예기치 못한 예외를 흉내 낼 때 쓴다. */
         java.util.function.Consumer<String> onCall = what -> {};
     }
@@ -50,7 +52,8 @@ class FakeGitHubClient implements GitHubClient {
     @Override
     public GitHubRepoInfo fetchRepo(String owner, String name) {
         RepoState s = state("repo", owner, name);
-        return new GitHubRepoInfo(owner + "/" + name, "설명", s.createdAt, 100, nodeId(owner + "/" + name));
+        String nodeId = s.restNodeId != null ? s.restNodeId : nodeId(owner + "/" + name);
+        return new GitHubRepoInfo(owner + "/" + name, "설명", s.createdAt, 100, nodeId);
     }
 
     @Override

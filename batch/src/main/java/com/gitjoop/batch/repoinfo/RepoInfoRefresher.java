@@ -195,7 +195,7 @@ public class RepoInfoRefresher {
                     tally.failure("응답에 레포 없음(삭제·비공개·접근 불가) " + target.owner() + "/" + target.name());
                 } else {
                     repo.updateInfo(info.info(), today);
-                    if (repo.getGithubNodeId() == null) {
+                    if (!info.nodeId().equals(repo.getGithubNodeId())) {
                         repo.setGithubNodeId(info.nodeId());
                     }
                     tally.received++;

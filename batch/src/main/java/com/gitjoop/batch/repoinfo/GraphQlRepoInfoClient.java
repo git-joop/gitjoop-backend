@@ -19,6 +19,7 @@ class GraphQlRepoInfoClient implements RepoInfoClient {
     private static final Logger log = LoggerFactory.getLogger(GraphQlRepoInfoClient.class);
 
     static final String PATH = "/graphql";
+    static final String NEXT_GLOBAL_ID_HEADER = "X-Github-Next-Global-ID";
     static final int TOPICS = 20;
 
     static final String FIELDS = "fragment info on Repository { id stargazerCount licenseInfo { spdxId name }"
@@ -33,6 +34,7 @@ class GraphQlRepoInfoClient implements RepoInfoClient {
         this.restClient = builder.baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .defaultHeader(HttpHeaders.USER_AGENT, "gitjoop")
+                .defaultHeader(NEXT_GLOBAL_ID_HEADER, "1")
                 .build();
     }
 
