@@ -49,6 +49,7 @@ class GraphQlRepoInfoClientTest {
         server.expect(requestTo(BASE + "/graphql"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("Authorization", "Bearer secret-token"))
+                .andExpect(header("X-Github-Next-Global-ID", "1"))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.query", Matchers.containsString("nodes(ids: $ids)")))
                 .andExpect(jsonPath("$.query", Matchers.containsString("stargazerCount")))
@@ -91,6 +92,7 @@ class GraphQlRepoInfoClientTest {
     @Test
     void node_id가_없는_레포는_owner_name_별칭_묶음으로_부르고_변수로_넘긴다() {
         server.expect(requestTo(BASE + "/graphql"))
+                .andExpect(header("X-Github-Next-Global-ID", "1"))
                 .andExpect(jsonPath(
                         "$.query",
                         Matchers.containsString("r0: repository(owner: $o0, name: $n0) { ...info }"

@@ -18,6 +18,8 @@ class FakeRepoInfoClient implements RepoInfoClient {
     final Set<String> missing = new HashSet<>();
     /** 레포 이름 → {@code openGraphImageUrl}. 여기 있는 레포만 {@code usesCustomOpenGraphImage = true}로 답한다. */
     final Map<String, String> customImages = new ConcurrentHashMap<>();
+    /** 옛 형식 node id → 레포 이름. 여기 있는 id로 부르면 그 레포의 새 형식 id({@link #nodeIdOf})로 답한다. */
+    final Map<String, String> legacyIds = new ConcurrentHashMap<>();
 
     volatile boolean failAll;
     volatile Runnable onCall = () -> {};
@@ -28,6 +30,7 @@ class FakeRepoInfoClient implements RepoInfoClient {
         failingCalls.clear();
         missing.clear();
         customImages.clear();
+        legacyIds.clear();
         failAll = false;
         onCall = () -> {};
         stars = 777;
@@ -43,7 +46,11 @@ class FakeRepoInfoClient implements RepoInfoClient {
 
     @Override
     public List<@Nullable FetchedRepoInfo> fetchByIds(List<String> nodeIds) {
-        return answer(nodeIds.stream().map(id -> id.substring(2)).toList(), "ids");
+        return answer(
+                nodeIds.stream()
+                        .map(id -> legacyIds.getOrDefault(id, id.substring(2)))
+                        .toList(),
+                "ids");
     }
 
     @Override

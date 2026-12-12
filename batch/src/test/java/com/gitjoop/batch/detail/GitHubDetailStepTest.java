@@ -440,6 +440,22 @@ class GitHubDetailStepTest {
         assertThat(repo("octo/kept").getGithubNodeId()).isEqualTo("R_old");
     }
 
+    /** BE-074: 갱신이 저장한 새 형식 id는 상세 수집이 REST의 옛 형식 node_id로 되돌리지 않는다. */
+    @Test
+    void 저장된_새_형식_node_id를_REST의_옛_형식_node_id로_바꾸지_않는다() {
+        DailyRun run = runOn(DAY1);
+        Repo kept = repo("octo/kept");
+        kept.setGithubNodeId("R_kgDOkept");
+        repos.save(kept);
+        introAt(run, "octo/kept", 1);
+        gitHub.repo("octo/kept").restNodeId = "MDEwOlJlcG9zaXRvcnkxMjM0NQ==";
+
+        step.run(run.getId());
+
+        assertThat(gitHub.calls).contains("repo octo/kept");
+        assertThat(repo("octo/kept").getGithubNodeId()).isEqualTo("R_kgDOkept");
+    }
+
     @Test
     void 실패한_상세_수집은_직전_상세_수집으로_쓰지_않는다() {
         FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
