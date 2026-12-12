@@ -42,27 +42,44 @@
     <details class="intro-detail" th:if="${card.hasDetail}">
         <summary>자세한 분석 펼치기</summary>
         <div class="detail-body">
-            <th:block th:if="${card.detailView != null}">
-                <nav class="detail-toc" aria-label="자세한 분석 목차">
-                    <p class="detail-toc__title">목차</p>
-                    <ul>
-                        <li th:each="s : ${card.detailView.sections}"><a th:href="|#${s.anchorId}|"><span class="detail-toc__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></a></li>
-                    </ul>
-                </nav>
-                <section class="detail-section" th:each="s : ${card.detailView.sections}" th:id="${s.anchorId}">
-                    <h4><span class="detail-section__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></h4>
-                    <p th:each="para : ${s.paragraphs}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
-                    <figure class="detail-flow" th:if="${!#lists.isEmpty(s.flow)}">
-                        <ol class="detail-flow__steps">
-                            <li class="detail-flow__step" th:each="step : ${s.flow}"><span class="detail-flow__num" th:text="${step.number}">1</span><strong class="detail-flow__name" th:text="${step.name}">설치</strong><span class="detail-flow__desc"><th:block th:replace="~{fragments/card :: inline-spans(${step.description})}"></th:block></span></li>
-                        </ol>
-                    </figure>
-                </section>
-            </th:block>
-            <p class="pre-line" th:if="${card.detailView == null}" th:text="${card.detail}">자세한 분석 …</p>
+            <th:block th:replace="~{fragments/card :: detail-content(${card})}"></th:block>
         </div>
     </details>
 </th:block>
+
+<th:block th:fragment="detail-content(card)">
+    <th:block th:if="${card.detailView != null}">
+        <nav class="detail-toc" aria-label="자세한 분석 목차">
+            <p class="detail-toc__title">목차</p>
+            <ul>
+                <li th:each="s : ${card.detailView.sections}"><a th:href="|#${s.anchorId}|"><span class="detail-toc__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></a></li>
+            </ul>
+        </nav>
+        <section class="detail-section" th:each="s : ${card.detailView.sections}" th:id="${s.anchorId}">
+            <h4><span class="detail-section__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></h4>
+            <p th:each="para : ${s.paragraphs}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
+            <th:block th:if="${!#lists.isEmpty(s.flow)}"><figure th:replace="~{fragments/card :: flow(${s.flow})}"></figure></th:block>
+        </section>
+    </th:block>
+    <p class="pre-line" th:if="${card.detailView == null}" th:text="${card.detail}">자세한 분석 …</p>
+</th:block>
+
+<figure class="detail-flow" th:fragment="flow(steps)">
+    <ol class="detail-flow__steps">
+        <li class="detail-flow__step" th:each="step : ${steps}"><span class="detail-flow__num" th:text="${step.number}">1</span><strong class="detail-flow__name" th:text="${step.name}">설치</strong><span class="detail-flow__desc"><th:block th:replace="~{fragments/card :: inline-spans(${step.description})}"></th:block></span></li>
+    </ol>
+</figure>
+
+<section class="section repo-latest" th:fragment="latest-detail(latest)" th:id="${latest.card.anchorId}">
+    <h2 class="section__title">가장 최근 자세한 분석 · <span class="section__note" th:text="${latest.headingNote}">2026년 12월 9일 2위로 소개</span></h2>
+    <details class="intro-detail">
+        <summary>그날 쓴 분석 펼치기 <span class="intro-detail__note">그날 기준이라 지금과 다를 수 있어요</span></summary>
+        <div class="detail-body">
+            <th:block th:if="${latest.card.hasDetail}"><th:block th:replace="~{fragments/card :: detail-content(${latest.card})}"></th:block></th:block>
+            <p class="detail-body__day small"><a th:href="${latest.dayUrl}" th:text="${latest.dayLinkLabel}">12월 9일 소개 전체 보기 →</a></p>
+        </div>
+    </details>
+</section>
 
 <th:block th:fragment="inline-spans(spans)"><th:block th:each="span : ${spans}"><strong th:if="${span.bold}" th:text="${span.text}">굵게</strong><code th:if="${span.code}" th:text="${span.text}">code</code><th:block th:if="${span.plain}" th:text="${span.text}">글자</th:block></th:block></th:block>
 </body>

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.web.WebSliceTest;
 import java.nio.charset.StandardCharsets;
 import java.util.stream.Stream;
@@ -86,7 +87,26 @@ class MoleFacePagesTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("표정이_없는_화면")
     void W9_W10_W8_목록에는_표정_그림이_없다(String path) throws Exception {
-        assertThat(render(path).select("main img")).isEmpty();
+        String w10 = archivePage("repo", "");
+        if (!path.startsWith(w10)) {
+            assertThat(render(path).select("main img")).isEmpty();
+            return;
+        }
+        var log = new RepoPageSamples("https://gitjoop.test")
+                .repoPage(path.substring(w10.length()))
+                .log();
+        Elements faces = render(path).select("main img:not(.repo-image)");
+        assertThat(faces).hasSize(log.size());
+        for (int i = 0; i < faces.size(); i++) {
+            Element img = faces.get(i);
+            assertThat(img.attr("src"))
+                    .isEqualTo("/brand/svg/" + log.get(i).face().webFile());
+            assertThat(img.attr("alt")).isEqualTo(log.get(i).face().mailAlt());
+            assertThat(img.attr("width")).isEqualTo("44");
+            assertThat(img.attr("height")).isEqualTo("44");
+            assertThat(img.parent().hasClass("mascot--small")).isTrue();
+            assertThat(img.parent().parent().hasClass("intro-log__row")).isTrue();
+        }
     }
 
     static Stream<Arguments> 모든_화면() {

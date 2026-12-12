@@ -170,7 +170,7 @@ public final class RepoPageSamples {
         return new LatestDetailView(
                 "2026년 11월 25일 1위로 소개",
                 dayUrl(DATE),
-                "11월 25일 날짜별 소개에서 전체 보기 →",
+                "11월 25일 소개 전체 보기 →",
                 SampleCommon.withFace(latestCard(), MoleFace.BASIC));
     }
 
