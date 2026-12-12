@@ -131,6 +131,7 @@ class ArchiveQueryServiceTest {
         if (volume == IntroVolume.FULL) {
             i.setHook(repo.getName() + " hook " + run.getRunDate());
             i.setOneLiner("한 줄");
+            i.setDetail("자세한 분석");
         }
         em.persist(i);
         return i;

@@ -167,6 +167,38 @@ class RepoPageTest {
     }
 
     @Test
+    void 줄글_자세한_분석이면_상자_안에_pre_line_하나만_있고_목차_소제목이_없다() throws Exception {
+        var latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
+                .latestDetail();
+        Element details = main("prose-detail").selectFirst("section.repo-latest details");
+        assertThat(latest.card().detailView()).isNull();
+        Element body = details.selectFirst(".detail-body");
+        assertThat(body.select("p.pre-line")).hasSize(1);
+        assertThat(body.selectFirst("p.pre-line").wholeText())
+                .isEqualTo(latest.card().detail());
+        assertThat(details.select("nav.detail-toc, section.detail-section, figure.detail-flow"))
+                .isEmpty();
+        Element day = details.selectFirst("p.detail-day > a");
+        assertThat(day.text()).isEqualTo(latest.dayLinkLabel());
+        assertThat(day.attr("href")).isEqualTo(latest.dayUrl());
+    }
+
+    @Test
+    void 언어_분류_토픽이_모두_없으면_머리_작은_글자_줄이_없다() throws Exception {
+        assertThat(main("no-meta").select("section.repo-head p.repo-head__meta"))
+                .isEmpty();
+    }
+
+    @Test
+    void 언어_분류_토픽_중_하나라도_있으면_머리_작은_글자_줄이_있다() throws Exception {
+        assertThat(main("topics-only").select("section.repo-head p.repo-head__meta"))
+                .hasSize(1);
+        assertThat(main("repo-no-description").select("section.repo-head p.repo-head__meta"))
+                .as("언어·토픽만")
+                .hasSize(1);
+    }
+
+    @Test
     void 이미지가_있으면_2대1_그대로_그리고_머리_타일이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo");
         Element main = main("repo");

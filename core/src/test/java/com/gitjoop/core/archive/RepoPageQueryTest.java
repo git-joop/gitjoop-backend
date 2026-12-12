@@ -165,6 +165,7 @@ class RepoPageQueryTest {
         if (volume == IntroVolume.FULL) {
             i.setHook(fullName + " hook " + date);
             i.setOneLiner(fullName + " 한 줄 " + date);
+            i.setDetail(fullName + " 자세한 분석 " + date);
         }
         em.persist(i);
         return i;
@@ -414,6 +415,15 @@ class RepoPageQueryTest {
         assertThat(latest.dayLinkLabel()).isEqualTo("12월 6일 소개 전체 보기 →");
         assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
         assertThat(latest.card().face()).isEqualTo(MoleFace.BASIC);
+    }
+
+    @Test
+    void 가장_최근_전체_소개에_자세한_분석이_없으면_이전_전체_소개로_거슬러_가지_않고_null이다() {
+        intro("acme/lint", day(6), 7, IntroVolume.FULL);
+        intro("acme/lint", day(3), 2, IntroVolume.FULL).setDetail(null);
+        flush();
+
+        assertThat(page("acme/lint").latestDetail()).isNull();
     }
 
     @Test

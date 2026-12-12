@@ -19,4 +19,9 @@ public record RepoPageView(
         List<DescriptionChangeView> changes,
         @Nullable LatestDetailView latestDetail,
         List<IntroLogView> log,
-        List<SimilarRepoView> similar) {}
+        List<SimilarRepoView> similar) {
+
+    public boolean hasMeta() {
+        return language != null || categoryLabel != null || !topics.isEmpty();
+    }
+}

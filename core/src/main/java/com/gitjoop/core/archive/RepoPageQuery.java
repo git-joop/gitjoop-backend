@@ -22,6 +22,7 @@ import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.LatestDetailView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.ParagraphView;
+import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
 import com.gitjoop.core.view.RepoInfoView;
@@ -175,11 +176,15 @@ public class RepoPageQuery {
             return null;
         }
         LocalDate date = intro.getRun().getRunDate();
+        RepoCardView card = assembler.card(row, date, CardKind.FULL);
+        if (!card.hasDetail()) {
+            return null;
+        }
         return new LatestDetailView(
                 DisplayText.fullDateLabel(date) + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개",
                 dayUrl(date, anchorId),
                 DisplayText.monthDayLabel(date) + " 소개 전체 보기 →",
-                assembler.card(row, date, CardKind.FULL));
+                card);
     }
 
     private static IntroLogView log(Introduction intro, String anchorId, Set<Long> runsWithPreviousRank) {
