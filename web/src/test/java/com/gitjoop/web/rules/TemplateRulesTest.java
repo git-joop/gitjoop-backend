@@ -142,10 +142,57 @@ class TemplateRulesTest {
                     "<p th:if=\"${a.name matches 'x'}\">",
                     "<p th:text=\"${a.count + 1}\">",
                     "<p th:text=\"${a['x' + b]}\">",
+                    "<p th:switch=\"${span.kind + ''}\"><strong th:case=\"BOLD\">x</strong></p>",
+                    "<strong th:case=\"BOLD\">x</strong>",
+                    "<p th:text=\"${span.kind + ''}\">",
+                    "<p th:text=\"${'' + span.kind}\">",
+                    "<p th:text=\"|${span.kind}|\">",
+                    "<p th:if=\"${card.detailView != null ? true : card.detail != null}\">",
+                    "<p th:if=\"${a ? b : false}\">",
+                    "<p th:if=\"${a ? false : true}\">",
+                    "<p th:text=\"${a} + ''\">",
+                    "<p th:if=\"${a} ? true : ${b}\">",
+                    "<p th:if=\"${a} ? ${true} : ${b}\">",
+                    "<p th:if=\"${a} ? ${b} : *{(false)}\">",
+                    "<p th:text=\"${S + 1}\">",
+                    "<p th:if=\"${a ? 'false' : b}\">",
+                    "<p th:unless=\"${a ? 'true' : b}\">",
+                    "<p th:unless=\"${a ? b : 'true'}\">",
+                    "<p th:if=\"${a} ? 'false' : ${b}\">",
+                    "<p data-th-unless=\"${a ? 'false' : b}\">",
+                    "<p th:if=\"${a ? 'False' : b}\">",
+                    "<p th:if=\"${a ? b : 'FALSE'}\">",
+                    "<p th:unless=\"${a ? b : ' true '}\">",
+                    "<p th:if=\"${a} ? |false| : ${b}\">",
+                    "<p th:unless=\"${a} ? ${b} : |True|\">",
+                    "<p th:if=\"${a} ? |${false}| : ${b}\">",
+                    "<p th:unless=\"${a} ? ${b} : | ${true} |\">",
                     "<style th:inline=\"css\">a { b: [(${#strings.trim(theme.fontWeb)})]; }</style>"
                 })
         void FS_1(String template) {
             failsWith(TemplateRules.fs1("pages/example.html", template), "[FS-1] ");
+        }
+
+        @Test
+        void FS_1_메시지에_발견한_식과_이유가_나온다() {
+            assertThat(TemplateRules.fs1(
+                            "pages/example.html",
+                            "<p th:switch=\"${span.kind + ''}\"><strong th:case=\"BOLD\">x</strong></p>"))
+                    .containsExactly(
+                            ExpressionRule.message("pages/example.html: th:switch=\"${span.kind + ''}\"", "th:switch"),
+                            ExpressionRule.message("pages/example.html: th:case=\"BOLD\"", "th:case"));
+            assertThat(TemplateRules.fs1("pages/example.html", "<p th:text=\"${span.kind + ''}\">"))
+                    .singleElement()
+                    .asString()
+                    .contains("${span.kind + ''}", "빈 글자 잇기");
+            assertThat(TemplateRules.fs1("pages/example.html", "<p th:text=\"|${span.kind}|\">"))
+                    .singleElement()
+                    .asString()
+                    .contains("|${span.kind}|", "빈 글자 치환");
+            assertThat(TemplateRules.fs1("pages/example.html", "<p th:if=\"${a ? b : false}\">"))
+                    .singleElement()
+                    .asString()
+                    .contains("${a ? b : false}", "true·false가 있는 3항");
         }
 
         @Test
@@ -158,7 +205,13 @@ class TemplateRulesTest {
                     + "<p th:if=\"${!#lists.isEmpty(digest.top10)}\" th:each=\"card : ${digest.top10}\""
                     + " th:text=\"|★ ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|\">"
                     + "<div th:replace=\"~{fragments/card :: full-card(${card})}\"></div>[[${site.name}]]"
-                    + "<p th:if='${card.full}'></p><a th:href=\"@{/archive/{date}(date=${digest.date})}\"></a>";
+                    + "<p th:if='${card.full}'></p><a th:href=\"@{/archive/{date}(date=${digest.date})}\"></a>"
+                    + "<p th:text=\"${' · ' + s.title}\" th:href=\"|#${s.anchorId}|\">"
+                    + "<span th:text=\"|${s.number}.|\"></span><p th:text=\"${x != null ? '보기' : '없음'}\">"
+                    + "<p th:text=\"|${x} ${y}|\"></p><p th:text=\"${E + 'x'}\"></p>"
+                    + "<p th:attr=\"aria-invalid=${e} ? 'true' : null\"></p>"
+                    + "<p th:text=\"${a ? 'true' : 'false'}\"></p><p th:if=\"${a != null ? b : c}\"></p>"
+                    + "<p th:value=\"${a ? 'False' : b}\"></p><p th:text=\"${a} ? |false| : ${b}\"></p>";
             assertThat(TemplateRules.fs1("pages/example.html", ok)).isEmpty();
         }
 
