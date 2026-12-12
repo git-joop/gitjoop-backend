@@ -23,7 +23,7 @@ public final class AlertSamples {
             case REPO_INFO_FAILED -> "레포 정보를 하나도 받지 못했습니다. 대상 120개. 첫 실패 이유: RepoInfoClientException";
             case DEPLOY_DONE -> "Resend: 정상 (메시지 ID 4ef9a417-02e9-4d39-ad75-9611e0fcc33c)\n디스코드: 정상";
             case RESEND_CHECK_FAILED ->
-                "05:00 배치 시작 때 Resend 연결 확인이 실패했습니다: HTTP 403 validation_error\n\n"
+                "05:00 배치 시작 때 Resend 연결 확인이 실패했습니다: Resend 발송 요청이 실패했습니다: HTTP 403 validation_error\n\n"
                         + "수집·분석은 그대로 하고 08:00 발송도 그대로 시도합니다. RESEND_API_KEY와 보내는 도메인 인증을 확인해 주세요.";
             case DISCORD_CHECK_FAILED ->
                 "05:00 배치 시작 때 디스코드 웹훅 확인이 실패했습니다: HTTP 404\n\n"
