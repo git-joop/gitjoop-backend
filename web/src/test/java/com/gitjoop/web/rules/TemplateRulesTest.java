@@ -160,6 +160,13 @@ class TemplateRulesTest {
                     "<p th:unless=\"${a ? b : 'true'}\">",
                     "<p th:if=\"${a} ? 'false' : ${b}\">",
                     "<p data-th-unless=\"${a ? 'false' : b}\">",
+                    "<p th:if=\"${a ? 'False' : b}\">",
+                    "<p th:if=\"${a ? b : 'FALSE'}\">",
+                    "<p th:unless=\"${a ? b : ' true '}\">",
+                    "<p th:if=\"${a} ? |false| : ${b}\">",
+                    "<p th:unless=\"${a} ? ${b} : |True|\">",
+                    "<p th:if=\"${a} ? |${false}| : ${b}\">",
+                    "<p th:unless=\"${a} ? ${b} : | ${true} |\">",
                     "<style th:inline=\"css\">a { b: [(${#strings.trim(theme.fontWeb)})]; }</style>"
                 })
         void FS_1(String template) {
@@ -203,7 +210,8 @@ class TemplateRulesTest {
                     + "<span th:text=\"|${s.number}.|\"></span><p th:text=\"${x != null ? '보기' : '없음'}\">"
                     + "<p th:text=\"|${x} ${y}|\"></p><p th:text=\"${E + 'x'}\"></p>"
                     + "<p th:attr=\"aria-invalid=${e} ? 'true' : null\"></p>"
-                    + "<p th:text=\"${a ? 'true' : 'false'}\"></p><p th:if=\"${a != null ? b : c}\"></p>";
+                    + "<p th:text=\"${a ? 'true' : 'false'}\"></p><p th:if=\"${a != null ? b : c}\"></p>"
+                    + "<p th:value=\"${a ? 'False' : b}\"></p><p th:text=\"${a} ? |false| : ${b}\"></p>";
             assertThat(TemplateRules.fs1("pages/example.html", ok)).isEmpty();
         }
 

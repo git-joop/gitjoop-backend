@@ -2,6 +2,7 @@ package com.gitjoop.web.rules;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,6 +31,7 @@ final class ExpressionRule {
     static final Pattern EACH_PREFIX = Pattern.compile("^\\s*\\w+(?:\\s*,\\s*\\w+)?\\s*:");
     static final Pattern BOOLEAN_LITERAL = Pattern.compile("\\b(?:true|false)\\b");
     static final Pattern BOOLEAN_ONLY = Pattern.compile("[(\\s]*(true|false)[)\\s]*");
+    static final Pattern BOOLEAN_VALUE = Pattern.compile("[$*]\\{[(\\s]*(true|false)[)\\s]*}");
     static final Pattern EMPTY_CONCAT = Pattern.compile("(?s).*\\x03\\s*\\+.*|.*\\+\\s*\\x03.*");
     static final String VALUE = " \u0001 ";
     static final String TEXT = " \u0002 ";
@@ -91,20 +93,23 @@ final class ExpressionRule {
     }
 
     /**
-     * {@code th:if}·{@code th:unless}에서 Thymeleaf는 글자 {@code 'true'}·{@code 'false'}를 불리언으로 읽으므로, 그 글자를 리터럴
+     * {@code th:if}·{@code th:unless}에서 Thymeleaf는 글자를 앞뒤 공백을 떼고 소문자로 바꿔 {@code true}·{@code false}로 읽으므로
+     * ({@code EvaluationUtils.evaluateAsBoolean}), 그렇게 읽히는 글자 {@code '…'}와 치환 {@code |…|}({@code |${false}|} 포함)를 리터럴
      * {@code true}·{@code false}로 바꿔 불리언 3항 검사가 보게 한다.
      */
     static String unquoteBooleans(String expression) {
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < expression.length()) {
-            if (expression.charAt(i) == '\'') {
-                int end = endOfLiteral(expression, i);
+            char c = expression.charAt(i);
+            if (c == '\'' || c == '|') {
+                int end = c == '\'' ? endOfLiteral(expression, i) : expression.indexOf('|', i + 1);
+                end = end < 0 ? expression.length() - 1 : end;
                 String literal = expression.substring(i, end + 1);
-                out.append(
-                        literal.equals("'true'") || literal.equals("'false'")
-                                ? " " + literal.replace("'", "") + " "
-                                : literal);
+                String content = literal.length() < 2 ? "" : literal.substring(1, literal.length() - 1);
+                String text = c == '|' ? BOOLEAN_VALUE.matcher(content).replaceAll("$1") : content;
+                String word = text.strip().toLowerCase(Locale.ROOT);
+                out.append(word.equals("true") || word.equals("false") ? " " + word + " " : literal);
                 i = end + 1;
             } else {
                 out.append(expression.charAt(i++));

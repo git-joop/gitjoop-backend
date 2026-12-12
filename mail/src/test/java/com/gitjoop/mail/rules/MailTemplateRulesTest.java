@@ -128,6 +128,13 @@ class MailTemplateRulesTest {
                     "<td th:unless=\"${a ? b : 'true'}\">",
                     "<td th:if=\"${a} ? 'false' : ${b}\">",
                     "<td data-th-unless=\"${a ? 'false' : b}\">",
+                    "<td th:if=\"${a ? 'False' : b}\">",
+                    "<td th:if=\"${a ? b : 'FALSE'}\">",
+                    "<td th:unless=\"${a ? b : ' true '}\">",
+                    "<td th:if=\"${a} ? |false| : ${b}\">",
+                    "<td th:unless=\"${a} ? ${b} : |True|\">",
+                    "<td th:if=\"${a} ? |${false}| : ${b}\">",
+                    "<td th:unless=\"${a} ? ${b} : | ${true} |\">",
                     "[[${#strings.toUpperCase(site.name)}]]"
                 })
         void FS_1(String template) {
@@ -167,7 +174,8 @@ class MailTemplateRulesTest {
                     + "<td th:text=\"|${s.number}.|\"></td><td th:text=\"${x != null ? '보기' : '없음'}\">"
                     + "<td th:text=\"|${x} ${y}|\"></td><td th:text=\"${E + 'x'}\"></td>"
                     + "<td th:attr=\"aria-invalid=${e} ? 'true' : null\"></td>"
-                    + "<td th:text=\"${a ? 'true' : 'false'}\"></td><td th:if=\"${a != null ? b : c}\"></td>";
+                    + "<td th:text=\"${a ? 'true' : 'false'}\"></td><td th:if=\"${a != null ? b : c}\"></td>"
+                    + "<td th:value=\"${a ? 'False' : b}\"></td><td th:text=\"${a} ? |false| : ${b}\"></td>";
             assertThat(MailTemplateRules.fs1("mail/example.html", ok)).isEmpty();
         }
 
