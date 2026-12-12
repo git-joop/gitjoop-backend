@@ -28,6 +28,7 @@ import com.gitjoop.core.run.RunAlertRepository;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.mail.check.IntegrationCheckService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,9 +43,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.RejectedExecutionException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -75,6 +78,8 @@ public class DailyBatchRunner {
     private final Clock clock;
     private final LocalTime collectAt;
     private final LocalTime sendAt;
+    private final ObjectProvider<IntegrationCheckService> integrationCheck;
+    private final BatchStartCheckExecutor startCheckExecutor;
 
     public enum LockOwner {
         SCHEDULED,
@@ -100,7 +105,9 @@ public class DailyBatchRunner {
             RunAlertRepository runAlerts,
             DigestService digests,
             Clock clock,
-            GitjoopProperties properties) {
+            GitjoopProperties properties,
+            ObjectProvider<IntegrationCheckService> integrationCheck,
+            BatchStartCheckExecutor startCheckExecutor) {
         this.collectStep = collectStep;
         this.selectStep = selectStep;
         this.detailStep = detailStep;
@@ -114,6 +121,8 @@ public class DailyBatchRunner {
         this.clock = clock;
         this.collectAt = properties.schedule().collectAt();
         this.sendAt = properties.schedule().sendAt();
+        this.integrationCheck = integrationCheck;
+        this.startCheckExecutor = startCheckExecutor;
     }
 
     public boolean tryLock(LocalDate runDate, LockOwner owner) {
@@ -158,6 +167,7 @@ public class DailyBatchRunner {
             if (local.isBefore(collectStart.plus(START_GRACE))) {
                 transitions.createCollecting(today, now);
                 log.info("하루 배치 시작: {}", today);
+                startIntegrationCheck(today);
             } else if (transitions.createMissed(today, now)) {
                 log.warn(
                         "수집 놓침: {} {}까지 수집을 시작하지 못함",
@@ -183,6 +193,26 @@ public class DailyBatchRunner {
             if (before != null) {
                 sendMissed(today, before);
             }
+        }
+    }
+
+    private void startIntegrationCheck(LocalDate runDate) {
+        IntegrationCheckService check = integrationCheck.getIfAvailable();
+        if (check == null) {
+            return;
+        }
+        try {
+            startCheckExecutor.execute(() -> checkIntegrations(check, runDate));
+        } catch (RejectedExecutionException e) {
+            log.warn("배치 시작 외부 연동 확인을 시작하지 못함 ({}): 앱이 닫히는 중", runDate);
+        }
+    }
+
+    private static void checkIntegrations(IntegrationCheckService check, LocalDate runDate) {
+        try {
+            check.checkOnBatchStart(runDate);
+        } catch (RuntimeException e) {
+            log.error("배치 시작 외부 연동 확인 실패 ({}, {})", runDate, LogSafe.describe(e));
         }
     }
 

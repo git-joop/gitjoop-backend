@@ -41,6 +41,11 @@ class RunnerTestApplication {
     }
 
     @Bean
+    BatchStartCheckExecutor batchStartCheckExecutor() {
+        return BatchStartCheckExecutor.sync();
+    }
+
+    @Bean
     SiteView siteView(GitjoopProperties properties) {
         GitjoopProperties.Site site = properties.site();
         return new SiteView(site.name(), properties.publicBaseUrl(), site.contact(), site.mailProcessor());

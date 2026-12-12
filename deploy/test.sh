@@ -121,6 +121,11 @@ for env, (c, project, volume, ports, memory) in expected.items():
 
 check(prod["services"]["app"]["environment"].get("SPRING_PROFILES_ACTIVE") is None, "prod: 프로필이 켜져 있음")
 check(dev["services"]["app"]["environment"].get("SPRING_PROFILES_ACTIVE") == "dev", "dev: SPRING_PROFILES_ACTIVE")
+# design/01-backend-setup.md §5.5 "정한 것 3": 외부 연동 확인은 운영 앱만 켠다
+check(prod["services"]["app"]["environment"].get("GITJOOP_INTEGRATIONCHECK_ENABLED") == "true",
+      f"prod: GITJOOP_INTEGRATIONCHECK_ENABLED {prod['services']['app']['environment'].get('GITJOOP_INTEGRATIONCHECK_ENABLED')}")
+check("GITJOOP_INTEGRATIONCHECK_ENABLED" not in dev["services"]["app"]["environment"],
+      f"dev: GITJOOP_INTEGRATIONCHECK_ENABLED {dev['services']['app']['environment'].get('GITJOOP_INTEGRATIONCHECK_ENABLED')}")
 binds = [(m["source"], m["target"]) for m in dev["services"]["app"].get("volumes", []) if m["type"] == "bind"]
 check(len(binds) == 1 and binds[0][0].endswith("/var/dev-outbox") and binds[0][1] == "/app/var", f"dev: /app/var 바인딩 {binds}")
 check(not prod["services"]["app"].get("volumes"), "prod: app에 볼륨이 있음")
@@ -128,7 +133,7 @@ print("\n".join(errors))
 sys.exit(1 if errors else 0)
 PY
 )"; then
-    pass "모든 ports가 127.0.0.1:, 포트·메모리·oom_score_adj·이름·볼륨이 §11.2·§11.3과 같음, db에 ports 없음"
+    pass "모든 ports가 127.0.0.1:, 포트·메모리·oom_score_adj·이름·볼륨이 §11.2·§11.3과 같음, db에 ports 없음, 외부 연동 확인은 운영만 true"
   else
     bad "compose 값: $out"
   fi
