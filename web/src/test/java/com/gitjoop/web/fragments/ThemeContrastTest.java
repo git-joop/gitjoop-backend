@@ -13,22 +13,25 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * FE-001 수용 기준: 글자 명암비 4.5:1 이상(라이트·다크). 04-ui-design.md §6 "글자와 링크의 명암비는 4.5:1 이상".
- * theme.yml에서 글자로 쓰이는 토큰과 그 배경 토큰의 모든 쌍을 WCAG 2 상대 휘도 공식으로 잰다.
+ * 글자 명암비 4.5:1 이상(라이트·다크). DESIGN.md §2.2의 재는 쌍을 theme.yml 값으로 WCAG 2 상대 휘도 공식으로 잰다.
  */
 class ThemeContrastTest {
 
     static final double MIN_RATIO = 4.5;
 
+    static final List<String> SURFACES = List.of("bg", "surface", "paper");
+
     /** 글자 토큰 → 그 글자가 놓이는 배경 토큰들. */
     static final Map<String, List<String>> PAIRS = Map.ofEntries(
-            Map.entry("text", List.of("bg", "surface")),
-            Map.entry("text-muted", List.of("bg", "surface")),
-            Map.entry("accent", List.of("bg", "surface")), // 링크
-            Map.entry("up", List.of("bg", "surface")),
-            Map.entry("down", List.of("bg", "surface")),
-            Map.entry("error", List.of("bg", "surface")),
-            Map.entry("on-accent", List.of("accent")), // 주 버튼
+            Map.entry("text", SURFACES),
+            Map.entry("text-muted", SURFACES),
+            Map.entry("star-text", SURFACES),
+            Map.entry("link", SURFACES),
+            Map.entry("up", SURFACES),
+            Map.entry("down", SURFACES),
+            Map.entry("error", SURFACES),
+            Map.entry("on-accent", List.of("accent")),
+            Map.entry("on-star", List.of("star")),
             Map.entry("preview-text", List.of("preview-bg")));
 
     static Stream<Arguments> pairs() {

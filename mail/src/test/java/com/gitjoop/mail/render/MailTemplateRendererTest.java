@@ -14,7 +14,8 @@ class MailTemplateRendererTest {
 
     private final MailTemplateRenderer renderer = new MailTemplateRenderer();
     private final DigestView digest = new SampleViews("https://gitjoop.test").digestFull();
-    private final ThemeView theme = new ThemeView(Map.of("accent", "#2f6fed"), Map.of(), "sans", "sans", "깃줍");
+    private final ThemeView theme =
+            new ThemeView(Map.of("accent", "#2f6fed"), Map.of(), "sans", "sans", "mono", "sans", "mono", "깃줍");
 
     @Test
     void HTML_템플릿에서_record_필드를_이름으로_읽는다() {
