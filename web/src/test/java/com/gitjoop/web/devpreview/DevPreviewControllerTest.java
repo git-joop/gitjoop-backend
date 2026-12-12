@@ -141,6 +141,8 @@ class DevPreviewControllerTest {
                         "mail/daily.txt",
                         "mail/verify.html",
                         "mail/verify.txt",
+                        "mail/welcome.html",
+                        "mail/welcome.txt",
                         "mail/operator-alert.txt",
                         "admin/runs",
                         "admin/run",

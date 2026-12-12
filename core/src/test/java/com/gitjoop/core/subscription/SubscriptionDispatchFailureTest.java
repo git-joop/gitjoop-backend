@@ -10,6 +10,7 @@ import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
@@ -52,6 +53,9 @@ class SubscriptionDispatchFailureTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    DailyRunRepository runs;
 
     ListAppender<ILoggingEvent> logs;
     Logger serviceLogger;
@@ -103,7 +107,8 @@ class SubscriptionDispatchFailureTest {
     }
 
     private SubscriptionService service(VerificationMailPort port, VerificationMailExecutor executor) {
-        return new SubscriptionService(subscribers, port, executor, transactionManager, clock, properties);
+        return new SubscriptionService(
+                subscribers, port, new RecordingWelcomeMail(), runs, executor, transactionManager, clock, properties);
     }
 
     private void assertWarnWithIdOnly(Long subscriberId, String exceptionName) {

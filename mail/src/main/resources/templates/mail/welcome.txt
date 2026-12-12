@@ -1,0 +1,16 @@
+[[${site.name}]] · 구독을 환영해요
+수신 거부: [[${unsubscribeUrl}]]
+
+구독해 주셔서 고마워요.
+[# th:if="${digest != null}"]매일 아침 8시(KST)에 아래와 같은 메일이 와요.
+아래는 [[${digest.dateLabel}]] 메일의 탑10이에요.
+[/][# th:if="${digest == null}"]매일 아침 8시(KST)에 GitHub Trending 탑10을 한국어로 보내 드려요.
+첫 메일이 나가면 아침 8시에 보내 드릴게요.
+[/][# th:if="${previewMode}"]지금은 준비 기간이라, 정기 메일은 정식 발송이 시작되면 보내드려요.
+[/][# th:if="${digest != null}"]
+[# th:each="card : ${digest.top10}"][# th:insert="~{mail/fragments/card.txt}" /][/][/]
+
+──────────
+지난 메일 모아 보기 → [[${site.baseUrl}]]/archive
+이 메일은 [[${site.name}]]을 구독한 분께 보내요.
+수신 거부: [[${unsubscribeUrl}]]

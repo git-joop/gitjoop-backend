@@ -5,6 +5,8 @@ import static org.mockito.Mockito.mock;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.port.WelcomeMailPort;
+import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
@@ -22,6 +24,8 @@ class SubscriptionServiceWiringTest {
             .withUserConfiguration(CoreConfiguration.class, VerificationMailExecutorConfiguration.class)
             .withBean(SubscriberRepository.class, () -> mock(SubscriberRepository.class))
             .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
+            .withBean(DailyRunRepository.class, () -> mock(DailyRunRepository.class))
+            .withBean(WelcomeMailPort.class, RecordingWelcomeMail::new)
             .withBean(SubscriptionService.class);
 
     @Test

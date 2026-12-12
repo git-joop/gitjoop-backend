@@ -5,6 +5,7 @@ import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,8 @@ public class MailContentRenderer {
     static final String DAILY_TEXT = "mail/daily.txt";
     static final String VERIFY_HTML = "mail/verify.html";
     static final String VERIFY_TEXT = "mail/verify.txt";
+    static final String WELCOME_HTML = "mail/welcome.html";
+    static final String WELCOME_TEXT = "mail/welcome.txt";
     static final String OPERATOR_ALERT_TEXT = "mail/operator-alert.txt";
 
     private static final DateTimeFormatter MONTH_DAY = DateTimeFormatter.ofPattern("M/d");
@@ -42,6 +45,19 @@ public class MailContentRenderer {
                 "[" + site.name() + "] 구독 인증을 완료해 주세요",
                 renderer.render(VERIFY_HTML, model),
                 renderer.render(VERIFY_TEXT, model));
+    }
+
+    public RenderedMail welcome(DigestView digest, String unsubscribeUrl, boolean previewMode) {
+        Map<String, Object> model = new HashMap<>();
+        model.put("digest", digest);
+        model.put("unsubscribeUrl", unsubscribeUrl);
+        model.put("previewMode", previewMode);
+        model.put("site", site);
+        model.put("theme", theme);
+        return new RenderedMail(
+                "[" + site.name() + "] 구독을 환영해요",
+                renderer.render(WELCOME_HTML, model),
+                renderer.render(WELCOME_TEXT, model));
     }
 
     public RenderedMail operatorAlert(OperatorAlertView alert) {

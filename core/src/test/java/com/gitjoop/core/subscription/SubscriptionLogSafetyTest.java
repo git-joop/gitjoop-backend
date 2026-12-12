@@ -14,6 +14,7 @@ import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
@@ -85,6 +86,9 @@ class SubscriptionLogSafetyTest {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    DailyRunRepository runs;
+
     final ConcurrentRecordingMail mail = new ConcurrentRecordingMail();
     ListAppender<ILoggingEvent> logs;
     Logger serviceLogger;
@@ -110,7 +114,14 @@ class SubscriptionLogSafetyTest {
 
     private SubscriptionService serviceWith(SubscriberRepository repository) {
         return new SubscriptionService(
-                repository, mail, VerificationMailExecutor.sync(), transactionManager, clock, properties);
+                repository,
+                mail,
+                new RecordingWelcomeMail(),
+                runs,
+                VerificationMailExecutor.sync(),
+                transactionManager,
+                clock,
+                properties);
     }
 
     private long rowCount() {
