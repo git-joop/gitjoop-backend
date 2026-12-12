@@ -35,6 +35,7 @@ final class ExpressionRule {
     static final String TEXT = " \u0002 ";
     static final String EMPTY_TEXT = " \u0003 ";
     static final List<String> FORBIDDEN_ATTRIBUTES = List.of("with", "switch", "case");
+    static final List<String> CONDITION_ATTRIBUTES = List.of("if", "unless");
     static final List<String> NO_EXPRESSION = List.of("fragment", "remove", "inline", "block");
 
     private ExpressionRule() {}
@@ -62,7 +63,8 @@ final class ExpressionRule {
                     ? assignments(value)
                     : List.of(value);
             for (String part : parts) {
-                for (String reason : reasons(part)) {
+                String expression = CONDITION_ATTRIBUTES.contains(name) ? unquoteBooleans(part) : part;
+                for (String reason : reasons(expression)) {
                     out.add(message(where, reason));
                 }
             }
@@ -86,6 +88,29 @@ final class ExpressionRule {
             return attr.group(3);
         }
         return attr.group(4).replaceFirst("/$", "");
+    }
+
+    /**
+     * {@code th:if}·{@code th:unless}에서 Thymeleaf는 글자 {@code 'true'}·{@code 'false'}를 불리언으로 읽으므로, 그 글자를 리터럴
+     * {@code true}·{@code false}로 바꿔 불리언 3항 검사가 보게 한다.
+     */
+    static String unquoteBooleans(String expression) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < expression.length()) {
+            if (expression.charAt(i) == '\'') {
+                int end = endOfLiteral(expression, i);
+                String literal = expression.substring(i, end + 1);
+                out.append(
+                        literal.equals("'true'") || literal.equals("'false'")
+                                ? " " + literal.replace("'", "") + " "
+                                : literal);
+                i = end + 1;
+            } else {
+                out.append(expression.charAt(i++));
+            }
+        }
+        return out.toString();
     }
 
     static String message(String where, String reason) {
