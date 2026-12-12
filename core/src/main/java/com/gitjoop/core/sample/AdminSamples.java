@@ -583,36 +583,29 @@ public final class AdminSamples {
                                 false,
                                 repoDescription(),
                                 List.of(
-                                        new AdminRepoVersionView("12/2", "ADMIN", "설치 방법이 추가됐어요", true),
-                                        new AdminRepoVersionView("11/20", "REWRITE", "플러그인 기능이 추가됐어요", false),
-                                        new AdminRepoVersionView("11/3", "NEW", null, false)),
+                                        new AdminRepoVersionView("12/2", "관리자 다시 만들기", "설치 방법이 추가됐어요", true),
+                                        new AdminRepoVersionView("11/20", "고쳐 쓰기", "플러그인 기능이 추가됐어요", false),
+                                        new AdminRepoVersionView("11/3", "새로 만들기", null, false)),
                                 List.of(
                                         new AdminRepoCallView(
                                                 "12/2",
-                                                "ADMIN",
-                                                "OK",
+                                                "관리자 다시 만들기",
+                                                "성공",
                                                 null,
                                                 "$0.08",
                                                 null,
                                                 "{\n  \"summary\": \"코드를 빠르게 검사하는 린터예요.\"\n}"),
                                         new AdminRepoCallView(
                                                 "11/28",
-                                                "JUDGE",
-                                                "OK",
+                                                "고쳐 쓸지 판단",
+                                                "성공",
                                                 "영향 없음: 배지와 버전 숫자만 바뀌었어요",
                                                 "$0.01",
                                                 null,
                                                 "{\"affects\": false}"),
                                         new AdminRepoCallView(
-                                                "11/25",
-                                                "REWRITE",
-                                                "FAILED",
-                                                null,
-                                                null,
-                                                "호출 실패: Read timed out",
-                                                null),
-                                        new AdminRepoCallView(
-                                                "11/24", "REWRITE", "SKIPPED_COST", null, null, null, null))));
+                                                "11/25", "고쳐 쓰기", "실패", null, null, "호출 실패: Read timed out", null),
+                                        new AdminRepoCallView("11/24", "고쳐 쓰기", "한도로 미룸", null, null, null, null))));
             case "hidden" ->
                 new AdminScreen<>(
                         adminHeader(RunEnvironment.PRODUCTION),
@@ -622,9 +615,9 @@ public final class AdminSamples {
                                 "숨김",
                                 true,
                                 repoDescription(),
-                                List.of(new AdminRepoVersionView("11/28", "NEW", null, true)),
+                                List.of(new AdminRepoVersionView("11/28", "새로 만들기", null, true)),
                                 List.of(new AdminRepoCallView(
-                                        "11/28", "NEW", "OK", null, "$0.07", null, "{\"summary\": \"UI 조각 모음\"}"))));
+                                        "11/28", "새로 만들기", "성공", null, "$0.07", null, "{\"summary\": \"UI 조각 모음\"}"))));
             case "none" ->
                 new AdminScreen<>(
                         adminHeader(RunEnvironment.DEVELOPMENT),
@@ -637,8 +630,8 @@ public final class AdminSamples {
                                 List.of(),
                                 List.of(new AdminRepoCallView(
                                         "12/2",
-                                        "NEW",
-                                        "FAILED",
+                                        "새로 만들기",
+                                        "실패",
                                         null,
                                         "$0.03",
                                         "응답을 읽을 수 없음: JSON이 아님 (Unexpected character)",
@@ -674,13 +667,13 @@ public final class AdminSamples {
     private static AdminRepoDescriptionView repoDescription() {
         return new AdminRepoDescriptionView(
                 "12/2",
-                "ADMIN",
+                "관리자 다시 만들기",
                 "개발 도구",
                 "코드를 빠르게 검사하는 린터예요.",
                 List.of("여러 언어 검사", "자동 고침", "플러그인"),
                 List.of("코드에서 실수를 찾아 알려 주는 도구예요. **Rust**로 만들어 빨라요."),
                 List.of("파일을 읽어 규칙마다 검사하고, 고칠 수 있는 것은 `--fix`로 바로 고쳐요."),
-                List.of("1. 읽기 — 파일을 읽어요", "2. 검사 — 규칙을 적용해요", "3. 고치기 — 결과를 써요"),
+                List.of("읽기 — 파일을 읽어요", "검사 — 규칙을 적용해요", "고치기 — 결과를 써요"),
                 List.of("큰 코드베이스를 빠르게 검사하고 싶은 개발자에게 맞아요."),
                 "설치 방법이 추가됐어요");
     }

@@ -149,7 +149,7 @@ class AdminSampleViewsTest {
         assertThat(described.description()).isNotNull();
         assertThat(described.hasImage()).isTrue();
         assertThat(described.imageHidden()).isFalse();
-        assertThat(described.calls()).extracting(AdminRepoCallView::status).contains("OK", "FAILED", "SKIPPED_COST");
+        assertThat(described.calls()).extracting(AdminRepoCallView::statusLabel).contains("성공", "실패", "한도로 미룸");
         var hidden = samples.adminRepo("hidden").model();
         assertThat(hidden.imageHidden()).isTrue();
         assertThat(hidden.imageUrl()).isEqualTo("/admin/repos/byte/dance-ui/image");

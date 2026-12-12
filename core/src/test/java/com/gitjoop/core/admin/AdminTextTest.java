@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.core.delivery.DeliveryCount;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
+import com.gitjoop.core.describe.DescriptionCallKind;
+import com.gitjoop.core.describe.DescriptionCallStatus;
+import com.gitjoop.core.describe.DescriptionKind;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
@@ -12,6 +15,7 @@ import com.gitjoop.core.trending.TrendingSnapshot;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -72,5 +76,23 @@ class AdminTextTest {
         assertThat(AdminText.analyzedAt(AT)).isEqualTo("12/3 06:12");
         assertThat(AdminText.analyzedAt(null)).isNull();
         assertThat(AdminText.alert("ALL_SHORT", AT)).isEqualTo("ALL_SHORT 06:12");
+    }
+
+    @Test
+    void 판_종류는_모든_값에_04_표의_라벨이_있다() {
+        assertThat(Arrays.stream(DescriptionKind.values()).map(AdminText::kindLabel))
+                .containsExactly("새로 만들기", "고쳐 쓰기", "관리자 다시 만들기");
+    }
+
+    @Test
+    void 호출_종류는_모든_값에_04_표의_라벨이_있다() {
+        assertThat(Arrays.stream(DescriptionCallKind.values()).map(AdminText::kindLabel))
+                .containsExactly("새로 만들기", "고쳐 쓸지 판단", "고쳐 쓰기", "관리자 다시 만들기");
+    }
+
+    @Test
+    void 호출_상태는_모든_값에_04_표의_라벨이_있다() {
+        assertThat(Arrays.stream(DescriptionCallStatus.values()).map(AdminText::statusLabel))
+                .containsExactly("성공", "실패", "한도로 미룸");
     }
 }

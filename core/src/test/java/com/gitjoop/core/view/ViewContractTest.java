@@ -220,15 +220,15 @@ class ViewContractTest {
                                 + "List<AdminRepoCallView> calls"),
                 Arguments.of(
                         AdminRepoDescriptionView.class,
-                        "String dateLabel, String kind, String categoryLabel, String summary, List<String> features, "
+                        "String dateLabel, String kindLabel, String categoryLabel, String summary, List<String> features, "
                                 + "List<String> what, List<String> how, List<String> flow, List<String> who, "
                                 + "String changeNote"),
                 Arguments.of(
                         AdminRepoVersionView.class,
-                        "String dateLabel, String kind, String changeNote, boolean current"),
+                        "String dateLabel, String kindLabel, String changeNote, boolean current"),
                 Arguments.of(
                         AdminRepoCallView.class,
-                        "String dateLabel, String kind, String status, String judgement, String cost, "
+                        "String dateLabel, String kindLabel, String statusLabel, String judgement, String cost, "
                                 + "String failureReason, String aiRawOutput"),
                 Arguments.of(
                         AdminConfirmView.class,
