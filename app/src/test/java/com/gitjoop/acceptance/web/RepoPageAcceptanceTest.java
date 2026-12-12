@@ -80,9 +80,9 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         Page page = open("/repos/" + REPO);
         String main = page.main();
 
+        assertThat(page.mainText()).contains("가장 최근 소개 · 11/24");
         assertThat(main)
                 .contains(
-                        "가장 최근 소개 · 11/24",
                         REPO + " hook " + DAY_3,
                         REPO + " 한 줄 소개 " + DAY_3,
                         REPO + " 쉬운 설명 " + DAY_3,

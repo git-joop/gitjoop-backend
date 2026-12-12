@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -58,6 +59,19 @@ abstract class WebAcceptanceSupport extends AcceptanceTest {
             int end = html.indexOf("</main>", start);
             assertThat(start).as("<main>이 있다").isGreaterThanOrEqualTo(0);
             return html.substring(start, end);
+        }
+
+        /** {@code <main>} 본문의 보이는 글자(jsoup {@code text()}). */
+        String mainText() {
+            return Jsoup.parseBodyFragment(main()).text();
+        }
+
+        /** {@link #block}과 같은 범위의 보이는 글자(jsoup {@code text()}). 그 요소의 여는 태그부터 읽는다. */
+        String blockText(String id, String... nextIds) {
+            String block = block(id, nextIds);
+            int start = indexOfId(id);
+            int tag = html.lastIndexOf('<', start);
+            return Jsoup.parseBodyFragment(html.substring(tag, start) + block).text();
         }
 
         /** {@code id="..."}를 단 요소의 시작 위치. 없으면 -1. */
