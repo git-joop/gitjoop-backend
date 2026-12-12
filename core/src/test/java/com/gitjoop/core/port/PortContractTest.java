@@ -17,6 +17,12 @@ class PortContractTest {
     }
 
     @Test
+    void 운영자_알림_연결_확인은_RuntimeException을_선언한다() throws NoSuchMethodException {
+        assertThat(OperatorAlertPort.class.getMethod("checkConnection").getExceptionTypes())
+                .contains(RuntimeException.class);
+    }
+
+    @Test
     void 확인_메일은_MailDeliveryException을_선언한다() throws NoSuchMethodException {
         assertThat(VerificationMailPort.class
                         .getMethod("sendVerificationMail", String.class, String.class)

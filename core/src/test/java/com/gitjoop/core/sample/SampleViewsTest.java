@@ -220,6 +220,13 @@ class SampleViewsTest {
     }
 
     @Test
+    void Resend_연결_확인_실패_알림_첫_문장은_실제_문구다() {
+        assertThat(alerts.alert(AlertType.RESEND_CHECK_FAILED).message())
+                .startsWith(
+                        "05:00 배치 시작 때 Resend 연결 확인이 실패했습니다: " + "Resend 발송 요청이 실패했습니다: HTTP 403 validation_error\n");
+    }
+
+    @Test
     void 없는_시나리오는_예외() {
         assertThatThrownBy(() -> samples.digest("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }

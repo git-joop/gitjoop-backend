@@ -100,6 +100,9 @@ class RepoInfoRefresherTest {
         public void sendAlert(AlertType type, LocalDate date, String message) {
             sent.add(new Alert(type, date, message));
         }
+
+        @Override
+        public void checkConnection() {}
     }
 
     static class RecordingPauser implements Pauser {

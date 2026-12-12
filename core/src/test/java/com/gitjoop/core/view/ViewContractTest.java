@@ -113,7 +113,10 @@ class ViewContractTest {
                         "AI_COST_LIMIT",
                         "ALL_SHORT",
                         "STEP_FAILED",
-                        "REPO_INFO_FAILED");
+                        "REPO_INFO_FAILED",
+                        "DEPLOY_DONE",
+                        "RESEND_CHECK_FAILED",
+                        "DISCORD_CHECK_FAILED");
     }
 
     /** §3의 "…로 삭제" 주석에 적힌 record·필드가 남아 있지 않다 (BE-016). */

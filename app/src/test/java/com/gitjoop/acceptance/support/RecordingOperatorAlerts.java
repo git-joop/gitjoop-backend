@@ -7,6 +7,7 @@ import com.gitjoop.mail.alert.OperatorAlertException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 운영자 알림을 기록하는 가짜 {@link OperatorAlertPort} (BE-031). 디스코드를 부르지 않는다.
@@ -26,6 +27,7 @@ public class RecordingOperatorAlerts implements OperatorAlertPort {
 
     private final String siteName;
     private final List<Alert> sent = new CopyOnWriteArrayList<>();
+    private final AtomicInteger connectionChecks = new AtomicInteger();
     private volatile boolean failing;
 
     public RecordingOperatorAlerts(String siteName) {
@@ -34,10 +36,11 @@ public class RecordingOperatorAlerts implements OperatorAlertPort {
 
     public void reset() {
         sent.clear();
+        connectionChecks.set(0);
         failing = false;
     }
 
-    /** 이후 알림은 기록만 하고 보내기에 실패한다. */
+    /** 이후 알림은 기록만 하고 보내기에 실패한다. 연결 확인({@link #checkConnection()})도 실패한다. */
     public void failAll() {
         failing = true;
     }
@@ -56,6 +59,19 @@ public class RecordingOperatorAlerts implements OperatorAlertPort {
         sent.add(new Alert(type, date, message, OperatorAlertContent.of(siteName, type, date, message)));
         if (failing) {
             throw new OperatorAlertException("가짜 운영자 알림 실패 (acceptance)");
+        }
+    }
+
+    /** {@link #checkConnection()}을 부른 횟수 (실패 포함, BE-061). */
+    public int connectionChecks() {
+        return connectionChecks.get();
+    }
+
+    @Override
+    public void checkConnection() {
+        connectionChecks.incrementAndGet();
+        if (failing) {
+            throw new OperatorAlertException("가짜 운영자 알림 연결 확인 실패 (acceptance)");
         }
     }
 }
