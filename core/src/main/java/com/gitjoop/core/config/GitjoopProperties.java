@@ -9,8 +9,10 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import org.hibernate.validator.constraints.time.DurationMin;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -28,7 +30,8 @@ public record GitjoopProperties(
         @Valid @NotNull @DefaultValue Subscription subscription,
         @Valid @NotNull @DefaultValue Bounce bounce,
         @Valid @NotNull @DefaultValue Theme theme,
-        @Valid @NotNull @DefaultValue Secrets secrets) {
+        @Valid @NotNull @DefaultValue Secrets secrets,
+        @Valid @NotNull @DefaultValue Describe describe) {
 
     static final String PUBLIC_BASE_URL_PATTERN =
             "https://[^/\\s?#]+(/\\S*)?|http://(localhost|127\\.0\\.0\\.1)(:\\d+)?(/\\S*)?";
@@ -81,6 +84,8 @@ public record GitjoopProperties(
     public record Theme(
             @NotBlank @DefaultValue("classpath:theme/theme.yml")
             String location) {}
+
+    public record Describe(@Nullable LocalDate since) {}
 
     public record Secrets(
             String githubToken,

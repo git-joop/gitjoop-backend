@@ -1,0 +1,16 @@
+{
+  "summary": "로컬 개발용 가짜 레포 설명이에요",
+  "features": ["가짜 기능 하나", "가짜 기능 둘", "가짜 기능 셋"],
+  "category": "DEV_TOOLS",
+  "what": ["로컬에서 화면을 확인하려고 만든 **가짜** 레포 설명이에요."],
+  "how": {
+    "paragraphs": ["실제 AI를 부르지 않고 `local/describe/response.json`을 그대로 돌려줘요."],
+    "flow": [
+      {"name": "배치 실행", "description": "관리 페이지에서 레포 설명 작업을 돌려요"},
+      {"name": "가짜 응답", "description": "정해진 응답을 받아요"},
+      {"name": "저장", "description": "새 판으로 저장해요"}
+    ]
+  },
+  "who": ["화면을 만드는 개발자에게 맞아요."],
+  "changeNote": "로컬 가짜 응답으로 다시 썼어요"
+}

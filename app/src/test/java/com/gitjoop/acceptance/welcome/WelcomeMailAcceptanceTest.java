@@ -264,6 +264,7 @@ class WelcomeMailAcceptanceTest extends WelcomeAcceptanceSupport {
                 p.subscription(),
                 p.bounce(),
                 p.theme(),
-                p.secrets());
+                p.secrets(),
+                p.describe());
     }
 }

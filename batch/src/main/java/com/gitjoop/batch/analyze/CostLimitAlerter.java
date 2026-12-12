@@ -1,7 +1,7 @@
 package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.config.GitjoopProperties;
-import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRun;
@@ -23,7 +23,7 @@ class CostLimitAlerter {
 
     private static final Logger log = LoggerFactory.getLogger(CostLimitAlerter.class);
 
-    private final IntroductionRepository introductions;
+    private final RepoDescriptionCallRepository calls;
     private final OperatorAlertPort alerts;
     private final GitjoopProperties properties;
     private final EntityManager em;
@@ -31,13 +31,13 @@ class CostLimitAlerter {
     private final Clock clock;
 
     CostLimitAlerter(
-            IntroductionRepository introductions,
+            RepoDescriptionCallRepository calls,
             OperatorAlertPort alerts,
             GitjoopProperties properties,
             EntityManager em,
             PlatformTransactionManager transactionManager,
             Clock clock) {
-        this.introductions = introductions;
+        this.calls = calls;
         this.alerts = alerts;
         this.properties = properties;
         this.em = em;
@@ -46,10 +46,8 @@ class CostLimitAlerter {
     }
 
     BigDecimal spentInDb(long runId) {
-        return Objects.requireNonNull(tx.execute(status -> {
-            BigDecimal sum = introductions.sumCostUsdOfRun(runId);
-            return sum == null ? BigDecimal.ZERO : sum;
-        }));
+        return Objects.requireNonNull(tx.execute(
+                status -> calls.dailyAiCost(em.find(DailyRun.class, runId).getRunDate())));
     }
 
     boolean overLimit(BigDecimal spent) {

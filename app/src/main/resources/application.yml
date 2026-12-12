@@ -37,6 +37,8 @@ gitjoop:
     input-price-per-mtok: 4
     output-price-per-mtok: 20
     daily-cost-limit-usd: 5
+  describe:
+    since: ${GITJOOP_DESCRIBE_SINCE:}
   subscription:
     verification-ttl: 24h
     daily-verification-mail-limit: 3
