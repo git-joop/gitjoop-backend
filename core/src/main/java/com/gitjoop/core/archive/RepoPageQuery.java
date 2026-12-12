@@ -178,7 +178,7 @@ public class RepoPageQuery {
         return new LatestDetailView(
                 DisplayText.fullDateLabel(date) + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개",
                 dayUrl(date, anchorId),
-                DisplayText.monthDayLabel(date) + " 날짜별 소개에서 전체 보기 →",
+                DisplayText.monthDayLabel(date) + " 소개 전체 보기 →",
                 assembler.card(row, date, CardKind.FULL));
     }
 

@@ -5,31 +5,97 @@
 <header th:replace="~{fragments/header :: header(reposCurrent=true)}"></header>
 <main class="page">
     <div class="container">
-        <section class="section">
-            <h1 th:text="${repo.fullName}">owner/repo-name</h1>
-            <p><a class="button button--small" th:href="${repo.githubUrl}">GitHub에서 보기 ↗</a></p>
-            <p th:if="${repo.summary != null}" th:text="${repo.summary}">한 문장 설명</p>
-        </section>
-
-        <section class="section" th:if="${repo.latestDetail != null}">
-            <h2 class="section__title">가장 최근 자세한 분석 · <span th:text="${repo.latestDetail.headingNote}">2026년 11월 20일 2위로 소개</span></h2>
-            <article th:replace="~{fragments/card :: intro-card(${repo.latestDetail.card})}"></article>
-        </section>
-
-        <section class="section" th:if="${repo.latestDetail == null}">
-            <p class="muted">아직 자세히 소개한 적이 없어요</p>
-        </section>
-
-        <section class="section">
-            <h2 class="section__title">소개 이력</h2>
-            <div class="row" th:each="l : ${repo.log}">
-                <span class="num"><a th:href="${l.dayUrl}" th:text="${l.dateLabel}">2026년 11월 25일</a></span>
-                <span aria-hidden="true">·</span>
-                <span th:text="${l.rankLabel}">2위</span>
-                <span aria-hidden="true">·</span>
-                <span th:if="${l.shortOnly}">짧은 소개만 보낸 날</span>
-                <span th:unless="${l.shortOnly}" th:text="${l.line}">그날 한 줄</span>
+        <section class="section repo-head">
+            <p class="repo-head__back small"><a th:href="@{/archive}">← 레포 아카이브</a></p>
+            <img class="repo-image" th:if="${repo.image != null}" th:src="@{${repo.image.url}}" th:width="${repo.image.width}" th:height="${repo.image.height}" th:alt="${repo.image.alt}" alt="owner/name 레포 이미지">
+            <div class="repo-head__title">
+                <span class="tile tile--head" th:if="${repo.image == null}" th:classappend="|tile--${repo.tile.tone}|" aria-hidden="true" th:text="${repo.tile.letter}">A</span>
+                <h1 th:text="${repo.fullName}">owner/name</h1>
             </div>
+            <p class="repo-head__summary" th:if="${repo.summary != null}" th:text="${repo.summary}">한 문장 설명</p>
+            <p class="repo-head__meta">
+                <span th:if="${repo.language != null}" th:text="${repo.language}">TypeScript</span>
+                <span class="repo-head__tag" th:if="${repo.categoryLabel != null}" th:text="${repo.categoryLabel}">개발 도구</span>
+                <span th:unless="${#lists.isEmpty(repo.topics)}"><th:block th:each="topic : ${repo.topics}"><span class="repo-head__topic" th:text="|#${topic}|">#linter</span> </th:block></span>
+            </p>
+            <p class="repo-head__github"><a class="button button--small" th:href="${repo.githubUrl}">GitHub에서 보기 ↗</a></p>
+        </section>
+
+        <section class="section" th:if="${repo.description != null}">
+            <h2 class="section__title">주요 기능</h2>
+            <ul class="repo-features">
+                <li th:each="feature : ${repo.description.features}" th:text="${feature}">저장할 때마다 바로 검사</li>
+            </ul>
+        </section>
+
+        <section class="section repo-about" th:if="${repo.description != null}">
+            <h2 class="section__title">어떤 레포인가요</h2>
+            <h3>무엇을 하나요</h3>
+            <p th:each="para : ${repo.description.what}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
+            <h3>어떻게 동작하나요</h3>
+            <p th:each="para : ${repo.description.how}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
+            <th:block th:if="${!#lists.isEmpty(repo.description.flow)}"><figure th:replace="~{fragments/card :: flow(${repo.description.flow})}"></figure></th:block>
+            <h3>누구에게 맞나요</h3>
+            <p th:each="para : ${repo.description.who}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
+        </section>
+
+        <div class="section repo-facts">
+            <section class="repo-facts__part">
+                <h2 class="section__title">정보</h2>
+                <dl class="info-list">
+                    <div class="info-list__row">
+                        <dt>별</dt>
+                        <dd><span class="num" th:text="${repo.info.starsLabel ?: '—'}">45,299</span> <span class="info-list__note" th:if="${repo.info.starsAsOfLabel != null}" th:text="${repo.info.starsAsOfLabel}">2026년 11월 25일 기준</span></dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt>언어</dt>
+                        <dd th:text="${repo.info.language}">TypeScript</dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt>라이선스</dt>
+                        <dd th:text="${repo.info.licenseLabel}">MIT</dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt>처음 소개</dt>
+                        <dd class="num" th:text="${repo.info.firstIntroLabel}">2026년 11월 20일</dd>
+                    </div>
+                    <div class="info-list__row" th:if="${repo.info.descriptionDateLabel != null}">
+                        <dt>설명 고친 날</dt>
+                        <dd class="num" th:text="${repo.info.descriptionDateLabel}">2026년 11월 20일</dd>
+                    </div>
+                </dl>
+            </section>
+            <section class="repo-facts__part" th:unless="${#lists.isEmpty(repo.changes)}">
+                <h2 class="section__title">설명 변경 내역</h2>
+                <ul class="change-list">
+                    <li class="change-list__row" th:each="change : ${repo.changes}"><span class="change-list__date" th:text="${change.dateLabel}">2026년 11월 20일</span> <span th:text="${change.text}">깃줍이 이 레포 설명을 처음 썼어요.</span></li>
+                </ul>
+            </section>
+        </div>
+
+        <th:block th:if="${repo.latestDetail != null}"><section th:replace="~{fragments/card :: latest-detail(${repo.latestDetail})}"></section></th:block>
+
+        <section class="section">
+            <h2 class="section__title">깃줍 소개 기록</h2>
+            <ul class="intro-log">
+                <li class="intro-log__row" th:each="entry : ${repo.log}">
+                    <span th:replace="~{fragments/mascot :: face-small(${entry.face.webFile}, ${entry.face.mailAlt})}"></span>
+                    <span class="intro-log__body">
+                        <span class="intro-log__date" th:text="${entry.dateLabel}">2026년 12월 9일</span>
+                        <span class="intro-log__rank" th:text="${entry.rankLabel}">2위</span>
+                        <span class="intro-log__line" th:unless="${entry.shortOnly}" th:text="${entry.line}">그날 한 줄</span>
+                        <span class="intro-log__line muted" th:if="${entry.shortOnly}">짧은 소개만 보낸 날</span>
+                        <a class="intro-log__day" th:href="${entry.dayUrl}">그날 소개 →</a>
+                    </span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="section" th:unless="${#lists.isEmpty(repo.similar)}">
+            <h2 class="section__title">비슷한 레포</h2>
+            <ul class="similar-list">
+                <li th:each="similar : ${repo.similar}"><a class="similar-list__link" th:href="${similar.pageUrl}"><span class="tile tile--small" th:classappend="|tile--${similar.tile.tone}|" aria-hidden="true" th:text="${similar.tile.letter}">B</span><span th:text="${similar.fullName}">biomejs/biome</span></a></li>
+            </ul>
         </section>
     </div>
 </main>

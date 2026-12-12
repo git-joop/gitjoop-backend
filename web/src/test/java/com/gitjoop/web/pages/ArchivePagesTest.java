@@ -326,16 +326,13 @@ class ArchivePagesTest {
     void W10_short_only는_빈_상태_문구와_소개_기록만_보여준다() throws Exception {
         String html = render("repo", "repo-short-only");
         var repo = repoPages.repoPage("repo-short-only");
-        assertThat(html)
-                .contains(
-                        "아직 자세히 소개한 적이 없어요",
-                        "소개 이력",
-                        repo.fullName(),
-                        "href=\"" + repo.githubUrl() + "\"",
-                        "GitHub에서 보기 ↗");
+        assertThat(html).contains("깃줍 소개 기록", repo.fullName(), "href=\"" + repo.githubUrl() + "\"", "GitHub에서 보기 ↗");
+        assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         assertThat(html).doesNotContain("가장 최근 자세한 분석", "왜 주목받나요?");
         for (var l : repo.log()) {
-            assertThat(html).contains("<a href=\"" + l.dayUrl() + "\">" + l.dateLabel() + "</a>");
+            assertThat(html)
+                    .contains("<span class=\"intro-log__date\">" + l.dateLabel() + "</span>")
+                    .contains("<a class=\"intro-log__day\" href=\"" + l.dayUrl() + "\">그날 소개 →</a>");
         }
         assertThat(html).contains("짧은 소개만 보낸 날");
     }
@@ -347,9 +344,13 @@ class ArchivePagesTest {
         RepoCardView intro = repo.latestDetail().card();
         assertThat(Jsoup.parse(html).select("h2.section__title").eachText())
                 .contains("가장 최근 자세한 분석 · " + repo.latestDetail().headingNote());
-        assertThat(html)
-                .contains(
-                        repo.summary(),
+        assertThat(Jsoup.parse(html)
+                        .select("h2.section__title > span.section__note")
+                        .eachText())
+                .containsExactly(repo.latestDetail().headingNote());
+        assertThat(html).contains(repo.summary());
+        assertThat(Jsoup.parse(html).getElementById(intro.anchorId()).text())
+                .doesNotContain(
                         intro.hook(),
                         intro.oneLiner(),
                         intro.easyExplanation(),
@@ -357,7 +358,9 @@ class ArchivePagesTest {
                         intro.reason(),
                         "근거: " + intro.evidenceText());
         Element detail = Jsoup.parse(html).getElementById(intro.anchorId()).selectFirst("details.intro-detail");
-        assertThat(detail.child(0).outerHtml()).isEqualTo("<summary>자세한 분석 펼치기</summary>");
+        assertThat(detail.child(0).outerHtml())
+                .isEqualTo(
+                        "<summary>그날 쓴 분석 펼치기 <span class=\"intro-detail__note\">그날 기준이라 지금과 다를 수 있어요</span></summary>");
         assertThat(detail.select("nav.detail-toc")).hasSize(1);
         assertThat(detail.select("section.detail-section > h4").eachText())
                 .containsExactlyElementsOf(intro.detailView().sections().stream()
@@ -369,7 +372,7 @@ class ArchivePagesTest {
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         int prev = -1;
         for (var l : repo.log()) {
-            int at = html.indexOf("<a href=\"" + l.dayUrl() + "\">" + l.dateLabel() + "</a>");
+            int at = html.indexOf("<span class=\"intro-log__date\">" + l.dateLabel() + "</span>");
             assertThat(at).as(l.dateLabel()).isGreaterThan(prev);
             prev = at;
         }

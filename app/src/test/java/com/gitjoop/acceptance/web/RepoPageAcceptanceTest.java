@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * 레포 상세 인수 테스트 (TE-007): F-013 소개 이력(날짜, 순위, 전체/짧은 소개)·가장 최근 전체 소개·GitHub 링크, 없는 레포 404.
+ * 레포 상세 인수 테스트 (TE-007, FE-018): F-013 깃줍 소개 기록(날짜, 순위, 전체/짧은 소개)·가장 최근 자세한 분석·GitHub 링크, 없는 레포 404.
  */
 class RepoPageAcceptanceTest extends WebAcceptanceSupport {
 
@@ -22,7 +22,8 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
 
     private static final String REPO = "acme/linter";
     private static final String ANCHOR = "acme--linter";
-    private static final Pattern HISTORY_LINK = Pattern.compile("href=\"(/archive/[0-9-]+#acme--linter)\"");
+    private static final Pattern HISTORY_LINK =
+            Pattern.compile("class=\"intro-log__day\" href=\"(/archive/[0-9-]+#acme--linter)\"");
 
     /**
      * acme/linter: DAY_1 7위 전체 소개 → DAY_2(미리보기) 3위 짧은 소개 → DAY_3 2위 전체 소개 → 오늘(진행 중) 1위 전체 소개.
@@ -68,7 +69,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
                         "/archive/2026-11-24#" + ANCHOR,
                         "/archive/2026-11-22#" + ANCHOR,
                         "/archive/2026-11-20#" + ANCHOR);
-        String history = page.main().substring(page.main().indexOf("소개 이력"));
+        String history = page.main().substring(page.main().indexOf("깃줍 소개 기록"));
         assertThat(history)
                 .containsSubsequence(
                         "2026년 11월 24일",
@@ -91,15 +92,20 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         String main = page.main();
 
         assertThat(page.mainText()).contains("2026년 11월 24일 2위로 소개");
-        assertThat(main)
-                .contains(
+        assertThat(main).contains("가장 최근 자세한 분석 ·");
+        // W10은 그날 카드의 자세한 분석 부분만 그린다(04 §7.7, 02 §6.7). 주목받는 이유는 소개 기록 줄에 있다.
+        String latest = main.substring(main.indexOf("가장 최근 자세한 분석 ·"), main.indexOf("깃줍 소개 기록"));
+        assertThat(latest)
+                .doesNotContain(
                         REPO + " hook " + DAY_3,
                         REPO + " 한 줄 소개 " + DAY_3,
                         REPO + " 쉬운 설명 " + DAY_3,
                         REPO + " 주목받는 이유 " + DAY_3,
-                        "근거: README 업데이트, CHANGELOG 업데이트",
-                        "자세한 분석 펼치기",
-                        REPO + " 자세한 분석 " + DAY_3);
+                        "근거: README 업데이트, CHANGELOG 업데이트");
+        assertThat(latest).contains("그날 쓴 분석 펼치기", REPO + " 자세한 분석 " + DAY_3);
+        assertThat(latest).contains("href=\"/archive/2026-11-24#" + ANCHOR + "\">11월 24일 소개 전체 보기 →</a>");
+        assertThat(page.mainText()).doesNotContain("날짜별 소개에서", "생긴 지", "소개 횟수");
+        assertThat(main.substring(main.indexOf("깃줍 소개 기록"))).contains(REPO + " 주목받는 이유 " + DAY_3);
         // 진행 중인 날의 소개는 보이지 않는다
         assertThat(page.html()).doesNotContain(REPO + " hook " + TODAY);
         // 연속 탑10 문구 없음 (planning/02 §4.2)
@@ -123,10 +129,11 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         Page page = open("/repos/" + REPO);
 
         assertThat(page.status()).isEqualTo(200);
-        assertThat(page.main()).contains("아직 자세히 소개한 적이 없어요", "href=\"https://github.com/" + REPO + "\"");
+        assertThat(page.main()).contains("href=\"https://github.com/" + REPO + "\"");
+        assertThat(page.main()).doesNotContain("아직 자세히 소개한 적이 없어요");
         assertThat(page.all(HISTORY_LINK)).containsExactly("/archive/2026-11-22#" + ANCHOR);
         assertThat(page.main()).containsSubsequence("2026년 11월 22일", "3위", "짧은 소개만 보낸 날");
-        assertThat(page.main()).doesNotContain("가장 최근 소개 ·", "쉽게 말하면");
+        assertThat(page.main()).doesNotContain("가장 최근 자세한 분석 ·", "쉽게 말하면");
     }
 
     @Test
