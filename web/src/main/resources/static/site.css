@@ -1299,8 +1299,8 @@
     font-weight: 400;
 }
 
-.detail-body__day {
-    margin-top: var(--space-5);
+.detail-day {
+    margin: var(--space-3) 0 0;
 }
 
 .intro-log {

@@ -150,7 +150,7 @@ class RepoPageTest {
         Element summary = details.selectFirst("> summary");
         assertThat(summary.ownText()).isEqualTo("그날 쓴 분석 펼치기");
         assertThat(summary.selectFirst(".intro-detail__note").text()).isEqualTo("그날 기준이라 지금과 다를 수 있어요");
-        Element day = details.selectFirst("div.detail-body > :last-child > a");
+        Element day = details.selectFirst("> p.detail-day > a");
         assertThat(day.text()).isEqualTo(latest.dayLinkLabel()).isEqualTo("11월 25일 소개 전체 보기 →");
         assertThat(day.attr("href")).isEqualTo(latest.dayUrl()).matches("/archive/\\d{4}-\\d{2}-\\d{2}#.+");
         assertThat(main("repo").text()).doesNotContain("날짜별 소개에서");
