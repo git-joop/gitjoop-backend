@@ -10,6 +10,7 @@ import com.gitjoop.mail.send.OutgoingMail;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -228,7 +229,9 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         OutgoingMail mail = sendDailyMail();
 
         String html = mail.html();
-        assertThat(html).doesNotContain("<style", "<link", "<script", "<img", "var(--", "@media");
+        assertThat(html)
+                .doesNotContain("<style", "<link", "<script", "var(--", "@media")
+                .doesNotContainPattern("<img\\s(?![^>]*src=\"" + Pattern.quote(BASE + "/brand/png/") + ")");
         // Gmail은 HTML이 102KB를 넘으면 뒷부분(꼬리말 수신 거부 포함)을 잘라 "전체 메일 보기"로 숨긴다
         assertThat(html.getBytes(StandardCharsets.UTF_8).length).isLessThan(102 * 1024);
         assertThat(mail.text()).isNotBlank();

@@ -1,6 +1,7 @@
 package com.gitjoop.acceptance.mail;
 
 import static com.gitjoop.acceptance.mail.ThemeAccentAssertions.assertMailUsesAccent;
+import static com.gitjoop.acceptance.mail.ThemeAccentAssertions.assertVerifyMailUsesAccent;
 import static com.gitjoop.acceptance.mail.ThemeAccentAssertions.assertWebUsesAccent;
 import static com.gitjoop.acceptance.mail.ThemeAccentAssertions.lightAccent;
 import static com.gitjoop.acceptance.mail.ThemeAccentAssertions.realThemeYaml;
@@ -41,6 +42,7 @@ class ThemeAccentAcceptanceTest extends MailAcceptanceSupport {
 
         assertWebUsesAccent(mvc, ORIGINAL, CHANGED);
         assertMailUsesAccent(mail, ORIGINAL, CHANGED);
+        assertVerifyMailUsesAccent(sendVerificationMail("accent-verify@example.com"), ORIGINAL, CHANGED);
     }
 
     private static Path changedThemeFile;
