@@ -39,18 +39,18 @@
         <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
         <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
     </div>
-    <details class="intro-detail" th:if="${card.detailView != null ? true : card.detail != null}">
+    <details class="intro-detail" th:if="${card.hasDetail}">
         <summary>자세한 분석 펼치기</summary>
         <div class="detail-body">
             <th:block th:if="${card.detailView != null}">
                 <nav class="detail-toc" aria-label="자세한 분석 목차">
                     <p class="detail-toc__title">목차</p>
                     <ul>
-                        <li th:each="s : ${card.detailView.sections}"><a th:href="|#${s.anchorId}|" th:text="${s.heading}">1. 어떤 프로젝트인가요</a></li>
+                        <li th:each="s : ${card.detailView.sections}"><a th:href="|#${s.anchorId}|"><span class="detail-toc__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></a></li>
                     </ul>
                 </nav>
                 <section class="detail-section" th:each="s : ${card.detailView.sections}" th:id="${s.anchorId}">
-                    <h4 th:text="${s.heading}">1. 어떤 프로젝트인가요</h4>
+                    <h4><span class="detail-section__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></h4>
                     <p th:each="para : ${s.paragraphs}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
                     <figure class="detail-flow" th:if="${!#lists.isEmpty(s.flow)}">
                         <ol class="detail-flow__steps">
@@ -64,6 +64,6 @@
     </details>
 </th:block>
 
-<th:block th:fragment="inline-spans(spans)"><th:block th:each="span : ${spans}" th:switch="${span.kind + ''}"><strong th:case="BOLD" th:text="${span.text}">굵게</strong><code th:case="CODE" th:text="${span.text}">code</code><th:block th:case="TEXT" th:text="${span.text}">글자</th:block></th:block></th:block>
+<th:block th:fragment="inline-spans(spans)"><th:block th:each="span : ${spans}"><strong th:if="${span.bold}" th:text="${span.text}">굵게</strong><code th:if="${span.code}" th:text="${span.text}">code</code><th:block th:if="${span.plain}" th:text="${span.text}">글자</th:block></th:block></th:block>
 </body>
 </html>

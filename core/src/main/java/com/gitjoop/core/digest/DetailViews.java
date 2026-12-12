@@ -33,7 +33,8 @@ public final class DetailViews {
         for (DetailDoc.Section s : doc.sections()) {
             sections.add(new DetailSectionView(
                     cardAnchorId + ":" + number,
-                    number + ". " + s.title(),
+                    String.valueOf(number),
+                    s.title(),
                     s.paragraphs().stream()
                             .map(p -> new ParagraphView(InlineMarks.parse(p)))
                             .toList(),

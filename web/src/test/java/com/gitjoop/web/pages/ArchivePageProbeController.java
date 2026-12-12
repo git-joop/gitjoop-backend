@@ -110,7 +110,8 @@ class ArchivePageProbeController {
         return new DetailView(List.of(
                 new DetailSectionView(
                         DETAIL_ANCHOR + ":1",
-                        "1. 어떤 프로젝트인가요",
+                        "1",
+                        "어떤 프로젝트인가요",
                         List.of(
                                 paragraph(
                                         span(InlineKind.CODE, "a"),
@@ -120,7 +121,8 @@ class ArchivePageProbeController {
                         List.of()),
                 new DetailSectionView(
                         DETAIL_ANCHOR + ":2",
-                        "2. 어떻게 쓰나요",
+                        "2",
+                        "어떻게 쓰나요",
                         List.of(paragraph(
                                 span(InlineKind.TEXT, "설치는 "),
                                 span(InlineKind.CODE, "pip install strata"),
@@ -134,7 +136,8 @@ class ArchivePageProbeController {
                                 new FlowStepView("3", "실행", List.of(span(InlineKind.TEXT, "명령 한 줄이면 돼요."))))),
                 new DetailSectionView(
                         DETAIL_ANCHOR + ":3",
-                        "3. 최근에 바뀐 점",
+                        "3",
+                        "최근에 바뀐 점",
                         List.of(paragraph(span(InlineKind.TEXT, DETAIL_XSS))),
                         List.of())));
     }

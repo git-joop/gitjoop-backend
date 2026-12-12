@@ -12,6 +12,7 @@ import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.util.List;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -131,6 +132,15 @@ class DetailPagesTest {
     }
 
     @Test
+    void 목차와_소제목_번호는_고정폭_굵게_star_text다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String selector = ".detail-toc__num,\n.detail-section__num";
+        assertThat(RenderedCss.declaration(css, selector, "font-family")).isEqualTo("var(--font-mono)");
+        assertThat(RenderedCss.declaration(css, selector, "font-weight")).isEqualTo("700");
+        assertThat(RenderedCss.declaration(css, selector, "color")).isEqualTo("var(--star-text)");
+    }
+
+    @Test
     void W10_가장_최근_소개도_같은_구성으로_그린다() throws Exception {
         Document doc = Jsoup.parse(render("repo", "with-intro"));
         RepoCardView intro = archives.repoWithIntro().latestIntro();
@@ -164,11 +174,16 @@ class DetailPagesTest {
         for (int i = 0; i < links.size(); i++) {
             DetailSectionView s = view.sections().get(i);
             assertThat(links.get(i).attr("href")).isEqualTo("#" + s.anchorId());
-            assertThat(links.get(i).text()).isEqualTo(s.heading());
+            String visible = s.number() + ". " + s.heading();
+            assertThat(links.get(i).text()).isEqualTo(visible);
+            assertThat(links.get(i).selectFirst("> span.detail-toc__num").text())
+                    .isEqualTo(s.number() + ".");
             Element target = doc.getElementById(s.anchorId());
             assertThat(target).as(s.anchorId()).isEqualTo(sections.get(i));
             assertThat(target.is("section.detail-section")).isTrue();
-            assertThat(target.selectFirst("> h4").text()).isEqualTo(s.heading());
+            assertThat(target.selectFirst("> h4").text()).isEqualTo(visible);
+            assertThat(target.selectFirst("> h4 > span.detail-section__num").text())
+                    .isEqualTo(s.number() + ".");
             assertThat(target.select("> p").eachText())
                     .containsExactlyElementsOf(s.paragraphs().stream()
                             .map(p -> text(p.spans()).strip())

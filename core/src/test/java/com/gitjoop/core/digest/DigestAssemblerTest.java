@@ -367,7 +367,8 @@ class DigestAssemblerTest {
         assertThat(view).isNotNull();
         assertThat(view.sections())
                 .extracting(DetailSectionView::heading)
-                .containsExactly("1. 어떤 프로젝트인가요", "2. 어떻게 쓰나요", "3. 최근에 바뀐 점");
+                .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "최근에 바뀐 점");
+        assertThat(view.sections()).extracting(DetailSectionView::number).containsExactly("1", "2", "3");
         assertThat(view.sections())
                 .extracting(DetailSectionView::anchorId)
                 .containsExactly("owner--name:1", "owner--name:2", "owner--name:3");
@@ -401,7 +402,8 @@ class DigestAssemblerTest {
         DetailView view = cardOf(detailRow(IntroVolume.FULL, null, doc)).detailView();
 
         assertThat(view).isNotNull();
-        assertThat(view.sections().getFirst().heading()).isEqualTo("1. **굵게** 제목");
+        assertThat(view.sections().getFirst().number()).isEqualTo("1");
+        assertThat(view.sections().getFirst().heading()).isEqualTo("**굵게** 제목");
         assertThat(view.sections().getFirst().flow().getFirst().name()).isEqualTo("`설치`");
     }
 

@@ -355,7 +355,7 @@ class ArchivePagesTest {
         assertThat(detail.select("nav.detail-toc")).hasSize(1);
         assertThat(detail.select("section.detail-section > h4").eachText())
                 .containsExactlyElementsOf(intro.detailView().sections().stream()
-                        .map(s -> s.heading())
+                        .map(s -> s.number() + ". " + s.heading())
                         .toList())
                 .first()
                 .asString()

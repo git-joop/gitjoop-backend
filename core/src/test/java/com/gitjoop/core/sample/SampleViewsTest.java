@@ -87,7 +87,8 @@ class SampleViewsTest {
         assertThat(view).isNotNull();
         assertThat(view.sections())
                 .extracting(DetailSectionView::heading)
-                .containsExactly("1. 어떤 프로젝트인가요", "2. 어떻게 쓰나요", "3. 무엇이 들어 있나요", "4. 최근에 바뀐 점", "5. 알아 둘 점");
+                .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "무엇이 들어 있나요", "최근에 바뀐 점", "알아 둘 점");
+        assertThat(view.sections()).extracting(DetailSectionView::number).containsExactly("1", "2", "3", "4", "5");
         assertThat(view.sections())
                 .extracting(DetailSectionView::anchorId)
                 .allSatisfy(id -> assertThat(id).startsWith(first.anchorId() + ":"));
@@ -95,7 +96,7 @@ class SampleViewsTest {
                 .filteredOn(s -> !s.flow().isEmpty())
                 .singleElement()
                 .satisfies(s -> {
-                    assertThat(s.heading()).isIn("2. 어떻게 쓰나요", "3. 무엇이 들어 있나요");
+                    assertThat(s.heading()).isIn("어떻게 쓰나요", "무엇이 들어 있나요");
                     assertThat(s.flow()).extracting(FlowStepView::number).containsExactly("1", "2", "3", "4");
                 });
         List<InlineSpan> spans = view.sections().stream()

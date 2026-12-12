@@ -378,6 +378,13 @@
     margin-top: var(--space-1);
 }
 
+.detail-toc__num,
+.detail-section__num {
+    color: var(--star-text);
+    font-family: var(--font-mono);
+    font-weight: 700;
+}
+
 .detail-section {
     margin: 0 0 var(--space-5);
     scroll-margin-top: var(--space-4);
