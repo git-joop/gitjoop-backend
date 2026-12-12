@@ -19,59 +19,72 @@
              th:style="|width:100%;max-width:600px;background-color:${theme.light['bg']};font-family:${theme.fontMail};color:${theme.light['text']};|">
 
         <tr th:if="${digest.preview}">
-          <td th:style="|padding:10px 16px;background-color:${theme.light['preview-bg'] ?: theme.light['surface']};color:${theme.light['preview-text'] ?: theme.light['text']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:center;border-radius:6px;|"
+          <td th:style="|padding:10px 16px;background-color:${theme.light['preview-bg'] ?: theme.light['surface']};color:${theme.light['preview-text'] ?: theme.light['text']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:center;border-radius:8px;|"
               th:attr="bgcolor=${theme.light['preview-bg'] ?: theme.light['surface']}">미리보기 메일이에요 · 구독자에게는 발송되지 않았어요</td>
         </tr>
 
         <tr>
-          <td style="padding:20px 4px 16px 4px;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+          <td th:style="|padding:${digest.preview ? '12px' : '0'} 0 0 0;|">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                   th:style="|width:100%;background-color:${theme.light['paper']};border:1px solid ${theme.light['border']};border-radius:12px;border-collapse:separate;|"
+                   th:attr="bgcolor=${theme.light['paper']}">
               <tr>
-                <td align="left" valign="middle"
-                    th:style="|font-family:${theme.fontMail};font-size:20px;line-height:1.4;font-weight:bold;color:${theme.light['text']};|"><span
-                    th:text="${theme.logoText}">깃줍</span><span th:style="|color:${theme.light['accent']};|">•</span></td>
-                <td align="right" valign="middle"
-                    th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};font-variant-numeric:tabular-nums;white-space:nowrap;|"
-                    th:text="${digest.dateLabel}">11월 25일 (수)</td>
+                <td th:style="|padding:20px 24px;background-color:${theme.light['surface']};border-radius:12px 12px 0 0;color:${theme.light['text']};|"
+                    th:attr="bgcolor=${theme.light['surface']}">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                    <tr>
+                      <td align="left" valign="middle" style="padding:0;"><img
+                          th:src="${site.baseUrl + '/brand/png/logo-horizontal-2x.png'}" th:alt="${site.name}" width="139" height="60"
+                          th:style="|display:block;border:0;outline:none;text-decoration:none;width:139px;height:60px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|"></td>
+                      <td align="right" valign="middle" style="padding:0;">
+                        <table role="presentation" align="right" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            <td style="padding:0;"><img
+                                th:src="${site.baseUrl + '/brand/png/mole-face-sleepy-240.png'}" alt="좋은 아침이에요" width="60" height="60"
+                                th:style="|display:block;border:0;outline:none;text-decoration:none;width:60px;height:60px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|"></td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td colspan="2"
+                          th:style="|padding-top:16px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|"
+                          th:text="${digest.dateLabel}">11월 25일 (수)</td>
+                    </tr>
+                    <tr>
+                      <td colspan="2"
+                          th:style="|padding-top:4px;font-family:${theme.fontMail};font-size:22px;line-height:1.4;font-weight:bold;color:${theme.light['text']};|"
+                          th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</td>
+                    </tr>
+                    <tr>
+                      <td colspan="2" align="right"
+                          th:style="|padding-top:4px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:right;|"><a
+                          th:href="${unsubscribeUrl}" th:style="|color:${theme.light['link']};text-decoration:underline;|">수신 거부</a></td>
+                    </tr>
+                  </table>
+                </td>
               </tr>
-              <tr>
-                <td colspan="2"
-                    th:style="|padding-top:12px;font-family:${theme.fontMail};font-size:22px;line-height:1.5;font-weight:bold;color:${theme.light['text']};|"
-                    th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</td>
+
+              <tr th:if="${digest.empty}">
+                <td th:style="|padding:24px;background-color:${theme.light['paper']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-muted']};text-align:center;|"
+                    th:attr="bgcolor=${theme.light['paper']}">오늘은 주울 게 없었어요</td>
               </tr>
+
+              <tr th:if="${!#lists.isEmpty(digest.top10)}">
+                <td th:style="|padding:24px 24px 8px 24px;background-color:${theme.light['paper']};|"
+                    th:attr="bgcolor=${theme.light['paper']}">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                    <tr>
+                      <td th:replace="~{mail/fragments/cards.html :: top10(${digest})}">오늘의 탑10</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
               <tr>
-                <td colspan="2" align="right"
-                    th:style="|padding-top:4px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:right;|"><a
-                    th:href="${unsubscribeUrl}" th:style="|color:${theme.light['text-muted']};text-decoration:underline;|">수신 거부</a></td>
+                <td th:replace="~{mail/fragments/cards.html :: footer(${digest.archiveUrl}, ${unsubscribeUrl})}">꼬리말</td>
               </tr>
             </table>
-          </td>
-        </tr>
-
-        <tr th:if="${digest.empty}">
-          <td th:style="|padding:24px 16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-muted']};text-align:center;|">오늘은 주울 게 없었어요</td>
-        </tr>
-
-        <tr th:if="${!#lists.isEmpty(digest.top10)}">
-          <td style="padding:8px 0 0 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
-              <tr>
-                <td th:replace="~{mail/fragments/cards.html :: sectionTitle('오늘의 탑10')}">오늘의 탑10</td>
-              </tr>
-              <tr th:each="card : ${digest.top10}">
-                <td th:replace="~{mail/fragments/cards.html :: card(${card})}">카드</td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-
-        <tr>
-          <td th:style="|padding:28px 4px 8px 4px;border-top:1px solid ${theme.light['border']};font-family:${theme.fontMail};font-size:13px;line-height:1.7;color:${theme.light['text-muted']};|">
-            <p style="margin:0 0 8px 0;"><a th:href="${digest.archiveUrl}"
-                th:style="|color:${theme.light['accent']};text-decoration:none;font-weight:bold;|">지난 메일 모아 보기 →</a></p>
-            <p style="margin:0 0 8px 0;" th:text="|이 메일은 ${site.name}을 구독한 분께 보내요.|">이 메일은 깃줍을 구독한 분께 보내요.</p>
-            <p style="margin:0;"><a th:href="${unsubscribeUrl}"
-                th:style="|color:${theme.light['text-muted']};text-decoration:underline;|">수신 거부</a></p>
           </td>
         </tr>
       </table>

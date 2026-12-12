@@ -1,0 +1,361 @@
+package com.gitjoop.mail.render;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.theme.ThemeLoader;
+import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.MoleFace;
+import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.ThemeView;
+import com.gitjoop.core.view.sample.SampleViews;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.core.io.ClassPathResource;
+
+/**
+ * FE-009 수용 기준: 정기·인증 메일의 디자인(DESIGN.md §8·§8.1). 역할 검사는 토큰마다 값이 다른 테마({@link
+ * MailTemplatesTest#theme(String)})로, 형식 검사(6자리 색 등)는 실제 {@code theme.yml}로 그린다.
+ */
+class MailDesignTest {
+
+    static final String BASE = MailTemplatesTest.BASE;
+    static final String PNG = BASE + "/brand/png/";
+    static final String UNSUBSCRIBE_URL = MailTemplatesTest.UNSUBSCRIBE_URL;
+    static final String VERIFY_URL = MailTemplatesTest.VERIFY_URL;
+    static final SiteView SITE = MailTemplatesTest.SITE;
+    static final ThemeView ROLES = MailTemplatesTest.theme("#a00001");
+    static final ThemeView REAL = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
+    static final Pattern FONT_SIZE = Pattern.compile("font-size:\\s*(\\d+)px");
+    static final Pattern HASH = Pattern.compile("#[0-9A-Za-z]*");
+    static final Map<MoleFace, String> FACE_ALT =
+            Map.of(MoleFace.HAPPY, "1위", MoleFace.SURPRISED, "새로 들어온 레포", MoleFace.BASIC, "두더지");
+
+    final MailTemplateRenderer renderer = new MailTemplateRenderer();
+    final SampleViews samples = new SampleViews(BASE);
+
+    String daily(DigestView digest, ThemeView theme) {
+        return renderer.render(
+                "mail/daily.html",
+                Map.of("digest", digest, "unsubscribeUrl", UNSUBSCRIBE_URL, "site", SITE, "theme", theme));
+    }
+
+    String verify(ThemeView theme) {
+        return renderer.render("mail/verify.html", Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme));
+    }
+
+    static String c(String token) {
+        return ROLES.light().get(token);
+    }
+
+    /** DESIGN.md §8.1 "모양"의 style. */
+    static String imageStyle(int width, int height, ThemeView theme) {
+        return "display:block;border:0;outline:none;text-decoration:none;width:" + width + "px;height:" + height
+                + "px;font-family:" + theme.fontMail() + ";font-size:13px;line-height:16px;color:"
+                + theme.light().get("text-muted") + ";";
+    }
+
+    /** 모든 {@code <img>}: {@code {base}/brand/png/…png}, 비지 않은 alt, width·height 속성. svg·data:·cid: 주소 없음. */
+    static void assertImagesFollowRules(String html, String base) {
+        Elements images = Jsoup.parse(html).select("img");
+        for (Element img : images) {
+            assertThat(img.attr("src")).startsWith(base + "/brand/png/").endsWith(".png");
+            assertThat(img.attr("alt")).as(img.attr("src") + " alt").isNotBlank();
+            assertThat(img.hasAttr("width") && img.hasAttr("height"))
+                    .as(img.attr("src") + " width·height")
+                    .isTrue();
+            assertThat(img.hasAttr("srcset")).isFalse();
+            assertThat(img.parent().tagName()).as("그림을 링크로 감싸지 않는다").isNotEqualTo("a");
+        }
+        assertThat(html).doesNotContainPattern("(?i)\\.svg\\b|data:|cid:|background-image");
+    }
+
+    /** 순위 칩: 자기 글자가 {@code 위}이고 숫자 {@code <span>}을 품어 전체 글자가 {@code rankLabel}인 {@code <span>}. */
+    static Element chip(Document doc, RepoCardView card) {
+        Elements chips = new Elements(doc.select("span:matchesOwn(^위$)").stream()
+                .filter(s -> s.text().equals(card.rankLabel()))
+                .toList());
+        assertThat(chips).as(card.rankLabel() + " 칩").hasSize(1);
+        return chips.getFirst();
+    }
+
+    /** 카드(전체 소개·짧은 소개)의 칸: 순위 칩이 든 바깥 {@code <td>}의 표. */
+    static Element item(Document doc, RepoCardView card) {
+        return chip(doc, card).closest("table");
+    }
+
+    /** 10개 모두 전체 소개인 표본: 짧은 소개를 같은 순위의 전체 소개 카드로 바꾼 digest full. */
+    static DigestView allFull(DigestView d) {
+        RepoCardView model = d.top10().getFirst();
+        List<RepoCardView> cards = d.top10().stream()
+                .map(x -> x.kind() == CardKind.FULL
+                        ? x
+                        : new RepoCardView(
+                                CardKind.FULL,
+                                x.fullName(),
+                                x.githubUrl(),
+                                x.anchorId(),
+                                x.detailUrl(),
+                                x.repoPageUrl(),
+                                x.rank(),
+                                x.rankLabel(),
+                                x.rankChange(),
+                                x.trend(),
+                                x.face(),
+                                x.todayStars(),
+                                x.totalStars(),
+                                x.ageLabel(),
+                                model.hook(),
+                                model.oneLiner(),
+                                model.easyExplanation(),
+                                model.reason(),
+                                model.evidenceText(),
+                                model.detail()))
+                .toList();
+        return new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                d.totalCount(),
+                cards,
+                d.archiveUrl(),
+                d.pageUrl());
+    }
+
+    @Test
+    void 정기_메일의_글자_링크는_모두_link_색이다() {
+        Document doc = Jsoup.parse(daily(samples.digestFull(), ROLES));
+        Elements links = doc.select("a");
+        assertThat(links).hasSizeGreaterThan(10);
+        for (Element a : links) {
+            assertThat(a.attr("style")).as(a.text()).contains("color:" + c("link") + ";");
+        }
+        assertThat(doc.html()).doesNotContain(c("accent"));
+    }
+
+    @Test
+    void 인증_메일의_버튼은_accent_배경에_on_accent_글자이고_주소_링크는_link다() {
+        Document doc = Jsoup.parse(verify(ROLES));
+        Element button = doc.selectFirst("a:matchesOwn(^구독 확인하러 가기$)");
+        assertThat(button).isNotNull();
+        assertThat(button.attr("style")).contains("color:" + c("on-accent") + ";", "padding:12px 24px;");
+        Element cell = button.parent();
+        assertThat(cell.tagName()).isEqualTo("td");
+        assertThat(cell.attr("bgcolor")).isEqualTo(c("accent"));
+        assertThat(cell.attr("style")).contains("border-radius:8px;", "background-color:" + c("accent") + ";");
+        Element address = doc.selectFirst("a:matchesOwn(^" + Pattern.quote(VERIFY_URL) + "$)");
+        assertThat(address.attr("style")).contains("color:" + c("link") + ";");
+        assertThat(address.attr("href")).isEqualTo(VERIFY_URL);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small"})
+    void 일위_칩은_star_배경에_on_star_글자_나머지는_1px_border_테두리이고_숫자는_고정폭이다(String scenario) {
+        DigestView digest = samples.digest(scenario);
+        Document doc = Jsoup.parse(daily(digest, ROLES));
+        String mono = "font-family:" + ROLES.fontMailMono() + ";";
+        String body = "font-family:" + ROLES.fontMail() + ";";
+        for (RepoCardView card : digest.top10()) {
+            Element chip = chip(doc, card);
+            String style = chip.attr("style");
+            assertThat(style)
+                    .as(card.rankLabel() + " 칩의 위는 본문 글꼴")
+                    .contains(body, "border-radius:8px;")
+                    .doesNotContain(mono);
+            assertThat(chip.children()).as(card.rankLabel() + " 칩의 숫자").hasSize(1);
+            assertThat(chip.child(0).text()).isEqualTo(String.valueOf(card.rank()));
+            assertThat(chip.child(0).attr("style"))
+                    .as(card.rankLabel() + " 칩 숫자는 고정폭")
+                    .contains(mono);
+            if (card.rank() == 1) {
+                assertThat(style)
+                        .contains("background-color:" + c("star") + ";", "color:" + c("on-star") + ";")
+                        .contains("border:1px solid " + c("star") + ";");
+            } else {
+                assertThat(style)
+                        .contains("border:1px solid " + c("border") + ";")
+                        .doesNotContain(c("star"));
+            }
+            Element row = item(doc, card);
+            if (card.rankChange() != null) {
+                Element change = row.selectFirst("span:matchesOwn(^" + Pattern.quote(card.rankChange()) + "$)");
+                assertThat(change.attr("style")).as(card.rankLabel() + " 순위 변화").contains(mono);
+            }
+            Element stars = row.selectFirst("*:matchesOwn(^★ 오늘 )");
+            assertThat(stars.attr("style"))
+                    .as(card.rankLabel() + " 스타 줄의 한글은 본문 글꼴")
+                    .contains(body)
+                    .doesNotContain(mono);
+            assertThat(stars.children().eachText())
+                    .as(card.rankLabel() + " 스타 수")
+                    .containsExactly(card.todayStars(), card.totalStars());
+            for (Element number : stars.children()) {
+                assertThat(number.attr("style"))
+                        .as(card.rankLabel() + " 스타 수는 고정폭")
+                        .contains(mono);
+            }
+        }
+    }
+
+    @Test
+    void 정기_메일_머리에는_로고와_졸린_얼굴_인증_메일_머리에는_로고만_있다() {
+        Document daily = Jsoup.parse(daily(samples.digestFull(), ROLES));
+        Element logo = daily.selectFirst("img[src=" + PNG + "logo-horizontal-2x.png]");
+        assertThat(logo).isNotNull();
+        assertThat(logo.attr("alt")).isEqualTo("깃줍");
+        assertThat(logo.attr("width")).isEqualTo("139");
+        assertThat(logo.attr("height")).isEqualTo("60");
+        assertThat(logo.attr("style")).isEqualTo(imageStyle(139, 60, ROLES));
+        Element sleepy = daily.selectFirst("img[src=" + PNG + "mole-face-sleepy-240.png]");
+        assertThat(sleepy).isNotNull();
+        assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
+        assertThat(sleepy.attr("width")).isEqualTo("60");
+        assertThat(sleepy.attr("height")).isEqualTo("60");
+        assertThat(sleepy.attr("style")).isEqualTo(imageStyle(60, 60, ROLES));
+        Element head = logo.closest("td[bgcolor]");
+        assertThat(head.attr("bgcolor")).isEqualTo(c("surface"));
+        assertThat(head.select("img")).containsExactly(logo, sleepy);
+        assertThat(daily.select("img")).first().isEqualTo(logo);
+
+        Document verify = Jsoup.parse(verify(ROLES));
+        assertThat(verify.select("img")).singleElement().satisfies(img -> {
+            assertThat(img.attr("src")).isEqualTo(PNG + "logo-horizontal-2x.png");
+            assertThat(img.attr("alt")).isEqualTo("깃줍");
+            assertThat(img.attr("style")).isEqualTo(imageStyle(139, 60, ROLES));
+            assertThat(img.closest("td[bgcolor]").attr("bgcolor")).isEqualTo(c("surface"));
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small", "preview"})
+    void 탑10_항목마다_face의_표정이_40px로_있다(String scenario) {
+        DigestView digest = samples.digest(scenario);
+        Document doc = Jsoup.parse(daily(digest, ROLES));
+        Elements faces = doc.select("img[width=40]");
+        assertThat(faces).hasSize(digest.top10().size());
+        for (RepoCardView card : digest.top10()) {
+            Elements own = item(doc, card).select("img");
+            assertThat(own).as(card.rankLabel()).hasSize(1);
+            Element img = own.getFirst();
+            assertThat(img.attr("src"))
+                    .isEqualTo(PNG + "mole-face-" + card.face().name().toLowerCase(Locale.ROOT) + "-240.png");
+            assertThat(img.attr("alt")).isEqualTo(FACE_ALT.get(card.face()));
+            assertThat(img.attr("width")).isEqualTo("40");
+            assertThat(img.attr("height")).isEqualTo("40");
+            assertThat(img.attr("style")).isEqualTo(imageStyle(40, 40, ROLES));
+            Element cell = img.parent();
+            assertThat(cell.attr("width")).isEqualTo("52");
+            assertThat(cell.attr("valign")).isEqualTo("top");
+        }
+    }
+
+    @Test
+    void digest_full의_1위는_웃는_8위는_놀란_나머지는_기본_얼굴이고_짧은_소개에도_있다() {
+        DigestView digest = samples.digestFull();
+        assertThat(digest.top10().get(7).rankChange()).isNull();
+        Document doc = Jsoup.parse(daily(digest, ROLES));
+        for (RepoCardView card : digest.top10()) {
+            String expected = card.rank() == 1 ? "happy" : card.rank() == 8 ? "surprised" : "basic";
+            String alt = card.rank() == 1 ? "1위" : card.rank() == 8 ? "새로 들어온 레포" : "두더지";
+            Element img = item(doc, card).selectFirst("img");
+            assertThat(img.attr("src")).isEqualTo(PNG + "mole-face-" + expected + "-240.png");
+            assertThat(img.attr("alt")).isEqualTo(alt);
+        }
+        RepoCardView line = digest.top10().get(5);
+        assertThat(line.kind()).isEqualTo(CardKind.SHORT);
+        assertThat(item(doc, line).select("img")).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small", "preview"})
+    void 모든_그림이_메일_그림_규칙을_지킨다(String scenario) {
+        assertImagesFollowRules(daily(samples.digest(scenario), REAL), BASE);
+        assertImagesFollowRules(verify(REAL), BASE);
+    }
+
+    @Test
+    void 메일_앱이_지우는_요소가_없고_색은_6자리_글자는_13px_이상이다() {
+        DigestView full = allFull(samples.digestFull());
+        assertThat(full.top10()).allSatisfy(card -> assertThat(card.kind()).isEqualTo(CardKind.FULL));
+        for (String html : List.of(daily(full, REAL), daily(samples.digestPreview(), REAL), verify(REAL))) {
+            assertThat(html).doesNotContainPattern("(?i)<style|<link|<script|<svg|var\\(|@media|box-shadow|gradient");
+            Document doc = Jsoup.parse(html);
+            for (Element e : doc.getAllElements()) {
+                for (String attribute : List.of("style", "bgcolor")) {
+                    Matcher hash = HASH.matcher(e.attr(attribute));
+                    while (hash.find()) {
+                        assertThat(hash.group())
+                                .as(e.tagName() + " " + attribute)
+                                .matches("#[0-9a-f]{6}");
+                    }
+                }
+                String style = e.attr("style");
+                if (style.startsWith("display:none;")) {
+                    continue;
+                }
+                Matcher size = FONT_SIZE.matcher(style);
+                while (size.find()) {
+                    assertThat(Integer.parseInt(size.group(1)))
+                            .as(e.tagName() + " " + style)
+                            .isGreaterThanOrEqualTo(13);
+                }
+            }
+        }
+        assertThat(daily(full, REAL).getBytes(StandardCharsets.UTF_8).length).isLessThan(102 * 1024);
+    }
+
+    @Test
+    void 그림을_모두_지워도_순위_hook_이름_oneLiner_수신_거부_링크가_있다() {
+        DigestView digest = samples.digestFull();
+        Document doc = Jsoup.parse(daily(digest, REAL));
+        doc.select("img").remove();
+        assertThat(doc.select("img")).isEmpty();
+        String text = doc.text();
+        for (RepoCardView card : digest.top10()) {
+            assertThat(text).contains(card.rankLabel(), card.fullName());
+            if (card.hook() != null) {
+                assertThat(text).contains(card.hook());
+            }
+            if (card.oneLiner() != null) {
+                assertThat(text).contains(card.oneLiner());
+            }
+        }
+        assertThat(doc.select("a[href=" + UNSUBSCRIBE_URL + "]"))
+                .hasSize(2)
+                .allSatisfy(a -> assertThat(a.text()).isEqualTo("수신 거부"));
+    }
+
+    @Test
+    void 본문_판은_1px_border_12px_모서리에_머리_surface_본문_paper이고_왜_주목받나요는_surface_상자다() {
+        Document doc = Jsoup.parse(daily(samples.digestFull(), ROLES));
+        Element frame = doc.selectFirst("table[style*=border-radius:12px]");
+        assertThat(frame.attr("style")).contains("border:1px solid " + c("border") + ";");
+        assertThat(frame.attr("bgcolor")).isEqualTo(c("paper"));
+        assertThat(doc.selectFirst("body").attr("style")).contains("background-color:" + c("bg") + ";");
+        Elements why = doc.select("strong:matchesOwn(^왜 주목받나요\\?$)");
+        assertThat(why).isNotEmpty();
+        for (Element label : why) {
+            assertThat(label.attr("style")).contains("color:" + c("star-text") + ";");
+            Element box = label.closest("table");
+            assertThat(box.attr("bgcolor")).isEqualTo(c("surface"));
+            assertThat(box.attr("style")).contains("background-color:" + c("surface") + ";", "border-radius:8px;");
+            assertThat(box.outerHtml()).doesNotContain("border-left");
+        }
+        assertThat(doc.text()).doesNotContain("•");
+    }
+}

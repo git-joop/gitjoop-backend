@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -55,16 +56,25 @@ class MailTemplatesTest {
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
     final SampleViews samples = new SampleViews(BASE);
 
-    /** 모든 색 토큰(04-ui-design.md §6)에 서로 다른 값을 넣은 테마. */
     static ThemeView theme(String accent) {
+        return theme(accent, "#0000bb");
+    }
+
+    /** 모든 색 토큰(04-ui-design.md §6, DESIGN.md)에 서로 다른 값을 넣은 테마. */
+    static ThemeView theme(String accent, String link) {
         String[] tokens = {
             "bg",
             "surface",
+            "paper",
             "text",
             "text-muted",
             "border",
             "accent",
             "on-accent",
+            "star",
+            "on-star",
+            "star-text",
+            "link",
             "up",
             "down",
             "error",
@@ -76,6 +86,7 @@ class MailTemplatesTest {
             light.put(tokens[i], String.format("#0000%02x", i + 1));
         }
         light.put("accent", accent);
+        light.put("link", link);
         return new ThemeView(
                 light, Map.of(), "display-font", "web-font", "mono-font", "mail-font", "mail-mono-font", "깃줍");
     }
@@ -128,9 +139,11 @@ class MailTemplatesTest {
         return HtmlUtils.htmlEscape(s, "UTF-8");
     }
 
-    /** HTML에서 태그를 지운 글자만 (속성 값 제외). */
+    /** HTML에서 태그를 지운 글자만 (속성 값 제외). 인라인 {@code <span>}은 글자 사이를 띄우지 않으므로 빈칸 없이 지운다(칩 {@code <span>1</span>위}). */
     static String visibleText(String html) {
-        return HtmlUtils.htmlUnescape(html.replaceAll("(?s)<!--.*?-->", "").replaceAll("(?s)<[^>]*>", " "));
+        return HtmlUtils.htmlUnescape(html.replaceAll("(?s)<!--.*?-->", "")
+                .replaceAll("(?s)</?span\\b[^>]*>", "")
+                .replaceAll("(?s)<[^>]*>", " "));
     }
 
     /** 보이는 글자의 공백(줄바꿈·nbsp 포함)을 한 칸으로 줄인 것. */
@@ -323,13 +336,12 @@ class MailTemplatesTest {
     class 금지_요소 {
 
         @Test
-        void 템플릿에_utext_img_외부_CSS가_없다() throws IOException {
+        void 템플릿에_utext_외부_CSS가_없다() throws IOException {
             for (String template : TEMPLATES) {
                 String src = source(template);
                 assertThat(src)
                         .as(template)
                         .doesNotContain("th:utext")
-                        .doesNotContainPattern("(?i)<img")
                         .doesNotContainPattern("(?i)<link")
                         .doesNotContainPattern("(?i)<style")
                         .doesNotContainPattern("(?i)@import")
@@ -351,10 +363,10 @@ class MailTemplatesTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"full", "preview", "small"})
-        void 렌더링_결과에도_img_외부_CSS가_없다(String scenario) {
+        void 렌더링_결과에도_외부_CSS가_없고_그림은_메일_그림_규칙을_지킨다(String scenario) {
             String html = daily(samples.digest(scenario), "html");
+            MailDesignTest.assertImagesFollowRules(html, BASE);
             assertThat(html)
-                    .doesNotContainPattern("(?i)<img")
                     .doesNotContainPattern("(?i)<link")
                     .doesNotContainPattern("(?i)<style")
                     .doesNotContainPattern("\\sth:[a-z]+=");
@@ -408,25 +420,30 @@ class MailTemplatesTest {
     class 테마 {
 
         @Test
-        void accent를_바꾸면_메일의_링크와_로고_점_색이_바뀐다() {
-            String before = daily(samples.digestFull(), "html", theme("#a00001"));
-            String after = daily(samples.digestFull(), "html", theme("#b00002"));
-            int uses = count(before, "#a00001");
-            assertThat(uses).isGreaterThan(3);
+        void link를_바꾸면_정기_메일의_글자_링크_색이_바뀌고_accent는_쓰지_않는다() {
+            String before = daily(samples.digestFull(), "html", theme("#0000aa", "#a00001"));
+            String after = daily(samples.digestFull(), "html", theme("#0000aa", "#b00002"));
+            int links = Jsoup.parse(before).select("a").size();
+            assertThat(links).isGreaterThan(3);
+            assertThat(count(before, "color:#a00001;")).isEqualTo(links);
             assertThat(after).doesNotContain("#a00001");
-            assertThat(count(after, "#b00002")).isEqualTo(uses);
+            assertThat(count(after, "color:#b00002;")).isEqualTo(links);
+            assertThat(before).doesNotContain("#0000aa");
         }
 
         @Test
-        void accent를_바꾸면_인증_메일의_버튼_링크_로고_점_색이_바뀐다() {
-            Map<String, Object> before = Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#a00001"));
-            Map<String, Object> after = Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#b00002"));
+        void accent와_link를_바꾸면_인증_메일의_버튼과_주소_링크_색이_바뀐다() {
+            Map<String, Object> before =
+                    Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#a00001", "#c00001"));
+            Map<String, Object> after =
+                    Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#b00002", "#d00002"));
             String b = renderer.render("mail/verify.html", before);
             String a = renderer.render("mail/verify.html", after);
-            int uses = count(b, "#a00001");
-            assertThat(uses).isGreaterThanOrEqualTo(3); // 로고 점, 버튼 배경(style·bgcolor), 주소 링크
-            assertThat(a).doesNotContain("#a00001");
-            assertThat(count(a, "#b00002")).isEqualTo(uses);
+            assertThat(count(b, "#a00001")).isEqualTo(2); // 버튼 배경 style·bgcolor
+            assertThat(count(b, "#c00001")).isEqualTo(1); // 주소 링크
+            assertThat(a).doesNotContain("#a00001", "#c00001");
+            assertThat(count(a, "#b00002")).isEqualTo(2);
+            assertThat(count(a, "#d00002")).isEqualTo(1);
         }
 
         @Test
@@ -435,7 +452,7 @@ class MailTemplatesTest {
             String html = daily(samples.digestPreview(), "html", real);
             assertThat(html)
                     .contains("background-color:" + real.light().get("bg"))
-                    .contains("color:" + real.light().get("accent"));
+                    .contains("color:" + real.light().get("link"));
             String verify =
                     renderer.render("mail/verify.html", Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", real));
             assertThat(verify).contains(esc(VERIFY_URL));
@@ -582,13 +599,13 @@ class MailTemplatesTest {
             String fullHtml = daily(full, "html");
             String smallHtml = daily(small, "html");
             // 순위 칸이 순위 글자로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
-            String muted = "<span style=\"color:" + THEME.light().get("text-muted") + ";\"></span>";
+            String muted = "color:" + THEME.light().get("text-muted") + ";\"></span>";
             assertThat(fullHtml)
-                    .containsPattern("<span\\s+style=\"font-weight:bold;\">8위</span></td>")
+                    .containsPattern(">8</span>위</span></p>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(smallHtml)
-                    .containsPattern("<span\\s+style=\"font-weight:bold;\">8위</span></td>")
+                    .containsPattern(">8</span>위</span></p>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(flatText(fullHtml)).contains("자세히 보기 → 8위 " + fullCard.hook());

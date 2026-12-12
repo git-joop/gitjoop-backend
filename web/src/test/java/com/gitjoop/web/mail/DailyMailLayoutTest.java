@@ -103,8 +103,8 @@ class DailyMailLayoutTest {
         Element name = hook.nextElementSibling();
         assertThat(name).isNotNull();
         assertThat(name.text()).isEqualTo(card.fullName() + " ↗");
-        assertThat(hook.attr("style")).contains("font-size:17px;", "font-weight:bold;");
-        assertThat(name.attr("style")).contains("font-size:14px;");
+        assertThat(hook.attr("style")).contains("font-size:19px;", "font-weight:bold;");
+        assertThat(name.attr("style")).contains("font-size:15px;");
         Element stars = name.nextElementSibling();
         assertThat(stars).isNotNull();
         assertThat(stars.text())

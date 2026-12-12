@@ -1,6 +1,7 @@
 package com.gitjoop.acceptance.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
 import com.gitjoop.acceptance.support.MailLinks;
@@ -122,6 +123,15 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
         SendStep.Result result = sendStep.run(runId);
         assertThat(result.sent()).isEqualTo(1);
         List<SentMail> mails = mailSender.sentTo(SUBSCRIBER);
+        assertThat(mails).hasSize(1);
+        return mails.getFirst().mail();
+    }
+
+    /** {@code email}로 구독을 신청(동의 포함)하고 그 주소로 간 인증 메일 1통을 돌려준다. */
+    OutgoingMail sendVerificationMail(String email) throws Exception {
+        mvc.perform(post("/subscribe").param("email", email).param("consent", "true"))
+                .andReturn();
+        List<SentMail> mails = mailSender.sentTo(email);
         assertThat(mails).hasSize(1);
         return mails.getFirst().mail();
     }
