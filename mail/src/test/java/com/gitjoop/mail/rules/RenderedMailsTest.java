@@ -115,6 +115,19 @@ class RenderedMailsTest {
     }
 
     @Test
+    void R_9_아카이브_링크의_문구와_주소가_맞는다() {
+        List<String> violations = new ArrayList<>();
+        for (Mail mail : renderAll(new RecordingRenderer())) {
+            if (mail.rendered().html() != null) {
+                violations.addAll(
+                        archiveLinks(mail.name() + " HTML", mail.rendered().html(), site.baseUrl()));
+            }
+            violations.addAll(archiveText(mail.name() + " 텍스트", mail.rendered().text(), site.baseUrl()));
+        }
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
     void 메일_템플릿을_빠짐없이_그린다() throws IOException {
         RecordingRenderer renderer = new RecordingRenderer();
         renderAll(renderer);
@@ -204,6 +217,54 @@ class RenderedMailsTest {
                     "값이 없으면 감추고 서버 화면 데이터에 빈 값 대신 표시용 글자를 넣으세요"));
         });
         return out;
+    }
+
+    static final Pattern URL_IN_TEXT = Pattern.compile("https?://\\S+");
+
+    /** R-9 메일 HTML: 링크 글자에 '지난 메일'·'날짜별 소개'가 있으면 /archive/dates, 아니고 '아카이브'가 있으면 /archive. */
+    static List<String> archiveLinks(String name, String html, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (Element a : Jsoup.parse(html).select("a[href]")) {
+            String label = a.text().replaceAll("\\s+", " ").trim();
+            String path = archivePath(a.attr("href"), publicBaseUrl);
+            String expected = label.contains("지난 메일") || label.contains("날짜별 소개")
+                    ? "/archive/dates"
+                    : label.contains("아카이브") ? "/archive" : null;
+            if (expected != null && !expected.equals(path)) {
+                out.add(archiveMessage(name, label, path));
+            }
+        }
+        return out;
+    }
+
+    /** R-9 메일 텍스트: '지난 메일'이 있는 줄의 주소 경로가 /archive/dates다. */
+    static List<String> archiveText(String name, String text, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (String line : text.lines().toList()) {
+            if (!line.contains("지난 메일")) {
+                continue;
+            }
+            URL_IN_TEXT.matcher(line).results().forEach(r -> {
+                String path = archivePath(r.group(), publicBaseUrl);
+                if (!path.equals("/archive/dates")) {
+                    out.add(archiveMessage(name, line.trim(), path));
+                }
+            });
+        }
+        return out;
+    }
+
+    static String archivePath(String href, String publicBaseUrl) {
+        String path = href.startsWith(publicBaseUrl) ? href.substring(publicBaseUrl.length()) : href;
+        return path.replaceFirst("[?#].*", "");
+    }
+
+    static String archiveMessage(String name, String label, String path) {
+        return message(
+                "R-9",
+                name,
+                "링크 '" + label + "'가 " + path + "로 갑니다",
+                "'지난 메일'·'날짜별 소개'는 /archive/dates, '아카이브'는 /archive로 보내세요");
     }
 
     /** FS-2: 메일 모델 값은 core.view의 record·enum, String, 불리언·숫자와 그 List·Set만. */
@@ -310,6 +371,28 @@ class RenderedMailsTest {
         void M_1() {
             failsWith(mail("<title>t</title><style>p{}</style>", ""), "M-1");
             failsWith(mail("<title>t</title>", "<svg></svg>"), "M-1");
+        }
+
+        @Test
+        void R_9() {
+            failsWith(archiveLinks("mail/example", "<a href=\"" + BASE + "/archive\">지난 메일 보기</a>", BASE), "R-9");
+            failsWith(archiveLinks("mail/example", "<a href=\"" + BASE + "/archive/dates\">아카이브로</a>", BASE), "R-9");
+            failsWith(archiveText("mail/example", "지난 메일 모아 보기 → https://example.com/archive", BASE), "R-9");
+            failsWith(
+                    archiveText("mail/example", "지난 메일 모아 보기 → https://example.com/archive", "https://example.com"),
+                    "R-9");
+            assertThat(archiveLinks(
+                            "mail/example",
+                            "<a href=\"" + BASE + "/archive/dates?a=1\">지난 메일 모아 보기 →</a><a href=\"" + BASE
+                                    + "/archive#x\">아카이브</a><a href=\"" + BASE + "/\">깃줍</a>",
+                            BASE))
+                    .isEmpty();
+            assertThat(archiveText("mail/example", "지난 메일 모아 보기 → " + BASE + "/archive/dates\n수신 거부 → " + BASE, BASE))
+                    .isEmpty();
+            assertThat(archiveText("mail/example", "지난 메일 모아 보기 → " + BASE + "/archive", BASE))
+                    .containsExactly("[R-9] mail/example: 링크 '지난 메일 모아 보기 → " + BASE + "/archive'가 /archive로 갑니다."
+                            + " '지난 메일'·'날짜별 소개'는 /archive/dates, '아카이브'는 /archive로 보내세요."
+                            + " (design/06-code-rules.md R-9)");
         }
 
         @Test
