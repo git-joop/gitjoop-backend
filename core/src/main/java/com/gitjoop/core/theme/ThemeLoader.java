@@ -3,6 +3,7 @@ package com.gitjoop.core.theme;
 import com.gitjoop.core.view.ThemeView;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -49,7 +50,7 @@ public final class ThemeLoader {
     private static Map<String, String> stringMap(@Nullable Object value, String key) {
         Map<String, String> result = new LinkedHashMap<>();
         asMap(value, key).forEach((k, v) -> result.put(String.valueOf(k), requiredString(v, key + "." + k)));
-        return Map.copyOf(result);
+        return Collections.unmodifiableMap(result);
     }
 
     private static String requiredString(@Nullable Object value, String key) {

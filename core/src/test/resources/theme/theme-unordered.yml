@@ -1,0 +1,30 @@
+# BE-073: 이름순이 아닌 순서로 적은 토큰 12개. light와 dark의 순서도 서로 다르다.
+colors:
+  light:
+    zeta: "#000001"
+    accent: "#000002"
+    mango: "#000003"
+    bg: "#000004"
+    yarn: "#000005"
+    kiwi: "#000006"
+    delta: "#000007"
+    omega: "#000008"
+    corn: "#000009"
+    text: "#00000a"
+    lime: "#00000b"
+    fig: "#00000c"
+  dark:
+    lime: "#100001"
+    fig: "#100002"
+    omega: "#100003"
+    zeta: "#100004"
+    bg: "#100005"
+    yarn: "#100006"
+    accent: "#100007"
+    text: "#100008"
+    corn: "#100009"
+    kiwi: "#10000a"
+    mango: "#10000b"
+    delta: "#10000c"
+font: { display: "serif", web: "serif", mono: "monospace", mail: "serif", mailMono: "monospace" }
+logo: { text: "깃줍" }
