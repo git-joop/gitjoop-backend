@@ -32,7 +32,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  *       (05-tickets.md §3.2).</li>
  *   <li>스케줄러를 끈다({@code gitjoop.schedule.enabled=false}). 하루 배치는 단계나 {@code DailyBatchRunner}를 직접 부른다.</li>
  *   <li>테스트마다 DB를 비우고, 시계를 {@link MutableClock#DEFAULT_START}로, 가짜 연동을 처음 상태로 되돌린다.</li>
- *   <li>외부 연동은 가짜({@link FakeTrendingClient}, {@link FakeGitHubClient}, {@link FakeLlmClient},
+ *   <li>외부 연동은 가짜({@link FakeTrendingClient}, {@link FakeGitHubClient}, {@link FakeLlmClient}, {@link FakeRepoInfoClient},
+ *       {@link FakeRepoImageClient},
  *       {@link RecordingMailSender}, {@link RecordingOperatorAlerts})만 쓴다. 발송 대기는 {@link RecordingPauser}가 기록만 한다. 테스트마다 외부 네트워크 요청이 0건인지 확인한다({@link NoExternalNetworkExtension}).</li>
  * </ul>
  *
@@ -61,6 +62,12 @@ public abstract class AcceptanceTest {
 
     @Autowired
     protected FakeLlmClient llm;
+
+    @Autowired
+    protected FakeRepoInfoClient repoInfo;
+
+    @Autowired
+    protected FakeRepoImageClient repoImages;
 
     @Autowired
     protected RecordingMailSender mailSender;
@@ -100,6 +107,8 @@ public abstract class AcceptanceTest {
         trending.reset();
         github.reset();
         llm.reset();
+        repoInfo.reset();
+        repoImages.reset();
         mailSender.reset();
         operatorAlerts.reset();
         pauser.reset();

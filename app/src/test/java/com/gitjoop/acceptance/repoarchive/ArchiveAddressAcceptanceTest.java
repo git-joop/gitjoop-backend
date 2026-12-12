@@ -1,0 +1,140 @@
+package com.gitjoop.acceptance.repoarchive;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.acceptance.support.MailLinks;
+import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
+import com.gitjoop.batch.send.PrepareStep;
+import com.gitjoop.batch.send.SendStep;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.mail.send.OutgoingMail;
+import java.time.LocalDate;
+import java.util.List;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/**
+ * 레포 아카이브 주소 인수 테스트 (TE-017, F-048): {@code /archive/dates}(W8) → {@code /archive/{date}}(W9), 정기 메일 "자세히 보기"
+ * 주소와 이미 보낸 주소({@code /archive}, {@code /repos/{owner}/{name}})가 그대로 열린다. 모든 공개 화면 머리에 레포 아카이브·날짜별
+ * 소개 두 링크가 있고, 지금 보는 갈래에 {@code aria-current="page"}가 붙는다.
+ */
+class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
+
+    private static final String READER = "reader@example.com";
+
+    @Autowired
+    PrepareStep prepareStep;
+
+    @Autowired
+    SendStep sendStep;
+
+    /**
+     * 오늘(2026-11-25) 정기 메일을 실제 준비·발송 단계로 보내고 구독자가 받은 1통을 돌려준다. 상태 전이는 스케줄러 몫이라
+     * 보낸 뒤 그날을 공개(SENT)로 둔다.
+     */
+    private OutgoingMail sendTodayMail() {
+        LocalDate today = clock.today();
+        long runId = publishDay(today, "mail/first", "mail/second").runId();
+        jdbc.update("update daily_run set status = ? where id = ?", DailyRunStatus.ANALYZING.name(), runId);
+        data.activeSubscriber(READER);
+        prepareStep.run(runId);
+        assertThat(sendStep.run(runId).sent()).isEqualTo(1);
+        jdbc.update("update daily_run set status = ? where id = ?", DailyRunStatus.SENT.name(), runId);
+        List<SentMail> mails = mailSender.sentTo(READER);
+        assertThat(mails).hasSize(1);
+        return mails.getFirst().mail();
+    }
+
+    @Test
+    void F048_날짜별_소개_목록에서_그날_화면으로_가는_링크가_열린다() throws Exception {
+        publishDay(LocalDate.of(2026, 11, 20), "day/one");
+        publishDay(LocalDate.of(2026, 11, 22), "day/two");
+
+        Page dates = open("/archive/dates");
+        assertThat(dates.status()).isEqualTo(200);
+        List<String> dayLinks = dates.doc().select("main a[href^=/archive/2026-]").stream()
+                .map(a -> a.attr("href"))
+                .distinct()
+                .toList();
+        assertThat(dayLinks).as("W8의 날짜 링크, 최신순").containsExactly("/archive/2026-11-22", "/archive/2026-11-20");
+
+        Page day = open(dayLinks.getFirst());
+        assertThat(day.status()).isEqualTo(200);
+        assertThat(day.doc().getElementById("day--two")).as("그날 소개 카드 앵커").isNotNull();
+        assertThat(open("/archive/2026-11-21").status()).as("공개되지 않은 날은 404").isEqualTo(404);
+    }
+
+    @Test
+    void F048_정기_메일의_자세히_보기_주소가_그대로_열리고_그_카드_앵커가_있다() throws Exception {
+        OutgoingMail mail = sendTodayMail();
+
+        List<String> htmlLinks = Jsoup.parse(mail.html()).select("a").stream()
+                .filter(a -> a.text().startsWith("자세히 보기"))
+                .map(a -> a.attr("href"))
+                .toList();
+        assertThat(htmlLinks)
+                .as("HTML 메일의 자세히 보기 주소")
+                .containsExactly(
+                        MailLinks.BASE_URL + "/archive/2026-11-25#mail--first",
+                        MailLinks.BASE_URL + "/archive/2026-11-25#mail--second");
+        assertThat(mail.text()).contains("자세히 보기 → " + htmlLinks.getFirst());
+
+        for (String link : htmlLinks) {
+            String path = link.substring(MailLinks.BASE_URL.length());
+            String anchor = path.substring(path.indexOf('#') + 1);
+            Page page = open(path.substring(0, path.indexOf('#')));
+            assertThat(page.status()).as("메일 주소 %s가 열린다", link).isEqualTo(200);
+            assertThat(page.doc().getElementById(anchor))
+                    .as("앵커 %s가 있다", anchor)
+                    .isNotNull();
+        }
+    }
+
+    @Test
+    void F048_이미_보낸_주소_archive와_repos는_레포_아카이브와_레포_상세로_열린다() throws Exception {
+        publishDay(LocalDate.of(2026, 11, 20), "old/link");
+
+        Page archive = open("/archive");
+        assertThat(archive.status()).isEqualTo(200);
+        assertThat(archive.doc().selectFirst("main h1").text()).isEqualTo("깃줍이 주운 레포");
+        assertThat(archive.rowNames()).containsExactly("old/link");
+
+        Page repo = open("/repos/old/link");
+        assertThat(repo.status()).isEqualTo(200);
+        assertThat(repo.doc().selectFirst("main h1").text()).isEqualTo("old/link");
+    }
+
+    @Test
+    void F048_모든_공개_화면_머리에_레포_아카이브와_날짜별_소개_링크가_있고_지금_갈래에_aria_current가_붙는다() throws Exception {
+        publishDay(LocalDate.of(2026, 11, 20), "head/check");
+
+        for (String path : List.of(
+                "/",
+                "/archive",
+                "/archive/dates",
+                "/archive/2026-11-20",
+                "/repos/head/check",
+                "/privacy",
+                "/subscribe")) {
+            Page page = open(path);
+            assertThat(page.status()).as("%s 열림", path).isEqualTo(200);
+            assertThat(page.headerLinks())
+                    .as("%s 머리 링크", path)
+                    .contains("레포 아카이브 → /archive", "날짜별 소개 → /archive/dates");
+        }
+
+        assertThat(currentNav("/archive")).isEqualTo("레포 아카이브");
+        assertThat(currentNav("/repos/head/check")).isEqualTo("레포 아카이브");
+        assertThat(currentNav("/archive/dates")).isEqualTo("날짜별 소개");
+        assertThat(currentNav("/archive/2026-11-20")).isEqualTo("날짜별 소개");
+        assertThat(currentNav("/")).as("다른 화면은 표시 없음").isEmpty();
+    }
+
+    private String currentNav(String path) throws Exception {
+        Element header = open(path).doc().selectFirst("header");
+        assertThat(header).isNotNull();
+        return header.select("a[aria-current=page]").text();
+    }
+}

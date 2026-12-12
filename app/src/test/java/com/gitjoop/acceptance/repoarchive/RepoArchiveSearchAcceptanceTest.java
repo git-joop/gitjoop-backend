@@ -1,0 +1,155 @@
+package com.gitjoop.acceptance.repoarchive;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.acceptance.support.FakeRepoInfoClient;
+import com.gitjoop.core.describe.DescriptionCategory;
+import java.time.LocalDate;
+import java.util.List;
+import org.jsoup.nodes.Element;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+/**
+ * 레포 아카이브 W13 검색 인수 테스트 (TE-017, F-047): 이름·한 문장 설명 밖 칸(주요 기능·레포 설명·토픽·소개 기록·GitHub 설명)의
+ * 단어로 찾으면 그 레포가 나오고, 걸린 곳 한 줄(칸 이름 + 잘린 글)과 {@code <mark>}가 있다. 두 단어는 AND. 결과 없음 문구.
+ */
+class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
+
+    private static final LocalDate SINCE = LocalDate.of(2026, 11, 20);
+
+    /**
+     * photo/keeper(주요 기능에 "사진 자동 백업"), snap/gallery(한 문장 설명에 "사진"), text/ninja(레포 설명 문단에 "마크다운"),
+     * tool/box(토픽 "rustlang-cli"), fast/lane(소개 기록 한 줄에 "번개처럼"), zoo/render(GitHub 설명에 "zebra").
+     */
+    @BeforeEach
+    void searchableRepos() throws Exception {
+        publishDay(SINCE, "photo/keeper", "snap/gallery", "text/ninja");
+        publishDay(SINCE.plusDays(1), "tool/box", "fast/lane", "zoo/render");
+        jdbc.update("update introduction set reason = ? where repo_id = ?", "번개처럼 빠르게 별이 늘었어요", repoId("fast/lane"));
+
+        givenDescription(
+                "photo/keeper",
+                Description.of("추억을 모아 두는 도구", DescriptionCategory.MEDIA)
+                        .withFeatures(List.of("휴대폰 사진 자동 백업", "날짜별 정리", "중복 찾기")));
+        givenDescription("snap/gallery", Description.of("사진 갤러리를 만드는 도구", DescriptionCategory.MEDIA));
+        givenDescription(
+                "text/ninja", Description.of("문서 변환기", DescriptionCategory.DOCS).withWhat("PDF 파일을 마크다운 문서로 바꿔 줘요."));
+        givenDescription("tool/box", Description.of("도구 상자", DescriptionCategory.DEV_TOOLS));
+        givenDescription("fast/lane", Description.of("빠른 길", DescriptionCategory.OTHER));
+        givenDescription("zoo/render", Description.of("그림 그리기", DescriptionCategory.MEDIA));
+        for (String name : List.of("photo/keeper", "snap/gallery", "text/ninja", "fast/lane")) {
+            repoInfo.givenRepo(name);
+        }
+        repoInfo.givenRepo(
+                "tool/box", FakeRepoInfoClient.Response.of("tool/box").withTopics(List.of("rustlang-cli", "shell")));
+        repoInfo.givenRepo(
+                "zoo/render",
+                FakeRepoInfoClient.Response.of("zoo/render").withDescription("A tiny zebra-striped canvas renderer"));
+        clock.set(SINCE.plusDays(1), java.time.LocalTime.of(8, 30));
+        assertThat(describeJob(SINCE).run()).isPresent();
+    }
+
+    /** 검색칸에 {@code q}를 넣고 보낸 요청 (브라우저가 하듯 한 번만 인코딩). */
+    private Page search(String q) throws Exception {
+        return Page.of(mvc.perform(MockMvcRequestBuilders.get("/archive").param("q", q))
+                .andReturn());
+    }
+
+    /** 걸린 곳 한 줄(칸 이름, 글 전체). 없으면 null. */
+    private static String[] hit(Element row) {
+        Element hit = row.selectFirst(".repo-row__hit");
+        if (hit == null) {
+            return null;
+        }
+        return new String[] {hit.selectFirst(".repo-row__hit-label").text(), hit.text()};
+    }
+
+    @Test
+    void F047_주요_기능의_단어로_찾으면_그_레포와_주요_기능_한_줄에_mark가_있다() throws Exception {
+        Page page = search("백업");
+
+        assertThat(page.rowNames()).containsExactly("photo/keeper");
+        Element row = page.row("photo/keeper");
+        assertThat(hit(row)).as("걸린 곳 한 줄").isNotNull();
+        assertThat(hit(row)[0]).isEqualTo("주요 기능");
+        assertThat(hit(row)[1]).contains("휴대폰 사진 자동 백업");
+        assertThat(Page.marks(row.selectFirst(".repo-row__hit"))).containsExactly("백업");
+    }
+
+    @Test
+    void F047_레포_설명_문단의_단어로_찾으면_레포_설명_한_줄이_나온다() throws Exception {
+        Page page = search("마크다운");
+
+        assertThat(page.rowNames()).containsExactly("text/ninja");
+        Element row = page.row("text/ninja");
+        assertThat(hit(row)[0]).isEqualTo("레포 설명");
+        assertThat(hit(row)[1]).contains("PDF 파일을 마크다운 문서로 바꿔 줘요.");
+        assertThat(Page.marks(row)).containsExactly("마크다운");
+    }
+
+    @Test
+    void F047_토픽의_단어로_찾으면_토픽_한_줄이_나온다() throws Exception {
+        Page page = search("RUSTLANG");
+
+        assertThat(page.rowNames()).as("대소문자를 가리지 않는다").containsExactly("tool/box");
+        Element row = page.row("tool/box");
+        assertThat(hit(row)[0]).isEqualTo("토픽");
+        assertThat(Page.marks(row)).containsExactly("rustlang");
+    }
+
+    @Test
+    void F047_소개_기록_한_줄의_단어로_찾으면_소개_기록_한_줄이_나온다() throws Exception {
+        Page page = search("번개처럼");
+
+        assertThat(page.rowNames()).containsExactly("fast/lane");
+        Element row = page.row("fast/lane");
+        assertThat(hit(row)[0]).isEqualTo("소개 기록");
+        assertThat(hit(row)[1]).contains("번개처럼 빠르게 별이 늘었어요");
+        assertThat(Page.marks(row)).containsExactly("번개처럼");
+    }
+
+    @Test
+    void F047_GitHub_설명의_단어로_찾으면_GitHub_설명_한_줄이_나온다() throws Exception {
+        Page page = search("zebra");
+
+        assertThat(page.rowNames()).containsExactly("zoo/render");
+        Element row = page.row("zoo/render");
+        assertThat(hit(row)[0]).isEqualTo("GitHub 설명");
+        assertThat(hit(row)[1]).contains("A tiny zebra-striped canvas renderer");
+        assertThat(Page.marks(row)).containsExactly("zebra");
+    }
+
+    @Test
+    void F047_이름_한_문장_설명에서_걸리면_걸린_곳_한_줄_없이_이름_설명에_mark가_있다() throws Exception {
+        Page page = search("keeper 추억");
+
+        assertThat(page.rowNames()).containsExactly("photo/keeper");
+        Element row = page.row("photo/keeper");
+        assertThat(hit(row)).as("이름·한 문장 설명 안에서 모두 걸리면 걸린 곳 한 줄이 없다").isNull();
+        assertThat(Page.marks(row)).containsExactly("keeper", "추억");
+    }
+
+    @Test
+    void F047_두_단어는_AND로_모두_든_레포만_남는다() throws Exception {
+        assertThat(search("사진").rowNames())
+                .as("한 단어: 주요 기능에 든 레포와 한 문장 설명에 든 레포 둘 다")
+                .containsExactlyInAnyOrder("photo/keeper", "snap/gallery");
+        assertThat(search("사진 백업").rowNames()).as("두 단어 AND").containsExactly("photo/keeper");
+        assertThat(search("갤러리 백업").rowNames()).as("두 단어가 서로 다른 레포에만 있으면 없음").isEmpty();
+    }
+
+    @Test
+    void F047_맞는_레포가_없으면_결과_없음_문구가_나온다() throws Exception {
+        Page page = search("없는말xyz");
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.rowNames()).isEmpty();
+        assertThat(page.doc().selectFirst("[data-archive-count]").text()).isEqualTo("레포 0개");
+        Element empty = page.doc().selectFirst(".archive-results .empty-state");
+        assertThat(empty).as("결과 없음 상자").isNotNull();
+        assertThat(empty.text()).contains("맞는 레포가 없어요", "다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
+        assertThat(page.doc().selectFirst("input[name=q]").attr("value")).isEqualTo("없는말xyz");
+    }
+}
