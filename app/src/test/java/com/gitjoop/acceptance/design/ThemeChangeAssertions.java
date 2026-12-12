@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
@@ -47,18 +48,38 @@ final class ThemeChangeAssertions {
         return value;
     }
 
-    /** 메일의 글자 링크(버튼 칸 안의 링크 뺌). */
-    static Elements textLinks(String html) {
+    /**
+     * 메일의 버튼: DESIGN.md §8 "버튼" 모양대로 부모 {@code <td>}의 {@code bgcolor}가 {@code accent}이고 {@code <a>}의
+     * {@code style}에 {@code display:inline-block}이 있는 {@code <a>}.
+     */
+    static Elements buttons(String html, String accent) {
+        Elements buttons = new Elements();
+        for (Element a : Jsoup.parse(html).select("a")) {
+            if (isButton(a, accent)) {
+                buttons.add(a);
+            }
+        }
+        return buttons;
+    }
+
+    /** 메일의 글자 링크: {@link #buttons}가 아닌 {@code <a>} 전부. */
+    static Elements textLinks(String html, String accent) {
         Elements links = new Elements();
         for (Element a : Jsoup.parse(html).select("a")) {
-            Element cell = a.parent();
-            boolean button = cell != null && cell.tagName().equals("td") && cell.hasAttr("bgcolor");
-            if (!button) {
+            if (!isButton(a, accent)) {
                 links.add(a);
             }
         }
         assertThat(links).as("글자 링크").isNotEmpty();
         return links;
+    }
+
+    private static boolean isButton(Element a, String accent) {
+        Element cell = a.parent();
+        return cell != null
+                && cell.tagName().equals("td")
+                && cell.attr("bgcolor").equalsIgnoreCase(accent)
+                && a.attr("style").replace(" ", "").toLowerCase(Locale.ROOT).contains("display:inline-block");
     }
 
     /** 인증 메일의 "구독 확인하러 가기" 버튼 칸. */

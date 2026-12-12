@@ -30,9 +30,22 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
 
     private static final String PNG_PREFIX = MailLinks.BASE_URL + "/brand/png/";
 
-    /** DESIGN.md §8 "없음" 목록 (03-frontend-stack.md §4: style·link·script·CSS 변수·@media·SVG, 웹 글꼴). */
-    private static final List<String> FORBIDDEN =
-            List.of("<style", "<link", "<script", "var(--", "@media", "<svg", ".svg", "@font-face");
+    /**
+     * DESIGN.md §8 "없음" 목록 (03-frontend-stack.md §4: style·link·script·CSS 변수·@media·SVG, 웹 글꼴)과 DESIGN.md §8.1 끝 줄
+     * ({@code srcset}·배경 그림·그림 지도).
+     */
+    private static final List<String> FORBIDDEN = List.of(
+            "<style",
+            "<link",
+            "<script",
+            "var(--",
+            "@media",
+            "<svg",
+            ".svg",
+            "@font-face",
+            "srcset",
+            "background-image",
+            "<map");
 
     private static final Pattern HEX = Pattern.compile("#([0-9a-fA-F]+)\\b");
 
