@@ -10,6 +10,8 @@ import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** 05-tickets.md §10.2 "가짜 데이터": 관리 화면 시나리오가 표의 조건을 지키는지. */
 class AdminSampleViewsTest {
@@ -31,6 +33,26 @@ class AdminSampleViewsTest {
         var empty = samples.adminRuns("empty");
         assertThat(empty.admin().environment()).isEqualTo(RunEnvironment.LOCAL);
         assertThat(empty.model().rows()).isEmpty();
+    }
+
+    /** A2 AI 원본 출력 샘플의 detail은 새 형식 객체다 (BE-044, 02-architecture.md §6.6 ①). */
+    @Test
+    void A2_AI_원본_출력의_detail은_새_형식_객체다() {
+        assertThat(samples.adminRun("sent").model().repos())
+                .filteredOn(r -> r.aiRawOutput() != null)
+                .isNotEmpty()
+                .allSatisfy(r -> {
+                    JsonNode detail = JsonMapper.builder()
+                            .build()
+                            .readTree(r.aiRawOutput())
+                            .get("detail");
+                    assertThat(detail.isObject()).isTrue();
+                    assertThat(detail.get("overview").get("paragraphs").isArray())
+                            .isTrue();
+                    assertThat(detail.get("sections").isArray()).isTrue();
+                    assertThat(detail.has("recentChanges")).isTrue();
+                    assertThat(detail.has("notes")).isTrue();
+                });
     }
 
     @Test

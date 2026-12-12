@@ -4,8 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailSectionView;
+import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.FlowStepView;
+import com.gitjoop.core.view.InlineKind;
+import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.MoleFace;
+import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
@@ -40,6 +46,7 @@ class DigestAssemblerTest {
                 full ? "이유" : null,
                 full ? "v1 릴리스 (11/24)" : null,
                 full ? "자세히" : null,
+                null,
                 1234,
                 45_200,
                 Instant.parse("2022-03-01T00:00:00Z"));
@@ -197,6 +204,7 @@ class DigestAssemblerTest {
                 null,
                 "남은 근거",
                 base.detail(),
+                base.detailDoc(),
                 1,
                 1,
                 null);
@@ -313,5 +321,128 @@ class DigestAssemblerTest {
     void 표정_조립_밖에서_만든_카드는_BASIC이다() {
         RepoCardView card = assembler.card(row("solo", 1, null, IntroVolume.FULL), DAY, CardKind.FULL);
         assertThat(card.face()).isEqualTo(MoleFace.BASIC);
+    }
+
+    // ── 자세한 분석 새 형식 (BE-044, 02-architecture.md §6.6 ⑤) ──
+
+    private static final String THREE_SECTIONS = """
+            {"version":1,"sections":[
+              {"title":"어떤 프로젝트인가요","paragraphs":["**Strata**는 `pip` 도구예요","둘째 문단"],"flow":null},
+              {"title":"어떻게 쓰나요","paragraphs":["세 단계예요"],"flow":[
+                {"name":"설치","description":"`pip install strata`로 설치해요"},
+                {"name":"설정","description":"설정해요"},
+                {"name":"실행","description":"**run**으로 실행해요"}]},
+              {"title":"최근에 바뀐 점","paragraphs":["v2가 나왔어요"],"flow":null}]}""";
+
+    private static DigestRow detailRow(IntroVolume volume, String detail, String detailDoc) {
+        DigestRow base = row("x", 1, null, volume);
+        return new DigestRow(
+                "owner",
+                "name",
+                base.rank(),
+                base.previousRank(),
+                base.volume(),
+                base.hook(),
+                base.oneLiner(),
+                base.easyExplanation(),
+                base.reason(),
+                base.evidenceText(),
+                detail,
+                detailDoc,
+                base.todayStars(),
+                base.totalStars(),
+                base.githubCreatedAt());
+    }
+
+    private RepoCardView cardOf(DigestRow row) {
+        return assembler.assemble(DAY, false, List.of(row), null).top10().getFirst();
+    }
+
+    @Test
+    void detail_doc이_있으면_번호_붙은_소제목과_흐름으로_detailView를_만들고_줄글은_null이다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", THREE_SECTIONS));
+
+        assertThat(card.detail()).isNull();
+        DetailView view = card.detailView();
+        assertThat(view).isNotNull();
+        assertThat(view.sections())
+                .extracting(DetailSectionView::heading)
+                .containsExactly("1. 어떤 프로젝트인가요", "2. 어떻게 쓰나요", "3. 최근에 바뀐 점");
+        assertThat(view.sections())
+                .extracting(DetailSectionView::anchorId)
+                .containsExactly("owner--name:1", "owner--name:2", "owner--name:3");
+        assertThat(view.sections().get(1).flow())
+                .extracting(FlowStepView::number)
+                .containsExactly("1", "2", "3");
+        assertThat(view.sections().get(1).flow()).extracting(FlowStepView::name).containsExactly("설치", "설정", "실행");
+        assertThat(view.sections().get(0).flow()).isEmpty();
+        assertThat(view.sections().get(2).flow()).isEmpty();
+        assertThat(view.sections().get(0).paragraphs())
+                .extracting(ParagraphView::spans)
+                .containsExactly(
+                        List.of(
+                                new InlineSpan(InlineKind.BOLD, "Strata"),
+                                new InlineSpan(InlineKind.TEXT, "는 "),
+                                new InlineSpan(InlineKind.CODE, "pip"),
+                                new InlineSpan(InlineKind.TEXT, " 도구예요")),
+                        List.of(new InlineSpan(InlineKind.TEXT, "둘째 문단")));
+        assertThat(view.sections().get(1).flow().getFirst().description())
+                .containsExactly(
+                        new InlineSpan(InlineKind.CODE, "pip install strata"),
+                        new InlineSpan(InlineKind.TEXT, "로 설치해요"));
+    }
+
+    @Test
+    void 소제목_이름과_단계_이름은_꾸밈을_나누지_않고_글자_그대로다() {
+        String doc = """
+                {"version":1,"sections":[{"title":"**굵게** 제목","paragraphs":["a"],
+                "flow":[{"name":"`설치`","description":"d"}]}]}""";
+
+        DetailView view = cardOf(detailRow(IntroVolume.FULL, null, doc)).detailView();
+
+        assertThat(view).isNotNull();
+        assertThat(view.sections().getFirst().heading()).isEqualTo("1. **굵게** 제목");
+        assertThat(view.sections().getFirst().flow().getFirst().name()).isEqualTo("`설치`");
+    }
+
+    @Test
+    void detail_doc이_없으면_줄글을_쓴다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", null));
+
+        assertThat(card.detailView()).isNull();
+        assertThat(card.detail()).isEqualTo("줄글");
+    }
+
+    @Test
+    void detail_doc이_깨진_JSON이면_줄글을_쓴다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", "{"));
+
+        assertThat(card.detailView()).isNull();
+        assertThat(card.detail()).isEqualTo("줄글");
+    }
+
+    @Test
+    void detail_doc의_소제목이_0개면_없는_것으로_보고_줄글을_쓴다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", "{\"version\":1,\"sections\":[]}"));
+
+        assertThat(card.detailView()).isNull();
+        assertThat(card.detail()).isEqualTo("줄글");
+    }
+
+    @Test
+    void 둘_다_없으면_둘_다_null이다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, null, null));
+
+        assertThat(card.detailView()).isNull();
+        assertThat(card.detail()).isNull();
+    }
+
+    @Test
+    void 짧은_소개는_detail_doc이_있어도_둘_다_null이다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.SHORT, "줄글", THREE_SECTIONS));
+
+        assertThat(card.kind()).isEqualTo(CardKind.SHORT);
+        assertThat(card.detailView()).isNull();
+        assertThat(card.detail()).isNull();
     }
 }

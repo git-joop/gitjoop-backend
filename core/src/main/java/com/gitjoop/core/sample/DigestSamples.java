@@ -2,8 +2,10 @@ package com.gitjoop.core.sample;
 
 import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
+import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 import static com.gitjoop.core.sample.SampleCommon.withoutPreviousRank;
 
+import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
@@ -57,36 +59,40 @@ public final class DigestSamples {
 
     private List<RepoCardView> fullDay() {
         return List.of(
-                full(
-                        1,
-                        "▲2",
-                        RankTrend.UP,
-                        MoleFace.HAPPY,
-                        "+3,412",
-                        "45.2k",
-                        "4년 차",
-                        "acme/turbo-lint",
-                        "4년 차 린터가 하루 만에 1위로 올라섰어요",
-                        "코드를 저장할 때마다 실수를 알려 주는 도구예요.",
-                        "글을 쓰면 맞춤법 검사기가 빨간 줄을 그어 주듯, 코드에도 줄을 그어 줘요.",
-                        "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
-                        "v2.0.0 릴리스 (11/24), README 업데이트",
-                        "v2.0에서는 검사 엔진을 새로 썼어요.\n설정 파일 없이도 바로 쓸 수 있어요."),
-                full(
-                        2,
-                        "▼1",
-                        RankTrend.DOWN,
-                        MoleFace.BASIC,
-                        "+2,812",
-                        "88.1k",
-                        "5년 차",
-                        "bigcorp/fast-db",
-                        "백업이 2배 빨라진 데이터베이스",
-                        "작은 서버에서도 가볍게 도는 데이터베이스예요.",
-                        "공책 대신 서랍장에 정리하듯, 데이터를 빨리 찾게 나눠 담아요.",
-                        "v2.1.0에서 백업 속도가 2배 빨라졌어요.",
-                        "v2.1.0 릴리스 (11/24)",
-                        "설정 파일 형식이 바뀌어서 올리기 전에 안내를 읽어야 해요."),
+                withDetailView(
+                        full(
+                                1,
+                                "▲2",
+                                RankTrend.UP,
+                                MoleFace.HAPPY,
+                                "+3,412",
+                                "45.2k",
+                                "4년 차",
+                                "acme/turbo-lint",
+                                "4년 차 린터가 하루 만에 1위로 올라섰어요",
+                                "코드를 저장할 때마다 실수를 알려 주는 도구예요.",
+                                "글을 쓰면 맞춤법 검사기가 빨간 줄을 그어 주듯, 코드에도 줄을 그어 줘요.",
+                                "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
+                                "v2.0.0 릴리스 (11/24), README 업데이트",
+                                null),
+                        turboLintDetail()),
+                withDetailView(
+                        full(
+                                2,
+                                "▼1",
+                                RankTrend.DOWN,
+                                MoleFace.BASIC,
+                                "+2,812",
+                                "88.1k",
+                                "5년 차",
+                                "bigcorp/fast-db",
+                                "백업이 2배 빨라진 데이터베이스",
+                                "작은 서버에서도 가볍게 도는 데이터베이스예요.",
+                                "공책 대신 서랍장에 정리하듯, 데이터를 빨리 찾게 나눠 담아요.",
+                                "v2.1.0에서 백업 속도가 2배 빨라졌어요.",
+                                "v2.1.0 릴리스 (11/24)",
+                                null),
+                        fastDbDetail()),
                 full(
                         3,
                         "▲4",
@@ -330,6 +336,38 @@ public final class DigestSamples {
                 easy,
                 reason,
                 evidence,
-                detail);
+                detail,
+                null);
+    }
+
+    private static DetailDoc turboLintDetail() {
+        return new DetailDoc(List.of(
+                new DetailDoc.Section(
+                        "어떤 프로젝트인가요",
+                        List.of("**turbo-lint**는 코드를 저장할 때마다 실수를 찾아 주는 린터예요.", "설정 파일 없이 `turbo-lint .` 한 줄로 바로 검사해요."),
+                        null),
+                new DetailDoc.Section(
+                        "어떻게 쓰나요",
+                        List.of("설치부터 결과 확인까지 네 단계예요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
+                        List.of(
+                                new DetailDoc.FlowStep("패키지 설치", "`npm i -D turbo-lint`로 설치해요"),
+                                new DetailDoc.FlowStep("규칙 파일 쓰기", "필요하면 `turbo.json`에 규칙을 적어요"),
+                                new DetailDoc.FlowStep("폴더 검사 실행", "`turbo-lint .`으로 폴더 전체를 검사해요"),
+                                new DetailDoc.FlowStep("자동 고치기", "**--fix**를 붙이면 고칠 수 있는 것은 바로 고쳐요"))),
+                new DetailDoc.Section("무엇이 들어 있나요", List.of("기본 규칙 **120개**와 편집기 확장, CI용 명령이 함께 들어 있어요."), null),
+                new DetailDoc.Section("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
+                new DetailDoc.Section(
+                        "알아 둘 점", List.of("v1의 `.turborc` 설정 파일은 v2에서 읽지 않으니 `turbo.json`으로 옮겨야 해요."), null)));
+    }
+
+    private static DetailDoc fastDbDetail() {
+        return new DetailDoc(List.of(
+                new DetailDoc.Section("어떤 프로젝트인가요", List.of("**fast-db**는 작은 서버에서도 가볍게 도는 데이터베이스예요."), null),
+                new DetailDoc.Section(
+                        "최근에 바뀐 점",
+                        List.of(
+                                "**v2.1.0**부터 백업을 여러 조각으로 나눠 동시에 써요.",
+                                "설정 파일 형식이 바뀌어서 `fast-db migrate-config`로 옮겨야 해요."),
+                        null)));
     }
 }

@@ -107,6 +107,7 @@ public class DigestLoader {
                 i.getReason(),
                 evidenceText(i, releaseDates),
                 i.getDetail(),
+                i.getDetailDoc(),
                 entry == null ? null : entry.getTodayStars(),
                 entry == null ? null : entry.getTotalStars(),
                 repo.getGithubCreatedAt());

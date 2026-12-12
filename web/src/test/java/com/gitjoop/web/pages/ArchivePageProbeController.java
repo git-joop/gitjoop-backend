@@ -115,6 +115,7 @@ class ArchivePageProbeController {
                 "easy " + XSS,
                 "reason " + XSS,
                 "evidence " + XSS,
-                "detail " + XSS);
+                "detail " + XSS,
+                null);
     }
 }

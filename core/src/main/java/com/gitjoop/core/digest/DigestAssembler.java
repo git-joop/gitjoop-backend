@@ -3,6 +3,7 @@ package com.gitjoop.core.digest;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
@@ -93,6 +94,7 @@ public class DigestAssembler {
         String anchorId = DisplayText.anchorId(row.owner(), row.name());
         boolean full = kind == CardKind.FULL;
         String reason = full ? blankToNull(row.reason()) : null;
+        DetailView detailView = full ? DetailViews.read(row.detailDoc(), anchorId) : null;
 
         return new RepoCardView(
                 kind,
@@ -114,7 +116,8 @@ public class DigestAssembler {
                 full ? blankToNull(row.easyExplanation()) : null,
                 reason,
                 reason == null ? null : blankToNull(row.evidenceText()),
-                full ? blankToNull(row.detail()) : null);
+                full && detailView == null ? blankToNull(row.detail()) : null,
+                detailView);
     }
 
     private String pageUrl(LocalDate date) {

@@ -252,6 +252,30 @@ class ArchiveQueryServiceTest {
         assertThat(page.latestIntroDateLabel()).isEqualTo("11/25");
     }
 
+    /** W9 조립과 W10 "가장 최근 소개"가 같은 detailView를 낸다 (BE-044). */
+    @Test
+    void 자세한_분석_새_형식은_날짜별_화면과_레포_상세가_같다() {
+        jdbc.update(
+                "update introduction set detail_doc = ?, detail = ? where repo_id = ? and rank = 2",
+                """
+                {"version":1,"sections":[{"title":"어떤 프로젝트인가요","paragraphs":["**a**는 `b`"],"flow":null},
+                {"title":"어떻게 쓰나요","paragraphs":["p"],"flow":[{"name":"설치","description":"`i`"},
+                {"name":"실행","description":"r"},{"name":"확인","description":"c"}]}]}""",
+                "줄글",
+                a.getId());
+
+        RepoCardView w9 = service.digest(nov(25)).orElseThrow().top10().get(1);
+        RepoCardView w10 = service.repoPage("o", "a").orElseThrow().latestIntro();
+
+        assertThat(w9.fullName()).isEqualTo("o/a");
+        assertThat(w9.detailView()).isNotNull();
+        assertThat(w9.detail()).isNull();
+        assertThat(w9.detailView().sections()).hasSize(2);
+        assertThat(w10).isNotNull();
+        assertThat(w10.detailView()).isEqualTo(w9.detailView());
+        assertThat(w10.detail()).isNull();
+    }
+
     @Test
     void 레포_상세의_나이는_소개한_날이_아니라_오늘_KST_기준이다() {
         Repo young = repo("young", Instant.parse("2026-10-27T15:30:00Z")); // 10/28 00:30 KST

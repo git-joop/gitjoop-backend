@@ -5,7 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailSectionView;
+import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.FlowStepView;
+import com.gitjoop.core.view.InlineKind;
+import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SubscribeError;
@@ -69,6 +74,67 @@ class SampleViewsTest {
         assertThat(d.top10().getFirst().detailUrl())
                 .isEqualTo("https://gitjoop.test/archive/2026-11-25#"
                         + d.top10().getFirst().anchorId());
+    }
+
+    /** full의 자세한 분석: 1위·2위는 새 형식, 3위는 이전 줄글, 나머지는 그대로 (BE-044). */
+    @Test
+    void full의_1위는_소제목_5개와_흐름_4단계_새_형식이다() {
+        List<RepoCardView> cards = samples.digestFull().top10();
+        RepoCardView first = cards.get(0);
+
+        assertThat(first.detail()).isNull();
+        DetailView view = first.detailView();
+        assertThat(view).isNotNull();
+        assertThat(view.sections())
+                .extracting(DetailSectionView::heading)
+                .containsExactly("1. 어떤 프로젝트인가요", "2. 어떻게 쓰나요", "3. 무엇이 들어 있나요", "4. 최근에 바뀐 점", "5. 알아 둘 점");
+        assertThat(view.sections())
+                .extracting(DetailSectionView::anchorId)
+                .allSatisfy(id -> assertThat(id).startsWith(first.anchorId() + ":"));
+        assertThat(view.sections())
+                .filteredOn(s -> !s.flow().isEmpty())
+                .singleElement()
+                .satisfies(s -> {
+                    assertThat(s.heading()).isIn("2. 어떻게 쓰나요", "3. 무엇이 들어 있나요");
+                    assertThat(s.flow()).extracting(FlowStepView::number).containsExactly("1", "2", "3", "4");
+                });
+        List<InlineSpan> spans = view.sections().stream()
+                .flatMap(s -> s.paragraphs().stream())
+                .flatMap(p -> p.spans().stream())
+                .toList();
+        assertThat(spans).extracting(InlineSpan::kind).contains(InlineKind.BOLD, InlineKind.CODE);
+        assertThat(spans)
+                .filteredOn(sp -> sp.kind() == InlineKind.TEXT)
+                .anySatisfy(sp -> assertThat(sp.text()).contains("<b>태그 글자</b>"));
+    }
+
+    @Test
+    void full의_2위는_흐름_없는_소제목_2개_3위는_줄글이다() {
+        List<RepoCardView> cards = samples.digestFull().top10();
+
+        RepoCardView second = cards.get(1);
+        assertThat(second.detail()).isNull();
+        assertThat(second.detailView()).isNotNull();
+        assertThat(second.detailView().sections())
+                .hasSize(2)
+                .allSatisfy(s -> assertThat(s.flow()).isEmpty());
+
+        RepoCardView third = cards.get(2);
+        assertThat(third.detailView()).isNull();
+        assertThat(third.detail()).isNotBlank();
+        assertThat(cards.subList(3, 10))
+                .allSatisfy(c -> assertThat(c.detailView()).isNull());
+    }
+
+    @Test
+    void 레포_with_intro의_가장_최근_소개는_흐름_있는_새_형식이다() {
+        RepoCardView latest = archives.repo("with-intro").latestIntro();
+
+        assertThat(latest).isNotNull();
+        assertThat(latest.detail()).isNull();
+        assertThat(latest.detailView()).isNotNull();
+        assertThat(latest.detailView().sections())
+                .anySatisfy(s -> assertThat(s.flow()).isNotEmpty());
     }
 
     @Test

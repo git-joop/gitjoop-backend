@@ -392,7 +392,12 @@ public final class AdminSamples {
     private static String fullOutput(int rank) {
         return "{\n  \"hook\": \"" + rank + "위 레포의 한 줄 훅\",\n  \"one_liner\": \"무엇을 하는 레포인지 한 문장\",\n"
                 + "  \"easy_explanation\": \"쉬운 설명이 여러 줄로 이어집니다. 아주 긴 줄도 화면에서 감싸져야 합니다.\",\n"
-                + "  \"reason\": null,\n  \"evidence_ids\": [],\n  \"detail\": \"자세한 설명\"\n}";
+                + "  \"reason\": null,\n  \"evidence_ids\": [],\n"
+                + "  \"detail\": {\n"
+                + "    \"overview\": {\"paragraphs\": [\"**한 줄 훅**이 붙은 레포의 첫 소제목 문단\"], \"flow\": null},\n"
+                + "    \"sections\": [{\"title\": \"어떻게 쓰나요\", \"paragraphs\": [\"`make run`으로 실행해요\"], "
+                + "\"flow\": null}],\n"
+                + "    \"recentChanges\": null,\n    \"notes\": null\n  }\n}";
     }
 
     private static AdminRepoView adminRepo(
