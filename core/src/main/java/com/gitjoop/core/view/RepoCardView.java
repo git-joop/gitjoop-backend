@@ -11,6 +11,7 @@ public record RepoCardView(
         String rankLabel,
         String rankChange,
         RankTrend trend,
+        MoleFace face,
         String todayStars,
         String totalStars,
         String ageLabel,

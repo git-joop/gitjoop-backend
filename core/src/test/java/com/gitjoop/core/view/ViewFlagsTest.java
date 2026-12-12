@@ -196,6 +196,7 @@ class ViewFlagsTest {
                 "1위",
                 change,
                 trend,
+                MoleFace.HAPPY,
                 "+1,234",
                 "5,678",
                 null,

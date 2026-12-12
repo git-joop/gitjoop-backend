@@ -7,6 +7,7 @@ import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.IntroHistoryView;
+import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
@@ -53,11 +54,16 @@ public final class SampleViews {
         return digest(false, smallDay());
     }
 
+    public DigestView digestFirstDay() {
+        return digest(false, firstDay());
+    }
+
     public DigestView digest(String scenario) {
         return switch (scenario) {
             case "full" -> digestFull();
             case "preview" -> digestPreview();
             case "small" -> digestSmall();
+            case "first-day" -> digestFirstDay();
             default -> throw unknown("digest", scenario);
         };
     }
@@ -76,6 +82,7 @@ public final class SampleViews {
                         1,
                         "▲2",
                         RankTrend.UP,
+                        MoleFace.HAPPY,
                         "+3,412",
                         "45.2k",
                         "4년 차",
@@ -90,6 +97,7 @@ public final class SampleViews {
                         2,
                         "▼1",
                         RankTrend.DOWN,
+                        MoleFace.BASIC,
                         "+2,812",
                         "88.1k",
                         "5년 차",
@@ -104,6 +112,7 @@ public final class SampleViews {
                         3,
                         "▲4",
                         RankTrend.UP,
+                        MoleFace.BASIC,
                         "+1,234",
                         "5,678",
                         "생긴 지 6일",
@@ -118,6 +127,7 @@ public final class SampleViews {
                         4,
                         "▲3",
                         RankTrend.UP,
+                        MoleFace.BASIC,
                         "+1,120",
                         "12.4k",
                         "2년 차",
@@ -132,6 +142,7 @@ public final class SampleViews {
                         5,
                         "–",
                         RankTrend.SAME,
+                        MoleFace.BASIC,
                         "+980",
                         "3,321",
                         "1년 차",
@@ -142,11 +153,12 @@ public final class SampleViews {
                         "README에 새 예제 20개가 생겼어요.",
                         "README 업데이트",
                         "의존성이 없어서 파일 하나만 넣으면 돼요."),
-                shortLine(6, "▲1", RankTrend.UP, "+2,104", "88.1k", "6년 차", "classic/steady"),
+                shortLine(6, "▲1", RankTrend.UP, MoleFace.BASIC, "+2,104", "88.1k", "6년 차", "classic/steady"),
                 full(
                         7,
                         "▼4",
                         RankTrend.DOWN,
+                        MoleFace.BASIC,
                         "+760",
                         "20.0k",
                         "3년 차",
@@ -161,6 +173,7 @@ public final class SampleViews {
                         8,
                         null,
                         null,
+                        MoleFace.SURPRISED,
                         "+640",
                         "1,250",
                         "생긴 지 12일",
@@ -175,6 +188,7 @@ public final class SampleViews {
                         9,
                         "–",
                         RankTrend.SAME,
+                        MoleFace.BASIC,
                         "+520",
                         "9,999",
                         "7개월 차",
@@ -189,6 +203,7 @@ public final class SampleViews {
                         10,
                         "▼1",
                         RankTrend.DOWN,
+                        MoleFace.BASIC,
                         "+410",
                         "1000.0k",
                         "9년 차",
@@ -206,14 +221,54 @@ public final class SampleViews {
         return List.of(
                 full.get(0),
                 full.get(1),
-                shortLine(3, "▲4", RankTrend.UP, "+1,234", "5,678", "생긴 지 6일", "newbie/ai-review"),
-                shortLine(4, "▲3", RankTrend.UP, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
+                shortLine(3, "▲4", RankTrend.UP, MoleFace.BASIC, "+1,234", "5,678", "생긴 지 6일", "newbie/ai-review"),
+                shortLine(4, "▲3", RankTrend.UP, MoleFace.BASIC, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
                 full.get(4),
-                shortLine(6, "▲1", RankTrend.UP, "+2,104", "88.1k", "6년 차", "classic/steady"),
-                shortLine(7, "▼4", RankTrend.DOWN, "+760", "20.0k", "3년 차", "web/fast-router"),
-                shortLine(8, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"),
-                shortLine(9, "–", RankTrend.SAME, "+520", "9,999", "7개월 차", "data/csv-kit"),
-                shortLine(10, "▼1", RankTrend.DOWN, "+410", "1000.0k", "9년 차", "giant/framework"));
+                shortLine(6, "▲1", RankTrend.UP, MoleFace.BASIC, "+2,104", "88.1k", "6년 차", "classic/steady"),
+                shortLine(7, "▼4", RankTrend.DOWN, MoleFace.BASIC, "+760", "20.0k", "3년 차", "web/fast-router"),
+                shortLine(8, null, null, MoleFace.SURPRISED, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"),
+                shortLine(9, "–", RankTrend.SAME, MoleFace.BASIC, "+520", "9,999", "7개월 차", "data/csv-kit"),
+                shortLine(10, "▼1", RankTrend.DOWN, MoleFace.BASIC, "+410", "1000.0k", "9년 차", "giant/framework"));
+    }
+
+    private List<RepoCardView> firstDay() {
+        List<RepoCardView> full = fullDay();
+        List<RepoCardView> day = new ArrayList<>();
+        day.add(withoutPreviousRank(full.getFirst(), MoleFace.HAPPY));
+        full.stream().skip(1).map(c -> withoutPreviousRank(c, MoleFace.BASIC)).forEach(day::add);
+        return List.copyOf(day);
+    }
+
+    private static RepoCardView withoutPreviousRank(RepoCardView c, MoleFace face) {
+        return copy(c, null, null, face);
+    }
+
+    private static RepoCardView withFace(RepoCardView c, MoleFace face) {
+        return copy(c, c.rankChange(), c.trend(), face);
+    }
+
+    private static RepoCardView copy(RepoCardView c, String rankChange, RankTrend trend, MoleFace face) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoPageUrl(),
+                c.rank(),
+                c.rankLabel(),
+                rankChange,
+                trend,
+                face,
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.oneLiner(),
+                c.easyExplanation(),
+                c.reason(),
+                c.evidenceText(),
+                c.detail());
     }
 
     private DigestView digest(boolean preview, List<RepoCardView> top10) {
@@ -235,6 +290,7 @@ public final class SampleViews {
             int rank,
             String rankChange,
             RankTrend trend,
+            MoleFace face,
             String todayStars,
             String totalStars,
             String age,
@@ -250,6 +306,7 @@ public final class SampleViews {
                 rank,
                 rankChange,
                 trend,
+                face,
                 todayStars,
                 totalStars,
                 age,
@@ -266,6 +323,7 @@ public final class SampleViews {
             int rank,
             String rankChange,
             RankTrend trend,
+            MoleFace face,
             String todayStars,
             String totalStars,
             String age,
@@ -275,6 +333,7 @@ public final class SampleViews {
                 rank,
                 rankChange,
                 trend,
+                face,
                 todayStars,
                 totalStars,
                 age,
@@ -292,6 +351,7 @@ public final class SampleViews {
             int rank,
             String rankChange,
             RankTrend trend,
+            MoleFace face,
             String todayStars,
             String totalStars,
             String age,
@@ -314,6 +374,7 @@ public final class SampleViews {
                 rank + "위",
                 rankChange,
                 trend,
+                face,
                 todayStars,
                 totalStars,
                 age,
@@ -360,7 +421,7 @@ public final class SampleViews {
     }
 
     public RepoPageView repoWithIntro() {
-        RepoCardView latest = digestFull().top10().getFirst();
+        RepoCardView latest = withFace(digestFull().top10().getFirst(), MoleFace.BASIC);
         return new RepoPageView(
                 latest.fullName(),
                 latest.githubUrl(),

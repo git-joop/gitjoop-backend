@@ -2,6 +2,7 @@ package com.gitjoop.web.pages;
 
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
@@ -89,6 +90,7 @@ class ArchivePageProbeController {
                 "1위",
                 "▲1",
                 RankTrend.UP,
+                MoleFace.HAPPY,
                 "+1",
                 "1",
                 "생긴 지 1일",

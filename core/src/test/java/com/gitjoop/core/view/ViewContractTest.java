@@ -58,7 +58,7 @@ class ViewContractTest {
                         RepoCardView.class,
                         "CardKind kind, String fullName, String githubUrl, String anchorId, "
                                 + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
-                                + "RankTrend trend, String todayStars, String totalStars, String ageLabel, "
+                                + "RankTrend trend, MoleFace face, String todayStars, String totalStars, String ageLabel, "
                                 + "String hook, String oneLiner, String easyExplanation, String reason, String evidenceText, "
                                 + "String detail"),
                 Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items"),
@@ -92,6 +92,7 @@ class ViewContractTest {
     void enum_값이_약속과_같다() {
         assertThat(names(CardKind.values())).containsExactly("FULL", "SHORT");
         assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME");
+        assertThat(names(MoleFace.values())).containsExactly("HAPPY", "SURPRISED", "BASIC");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
         assertThat(names(AlertType.values()))
                 .containsExactly(

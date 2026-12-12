@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SubscribeError;
 import java.util.List;
@@ -89,6 +90,42 @@ class SampleViewsTest {
         assertThat(d.totalCount()).isEqualTo(10);
     }
 
+    /** full·small의 표정: 1위 HAPPY, 순위 변화 없는 8위 SURPRISED, 나머지 BASIC (BE-048). */
+    @Test
+    void full과_small의_표정은_1위_HAPPY_8위_SURPRISED_나머지_BASIC이다() {
+        for (String scenario : List.of("full", "preview", "small")) {
+            List<RepoCardView> cards = samples.digest(scenario).top10();
+            assertThat(cards.get(7).rankChange()).isNull();
+            assertThat(cards)
+                    .as(scenario)
+                    .extracting(RepoCardView::face)
+                    .containsExactly(
+                            MoleFace.HAPPY,
+                            MoleFace.BASIC,
+                            MoleFace.BASIC,
+                            MoleFace.BASIC,
+                            MoleFace.BASIC,
+                            MoleFace.BASIC,
+                            MoleFace.BASIC,
+                            MoleFace.SURPRISED,
+                            MoleFace.BASIC,
+                            MoleFace.BASIC);
+        }
+    }
+
+    /** first-day: 모든 카드의 직전 순위가 없고, 1위 HAPPY·나머지 BASIC (BE-048). */
+    @Test
+    void first_day는_모든_카드_순위_변화가_없고_1위만_HAPPY다() {
+        DigestView d = samples.digest("first-day");
+
+        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(d.top10()).extracting(RepoCardView::rankChange).containsOnlyNulls();
+        assertThat(d.top10()).extracting(RepoCardView::trend).containsOnlyNulls();
+        assertThat(d.top10().getFirst().face()).isEqualTo(MoleFace.HAPPY);
+        assertThat(d.top10().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.BASIC);
+        assertThat(d).usingRecursiveComparison().ignoringFields("top10").isEqualTo(samples.digestFull());
+    }
+
     @Test
     void 나머지_시나리오() {
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
@@ -99,6 +136,7 @@ class SampleViewsTest {
                 .containsOnly("전체 소개", "짧은 소개");
         assertThat(samples.archive("empty").items()).isEmpty();
         assertThat(samples.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);
+        assertThat(samples.repo("with-intro").latestIntro().face()).isEqualTo(MoleFace.BASIC);
         assertThat(samples.repo("no-intro").latestIntro()).isNull();
         assertThat(samples.repo("no-intro").history()).isNotEmpty();
         assertThat(samples.formErrors("blank")).isEmpty();
