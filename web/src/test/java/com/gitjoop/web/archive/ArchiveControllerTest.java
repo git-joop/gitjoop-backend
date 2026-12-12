@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,7 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
@@ -22,6 +25,7 @@ import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -80,6 +84,62 @@ class ArchiveControllerTest {
                 .andReturn();
         assertThat(result.getModelAndView().getModel()).containsKey("digest");
         assertThat(result.getModelAndView().getModel().get("digest")).isNull();
+    }
+
+    @Test
+    void 첫_화면_latest는_공개된_날의_1_2_3위_카드와_날짜_제목_주소다() throws Exception {
+        DigestView digest = samples.digestFull();
+        given(archive.latestDigest()).willReturn(Optional.of(digest));
+
+        MvcResult result = mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/home"))
+                .andReturn();
+        HomePreviewView latest =
+                (HomePreviewView) result.getModelAndView().getModel().get("latest");
+        assertThat(latest.top3())
+                .containsExactly(
+                        digest.top10().get(0),
+                        digest.top10().get(1),
+                        digest.top10().get(2));
+        assertThat(latest.dateLabel()).isEqualTo(digest.dateLabel());
+        assertThat(latest.pageUrl()).isEqualTo(digest.pageUrl());
+        verify(archive, times(1)).latestDigest();
+    }
+
+    @Test
+    void 첫_화면_latest는_소개_행이_2개인_날이면_2개다() throws Exception {
+        DigestView full = samples.digestFull();
+        List<RepoCardView> two = full.top10().subList(0, 2);
+        DigestView digest = new DigestView(
+                full.date(),
+                full.dateLabel(),
+                full.shortDateLabel(),
+                full.preview(),
+                full.subject(),
+                full.preheader(),
+                two.size(),
+                two,
+                full.archiveUrl(),
+                full.pageUrl());
+        given(archive.latestDigest()).willReturn(Optional.of(digest));
+
+        MvcResult result = mvc.perform(get("/")).andExpect(status().isOk()).andReturn();
+        HomePreviewView latest =
+                (HomePreviewView) result.getModelAndView().getModel().get("latest");
+        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 2);
+    }
+
+    @Test
+    void 첫_화면_latest는_공개된_날이_없으면_null이고_200이다() throws Exception {
+        given(archive.latestDigest()).willReturn(Optional.empty());
+
+        MvcResult result = mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/home"))
+                .andReturn();
+        assertThat(result.getModelAndView().getModel()).containsKey("latest");
+        assertThat(result.getModelAndView().getModel().get("latest")).isNull();
     }
 
     // ── GET /archive (W8) ────────────────────────────────────────────
