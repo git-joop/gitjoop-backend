@@ -21,7 +21,7 @@ public final class TrendingHtmlParser {
         return parse(Jsoup.parse(html));
     }
 
-    public static List<TrendingItem> parse(Document document) {
+    static List<TrendingItem> parse(Document document) {
         List<TrendingItem> items = new ArrayList<>();
         int rank = 0;
         for (Element row : document.select("article.Box-row")) {
