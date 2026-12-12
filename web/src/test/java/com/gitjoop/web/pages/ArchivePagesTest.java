@@ -350,8 +350,8 @@ class ArchivePagesTest {
                         "왜 주목받나요?",
                         intro.reason(),
                         "근거: " + intro.evidenceText());
-        assertThat(html).contains("<summary>자세한 분석 펼치기</summary>");
         Element detail = Jsoup.parse(html).getElementById(intro.anchorId()).selectFirst("details.intro-detail");
+        assertThat(detail.child(0).outerHtml()).isEqualTo("<summary>자세한 분석 펼치기</summary>");
         assertThat(detail.select("nav.detail-toc")).hasSize(1);
         assertThat(detail.select("section.detail-section > h4").eachText())
                 .containsExactlyElementsOf(intro.detailView().sections().stream()
