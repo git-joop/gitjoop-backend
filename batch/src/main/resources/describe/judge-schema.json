@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "affects": {"type": "boolean", "description": "레포 설명을 바꿔야 하면 true"},
+    "reason": {"type": "string", "description": "판단 이유 한 줄"}
+  },
+  "required": ["affects", "reason"],
+  "additionalProperties": false
+}

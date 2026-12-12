@@ -94,7 +94,19 @@ public class RepoInfoRefresher {
             return Optional.empty();
         }
         try {
-            return Optional.of(runLocked());
+            return Optional.of(runLocked(false));
+        } finally {
+            running.set(false);
+        }
+    }
+
+    public Optional<Summary> refreshUnfetched() {
+        if (!running.compareAndSet(false, true)) {
+            log.info("레포 정보 갱신이 이미 돌고 있어 첫 정보 받기를 건너뜁니다");
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(runLocked(true));
         } finally {
             running.set(false);
         }
@@ -107,7 +119,7 @@ public class RepoInfoRefresher {
         try {
             executor.execute(() -> {
                 try {
-                    runLocked();
+                    runLocked(false);
                 } catch (CancellationException e) {
                     log.info("레포 정보 갱신 중단(인터럽트)");
                 } catch (RuntimeException e) {
@@ -127,9 +139,10 @@ public class RepoInfoRefresher {
         return running.get();
     }
 
-    private Summary runLocked() {
+    private Summary runLocked(boolean onlyUnfetched) {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
         List<Target> targets = Objects.requireNonNull(tx.execute(status -> repos.findArchived().stream()
+                .filter(r -> !onlyUnfetched || r.getInfoDate() == null)
                 .map(r -> new Target(Objects.requireNonNull(r.getId()), r.getGithubNodeId(), r.getOwner(), r.getName()))
                 .toList()));
         List<Target> withId = targets.stream().filter(t -> t.nodeId() != null).toList();
@@ -149,7 +162,7 @@ public class RepoInfoRefresher {
                 summary.received(),
                 summary.missing(),
                 summary.failed());
-        if (summary.targets() > 0 && summary.received() == 0) {
+        if (!onlyUnfetched && summary.targets() > 0 && summary.received() == 0) {
             alert(today, summary, Objects.requireNonNullElse(tally.firstFailure, "알 수 없음"));
         }
         return summary;

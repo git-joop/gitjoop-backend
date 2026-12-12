@@ -726,6 +726,39 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
+    void BE_069_그날_레포_설명_호출_비용을_더한_값으로_한도를_보므로_그만큼_일찍_멈춘다() {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros = new java.util.ArrayList<>();
+        for (int rank = 1; rank <= 6; rank++) {
+            intros.add(pending(run, "octo/r" + rank, rank));
+        }
+        long repoId = intros.getFirst().getRepo().getId();
+        describeCall(repoId, DAY1, "2"); // 그날 레포 설명 $2
+        describeCall(repoId, DAY1.minusDays(1), "100"); // 다른 날은 세지 않음
+        llm.defaultBehavior = r -> costing(500_000); // $2
+
+        step.run(run.getId());
+
+        assertThat(llm.requests)
+                .as("$2 + $2 × 2 = $6 > $5 이므로 레포 설명 비용이 없을 때(3번)보다 1번 적다")
+                .hasSize(2);
+        assertThat(intros.stream().map(this::reload))
+                .filteredOn(i -> i.getAnalysisStatus() == AnalysisStatus.COST_LIMIT)
+                .hasSize(4);
+        assertThat(alerts.sent).hasSize(1);
+        assertThat(costs.spentInDb(run.getId())).isEqualByComparingTo("6");
+    }
+
+    void describeCall(long repoId, LocalDate date, String cost) {
+        jdbc.update(
+                "insert into repo_description_call (repo_id, kind, call_date, status, cost_usd, created_at)"
+                        + " values (?, 'NEW', ?, 'OK', ?::numeric, now())",
+                repoId,
+                date,
+                cost);
+    }
+
+    @Test
     void 마지막_레포_호출로_한도를_넘어_남은_레포가_없어도_알림은_1번() {
         DailyRun run = run(DAY1);
         Introduction a = pending(run, "octo/a", 1);

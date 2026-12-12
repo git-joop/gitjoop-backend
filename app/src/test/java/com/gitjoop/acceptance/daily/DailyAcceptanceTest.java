@@ -244,7 +244,8 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 p.subscription(),
                 p.bounce(),
                 p.theme(),
-                p.secrets());
+                p.secrets(),
+                p.describe());
     }
 
     // ── 확인 ─────────────────────────────────────────────────

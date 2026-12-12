@@ -412,6 +412,28 @@ class RepoInfoRefresherTest {
 
     // ── 도우미 ──────────────────────────────────────────────
 
+    // ── 첫 정보 받기 (BE-069, §2.7 ② 1) ─────────────────────────
+
+    @Test
+    void 첫_정보_받기는_info_date가_빈_아카이브_레포만_받고_모두_못_받아도_알림이_없다() {
+        archived("octo/known", true);
+        archived("octo/new", true);
+        jdbc.update("update repository set info_date = ? where full_name = 'octo/known'", SENT_DAY);
+
+        Optional<RepoInfoRefresher.Summary> summary = refresher.refreshUnfetched();
+
+        assertThat(summary).contains(new RepoInfoRefresher.Summary(1, 1, 0, 0));
+        assertThat(client.calls).containsExactly(List.of("ids", "octo/new"));
+        assertThat(reload("octo/new").getInfoDate()).isEqualTo(TODAY);
+        assertThat(reload("octo/known").getInfoDate()).isEqualTo(SENT_DAY);
+
+        archived("octo/newer", true);
+        client.failAll = true;
+
+        assertThat(refresher.refreshUnfetched()).contains(new RepoInfoRefresher.Summary(1, 0, 0, 1));
+        assertThat(alerts.sent).isEmpty();
+    }
+
     Repo repo(String fullName, boolean withNodeId) {
         String[] parts = fullName.split("/", -1);
         Repo repo = new Repo(parts[0], parts[1], SENT_DAY, clock.instant());
