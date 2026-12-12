@@ -3,7 +3,7 @@ package com.gitjoop.core.view.sample;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;

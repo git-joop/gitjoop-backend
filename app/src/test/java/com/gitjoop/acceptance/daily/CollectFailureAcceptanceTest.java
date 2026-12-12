@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import java.time.LocalTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

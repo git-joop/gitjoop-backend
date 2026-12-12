@@ -40,4 +40,23 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     @Query("select i from Introduction i join fetch i.run r where i.repo = :repo and r.status = :status"
             + " order by r.runDate desc")
     List<Introduction> findByRepoAndRunStatus(@Param("repo") Repo repo, @Param("status") DailyRunStatus status);
+
+    default List<PublicDaySummary> findPublicDaySummaries() {
+        return findDaySummariesByStatus(DailyRunRepository.PUBLIC_STATUS);
+    }
+
+    @Query("""
+            select new com.gitjoop.core.intro.PublicDaySummary(
+                r.runDate,
+                (select count(i) from Introduction i where i.run = r),
+                f.finalVolume, f.volume, f.hook, fr.owner, fr.name,
+                (select e.repo.fullName from TrendingEntry e where e.snapshot.run = r and e.rank = 1))
+            from DailyRun r
+                left join Introduction f on f.run = r and f.id =
+                    (select min(i1.id) from Introduction i1 where i1.run = r and i1.rank = 1)
+                left join f.repo fr
+            where r.status = :status
+            order by r.runDate desc
+            """)
+    List<PublicDaySummary> findDaySummariesByStatus(@Param("status") DailyRunStatus status);
 }

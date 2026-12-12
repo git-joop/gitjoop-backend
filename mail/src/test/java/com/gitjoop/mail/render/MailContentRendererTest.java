@@ -8,7 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.core.view.sample.SampleViews;

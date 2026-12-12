@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AdminPrompt;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;

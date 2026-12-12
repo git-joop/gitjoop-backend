@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.batch.analyze.LlmResponse.StopReason;
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalTime;

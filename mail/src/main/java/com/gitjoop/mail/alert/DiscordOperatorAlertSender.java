@@ -1,8 +1,8 @@
 package com.gitjoop.mail.alert;
 
 import com.gitjoop.core.log.LogSafe;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
-import com.gitjoop.core.view.AlertType;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;

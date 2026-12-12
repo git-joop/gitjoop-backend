@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
@@ -48,6 +49,7 @@ class MailSendConfigurationTest {
         return new ApplicationContextRunner()
                 .withUserConfiguration(
                         CoreConfiguration.class,
+                        SiteViewConfiguration.class,
                         ThemeConfiguration.class,
                         MailSendConfiguration.class,
                         MailTemplateRenderer.class,

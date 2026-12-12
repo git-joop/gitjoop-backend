@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.theme.ThemeConfiguration;
 import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailTemplateRenderer;
@@ -38,7 +39,7 @@ import org.springframework.context.annotation.Import;
             "gitjoop.mail.from-address=hello@gitjoop.test",
             "gitjoop.admin.port=0"
         })
-@Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
+@Import({CoreConfiguration.class, SiteViewConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @WebSliceTest.ControllerServiceMocks
 class ErrorPageServerTest {
 

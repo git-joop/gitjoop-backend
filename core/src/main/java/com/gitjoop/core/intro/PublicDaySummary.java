@@ -1,7 +1,5 @@
-package com.gitjoop.core.run;
+package com.gitjoop.core.intro;
 
-import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.intro.Introduction;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 

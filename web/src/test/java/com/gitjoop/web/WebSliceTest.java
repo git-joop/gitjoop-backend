@@ -3,6 +3,7 @@ package com.gitjoop.web;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
@@ -31,7 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @Retention(RetentionPolicy.RUNTIME)
 @WebMvcTest
 @WebSliceTest.ControllerServiceMocks
-@Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
+@Import({CoreConfiguration.class, SiteViewConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @EnableConfigurationProperties(AdminProperties.class)
 @TestPropertySource(
         properties = { // 필수 값은 TestGitjoopProperties.REQUIRED와 같은 상수를 쓴다 (TE-011)

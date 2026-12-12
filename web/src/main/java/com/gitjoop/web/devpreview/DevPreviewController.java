@@ -1,6 +1,6 @@
 package com.gitjoop.web.devpreview;
 
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;

@@ -3,10 +3,10 @@ package com.gitjoop.mail.alert;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.mail.send.MailSendConfiguration;
 import java.io.IOException;
 import java.net.http.HttpClient;
