@@ -53,12 +53,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * BE-069 수용 기준: 08:30 레포 설명 작업(02-architecture.md §2.7 ②). 실제 postgres:18, 가짜 LLM, 바꿀 수 있는 Clock으로
- * 확인한다. 이 테스트만 쓰는 컨텍스트라 끝나면 닫아 공용 DB 컨테이너의 접속 수를 돌려준다. 하루 비용 한도는 $5(기본값)이고 가짜 응답 1번이 $0.6(입력 10만·출력 1만 토큰 × $4·$20)이다.
+ * 확인한다. 하루 비용 한도는 $5(기본값)이고 가짜 응답 1번이 $0.6(입력 10만·출력 1만 토큰 × $4·$20)이다.
  */
 @SpringBootTest(
         classes = DescribeJobTest.App.class,
@@ -69,7 +68,6 @@ import org.springframework.transaction.PlatformTransactionManager;
             "gitjoop.describe.since=2026-12-10"
         })
 @Import(PostgresContainerConfiguration.class)
-@DirtiesContext
 class DescribeJobTest {
 
     static final LocalDate SINCE = LocalDate.of(2026, 12, 10);
