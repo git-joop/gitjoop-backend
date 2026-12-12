@@ -19,6 +19,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 
 /** FE-012 수용 기준: 브랜드 그림·manifest·Jua 글꼴을 앱이 정적 파일로 제공한다 (DESIGN.md §3.3·§5.1·§5.4). */
 @WebSliceTest
@@ -129,6 +130,7 @@ class BrandAssetsTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsByteArray();
+        assertThat(JsonMapper.builder().build().readTree(body).isObject()).isTrue();
         assertThat(new String(body, StandardCharsets.UTF_8))
                 .contains("\"name\": \"깃줍\"")
                 .contains("\"short_name\": \"깃줍\"");
