@@ -5,7 +5,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 /** 메모리 가짜 GraphQL 클라이언트. 부른 묶음을 기록하고, 정한 호출 번호는 묶음 실패, 정한 레포는 null로 답한다. */
@@ -14,6 +16,9 @@ class FakeRepoInfoClient implements RepoInfoClient {
     final List<List<String>> calls = Collections.synchronizedList(new ArrayList<>());
     final Set<Integer> failingCalls = new HashSet<>();
     final Set<String> missing = new HashSet<>();
+    /** 레포 이름 → {@code openGraphImageUrl}. 여기 있는 레포만 {@code usesCustomOpenGraphImage = true}로 답한다. */
+    final Map<String, String> customImages = new ConcurrentHashMap<>();
+
     volatile boolean failAll;
     volatile Runnable onCall = () -> {};
     volatile int stars = 777;
@@ -22,6 +27,7 @@ class FakeRepoInfoClient implements RepoInfoClient {
         calls.clear();
         failingCalls.clear();
         missing.clear();
+        customImages.clear();
         failAll = false;
         onCall = () -> {};
         stars = 777;
@@ -60,7 +66,11 @@ class FakeRepoInfoClient implements RepoInfoClient {
             out.add(
                     missing.contains(fullName)
                             ? null
-                            : new FetchedRepoInfo(nodeIdOf(fullName), infoOf(fullName), false, null));
+                            : new FetchedRepoInfo(
+                                    nodeIdOf(fullName),
+                                    infoOf(fullName),
+                                    customImages.containsKey(fullName),
+                                    customImages.get(fullName)));
         }
         return out;
     }

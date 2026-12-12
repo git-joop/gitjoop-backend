@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.gitjoop.batch.repoinfo.RepoImageFetcher;
 import com.gitjoop.batch.repoinfo.RepoInfoClient;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
 import com.gitjoop.batch.send.Pauser;
@@ -39,6 +40,7 @@ class AdminRepoInfoServiceTest {
         when(tm.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
         RepoInfoRefresher refresher = new RepoInfoRefresher(
                 mock(RepoInfoClient.class),
+                mock(RepoImageFetcher.class),
                 repos,
                 mock(OperatorAlertPort.class),
                 tm,
