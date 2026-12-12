@@ -252,6 +252,9 @@ class ReanalyzerTest {
                 "update introduction set analysis_status = 'DONE', hook = '이전 훅', detail = '이전 줄글' where id in (?, ?)",
                 intro.getId(),
                 failing.getId());
+        String previousDoc =
+                "{\"version\":1,\"sections\":[{\"title\":\"이전 소제목\",\"paragraphs\":[\"이전 문단\"],\"flow\":null}]}";
+        jdbc.update("update introduction set detail_doc = ? where id = ?", previousDoc, failing.getId());
         llm.on("octo/old", r -> response("새 훅", LlmResponse.StopReason.END_TURN, 1_000, 500));
         llm.on("octo/fail", r -> response(null, LlmResponse.StopReason.REFUSAL, 700, 3));
 
@@ -264,7 +267,7 @@ class ReanalyzerTest {
                 .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("새 자세히"), null))));
         Introduction afterFailure = reload(failing);
         assertThat(afterFailure.getDetail()).isEqualTo("이전 줄글");
-        assertThat(afterFailure.getDetailDoc()).isNull();
+        assertThat(afterFailure.getDetailDoc()).isEqualTo(previousDoc);
         assertThat(afterFailure.getHook()).isEqualTo("이전 훅");
     }
 
