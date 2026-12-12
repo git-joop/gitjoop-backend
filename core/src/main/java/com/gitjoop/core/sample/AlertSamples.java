@@ -20,6 +20,7 @@ public final class AlertSamples {
             case STEP_FAILED ->
                 "FETCHING_DETAIL 단계가 실패했습니다 (IllegalStateException)."
                         + " 상태를 그대로 두고 다음 tick에서 다시 시도합니다. 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.";
+            case REPO_INFO_FAILED -> "레포 정보를 하나도 받지 못했습니다. 대상 120개. 첫 실패 이유: RepoInfoClientException";
         };
         return new OperatorAlertView(type, type.label(), DATE, message);
     }

@@ -7,7 +7,8 @@ public enum AlertType {
     SEND_INTERRUPTED("발송 중단"),
     AI_COST_LIMIT("AI 비용 한도 도달"),
     ALL_SHORT("전체 소개 0개"),
-    STEP_FAILED("단계 실패");
+    STEP_FAILED("단계 실패"),
+    REPO_INFO_FAILED("레포 정보 갱신 실패");
 
     private final String label;
 

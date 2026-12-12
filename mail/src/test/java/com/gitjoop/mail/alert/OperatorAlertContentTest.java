@@ -2,6 +2,8 @@ package com.gitjoop.mail.alert;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.port.AlertType;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 
 /** BE-055 (C-5 ①): 2,000자로 자를 때 서로게이트 쌍(이모지 등)을 반으로 자르지 않는다. */
@@ -25,5 +27,14 @@ class OperatorAlertContentTest {
         assertThat(OperatorAlertContent.truncate(content))
                 .isEqualTo("가".repeat(OperatorAlertContent.MAX_LENGTH - 3) + "😀" + "…")
                 .hasSize(OperatorAlertContent.MAX_LENGTH);
+    }
+
+    /** BE-067: 레포 정보 갱신 실패 알림의 첫 줄은 "레포 정보 갱신 실패"다 (02-architecture.md §2.4 표). */
+    @Test
+    void 레포_정보_갱신_실패_알림의_첫_줄() {
+        String content = OperatorAlertContent.of(
+                "깃줍", AlertType.REPO_INFO_FAILED, LocalDate.of(2026, 12, 12), "대상 3개. 첫 실패 이유: 묶음 요청 실패");
+
+        assertThat(content).isEqualTo("[깃줍 운영] 레포 정보 갱신 실패 12/12\n\n대상 3개. 첫 실패 이유: 묶음 요청 실패");
     }
 }

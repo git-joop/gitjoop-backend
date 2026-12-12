@@ -43,10 +43,14 @@ class FakeGitHubClient implements GitHubClient {
         return state;
     }
 
+    static String nodeId(String fullName) {
+        return "R_" + fullName;
+    }
+
     @Override
     public GitHubRepoInfo fetchRepo(String owner, String name) {
         RepoState s = state("repo", owner, name);
-        return new GitHubRepoInfo(owner + "/" + name, "설명", s.createdAt, 100);
+        return new GitHubRepoInfo(owner + "/" + name, "설명", s.createdAt, 100, nodeId(owner + "/" + name));
     }
 
     @Override

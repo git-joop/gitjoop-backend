@@ -50,6 +50,15 @@ class RestGitHubClientTest {
     }
 
     @Test
+    void 기본_정보의_node_id를_읽는다() {
+        server.expect(requestTo(BASE + "/repos/octo/cat")).andRespond(withSuccess("""
+                        {"full_name":"octo/cat","node_id":"R_kgDOabc","description":"고양이",
+                         "created_at":"2024-03-01T10:00:00Z","stargazers_count":1234}""", MediaType.APPLICATION_JSON));
+
+        assertThat(client.fetchRepo("octo", "cat").nodeId()).isEqualTo("R_kgDOabc");
+    }
+
+    @Test
     void README는_원문으로_받고_없으면_비어_있다() {
         server.expect(requestTo(BASE + "/repos/octo/cat/readme"))
                 .andExpect(header("Accept", RestGitHubClient.RAW))

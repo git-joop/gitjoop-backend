@@ -3,6 +3,9 @@ package com.gitjoop.core.repo;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 @Entity
@@ -30,6 +33,34 @@ public class Repo {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "github_node_id")
+    private @Nullable String githubNodeId;
+
+    @Column(name = "stars")
+    private @Nullable Integer stars;
+
+    @Column(name = "license_spdx")
+    private @Nullable String licenseSpdx;
+
+    @Column(name = "license_name")
+    private @Nullable String licenseName;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "topics")
+    private @Nullable List<String> topics;
+
+    @Column(name = "language")
+    private @Nullable String language;
+
+    @Column(name = "github_description")
+    private @Nullable String githubDescription;
+
+    @Column(name = "info_date")
+    private @Nullable LocalDate infoDate;
+
+    @Column(name = "info_fail_streak", nullable = false)
+    private int infoFailStreak;
 
     protected Repo() {}
 
@@ -91,5 +122,60 @@ public class Repo {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public @Nullable String getGithubNodeId() {
+        return githubNodeId;
+    }
+
+    public void setGithubNodeId(@Nullable String githubNodeId) {
+        this.githubNodeId = githubNodeId;
+    }
+
+    public @Nullable Integer getStars() {
+        return stars;
+    }
+
+    public @Nullable String getLicenseSpdx() {
+        return licenseSpdx;
+    }
+
+    public @Nullable String getLicenseName() {
+        return licenseName;
+    }
+
+    public List<String> getTopics() {
+        return topics == null ? List.of() : List.copyOf(topics);
+    }
+
+    public @Nullable String getLanguage() {
+        return language;
+    }
+
+    public @Nullable String getGithubDescription() {
+        return githubDescription;
+    }
+
+    public @Nullable LocalDate getInfoDate() {
+        return infoDate;
+    }
+
+    public int getInfoFailStreak() {
+        return infoFailStreak;
+    }
+
+    public void updateInfo(RepoInfo info, LocalDate date) {
+        this.stars = info.stars();
+        this.licenseSpdx = info.licenseSpdx();
+        this.licenseName = info.licenseName();
+        this.topics = List.copyOf(info.topics());
+        this.language = info.language();
+        this.githubDescription = info.description();
+        this.infoDate = date;
+        this.infoFailStreak = 0;
+    }
+
+    public void markInfoMissing() {
+        this.infoFailStreak++;
     }
 }

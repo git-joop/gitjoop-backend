@@ -423,6 +423,23 @@ class GitHubDetailStepTest {
         assertThat(reload(ok).getVolume()).isEqualTo(IntroVolume.FULL);
     }
 
+    /** BE-067: 상세 수집이 성공한 레포는 github_node_id가 채워지고, 이미 있으면 바꾸지 않는다. 이름은 그대로다. */
+    @Test
+    void 기본_정보의_node_id를_비어_있을_때만_저장한다() {
+        DailyRun run = runOn(DAY1);
+        intro(run, "octo/cat", IntroVolume.FULL);
+        Repo kept = repo("octo/kept");
+        kept.setGithubNodeId("R_old");
+        repos.save(kept);
+        introAt(run, "octo/kept", 2);
+
+        step.run(run.getId());
+
+        assertThat(repo("octo/cat").getGithubNodeId()).isEqualTo(FakeGitHubClient.nodeId("octo/cat"));
+        assertThat(repo("octo/cat").getFullName()).isEqualTo("octo/cat");
+        assertThat(repo("octo/kept").getGithubNodeId()).isEqualTo("R_old");
+    }
+
     @Test
     void 실패한_상세_수집은_직전_상세_수집으로_쓰지_않는다() {
         FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");

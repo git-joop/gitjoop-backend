@@ -1,0 +1,67 @@
+package com.gitjoop.batch.repoinfo;
+
+import com.gitjoop.core.repo.RepoInfo;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+/** 메모리 가짜 GraphQL 클라이언트. 부른 묶음을 기록하고, 정한 호출 번호는 묶음 실패, 정한 레포는 null로 답한다. */
+class FakeRepoInfoClient implements RepoInfoClient {
+
+    final List<List<String>> calls = Collections.synchronizedList(new ArrayList<>());
+    final Set<Integer> failingCalls = new HashSet<>();
+    final Set<String> missing = new HashSet<>();
+    volatile boolean failAll;
+    volatile Runnable onCall = () -> {};
+    volatile int stars = 777;
+
+    void reset() {
+        calls.clear();
+        failingCalls.clear();
+        missing.clear();
+        failAll = false;
+        onCall = () -> {};
+        stars = 777;
+    }
+
+    static String nodeIdOf(String fullName) {
+        return "R_" + fullName;
+    }
+
+    RepoInfo infoOf(String fullName) {
+        return new RepoInfo(stars, "MIT", "MIT License", List.of("topic-" + fullName), "Go", "about " + fullName);
+    }
+
+    @Override
+    public List<@Nullable FetchedRepoInfo> fetchByIds(List<String> nodeIds) {
+        return answer(nodeIds.stream().map(id -> id.substring(2)).toList(), "ids");
+    }
+
+    @Override
+    public List<@Nullable FetchedRepoInfo> fetchByNames(List<RepoName> names) {
+        return answer(names.stream().map(n -> n.owner() + "/" + n.name()).toList(), "names");
+    }
+
+    private List<@Nullable FetchedRepoInfo> answer(List<String> fullNames, String kind) {
+        List<String> call = new ArrayList<>();
+        call.add(kind);
+        call.addAll(fullNames);
+        calls.add(call);
+        int index = calls.size();
+        onCall.run();
+        if (failAll || failingCalls.contains(index)) {
+            throw new RepoInfoClientException("테스트: 묶음 실패 (호출 " + index + ")");
+        }
+        List<@Nullable FetchedRepoInfo> out = new ArrayList<>();
+        for (String fullName : fullNames) {
+            out.add(
+                    missing.contains(fullName)
+                            ? null
+                            : new FetchedRepoInfo(nodeIdOf(fullName), infoOf(fullName), false, null));
+        }
+        return out;
+    }
+}
