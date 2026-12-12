@@ -82,7 +82,7 @@ class ViewContractTest {
                 Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items, String repoArchiveUrl"),
                 Arguments.of(
                         RepoArchiveView.class,
-                        "String countLabel, String query, String language, String sort, List<ChipView> categories, "
+                        "String countLabel, String query, String language, String sort, String category, List<ChipView> categories, "
                                 + "List<OptionView> languages, List<OptionView> sorts, List<RepoRowView> rows, "
                                 + "PagerView pager, boolean empty, boolean archiveEmpty, String datesUrl"),
                 Arguments.of(ChipView.class, "String label, String countLabel, String url, boolean current"),

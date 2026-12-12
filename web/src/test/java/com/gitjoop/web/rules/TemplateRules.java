@@ -51,6 +51,13 @@ final class TemplateRules {
     static final Set<String> FOLDERS = Set.of("pages", "fragments", "error", "admin");
     static final String ADMIN_FRAGMENTS = "admin/fragments.html";
     static final String HEAD = "fragments/head.html";
+    /** 화면 템플릿이 머리를 부르는 세 글자(04 §7.0, 06 FS-3, gitjoop-docs#202). 인자는 글자 true만. */
+    static final List<String> HEADER_CALLS = List.of(
+            "~{fragments/header :: header}",
+            "~{fragments/header :: header(reposCurrent=true)}",
+            "~{fragments/header :: header(datesCurrent=true)}");
+
+    static final Pattern HEADER_CALL = Pattern.compile("~\\{\\s*fragments/header\\s*::[^}]*}");
     static final String TOKEN_FILE = "admin/admin-tokens.css";
     static final Map<String, String> PART_FILES = Map.of(
             "card", "fragments/card.html",
@@ -159,11 +166,21 @@ final class TemplateRules {
             out.add(at(FS3, path + " (폴더)"));
         }
         if (folder.equals("pages") || folder.equals("error")) {
-            for (String call : List.of(
-                    "~{fragments/head :: head}", "~{fragments/header :: header}", "~{fragments/footer :: footer}")) {
+            for (String call : List.of("~{fragments/head :: head}", "~{fragments/footer :: footer}")) {
                 if (!html.contains(call)) {
                     out.add(at(FS3, path + " (" + call + " 없음)"));
                 }
+            }
+            Matcher header = HEADER_CALL.matcher(html);
+            boolean hasHeader = false;
+            while (header.find()) {
+                hasHeader = true;
+                if (!HEADER_CALLS.contains(header.group())) {
+                    out.add(at(FS3, path + " (" + header.group() + "는 머리 호출 세 가지가 아님: " + HEADER_CALLS + ")"));
+                }
+            }
+            if (!hasHeader) {
+                out.add(at(FS3, path + " (~{fragments/header :: header} 없음)"));
             }
         }
         if (folder.equals("admin") && !path.equals(ADMIN_FRAGMENTS)) {

@@ -2,10 +2,11 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
-<header th:replace="~{fragments/header :: header}"></header>
+<header th:replace="~{fragments/header :: header(datesCurrent=true)}"></header>
 <main class="page">
     <div class="container">
-        <h1>아카이브</h1>
+        <h1>날짜별 소개</h1>
+        <p class="muted">그날 메일로 보낸 탑10과 자세한 분석이에요. 메일의 ‘자세히 보기’도 여기로 와요.</p>
 
         <section class="section" th:if="${!#lists.isEmpty(archive.items)}">
             <div class="row" th:each="item : ${archive.items}">
@@ -20,6 +21,8 @@
             <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
             <a class="button" th:href="@{/subscribe}">구독하기</a>
         </section>
+
+        <p class="archive-box">레포 이름이나 하는 일로 찾고 싶다면 <a class="archive-box__link" th:href="${archive.repoArchiveUrl}">레포 아카이브 →</a></p>
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>

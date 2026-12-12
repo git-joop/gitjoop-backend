@@ -255,6 +255,26 @@ class TemplateRulesTest {
         }
 
         @Test
+        void FS_3_머리_호출은_세_글자만_받는다() {
+            String rest = "<head th:replace=\"~{fragments/head :: head}\"></head>"
+                    + "<footer th:replace=\"~{fragments/footer :: footer}\"></footer>";
+            failsWith(TemplateRules.fs3("pages/x.html", rest), TemplateRules.FS3);
+            for (String bad : List.of(
+                    "~{fragments/header :: header2}",
+                    "~{fragments/header :: header(reposCurrent=${x})}",
+                    "~{fragments/header :: header(otherCurrent=true)}")) {
+                failsWith(
+                        TemplateRules.fs3("pages/x.html", rest + "<header th:replace=\"" + bad + "\"></header>"),
+                        TemplateRules.FS3);
+            }
+            for (String call : TemplateRules.HEADER_CALLS) {
+                assertThat(TemplateRules.fs3("pages/x.html", rest + "<header th:replace=\"" + call + "\"></header>"))
+                        .as(call)
+                        .isEmpty();
+            }
+        }
+
+        @Test
         void FS_4() {
             failsWith(
                     TemplateRules.fs4(

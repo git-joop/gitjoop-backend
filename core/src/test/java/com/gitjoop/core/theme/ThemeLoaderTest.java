@@ -33,7 +33,16 @@ class ThemeLoaderTest {
         "error",
         "preview-text",
         "preview-bg",
-        "mascot-bg"
+        "mascot-bg",
+        "tile-1",
+        "on-tile-1",
+        "tile-2",
+        "on-tile-2",
+        "tile-3",
+        "on-tile-3",
+        "tile-4",
+        "on-tile-4",
+        "mark"
     };
 
     private static final String FONTS = "  display: d\n  web: w\n  mono: m\n  mail: ml\n  mailMono: mm\n";

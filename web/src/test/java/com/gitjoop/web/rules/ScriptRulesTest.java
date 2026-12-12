@@ -75,6 +75,13 @@ class ScriptRulesTest {
     }
 
     @Test
+    void FS_7_static_아래_js_파일_목록은_스크립트_파일_표와_같다() {
+        assertThat(scripts())
+                .containsExactlyInAnyOrderElementsOf(
+                        ScriptTable.FILES.keySet().stream().map(f -> "js/" + f).toList());
+    }
+
+    @Test
     void FS_8_static의_자바스크립트_파일에_금지_글자가_없다() {
         List<String> out = new ArrayList<>();
         for (String path : scripts()) {

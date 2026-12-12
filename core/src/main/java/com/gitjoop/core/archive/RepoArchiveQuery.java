@@ -128,6 +128,7 @@ public class RepoArchiveQuery {
                 search.query(),
                 params.language(),
                 params.sort(),
+                categoryCode(params.category()),
                 chips(all, params),
                 languageOptions(languages, params.language()),
                 sortOptions(params.sort()),
@@ -143,6 +144,10 @@ public class RepoArchiveQuery {
                 .filter(c -> DisplayText.categoryCode(c).equals(code))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private static String categoryCode(@Nullable DescriptionCategory category) {
+        return category == null ? "" : DisplayText.categoryCode(category);
     }
 
     private static int page(@Nullable String value) {

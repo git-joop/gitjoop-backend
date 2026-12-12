@@ -177,7 +177,9 @@ class NoHardcodedThemeValuesTest {
         while (radius.find()) {
             values.add(radius.group(1).trim());
         }
-        assertThat(values).isNotEmpty().allSatisfy(v -> assertThat(v).matches("var\\(--radius-(sm|md|lg)\\)|50%"));
+        assertThat(values)
+                .isNotEmpty()
+                .allSatisfy(v -> assertThat(v).matches("var\\(--radius-(sm|md|lg|pill|mark)\\)|50%"));
         assertThat(Pattern.compile("@media\\s*([^{]+)\\{")
                         .matcher(css)
                         .results()
