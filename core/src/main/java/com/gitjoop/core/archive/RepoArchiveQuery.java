@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.StringJoiner;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,7 @@ public class RepoArchiveQuery {
     static final String HIT_GITHUB = "GitHub 설명";
 
     private static final String PIECE = "\u001f";
+    private static final Pattern DIGITS = Pattern.compile("[0-9]+");
     private static final Map<String, String> SORT_LABELS = sortLabels();
     private static final Comparator<String> NAME_ORDER =
             Comparator.comparing((String s) -> s.toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder());
@@ -147,10 +149,14 @@ public class RepoArchiveQuery {
         if (value == null) {
             return 1;
         }
-        try {
-            return Math.max(1, Integer.parseInt(value.strip()));
-        } catch (NumberFormatException e) {
+        String digits = value.strip();
+        if (!DIGITS.matcher(digits).matches()) {
             return 1;
+        }
+        try {
+            return Math.max(1, Integer.parseInt(digits));
+        } catch (NumberFormatException e) {
+            return Integer.MAX_VALUE;
         }
     }
 
@@ -230,11 +236,13 @@ public class RepoArchiveQuery {
 
     private static RepoRowView row(ArchiveDetail d, ArchiveSearch search) {
         String summary = ArchiveSearch.stripMarks(d.getSummary());
+        String fullName = d.getOwner() + "/" + d.getName();
+        int slash = d.getOwner().length();
         return new RepoRowView(
                 "/repos/" + d.getOwner() + "/" + d.getName(),
                 DisplayText.tile(d.getOwner()),
-                search.highlight(d.getOwner()),
-                search.highlight(d.getName()),
+                search.highlight(fullName, 0, slash),
+                search.highlight(fullName, slash + 1, fullName.length()),
                 search.highlight(summary),
                 blankToNull(d.getLanguage()),
                 Optional.ofNullable(d.getCategory())

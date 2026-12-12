@@ -70,10 +70,26 @@ final class ArchiveSearch {
 
     List<HighlightSpan> highlight(@Nullable String text) {
         String s = text == null ? "" : text;
+        return highlight(s, 0, s.length());
+    }
+
+    List<HighlightSpan> highlight(String whole, int from, int to) {
         List<HighlightSpan> spans = new ArrayList<>();
-        if (s.isEmpty()) {
+        if (from >= to) {
             return spans;
         }
+        boolean[] marked = marks(whole);
+        int start = from;
+        for (int i = from + 1; i <= to; i++) {
+            if (i == to || marked[i] != marked[start]) {
+                spans.add(new HighlightSpan(whole.substring(start, i), marked[start]));
+                start = i;
+            }
+        }
+        return spans;
+    }
+
+    private boolean[] marks(String s) {
         boolean[] marked = new boolean[s.length()];
         for (String term : terms) {
             int len = term.length();
@@ -83,14 +99,7 @@ final class ArchiveSearch {
                 }
             }
         }
-        int start = 0;
-        for (int i = 1; i <= s.length(); i++) {
-            if (i == s.length() || marked[i] != marked[start]) {
-                spans.add(new HighlightSpan(s.substring(start, i), marked[start]));
-                start = i;
-            }
-        }
-        return spans;
+        return marked;
     }
 
     boolean containsAll(String text) {

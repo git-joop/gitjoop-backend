@@ -336,6 +336,9 @@ class RepoArchiveQueryTest {
         assertThat(view(null, null, null, null, "2").rows()).hasSize(15);
         RepoArchiveView last = view(null, null, null, null, "99");
         assertThat(last.rows()).hasSize(2);
+        for (String huge : new String[] {"2147483648", "99999999999999999999", " 4 "}) {
+            assertThat(view(null, null, null, null, huge).rows()).as(huge).isEqualTo(last.rows());
+        }
         assertThat(last.pager().nextUrl()).isNull();
         assertThat(last.pager().prevUrl()).isEqualTo("/archive?page=2");
         assertThat(last.pager().pages())
@@ -569,6 +572,20 @@ class RepoArchiveQueryTest {
                         new HighlightSpan(" 백업", false));
         assertThat(view(null, null, null, null, null).rows().getFirst().owner())
                 .containsExactly(new HighlightSpan("Photo", false));
+    }
+
+    @Test
+    void owner_name_꼴_검색어도_이름에서_mark하고_owner와_name_조각으로_나눈다() {
+        intro("facebook/react", day(1), 1);
+        flush();
+
+        RepoRowView row = search("Facebook/Re").rows().getFirst();
+
+        assertThat(row.hit()).isNull();
+        assertThat(row.owner()).containsExactly(new HighlightSpan("facebook", true));
+        assertThat(row.name()).containsExactly(new HighlightSpan("re", true), new HighlightSpan("act", false));
+        assertThat(search("book/react").rows().getFirst().owner())
+                .containsExactly(new HighlightSpan("face", false), new HighlightSpan("book", true));
     }
 
     @Test
