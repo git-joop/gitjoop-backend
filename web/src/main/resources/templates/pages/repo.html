@@ -13,7 +13,7 @@
                 <h1 th:text="${repo.fullName}">owner/name</h1>
             </div>
             <p class="repo-head__summary" th:if="${repo.summary != null}" th:text="${repo.summary}">한 문장 설명</p>
-            <p class="repo-head__meta">
+            <p class="repo-head__meta" th:if="${repo.hasMeta}">
                 <span th:if="${repo.language != null}" th:text="${repo.language}">TypeScript</span>
                 <span class="repo-head__tag" th:if="${repo.categoryLabel != null}" th:text="${repo.categoryLabel}">개발 도구</span>
                 <span th:unless="${#lists.isEmpty(repo.topics)}"><th:block th:each="topic : ${repo.topics}"><span class="repo-head__topic" th:text="|#${topic}|">#linter</span> </th:block></span>

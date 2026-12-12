@@ -75,7 +75,7 @@
     <details class="intro-detail">
         <summary>그날 쓴 분석 펼치기 <span class="intro-detail__note">그날 기준이라 지금과 다를 수 있어요</span></summary>
         <div class="detail-body">
-            <th:block th:if="${latest.card.hasDetail}"><th:block th:replace="~{fragments/card :: detail-content(${latest.card})}"></th:block></th:block>
+            <th:block th:replace="~{fragments/card :: detail-content(${latest.card})}"></th:block>
         </div>
         <p class="detail-day small"><a th:href="${latest.dayUrl}" th:text="${latest.dayLinkLabel}">12월 9일 소개 전체 보기 →</a></p>
     </details>

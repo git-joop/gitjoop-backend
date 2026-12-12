@@ -11,14 +11,17 @@ import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.LatestDetailView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -32,7 +35,8 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
  * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
- * 새 형식·이전 줄글·없음 카드, FE-007), home {@code faces}.
+ * 새 형식·이전 줄글·없음 카드, FE-007), home {@code faces}, repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(언어·분류·토픽
+ * 없음)·{@code topics-only}(토픽만, FE-026).
  */
 @Controller
 class ArchivePageProbeController {
@@ -60,7 +64,7 @@ class ArchivePageProbeController {
             }
             case "archive-list" -> model.addAttribute("archive", archives.archive(scenario));
             case "archive-detail" -> model.addAttribute("digest", digest(scenario));
-            case "repo" -> model.addAttribute("repo", repoPages.repoPage(scenario));
+            case "repo" -> model.addAttribute("repo", repo(scenario));
             default -> throw new IllegalArgumentException(page);
         }
         return "pages/" + page;
@@ -80,6 +84,63 @@ class ArchivePageProbeController {
         }
         DigestView digest = samples.home(scenario);
         return digest == null ? null : HomePreviewView.from(digest);
+    }
+
+    private RepoPageView repo(String scenario) {
+        RepoPageView base = repoPages.repoPage("repo");
+        return switch (scenario) {
+            case "prose-detail" -> proseDetailRepo(base);
+            case "no-meta" -> withHead(base, null, null, List.of());
+            case "topics-only" -> withHead(base, null, null, List.of("linter"));
+            default -> repoPages.repoPage(scenario);
+        };
+    }
+
+    /** FE-026: 가장 최근 자세한 분석 카드가 줄글({@code detailView == null}, {@code detail}만 있음)인 W10. */
+    static RepoPageView proseDetailRepo(RepoPageView base) {
+        LatestDetailView l = Objects.requireNonNull(base.latestDetail());
+        return withLatest(base, new LatestDetailView(l.headingNote(), l.dayUrl(), l.dayLinkLabel(), proseCard()));
+    }
+
+    static RepoPageView withHead(
+            RepoPageView r, @Nullable String language, @Nullable String categoryLabel, List<String> topics) {
+        return new RepoPageView(
+                r.fullName(),
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
+                r.tile(),
+                r.image(),
+                r.summary(),
+                language,
+                categoryLabel,
+                topics,
+                r.description(),
+                r.info(),
+                r.changes(),
+                r.latestDetail(),
+                r.log(),
+                r.similar());
+    }
+
+    private static RepoPageView withLatest(RepoPageView r, LatestDetailView latest) {
+        return new RepoPageView(
+                r.fullName(),
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
+                r.tile(),
+                r.image(),
+                r.summary(),
+                r.language(),
+                r.categoryLabel(),
+                r.topics(),
+                r.description(),
+                r.info(),
+                r.changes(),
+                latest,
+                r.log(),
+                r.similar());
     }
 
     private DigestView digest(String scenario) {
@@ -157,7 +218,7 @@ class ArchivePageProbeController {
         return card(1, "new/form", null, detailView());
     }
 
-    private static RepoCardView proseCard() {
+    static RepoCardView proseCard() {
         return card(2, "old/prose", "줄글 자세한 분석\n둘째 줄", null);
     }
 
