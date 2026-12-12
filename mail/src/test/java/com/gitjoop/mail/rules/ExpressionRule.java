@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
 
 /**
  * FS-1 (06-code-rules.md §4): 템플릿 식에서 쓸 수 있는 것은 값 경로, null 검사 하나, 부정, {@code #lists.isEmpty}·{@code
- * #strings.isEmpty}, 기본값 {@code ?:}, 겹치지 않은 3항 하나, 글자 잇기뿐이다. {@code th:with}는 모두 막는다.
+ * #strings.isEmpty}, 기본값 {@code ?:}, 겹치지 않은 3항 하나, 글자 잇기뿐이다. {@code th:with}·{@code th:switch}·{@code
+ * th:case}는 모두 막는다.
  *
  * <p>읽는 곳: HTML·텍스트 템플릿의 {@code th:*} 속성(텍스트 템플릿의 {@code [# th:…]} 포함)과 인라인 {@code [[…]]}·{@code [(…)]}.
  * 같은 검사가 web 테스트(com.gitjoop.web.rules.ExpressionRule)에도 있다(mail 테스트는 web 테스트 클래스를 쓸 수 없음).
@@ -27,6 +28,8 @@ final class ExpressionRule {
     static final Pattern TYPE_OR_REGEX = Pattern.compile("\\b(?:instanceof|matches)\\b");
     static final Pattern PARAMETER_NAME = Pattern.compile("^\\s*[\\w-]+\\s*=(?!=)");
     static final Pattern EACH_PREFIX = Pattern.compile("^\\s*\\w+(?:\\s*,\\s*\\w+)?\\s*:");
+    static final Pattern BOOLEAN_LITERAL = Pattern.compile("\\b(?:true|false)\\b");
+    static final List<String> FORBIDDEN_ATTRIBUTES = List.of("with", "switch", "case");
     static final List<String> NO_EXPRESSION = List.of("fragment", "remove", "inline", "block");
 
     private ExpressionRule() {}
@@ -40,8 +43,8 @@ final class ExpressionRule {
             String name = attr.group(1);
             String value = attributeValue(attr);
             String where = file + ": th:" + name + "=\"" + value.replaceAll("\\s+", " ") + "\"";
-            if (name.equals("with")) {
-                out.add(message(where, "th:with"));
+            if (FORBIDDEN_ATTRIBUTES.contains(name)) {
+                out.add(message(where, "th:" + name));
                 continue;
             }
             if (NO_EXPRESSION.contains(name)) {
@@ -143,6 +146,9 @@ final class ExpressionRule {
         }
         if (ternaries(code) > 1) {
             reasons.add("겹친 3항");
+        } else if (ternaries(code) == 1
+                && BOOLEAN_LITERAL.matcher(code.substring(ternary(code))).find()) {
+            reasons.add("값 쪽에 true·false가 있는 3항");
         }
         if (code.matches("(?s).*[-*/%].*")) {
             reasons.add("계산(- * / %)");
@@ -150,9 +156,12 @@ final class ExpressionRule {
         if (hasArithmeticPlus(code)) {
             reasons.add("글자 잇기가 아닌 +");
         }
+        if (code.matches("(?s)(?:.*\\s)?E\\s*\\+.*|.*\\+\\s*E(?:\\s.*)?")) {
+            reasons.add("빈 글자 잇기 + ''");
+        }
     }
 
-    /** 글자 잇기({@code 'a' + x}, 한쪽이 글자 S)가 아니거나 {@code [ ]} 안에 있는 {@code +}가 있는지. */
+    /** 글자 잇기({@code 'a' + x}, 한쪽이 글자 S 또는 빈 글자 E)가 아니거나 {@code [ ]} 안에 있는 {@code +}가 있는지. */
     static boolean hasArithmeticPlus(String code) {
         int bracket = 0;
         for (int j = 0; j < code.length(); j++) {
@@ -164,8 +173,7 @@ final class ExpressionRule {
             } else if (c == '+') {
                 String before = code.substring(0, j).stripTrailing();
                 String after = code.substring(j + 1).stripLeading();
-                boolean literal =
-                        before.endsWith(" S") || before.equals("S") || after.startsWith("S ") || after.equals("S");
+                boolean literal = before.matches("(?s)(?:.*\\s)?[SE]") || after.matches("(?s)[SE](?:\\s.*)?");
                 if (bracket > 0 || !literal) {
                     return true;
                 }
@@ -178,21 +186,33 @@ final class ExpressionRule {
     static int ternaries(String code) {
         int n = 0;
         for (int i = 0; i < code.length(); i++) {
-            if (code.charAt(i) == '?') {
-                char next = i + 1 < code.length() ? code.charAt(i + 1) : ' ';
-                if (next != ':' && next != '.' && next != '[') {
-                    n++;
-                }
+            if (isTernary(code, i)) {
+                n++;
             }
         }
         return n;
     }
 
+    /** 첫 3항 {@code ?}의 자리. 없으면 글 길이. */
+    static int ternary(String code) {
+        for (int i = 0; i < code.length(); i++) {
+            if (isTernary(code, i)) {
+                return i;
+            }
+        }
+        return code.length();
+    }
+
+    private static boolean isTernary(String code, int i) {
+        char next = i + 1 < code.length() ? code.charAt(i + 1) : ' ';
+        return code.charAt(i) == '?' && next != ':' && next != '.' && next != '[';
+    }
+
     /**
      * 식의 바깥 모양: {@code ${…}}·{@code *{…}}는 X로 바꾸고 안쪽을 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
-     * #{…}}와 글자({@code '…'}, {@code |…|})는 S로 바꾸되 그 안의 {@code ${…}}도 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
+     * #{…}}와 글자({@code '…'}, {@code |…|})는 S(빈 글자 {@code ''}는 E)로 바꾸되 그 안의 {@code ${…}}도 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
      * #{…}}의 괄호 인자({@code ~{f :: x(인자)}}, {@code @{/p(이름=인자)}})는 {@code ${…}} 밖 모양도 {@code reasons}에 검사한다. {@code |…|}의
-     * {@code ${…}} 밖은 글자라 검사하지 않는다.
+     * {@code ${…}} 밖은 글자라 검사하지 않고, 그 글자가 비었으면({@code |${x}|}) {@code reasons}에 넣는다.
      */
     static String mask(String expr, List<String> inner, List<String> reasons) {
         StringBuilder out = new StringBuilder();
@@ -215,12 +235,15 @@ final class ExpressionRule {
                 i = end + 1;
             } else if (c == '\'') {
                 int end = endOfLiteral(expr, i);
-                out.append(" S ");
+                out.append(end == i + 1 ? " E " : " S ");
                 i = end + 1;
             } else if (c == '|') {
                 int end = expr.indexOf('|', i + 1);
                 end = end < 0 ? expr.length() : end;
-                mask(expr.substring(i + 1, end), inner, reasons);
+                String text = mask(expr.substring(i + 1, end), inner, reasons);
+                if (text.replace(" X ", "").isBlank()) {
+                    reasons.add("빈 글자 치환 |${…}|");
+                }
                 out.append(" S ");
                 i = end + 1;
             } else {
@@ -249,14 +272,14 @@ final class ExpressionRule {
         return out;
     }
 
-    /** {@code ${…}} 안쪽의 글자 {@code '…'}를 S로 바꾼 것. */
+    /** {@code ${…}} 안쪽의 글자 {@code '…'}를 S(빈 글자 {@code ''}는 E)로 바꾼 것. */
     static String maskLiterals(String code) {
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < code.length()) {
             if (code.charAt(i) == '\'') {
                 int end = endOfLiteral(code, i);
-                out.append(" S ");
+                out.append(end == i + 1 ? " E " : " S ");
                 i = end + 1;
             } else {
                 out.append(code.charAt(i++));

@@ -110,10 +110,42 @@ class MailTemplateRulesTest {
                     "<td th:if=\"${a.name matches 'x'}\">",
                     "<td th:text=\"${a.count + 1}\">",
                     "<td th:text=\"${a['x' + b]}\">",
+                    "<td th:switch=\"${span.kind + ''}\"><strong th:case=\"BOLD\">x</strong></td>",
+                    "<strong th:case=\"BOLD\">x</strong>",
+                    "<td th:text=\"${span.kind + ''}\">",
+                    "<td th:text=\"${'' + span.kind}\">",
+                    "<td th:text=\"|${span.kind}|\">",
+                    "<td th:if=\"${card.detailView != null ? true : card.detail != null}\">",
+                    "<td th:if=\"${a ? b : false}\">",
+                    "<td th:if=\"${a ? false : true}\">",
+                    "<td th:text=\"${a} + ''\">",
+                    "<td th:if=\"${a} ? true : ${b}\">",
                     "[[${#strings.toUpperCase(site.name)}]]"
                 })
         void FS_1(String template) {
             failsWith(MailTemplateRules.fs1("mail/example.html", template), "[FS-1] ");
+        }
+
+        @Test
+        void FS_1_메시지에_발견한_식과_이유가_나온다() {
+            assertThat(MailTemplateRules.fs1(
+                            "mail/example.html",
+                            "<td th:switch=\"${span.kind + ''}\"><strong th:case=\"BOLD\">x</strong></td>"))
+                    .containsExactly(
+                            ExpressionRule.message("mail/example.html: th:switch=\"${span.kind + ''}\"", "th:switch"),
+                            ExpressionRule.message("mail/example.html: th:case=\"BOLD\"", "th:case"));
+            assertThat(MailTemplateRules.fs1("mail/example.html", "<td th:text=\"${span.kind + ''}\">"))
+                    .singleElement()
+                    .asString()
+                    .contains("${span.kind + ''}", "빈 글자 잇기");
+            assertThat(MailTemplateRules.fs1("mail/example.html", "<td th:text=\"|${span.kind}|\">"))
+                    .singleElement()
+                    .asString()
+                    .contains("|${span.kind}|", "빈 글자 치환");
+            assertThat(MailTemplateRules.fs1("mail/example.html", "<td th:if=\"${a ? b : false}\">"))
+                    .singleElement()
+                    .asString()
+                    .contains("${a ? b : false}", "true·false가 있는 3항");
         }
 
         @Test
@@ -122,7 +154,9 @@ class MailTemplateRulesTest {
                     + " th:attr=\"bgcolor=${theme.light['bg']}\">"
                     + "<p th:style=\"|margin:${card.hook != null ? '0' : '10px'} 0;|\" th:if=\"${card.full}\">"
                     + "[# th:if=\"${digest.empty}\"]x[/][# th:each=\"card : ${digest.top10}\"][[${card.rankLabel}]][/]"
-                    + "<td th:if='${card.full}'></td><a th:href=\"@{${card.url}(utm=${site.name})}\"></a>";
+                    + "<td th:if='${card.full}'></td><a th:href=\"@{${card.url}(utm=${site.name})}\"></a>"
+                    + "<td th:text=\"${' · ' + s.title}\"><a th:href=\"|#${s.anchorId}|\"></a>"
+                    + "<td th:text=\"|${s.number}.|\"></td><td th:text=\"${x != null ? '보기' : '없음'}\">";
             assertThat(MailTemplateRules.fs1("mail/example.html", ok)).isEmpty();
         }
 
