@@ -92,6 +92,33 @@ class ThemeLoaderTest {
     }
 
     @Test
+    void BE_073_light_dark는_theme_yml에_적힌_순서로_돈다() {
+        ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme-unordered.yml"));
+
+        assertThat(theme.light().keySet())
+                .containsExactly(
+                        "zeta", "accent", "mango", "bg", "yarn", "kiwi", "delta", "omega", "corn", "text", "lime",
+                        "fig");
+        assertThat(theme.dark().keySet())
+                .containsExactly(
+                        "lime", "fig", "omega", "zeta", "bg", "yarn", "accent", "text", "corn", "kiwi", "mango",
+                        "delta");
+        assertThat(theme.light().values())
+                .containsExactly(
+                        "#000001", "#000002", "#000003", "#000004", "#000005", "#000006", "#000007", "#000008",
+                        "#000009", "#00000a", "#00000b", "#00000c");
+    }
+
+    @Test
+    void BE_073_돌려준_맵은_수정할_수_없다() {
+        ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme-unordered.yml"));
+
+        assertThatThrownBy(() -> theme.light().put("new", "#ffffff")).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> theme.dark().put("new", "#ffffff")).isInstanceOf(UnsupportedOperationException.class);
+        assertThatThrownBy(() -> theme.light().remove("zeta")).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
     void 파일이_없으면_실패한다() {
         assertThatThrownBy(() -> ThemeLoader.load(new ClassPathResource("theme/none.yml")))
                 .hasMessageContaining("테마 파일이 없습니다");
