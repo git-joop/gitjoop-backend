@@ -2,13 +2,12 @@ package com.gitjoop.web.rules;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * FS-1 (06-code-rules.md §4): 템플릿 식에서 쓸 수 있는 것은 값 경로, null 검사 하나, 부정, {@code #lists.isEmpty}·{@code
- * #strings.isEmpty}, 기본값 {@code ?:}, 겹치지 않은 3항 하나, 글자 잇기뿐이다. {@code th:with}·{@code th:switch}·{@code
+ * #strings.isEmpty}, 기본값 {@code ?:}·겹치지 않은 3항 하나({@code th:if}·{@code th:unless} 밖), 글자 잇기뿐이다. {@code th:with}·{@code th:switch}·{@code
  * th:case}는 모두 막는다.
  *
  * <p>읽는 곳: HTML·텍스트 템플릿의 {@code th:*} 속성(텍스트 템플릿의 {@code [# th:…]} 포함)과 인라인 {@code [[…]]}·{@code [(…)]}.
@@ -31,7 +30,6 @@ final class ExpressionRule {
     static final Pattern EACH_PREFIX = Pattern.compile("^\\s*\\w+(?:\\s*,\\s*\\w+)?\\s*:");
     static final Pattern BOOLEAN_LITERAL = Pattern.compile("\\b(?:true|false)\\b");
     static final Pattern BOOLEAN_ONLY = Pattern.compile("[(\\s]*(true|false)[)\\s]*");
-    static final Pattern BOOLEAN_VALUE = Pattern.compile("[$*]\\{[(\\s]*(true|false)[)\\s]*}");
     static final Pattern EMPTY_CONCAT = Pattern.compile("(?s).*\\x03\\s*\\+.*|.*\\+\\s*\\x03.*");
     static final String VALUE = " \u0001 ";
     static final String TEXT = " \u0002 ";
@@ -65,8 +63,13 @@ final class ExpressionRule {
                     ? assignments(value)
                     : List.of(value);
             for (String part : parts) {
-                String expression = CONDITION_ATTRIBUTES.contains(name) ? unquoteBooleans(part) : part;
-                for (String reason : reasons(expression)) {
+                List<String> reasons = reasons(part);
+                if (CONDITION_ATTRIBUTES.contains(name)
+                        && hasTernaryOrDefault(part)
+                        && reasons.stream().noneMatch(reason -> reason.contains("3항"))) {
+                    reasons.add("th:if·th:unless 안의 3항·?:");
+                }
+                for (String reason : reasons) {
                     out.add(message(where, reason));
                 }
             }
@@ -93,29 +96,16 @@ final class ExpressionRule {
     }
 
     /**
-     * {@code th:if}·{@code th:unless}에서 Thymeleaf는 글자를 앞뒤 공백을 떼고 소문자로 바꿔 {@code true}·{@code false}로 읽으므로
-     * ({@code EvaluationUtils.evaluateAsBoolean}), 그렇게 읽히는 글자 {@code '…'}와 치환 {@code |…|}({@code |${false}|} 포함)를 리터럴
-     * {@code true}·{@code false}로 바꿔 불리언 3항 검사가 보게 한다.
+     * 글자 {@code '…'}·{@code |…|}의 글자 쪽 밖에 3항 {@code ? :}이나 기본값 {@code ?:}가 있는지. {@code th:if}·{@code th:unless}는 글자·숫자도
+     * 불리언으로 읽으므로 값 쪽이 무엇이든 막는다(gitjoop-docs#196).
      */
-    static String unquoteBooleans(String expression) {
-        StringBuilder out = new StringBuilder();
-        int i = 0;
-        while (i < expression.length()) {
-            char c = expression.charAt(i);
-            if (c == '\'' || c == '|') {
-                int end = c == '\'' ? endOfLiteral(expression, i) : expression.indexOf('|', i + 1);
-                end = end < 0 ? expression.length() - 1 : end;
-                String literal = expression.substring(i, end + 1);
-                String content = literal.length() < 2 ? "" : literal.substring(1, literal.length() - 1);
-                String text = c == '|' ? BOOLEAN_VALUE.matcher(content).replaceAll("$1") : content;
-                String word = text.strip().toLowerCase(Locale.ROOT);
-                out.append(word.equals("true") || word.equals("false") ? " " + word + " " : literal);
-                i = end + 1;
-            } else {
-                out.append(expression.charAt(i++));
-            }
+    static boolean hasTernaryOrDefault(String expression) {
+        List<String> inner = new ArrayList<>();
+        List<String> codes = new ArrayList<>(List.of(mask(expression, inner, new ArrayList<>())));
+        for (String in : inner) {
+            codes.add(maskLiterals(in));
         }
-        return out.toString();
+        return codes.stream().anyMatch(code -> ternaries(code) > 0 || code.contains("?:"));
     }
 
     static String message(String where, String reason) {
