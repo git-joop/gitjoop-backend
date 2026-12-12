@@ -17,12 +17,12 @@ dependencyAnalysis {
     }
     issues {
         all {
+            onAny {
+                severity("fail")
+            }
             onUnusedDependencies {
                 severity("fail")
                 excludeRegex("org\\.springframework\\.boot:spring-boot-starter-.*")
-            }
-            onIncorrectConfiguration {
-                severity("fail")
             }
             onUsedTransitiveDependencies {
                 severity("ignore")
