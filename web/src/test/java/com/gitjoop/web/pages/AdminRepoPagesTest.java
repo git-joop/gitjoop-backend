@@ -1,0 +1,260 @@
+package com.gitjoop.web.pages;
+
+import static com.gitjoop.web.admin.access.AdminRequests.admin;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.Stream;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** FE-015 수용 기준: 관리 레포 화면 A6·A7 템플릿(04-ui-design.md §10.2, 02-architecture.md §6.5). */
+@WebSliceTest
+class AdminRepoPagesTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    String html(String page, String scenario) throws Exception {
+        return mvc.perform(get(AdminPageProbeController.PATH + page).param("scenario", scenario))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    Document render(String page, String scenario) throws Exception {
+        return Jsoup.parse(html(page, scenario));
+    }
+
+    static Stream<Arguments> 레포_화면() {
+        return Stream.of(
+                Arguments.of("repos", "list"),
+                Arguments.of("repos", "search"),
+                Arguments.of("repos", "empty"),
+                Arguments.of("repo", "described"),
+                Arguments.of("repo", "hidden"),
+                Arguments.of("repo", "none"));
+    }
+
+    static List<String> texts(Document doc, String selector) {
+        return doc.select(selector).eachText();
+    }
+
+    static List<String> cells(Element row) {
+        return row.select("td").stream().map(Element::text).toList();
+    }
+
+    static String cellsJoined(Element row) {
+        return String.join("|", cells(row));
+    }
+
+    static String form(Element form) {
+        String hidden = String.join(
+                ",",
+                form.select("input[type=hidden]").stream()
+                        .map(i -> i.attr("name") + "=" + i.attr("value"))
+                        .toList());
+        return form.attr("method") + " " + form.attr("action") + " [" + hidden + "] "
+                + form.select("button").text();
+    }
+
+    // ── 공통 ────────────────────────────────────────────────
+
+    @ParameterizedTest(name = "{0}?scenario={1}")
+    @MethodSource("레포_화면")
+    void 공통_머리와_띠가_있고_스크립트_인라인_style이_없으며_자원은_관리_경로다(String page, String scenario) throws Exception {
+        String raw = html(page, scenario);
+        Document doc = Jsoup.parse(raw);
+        assertThat(doc.select("body.admin > header.admin-top > div.env-band")).hasSize(1);
+        assertThat(texts(doc, "nav.menu a")).containsExactly("날짜별 상태", "레포", "설정 확인");
+        assertThat(raw).doesNotContainPattern("(?i)<script|\\son[a-z]+=\"|\\sstyle=\"|<style");
+        assertThat(doc.select("link[href], img[src], iframe[src], script[src]"))
+                .isNotEmpty()
+                .allSatisfy(e -> assertThat(e.hasAttr("href") ? e.attr("href") : e.attr("src"))
+                        .startsWith("/admin/"));
+        assertThat(doc.select("form"))
+                .allSatisfy(f -> assertThat(f.attr("action")).startsWith("/admin/"));
+    }
+
+    // ── A6 ────────────────────────────────────────────────
+
+    @Test
+    void A6은_실행_버튼_줄_비용과_안내_이름_찾기_폼_표_순서다() throws Exception {
+        Document doc = render("repos", "list");
+        Element main = doc.selectFirst("main");
+        List<String> order = main.children().stream().map(Element::tagName).toList();
+        assertThat(order).containsExactly("h1", "div", "p", "form", "div");
+        assertThat(main.child(0).text()).isEqualTo("레포");
+
+        Element actions = main.child(1);
+        assertThat(actions.select("form").stream().map(AdminRepoPagesTest::form))
+                .containsExactly(
+                        "post /admin/repo-info/refresh [] 레포 정보 갱신 실행",
+                        "post /admin/repo-descriptions/run [] 레포 설명 작업 실행");
+        assertThat(actions.select(".hint").text()).isEqualTo("오늘 레포 설명 비용 $0.42");
+        assertThat(main.child(2).hasClass("hint")).isTrue();
+        assertThat(main.child(2).text())
+                .isEqualTo("레포 정보 갱신은 매일 03:30, 레포 설명 작업은 매일 08:30에 저절로 돌아요(개발 앱은 스케줄이 꺼져 있어 여기서 돌려요).");
+
+        Element search = main.child(3);
+        assertThat(search.attr("method")).isEqualTo("get");
+        assertThat(search.attr("action")).isEqualTo("/admin/repos");
+        assertThat(search.select("input[name=q]")).hasSize(1);
+        assertThat(search.select("input[name=q]").attr("value")).isEmpty();
+    }
+
+    @Test
+    void A6_표는_04의_칸_이름이고_행마다_A7_링크와_값이_나온다() throws Exception {
+        Document doc = render("repos", "list");
+        assertThat(texts(doc, "table.repo-list thead th"))
+                .containsExactly("레포", "마지막 소개일", "레포 설명 상태", "이미지", "정보 기준일");
+        List<Element> rows = doc.select("table.repo-list tbody tr");
+        assertThat(rows).hasSize(5);
+        assertThat(cells(rows.get(0))).containsExactly("acme/turbo-lint", "12/3", "있음 12/2", "있음", "12/3");
+        assertThat(rows.get(0).select("a").attr("href")).isEqualTo("/admin/repos/acme/turbo-lint");
+        assertThat(rows.get(1).select("td").get(3).text()).isEqualTo("숨김");
+        assertThat(rows.get(3).select("td").get(4).text()).isEqualTo("12/2 3일째 못 받음");
+        assertThat(rows.get(3).select("td").get(4).select(".reason-detail").text())
+                .isEqualTo("3일째 못 받음");
+        assertThat(rows.get(4).select("td").get(4).text()).isEmpty();
+        assertThat(doc.select("p.empty")).isEmpty();
+    }
+
+    @Test
+    void A6_q가_있으면_찾기_입력에_그_값이_들어간다() throws Exception {
+        Document doc = render("repos", "search");
+        assertThat(doc.select("form.search-form input[name=q]").attr("value")).isEqualTo("turbo");
+        assertThat(doc.select("table.repo-list tbody tr")).hasSize(1);
+    }
+
+    @Test
+    void A6_찾아서_0개면_찾는_이름의_레포가_없다는_문구이고_표가_없다() throws Exception {
+        Document doc = render("repos", "empty");
+        assertThat(texts(doc, "p.empty")).containsExactly("찾는 이름의 레포가 없어요.");
+        assertThat(doc.select("table")).isEmpty();
+        assertThat(doc.select("form.search-form input[name=q]").attr("value")).isEqualTo("없는-이름");
+    }
+
+    @Test
+    void A6_찾지_않았는데_0개면_아직_레포가_없다는_문구이고_표가_없다() throws Exception {
+        Document doc = render("repos", "empty-no-query");
+        assertThat(texts(doc, "p.empty")).containsExactly("아직 레포가 없어요.");
+        assertThat(doc.select("table")).isEmpty();
+    }
+
+    @Test
+    void A7_호출_기록이_없으면_AI_호출_기록이_없다는_문구이고_표가_없다() throws Exception {
+        Document doc = render("repo", "hidden-no-calls");
+        assertThat(texts(doc, "p.empty")).containsExactly("AI 호출 기록이 없어요.");
+        assertThat(doc.select("table.calls")).isEmpty();
+    }
+
+    // ── A7 ────────────────────────────────────────────────
+
+    @Test
+    void A7은_제목_링크_버튼_이미지_설명_판_호출_순서다() throws Exception {
+        Document doc = render("repo", "described");
+        Element main = doc.selectFirst("main");
+        assertThat(main.children().stream().map(Element::tagName))
+                .containsExactly("h1", "p", "div", "section", "section", "section", "section");
+        assertThat(main.child(0).text()).isEqualTo("acme/turbo-lint");
+        assertThat(main.child(1).select("a").stream().map(a -> a.text() + " " + a.attr("href")))
+                .containsExactly("공개 레포 상세 /repos/acme/turbo-lint", "GitHub https://github.com/acme/turbo-lint");
+        assertThat(main.select("section > h2").eachText()).containsExactly("레포 이미지", "레포 설명", "판 목록", "AI 호출 기록");
+    }
+
+    @Test
+    void A7_버튼은_02_6_5의_POST_폼이고_이미지가_보이면_hidden_true로_숨긴다() throws Exception {
+        Document doc = render("repo", "described");
+        assertThat(doc.select("main .actions form").stream().map(AdminRepoPagesTest::form))
+                .containsExactly(
+                        "post /admin/repos/acme/turbo-lint/description [] 레포 설명 다시 만들기",
+                        "post /admin/repos/acme/turbo-lint/image [hidden=true] 이미지 숨기기");
+    }
+
+    @Test
+    void A7_숨긴_이미지는_hidden_false로_다시_보이고_미리_보기는_그대로_나온다() throws Exception {
+        Document doc = render("repo", "hidden");
+        assertThat(doc.select("main .actions form").stream().map(AdminRepoPagesTest::form))
+                .containsExactly(
+                        "post /admin/repos/byte/dance-ui/description [] 레포 설명 다시 만들기",
+                        "post /admin/repos/byte/dance-ui/image [hidden=false] 이미지 다시 보이기");
+        assertThat(doc.select("img.repo-image").attr("src")).isEqualTo("/admin/repos/byte/dance-ui/image");
+        assertThat(doc.select("img.repo-image + p.hint").text()).isEqualTo("숨김");
+    }
+
+    @Test
+    void A7_이미지가_없으면_이미지_버튼과_미리_보기가_없고_설명이_없으면_빈_문구다() throws Exception {
+        Document doc = render("repo", "none");
+        assertThat(doc.select("main .actions form").stream().map(AdminRepoPagesTest::form))
+                .containsExactly("post /admin/repos/edge/proxy/description [] 레포 설명 다시 만들기");
+        assertThat(doc.select("img")).isEmpty();
+        assertThat(doc.select("section > h2").eachText()).containsExactly("레포 설명", "판 목록", "AI 호출 기록");
+        assertThat(texts(doc, "p.empty")).containsExactly("아직 레포 설명이 없어요.", "판이 없어요.");
+        assertThat(doc.select("table.description, table.versions")).isEmpty();
+        assertThat(doc.select("table.calls tbody tr.call")).hasSize(1);
+    }
+
+    @Test
+    void A7_현재_레포_설명_칸이_모두_나온다() throws Exception {
+        Document doc = render("repo", "described");
+        assertThat(texts(doc, "table.description th[scope=row]"))
+                .containsExactly("분류", "한 문장", "주요 기능", "무엇", "어떻게", "흐름", "누구");
+        List<Element> cells = doc.select("table.description td");
+        assertThat(cells.get(0).text()).isEqualTo("개발 도구");
+        assertThat(cells.get(1).text()).isEqualTo("코드를 빠르게 검사하는 린터예요.");
+        assertThat(cells.get(2).select("li").eachText()).containsExactly("여러 언어 검사", "자동 고침", "플러그인");
+        assertThat(cells.get(5).select("li").eachText())
+                .containsExactly("1. 읽기 — 파일을 읽어요", "2. 검사 — 규칙을 적용해요", "3. 고치기 — 결과를 써요");
+        assertThat(cells.get(6).select("li").eachText()).containsExactly("큰 코드베이스를 빠르게 검사하고 싶은 개발자에게 맞아요.");
+    }
+
+    @Test
+    void A7_판_목록은_날짜_종류_변경_한_줄이고_현재_판만_표시가_다르다() throws Exception {
+        Document doc = render("repo", "described");
+        assertThat(texts(doc, "table.versions thead th")).containsExactly("날짜", "종류", "변경 한 줄");
+        List<Element> rows = doc.select("table.versions tbody tr");
+        assertThat(rows.stream().map(r -> cellsJoined(r)))
+                .containsExactly("12/2|ADMIN|설치 방법이 추가됐어요", "11/20|REWRITE|플러그인 기능이 추가됐어요", "11/3|NEW|");
+        assertThat(rows.stream().map(r -> r.hasClass("is-current"))).containsExactly(true, false, false);
+    }
+
+    @Test
+    void A7_호출_기록은_칸마다_값이고_행마다_details_안_pre에_AI_원본_출력이다() throws Exception {
+        Document doc = render("repo", "described");
+        assertThat(texts(doc, "table.calls thead th")).containsExactly("날짜", "종류", "상태", "판단 결과와 이유", "비용", "실패 이유");
+        List<Element> calls = doc.select("table.calls tbody tr.call");
+        assertThat(calls.stream().map(r -> cellsJoined(r)))
+                .containsExactly(
+                        "12/2|ADMIN|OK||$0.08|",
+                        "11/28|JUDGE|OK|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
+                        "11/25|REWRITE|FAILED|||호출 실패: Read timed out",
+                        "11/24|REWRITE|SKIPPED_COST|||");
+        List<Element> details = doc.select("table.calls tbody tr.repo-detail td[colspan=6] > details");
+        assertThat(details).hasSize(4);
+        assertThat(details)
+                .allSatisfy(d -> assertThat(d.selectFirst("summary").text()).isEqualTo("AI 원본 출력"));
+        assertThat(details.get(0).selectFirst("pre").wholeText())
+                .isEqualTo("{\n  \"summary\": \"코드를 빠르게 검사하는 린터예요.\"\n}");
+        assertThat(details.get(2).selectFirst("pre").text()).isEqualTo("(기록 없음)");
+    }
+
+    @Test
+    void A7_이미지_미리_보기는_폭_320px이다() throws Exception {
+        String css = RenderedCss.linked(mvc, html("repo", "described"), r -> admin(r, "localhost:19090"));
+        assertThat(RenderedCss.declaration(css, ".repo-image", "width")).isEqualTo("320px");
+    }
+}

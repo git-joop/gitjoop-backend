@@ -5,14 +5,55 @@
 <header th:replace="~{admin/fragments :: top}"></header>
 <main class="admin-main">
     <h1>레포</h1>
-    <p th:text="|오늘 레포 설명 비용 ${repos.todayDescriptionCost}|">오늘 레포 설명 비용 $0.00</p>
-    <ul>
-        <li th:each="row : ${repos.rows}">
-            <a th:href="@{${row.url}}" th:text="${row.fullName}">owner/name</a>
-            <span th:text="${row.descriptionLabel}">없음</span>
-            <span th:text="${row.imageLabel}">없음</span>
-        </li>
-    </ul>
+
+    <div class="actions">
+        <form method="post" th:action="@{/admin/repo-info/refresh}">
+            <button type="submit">레포 정보 갱신 실행</button>
+        </form>
+        <form method="post" th:action="@{/admin/repo-descriptions/run}">
+            <button type="submit">레포 설명 작업 실행</button>
+        </form>
+        <span class="hint" th:text="|오늘 레포 설명 비용 ${repos.todayDescriptionCost}|">오늘 레포 설명 비용 $0.42</span>
+    </div>
+    <p class="hint">레포 정보 갱신은 매일 03:30, 레포 설명 작업은 매일 08:30에 저절로 돌아요(개발 앱은 스케줄이 꺼져 있어 여기서 돌려요).</p>
+
+    <form class="search-form" method="get" th:action="@{/admin/repos}">
+        <label>레포 이름
+            <input type="search" name="q" th:value="${repos.query}">
+        </label>
+        <button type="submit">찾기</button>
+    </form>
+
+    <th:block th:if="${#lists.isEmpty(repos.rows)}">
+        <p class="empty" th:if="${repos.query == null}">아직 레포가 없어요.</p>
+        <p class="empty" th:if="${repos.query != null}">찾는 이름의 레포가 없어요.</p>
+    </th:block>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(repos.rows)}">
+        <table class="repo-list">
+            <thead>
+            <tr>
+                <th scope="col">레포</th>
+                <th scope="col">마지막 소개일</th>
+                <th scope="col">레포 설명 상태</th>
+                <th scope="col">이미지</th>
+                <th scope="col">정보 기준일</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="row : ${repos.rows}">
+                <td><a th:href="@{${row.url}}" th:text="${row.fullName}">acme/turbo-lint</a></td>
+                <td class="num" th:text="${row.lastIntroDateLabel}">12/2</td>
+                <td th:text="${row.descriptionLabel}">있음 12/2</td>
+                <td th:text="${row.imageLabel}">있음</td>
+                <td class="num">
+                    <span th:text="${row.infoDateLabel}">12/1</span>
+                    <span class="reason-detail" th:if="${row.infoFailLabel != null}"
+                          th:text="${row.infoFailLabel}">3일째 못 받음</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
 </body>
 </html>

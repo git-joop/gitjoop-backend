@@ -123,3 +123,10 @@ pre {
     color: var(--admin-warning-box-text);
 }
 .warning-box p { margin: 0 0 12px; }
+
+.search-form { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
+.repo-links { margin: 0 0 12px; }
+.repo-image { display: block; width: 320px; height: auto; border: 1px solid var(--admin-border); }
+.description th[scope="row"] { background: var(--admin-surface); white-space: nowrap; }
+.description ul { margin: 0; padding-left: 16px; }
+tr.is-current td { background: var(--admin-running-row-bg); }
