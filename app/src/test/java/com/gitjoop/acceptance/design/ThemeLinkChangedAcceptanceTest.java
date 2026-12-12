@@ -1,5 +1,6 @@
 package com.gitjoop.acceptance.design;
 
+import static com.gitjoop.acceptance.design.ThemeChangeAssertions.buttons;
 import static com.gitjoop.acceptance.design.ThemeChangeAssertions.changedThemeFile;
 import static com.gitjoop.acceptance.design.ThemeChangeAssertions.cssRule;
 import static com.gitjoop.acceptance.design.ThemeChangeAssertions.originalLight;
@@ -60,14 +61,19 @@ class ThemeLinkChangedAcceptanceTest extends DesignAcceptanceSupport {
                 .contains("var(--accent)")
                 .doesNotContain("var(--link)");
 
-        // 메일 글자 링크
-        for (Element a : textLinks(daily)) {
+        // 메일 버튼(DESIGN.md §8 "버튼" 모양)과 나머지 글자 링크
+        assertThat(buttons(daily, ACCENT)).as("[기준5] 정기 메일 버튼").isEmpty();
+        assertThat(buttons(verify, ACCENT))
+                .as("[기준5] 인증 메일 버튼")
+                .singleElement()
+                .satisfies(a -> assertThat(a.text()).isEqualTo("구독 확인하러 가기"));
+        for (Element a : textLinks(daily, ACCENT)) {
             assertThat(a.attr("style"))
                     .as("[기준5] 정기 메일 글자 링크 %s", a.text())
                     .contains("color:" + CHANGED + ";")
                     .doesNotContain("color:" + ORIGINAL + ";");
         }
-        for (Element a : textLinks(verify)) {
+        for (Element a : textLinks(verify, ACCENT)) {
             assertThat(a.attr("style"))
                     .as("[기준5] 인증 메일 글자 링크 %s", a.text())
                     .contains("color:" + CHANGED + ";")
@@ -81,5 +87,21 @@ class ThemeLinkChangedAcceptanceTest extends DesignAcceptanceSupport {
                 .as("[기준5] 인증 메일 버튼 칸 배경 = accent")
                 .contains("background-color:" + ACCENT + ";")
                 .doesNotContainIgnoringCase(CHANGED);
+    }
+
+    @Test
+    void 기준5_글자_링크_고르기는_색_칸_바로_안의_글자_링크를_남기고_accent_버튼만_뺀다() {
+        String html = "<table><tr><td bgcolor=\"#fff1dc\"><a href=\"/archive\" style=\"color:" + CHANGED
+                + ";\">지난 메일 모아 보기</a></td></tr>"
+                + "<tr><td bgcolor=\"" + ACCENT
+                + "\"><a href=\"/verify\" style=\"display:inline-block;padding:12px 24px;\">"
+                + "구독 확인하러 가기</a></td></tr></table>";
+
+        assertThat(textLinks(html, ACCENT))
+                .singleElement()
+                .satisfies(a -> assertThat(a.text()).isEqualTo("지난 메일 모아 보기"));
+        assertThat(buttons(html, ACCENT))
+                .singleElement()
+                .satisfies(a -> assertThat(a.text()).isEqualTo("구독 확인하러 가기"));
     }
 }
