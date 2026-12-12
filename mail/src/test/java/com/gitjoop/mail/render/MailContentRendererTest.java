@@ -14,6 +14,7 @@ import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.support.MailTestSupport;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -69,6 +70,40 @@ class MailContentRendererTest {
         // 실제 템플릿(FE-004) 문구와 인증 주소
         assertThat(mail.html()).contains("href=\"" + BASE_URL + "/subscribe/verify?token=v\"", "구독 확인");
         assertThat(mail.text()).contains("깃줍 구독 인증", "\"구독 확인\" 버튼", BASE_URL + "/subscribe/verify?token=v", "24시간");
+    }
+
+    @Test
+    void 환영_메일에_탑10이_빈_digest를_넘기면_digest_null과_같은_HTML_텍스트를_만든다() {
+        DigestView full = samples.digestFull();
+        DigestView empty = new DigestView(
+                full.date(),
+                full.dateLabel(),
+                full.shortDateLabel(),
+                full.preview(),
+                full.subject(),
+                full.preheader(),
+                0,
+                List.of(),
+                full.archiveUrl(),
+                full.pageUrl());
+        assertThat(empty.empty()).isTrue();
+        String unsubscribe = BASE_URL + "/unsubscribe?token=t";
+
+        for (boolean previewMode : new boolean[] {false, true}) {
+            RenderedMail fromEmpty = contents.welcome(empty, unsubscribe, previewMode);
+            RenderedMail fromNull = contents.welcome(null, unsubscribe, previewMode);
+
+            assertThat(fromEmpty).isEqualTo(fromNull);
+            assertThat(fromEmpty.html())
+                    .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
+                    .contains("매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.")
+                    .doesNotContain(full.dateLabel() + " 메일의 탑10")
+                    .doesNotContain("오늘의 탑10");
+            assertThat(fromEmpty.text())
+                    .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
+                    .doesNotContain(full.dateLabel() + " 메일의 탑10")
+                    .doesNotContain("오늘의 탑10");
+        }
     }
 
     @Test

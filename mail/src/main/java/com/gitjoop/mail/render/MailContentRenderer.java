@@ -50,7 +50,7 @@ public class MailContentRenderer {
 
     public RenderedMail welcome(@Nullable DigestView digest, String unsubscribeUrl, boolean previewMode) {
         Map<String, Object> model = new HashMap<>();
-        model.put("digest", digest);
+        model.put("digest", digest == null || digest.empty() ? null : digest);
         model.put("unsubscribeUrl", unsubscribeUrl);
         model.put("previewMode", previewMode);
         model.put("site", site);
