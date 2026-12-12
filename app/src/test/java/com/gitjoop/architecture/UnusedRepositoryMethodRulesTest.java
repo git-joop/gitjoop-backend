@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import archexample.repository.UnusedDefaultRepository;
+import archexample.repository.UnusedOverloadRepository;
+import archexample.repository.UnusedOverloadRepositoryCaller;
 import archexample.repository.UnusedQueryRepository;
 import archexample.repository.ok.UsedRepository;
 import archexample.repository.ok.UsedRepositoryCaller;
@@ -26,6 +28,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
@@ -56,8 +59,8 @@ class UnusedRepositoryMethodRulesTest {
 
         assertThatThrownBy(() -> repositoryMethodsAreUsed().check(examples))
                 .isInstanceOf(AssertionError.class)
-                .hasMessageContaining("[B-17] " + UnusedDefaultRepository.class.getName() + ".findFirstNobodyCalls를")
-                .hasMessageNotContaining(".findCalledByDefault를");
+                .hasMessageContaining("[B-17] " + UnusedDefaultRepository.class.getName() + ".findFirstNobodyCalls()를")
+                .hasMessageNotContaining(".findCalledByDefault()를");
     }
 
     @Test
@@ -67,7 +70,7 @@ class UnusedRepositoryMethodRulesTest {
         assertThatThrownBy(() -> repositoryMethodsAreUsed().check(examples))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("[B-17] " + UnusedQueryRepository.class.getName()
-                        + ".findNobodyCalls를 운영 코드에서 부르지 않습니다."
+                        + ".findNobodyCalls()를 운영 코드에서 부르지 않습니다."
                         + " 쓰지 않으면 지우고, 테스트만 쓰면 테스트도 운영 메서드로 바꾸거나 함께 지우세요."
                         + " (design/06-code-rules.md B-17)");
     }
@@ -85,10 +88,22 @@ class UnusedRepositoryMethodRulesTest {
 
         assertThatThrownBy(() -> repositoryMethodsAreUsed().check(examples))
                 .isInstanceOf(AssertionError.class)
-                .hasMessageContaining(".findCalledByOtherClass를")
-                .hasMessageContaining(".findReferenced를")
-                .hasMessageContaining(".findAllThroughDefault를")
-                .hasMessageNotContaining(".findCalledByDefault를");
+                .hasMessageContaining(".findCalledByOtherClass()를")
+                .hasMessageContaining(".findReferenced(long)를")
+                .hasMessageContaining(".findAllThroughDefault()를")
+                .hasMessageNotContaining(".findCalledByDefault()를");
+    }
+
+    @Test
+    void 같은_이름의_오버로드는_부르지_않는_쪽만_매개변수와_함께_B17에_걸린다() {
+        JavaClasses examples = new ClassFileImporter()
+                .importClasses(UnusedOverloadRepository.class, UnusedOverloadRepositoryCaller.class);
+
+        assertThatThrownBy(() -> repositoryMethodsAreUsed().check(examples))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("[B-17] " + UnusedOverloadRepository.class.getName()
+                        + ".findByOwnerId(long, Limit)를 운영 코드에서 부르지 않습니다.")
+                .hasMessageNotContaining(".findByOwnerId(long)를");
     }
 
     @Test
@@ -145,11 +160,18 @@ class UnusedRepositoryMethodRulesTest {
                     events.add(SimpleConditionEvent.violated(
                             method,
                             "[B-17] " + method.getOwner().getName() + "." + method.getName()
+                                    + parameterTypes(method)
                                     + "를 운영 코드에서 부르지 않습니다. 쓰지 않으면 지우고, 테스트만 쓰면 테스트도 운영 메서드로 바꾸거나 함께 지우세요."
                                     + " (design/06-code-rules.md B-17)"));
                 }
             }
         };
+    }
+
+    private static String parameterTypes(JavaMethod method) {
+        return method.getRawParameterTypes().stream()
+                .map(JavaClass::getSimpleName)
+                .collect(Collectors.joining(", ", "(", ")"));
     }
 
     /** testFixtures 클래스(클래스 폴더·jar)를 읽지 않는다. */
