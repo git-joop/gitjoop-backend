@@ -1,5 +1,7 @@
 package com.gitjoop.core.sample;
 
+import com.gitjoop.core.digest.DetailViews;
+import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
@@ -23,8 +25,8 @@ public final class SampleCommon {
         return copy(c, c.rankChange(), c.trend(), face, c.detail(), c.detailView());
     }
 
-    static RepoCardView withDetailView(RepoCardView c, @Nullable DetailView detailView) {
-        return copy(c, c.rankChange(), c.trend(), c.face(), null, detailView);
+    static RepoCardView withDetailView(RepoCardView c, DetailDoc doc) {
+        return copy(c, c.rankChange(), c.trend(), c.face(), null, DetailViews.of(doc, c.anchorId()));
     }
 
     private static RepoCardView copy(

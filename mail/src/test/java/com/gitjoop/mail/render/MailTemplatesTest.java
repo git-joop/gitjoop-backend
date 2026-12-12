@@ -196,20 +196,34 @@ class MailTemplatesTest {
     @Nested
     class 웹_전용_필드 {
 
-        /** 새 형식 자세한 분석의 글자: 소제목, 문단 조각, 단계 이름, 단계 설명 조각 (BE-044, gitjoop-docs#178). */
-        private static List<String> detailViewTexts(DetailView view) {
+        /** 새 형식 자세한 분석의 한 덩어리 글자: 소제목, 단계 이름 (BE-044, gitjoop-docs#178). */
+        private static List<String> detailViewNames(DetailView view) {
             List<String> texts = new ArrayList<>();
             for (DetailSectionView section : view.sections()) {
                 texts.add(section.heading());
-                for (ParagraphView paragraph : section.paragraphs()) {
-                    texts.add(spansText(paragraph.spans()));
-                }
                 for (FlowStepView step : section.flow()) {
                     texts.add(step.name());
-                    texts.add(spansText(step.description()));
                 }
             }
             return texts;
+        }
+
+        /** 새 형식 자세한 분석의 조각 글자: 문단, 단계 설명. 조각마다 태그로 나눠 그리면 사이에 공백이 끼므로 공백을 지워 비교한다. */
+        private static List<String> detailViewSpanTexts(DetailView view) {
+            List<String> texts = new ArrayList<>();
+            for (DetailSectionView section : view.sections()) {
+                for (ParagraphView paragraph : section.paragraphs()) {
+                    texts.add(withoutSpaces(spansText(paragraph.spans())));
+                }
+                for (FlowStepView step : section.flow()) {
+                    texts.add(withoutSpaces(spansText(step.description())));
+                }
+            }
+            return texts;
+        }
+
+        private static String withoutSpaces(String s) {
+            return s.replaceAll("[\\s\u00a0]+", "");
         }
 
         private static String spansText(List<InlineSpan> spans) {
@@ -239,8 +253,12 @@ class MailTemplatesTest {
                             assertThat(out).doesNotContain(line);
                         }
                     } else {
-                        for (String text : detailViewTexts(card.detailView())) {
+                        for (String text : detailViewNames(card.detailView())) {
                             assertThat(out).doesNotContain(text);
+                        }
+                        String flat = withoutSpaces(out);
+                        for (String text : detailViewSpanTexts(card.detailView())) {
+                            assertThat(flat).doesNotContain(text);
                         }
                     }
                     if (card.evidenceText() != null) {

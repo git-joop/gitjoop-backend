@@ -5,10 +5,8 @@ import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 import static com.gitjoop.core.sample.SampleCommon.withoutPreviousRank;
 
-import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
-import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
@@ -342,41 +340,34 @@ public final class DigestSamples {
                 null);
     }
 
-    private static @Nullable DetailView turboLintDetail() {
-        return DetailViews.of(
-                new DetailDoc(List.of(
-                        new DetailDoc.Section(
-                                "어떤 프로젝트인가요",
-                                List.of(
-                                        "**turbo-lint**는 코드를 저장할 때마다 실수를 찾아 주는 린터예요.",
-                                        "설정 파일 없이 `turbo-lint .` 한 줄로 바로 검사해요."),
-                                null),
-                        new DetailDoc.Section(
-                                "어떻게 쓰나요",
-                                List.of("설치부터 결과 확인까지 네 단계예요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
-                                List.of(
-                                        new DetailDoc.FlowStep("패키지 설치", "`npm i -D turbo-lint`로 설치해요"),
-                                        new DetailDoc.FlowStep("규칙 파일 쓰기", "필요하면 `turbo.json`에 규칙을 적어요"),
-                                        new DetailDoc.FlowStep("폴더 검사 실행", "`turbo-lint .`으로 폴더 전체를 검사해요"),
-                                        new DetailDoc.FlowStep("자동 고치기", "**--fix**를 붙이면 고칠 수 있는 것은 바로 고쳐요"))),
-                        new DetailDoc.Section(
-                                "무엇이 들어 있나요", List.of("기본 규칙 **120개**와 편집기 확장, CI용 명령이 함께 들어 있어요."), null),
-                        new DetailDoc.Section("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
-                        new DetailDoc.Section(
-                                "알아 둘 점", List.of("v1의 `.turborc` 설정 파일은 v2에서 읽지 않으니 `turbo.json`으로 옮겨야 해요."), null))),
-                "acme--turbo-lint");
+    private static DetailDoc turboLintDetail() {
+        return new DetailDoc(List.of(
+                new DetailDoc.Section(
+                        "어떤 프로젝트인가요",
+                        List.of("**turbo-lint**는 코드를 저장할 때마다 실수를 찾아 주는 린터예요.", "설정 파일 없이 `turbo-lint .` 한 줄로 바로 검사해요."),
+                        null),
+                new DetailDoc.Section(
+                        "어떻게 쓰나요",
+                        List.of("설치부터 결과 확인까지 네 단계예요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
+                        List.of(
+                                new DetailDoc.FlowStep("패키지 설치", "`npm i -D turbo-lint`로 설치해요"),
+                                new DetailDoc.FlowStep("규칙 파일 쓰기", "필요하면 `turbo.json`에 규칙을 적어요"),
+                                new DetailDoc.FlowStep("폴더 검사 실행", "`turbo-lint .`으로 폴더 전체를 검사해요"),
+                                new DetailDoc.FlowStep("자동 고치기", "**--fix**를 붙이면 고칠 수 있는 것은 바로 고쳐요"))),
+                new DetailDoc.Section("무엇이 들어 있나요", List.of("기본 규칙 **120개**와 편집기 확장, CI용 명령이 함께 들어 있어요."), null),
+                new DetailDoc.Section("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
+                new DetailDoc.Section(
+                        "알아 둘 점", List.of("v1의 `.turborc` 설정 파일은 v2에서 읽지 않으니 `turbo.json`으로 옮겨야 해요."), null)));
     }
 
-    private static @Nullable DetailView fastDbDetail() {
-        return DetailViews.of(
-                new DetailDoc(List.of(
-                        new DetailDoc.Section("어떤 프로젝트인가요", List.of("**fast-db**는 작은 서버에서도 가볍게 도는 데이터베이스예요."), null),
-                        new DetailDoc.Section(
-                                "최근에 바뀐 점",
-                                List.of(
-                                        "**v2.1.0**부터 백업을 여러 조각으로 나눠 동시에 써요.",
-                                        "설정 파일 형식이 바뀌어서 `fast-db migrate-config`로 옮겨야 해요."),
-                                null))),
-                "bigcorp--fast-db");
+    private static DetailDoc fastDbDetail() {
+        return new DetailDoc(List.of(
+                new DetailDoc.Section("어떤 프로젝트인가요", List.of("**fast-db**는 작은 서버에서도 가볍게 도는 데이터베이스예요."), null),
+                new DetailDoc.Section(
+                        "최근에 바뀐 점",
+                        List.of(
+                                "**v2.1.0**부터 백업을 여러 조각으로 나눠 동시에 써요.",
+                                "설정 파일 형식이 바뀌어서 `fast-db migrate-config`로 옮겨야 해요."),
+                        null)));
     }
 }

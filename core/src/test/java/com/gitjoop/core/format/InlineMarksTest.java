@@ -44,6 +44,12 @@ class InlineMarksTest {
     }
 
     @Test
+    void 바로_붙은_백틱은_짝이_아니라_글자이고_그_백틱부터_다시_찾는다() {
+        assertThat(InlineMarks.parse("``x`")).containsExactly(text("`"), code("x"));
+        assertThat(InlineMarks.parse("``code``")).containsExactly(text("`"), code("code"), text("`"));
+    }
+
+    @Test
     void 굵게_안의_백틱은_글자이고_남은_백틱도_글자다() {
         assertThat(InlineMarks.parse("**a`b**`")).containsExactly(bold("a`b"), text("`"));
     }

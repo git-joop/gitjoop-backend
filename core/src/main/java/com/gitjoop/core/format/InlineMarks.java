@@ -25,7 +25,9 @@ public final class InlineMarks {
             if (kind != null) {
                 String mark = kind == InlineKind.CODE ? CODE : BOLD;
                 int start = i + mark.length();
-                int end = start < s.length() ? s.indexOf(mark, start + 1) : -1;
+                int end = kind == InlineKind.CODE
+                        ? s.indexOf(CODE, start)
+                        : start < s.length() ? s.indexOf(BOLD, start + 1) : -1;
                 if (end > start) {
                     flush(spans, text);
                     spans.add(new InlineSpan(kind, s.substring(start, end)));
