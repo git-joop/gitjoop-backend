@@ -78,8 +78,8 @@ class MoleFacePagesTest {
         return Stream.of(
                 Arguments.of(archivePage("archive-detail", "full")),
                 Arguments.of(archivePage("archive-detail", "small")),
-                Arguments.of(archivePage("repo", "with-intro")),
-                Arguments.of(archivePage("repo", "no-intro")),
+                Arguments.of(archivePage("repo", "repo-no-image")),
+                Arguments.of(archivePage("repo", "repo-short-only")),
                 Arguments.of(archivePage("archive-list", "list")));
     }
 

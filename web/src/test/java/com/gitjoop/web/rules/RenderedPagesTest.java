@@ -31,6 +31,7 @@ import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.subscription.ActivationResult;
 import com.gitjoop.core.subscription.SubscribeResult;
@@ -180,6 +181,7 @@ class RenderedPagesTest {
 
     DigestSamples samples;
     ArchiveSamples archives;
+    RepoPageSamples repoPages;
     final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     AdminSamples admins;
 
@@ -205,12 +207,13 @@ class RenderedPagesTest {
     void fakeData() {
         samples = new DigestSamples(site.baseUrl());
         archives = new ArchiveSamples(site.baseUrl());
+        repoPages = new RepoPageSamples(site.baseUrl());
         admins = new AdminSamples(site.baseUrl());
         given(archive.latestDigest()).willReturn(Optional.of(samples.digestFull()));
         given(archive.archive()).willReturn(archives.archive("list"));
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
-        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo("with-intro")));
+        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(repoPages.repoPage("repo")));
         given(repoImages.served(anyLong(), anyString(), anyString()))
                 .willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
@@ -328,8 +331,8 @@ class RenderedPagesTest {
         }
         given(archive.digest(any())).willReturn(Optional.empty());
         out.add(render("W12 날짜 없음", "/archive/{date}", get("/archive/2025-11-24")));
-        for (String s : List.of("with-intro", "no-intro")) {
-            given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo(s)));
+        for (String s : RepoPageSamples.SCENARIOS) {
+            given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(repoPages.repoPage(s)));
             out.add(render("W10 레포(" + s + ")", "/repos/{owner}/{name}", get("/repos/owner/repo")));
         }
         out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));

@@ -9,6 +9,7 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
@@ -19,15 +20,17 @@ import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.IntroHistoryView;
+import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import jakarta.persistence.EntityManager;
+import java.lang.reflect.RecordComponent;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +55,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
     DigestLoader.class,
     DigestAssembler.class,
     DigestService.class,
+    RepoImageQuery.class,
+    RepoPageQuery.class,
     ArchiveQueryService.class
 })
 class ArchiveQueryServiceTest {
@@ -238,18 +243,18 @@ class ArchiveQueryServiceTest {
 
         assertThat(page.fullName()).isEqualTo("o/a");
         assertThat(page.githubUrl()).isEqualTo("https://github.com/o/a");
-        assertThat(page.totalStars()).isEqualTo("45.2k");
-        assertThat(page.ageLabel()).isEqualTo("4년 차");
-        assertThat(page.history()).extracting(IntroHistoryView::date).containsExactly(nov(25), nov(24), nov(20));
-        assertThat(page.history()).extracting(IntroHistoryView::volumeLabel).containsExactly("전체 소개", "짧은 소개", "전체 소개");
-        assertThat(page.history()).extracting(IntroHistoryView::rankLabel).containsExactly("2위", "3위", "1위");
-        assertThat(page.history().getFirst().shortDateLabel()).isEqualTo("11/25");
-        assertThat(page.history().getFirst().url()).isEqualTo("/archive/2026-11-25#o--a");
-        assertThat(page.latestIntro()).isNotNull();
-        assertThat(page.latestIntro().kind()).isEqualTo(CardKind.FULL);
-        assertThat(page.latestIntro().hook()).isEqualTo("a hook 2026-11-25");
-        assertThat(page.latestIntro().todayStars()).isEqualTo("+812");
-        assertThat(page.latestIntroDateLabel()).isEqualTo("11/25");
+        assertThat(page.info().starsLabel()).isEqualTo("45,200");
+        assertThat(page.log())
+                .extracting(IntroLogView::dateLabel)
+                .containsExactly("2026년 11월 25일", "2026년 11월 24일", "2026년 11월 20일");
+        assertThat(page.log()).extracting(IntroLogView::shortOnly).containsExactly(false, true, false);
+        assertThat(page.log()).extracting(IntroLogView::rankLabel).containsExactly("2위", "3위", "1위");
+        assertThat(page.log().getFirst().dayUrl()).isEqualTo("/archive/2026-11-25#o--a");
+        assertThat(page.latestDetail()).isNotNull();
+        assertThat(page.latestDetail().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(page.latestDetail().card().hook()).isEqualTo("a hook 2026-11-25");
+        assertThat(page.latestDetail().card().todayStars()).isEqualTo("+812");
+        assertThat(page.latestDetail().headingNote()).isEqualTo("2026년 11월 25일 2위로 소개");
     }
 
     /** W9 조립과 W10 "가장 최근 소개"가 같은 detailView를 낸다 (BE-044). */
@@ -265,7 +270,8 @@ class ArchiveQueryServiceTest {
                 a.getId());
 
         RepoCardView w9 = service.digest(nov(25)).orElseThrow().top10().get(1);
-        RepoCardView w10 = service.repoPage("o", "a").orElseThrow().latestIntro();
+        RepoCardView w10 =
+                service.repoPage("o", "a").orElseThrow().latestDetail().card();
 
         assertThat(w9.fullName()).isEqualTo("o/a");
         assertThat(w9.detailView()).isNotNull();
@@ -277,7 +283,7 @@ class ArchiveQueryServiceTest {
     }
 
     @Test
-    void 레포_상세의_나이는_소개한_날이_아니라_오늘_KST_기준이다() {
+    void 레포_상세는_나이를_보여_주지_않고_카드의_나이는_그날_기준이다() {
         Repo young = repo("young", Instant.parse("2026-10-27T15:30:00Z")); // 10/28 00:30 KST
         DailyRun d27 = run(27, DailyRunStatus.SENT, false);
         intro(d27, young, 1, IntroVolume.FULL, true, false, 10, 100);
@@ -286,18 +292,19 @@ class ArchiveQueryServiceTest {
 
         RepoPageView page = service.repoPage("o", "young").orElseThrow();
 
-        assertThat(page.latestIntroDateLabel()).isEqualTo("11/27");
-        assertThat(page.latestIntro().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
-        assertThat(page.ageLabel()).as("오늘(11/29) 기준").isEqualTo("1개월 차");
+        assertThat(page.latestDetail().headingNote()).isEqualTo("2026년 11월 27일 1위로 소개");
+        assertThat(page.latestDetail().card().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
+        assertThat(Arrays.stream(RepoPageView.class.getRecordComponents()).map(RecordComponent::getName))
+                .as("W10은 레포 나이를 보여 주지 않는다(F-013)")
+                .doesNotContain("ageLabel");
     }
 
     @Test
     void 전체_소개가_없는_레포는_이력만_있다() {
         RepoPageView page = service.repoPage("o", "d").orElseThrow();
-        assertThat(page.latestIntro()).isNull();
-        assertThat(page.latestIntroDateLabel()).isNull();
-        assertThat(page.history()).extracting(IntroHistoryView::volumeLabel).containsExactly("짧은 소개");
-        assertThat(page.ageLabel()).isNull();
+        assertThat(page.latestDetail()).isNull();
+        assertThat(page.log()).extracting(IntroLogView::shortOnly).containsExactly(true);
+        assertThat(page.log()).extracting(IntroLogView::line).containsOnlyNulls();
     }
 
     @Test
@@ -353,11 +360,12 @@ class ArchiveQueryServiceTest {
         em.clear();
 
         RepoPageView page = service.repoPage("o", "a").orElseThrow();
-        assertThat(page.totalStars()).isEqualTo("47.0k");
-        assertThat(page.history())
-                .extracting(IntroHistoryView::date)
+        assertThat(page.info().starsLabel()).isEqualTo("47,000");
+        assertThat(page.info().starsAsOfLabel()).isEqualTo("2026년 11월 27일 기준");
+        assertThat(page.log())
+                .extracting(IntroLogView::dateLabel)
                 .as("이력은 소개 행만")
-                .containsExactly(nov(25), nov(24), nov(20));
+                .containsExactly("2026년 11월 25일", "2026년 11월 24일", "2026년 11월 20일");
     }
 
     @Test
@@ -373,7 +381,7 @@ class ArchiveQueryServiceTest {
 
         assertThat(service.repoPage("o", "e"))
                 .get()
-                .extracting(RepoPageView::totalStars)
+                .extracting(p -> p.info().starsLabel())
                 .isNull();
     }
 

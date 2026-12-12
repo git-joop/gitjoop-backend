@@ -2,6 +2,7 @@ package com.gitjoop.web.pages;
 
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
@@ -41,10 +42,12 @@ class ArchivePageProbeController {
 
     private final DigestSamples samples;
     private final ArchiveSamples archives;
+    private final RepoPageSamples repoPages;
 
     ArchivePageProbeController(SiteView site) {
         this.samples = new DigestSamples(site.baseUrl());
         this.archives = new ArchiveSamples(site.baseUrl());
+        this.repoPages = new RepoPageSamples(site.baseUrl());
     }
 
     @GetMapping(PATH + "{page}")
@@ -57,7 +60,7 @@ class ArchivePageProbeController {
             }
             case "archive-list" -> model.addAttribute("archive", archives.archive(scenario));
             case "archive-detail" -> model.addAttribute("digest", digest(scenario));
-            case "repo" -> model.addAttribute("repo", archives.repo(scenario));
+            case "repo" -> model.addAttribute("repo", repoPages.repoPage(scenario));
             default -> throw new IllegalArgumentException(page);
         }
         return "pages/" + page;

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.FlowStepView;
@@ -28,8 +28,6 @@ class DetailPagesTest {
 
     @Autowired
     MockMvc mvc;
-
-    final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
 
     String render(String page, String scenario) throws Exception {
         return mvc.perform(get(ArchivePageProbeController.PATH + page).param("scenario", scenario))
@@ -142,8 +140,11 @@ class DetailPagesTest {
 
     @Test
     void W10_가장_최근_소개도_같은_구성으로_그린다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "with-intro"));
-        RepoCardView intro = archives.repoWithIntro().latestIntro();
+        Document doc = Jsoup.parse(render("repo", "repo"));
+        RepoCardView intro = new RepoPageSamples("https://gitjoop.test")
+                .repoPage("repo")
+                .latestDetail()
+                .card();
         assertThat(intro.detailView()).isNotNull();
         assertDetail(doc, card(doc, intro.anchorId()), intro.detailView());
     }

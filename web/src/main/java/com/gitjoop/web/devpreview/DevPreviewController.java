@@ -7,6 +7,7 @@ import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
@@ -47,6 +48,7 @@ public class DevPreviewController {
     private final DigestSamples samples;
     private final ArchiveSamples archives;
     private final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
+    private final RepoPageSamples repoPages;
     private final FormSamples forms;
     private final AlertSamples alerts;
     private final AdminSamples admins;
@@ -57,6 +59,7 @@ public class DevPreviewController {
     public DevPreviewController(SiteView site, ThemeView theme, MailTemplateRenderer mailRenderer) {
         this.samples = new DigestSamples(site.baseUrl());
         this.archives = new ArchiveSamples(site.baseUrl());
+        this.repoPages = new RepoPageSamples(site.baseUrl());
         this.forms = new FormSamples();
         this.alerts = new AlertSamples();
         this.admins = new AdminSamples(site.baseUrl());
@@ -101,7 +104,7 @@ public class DevPreviewController {
                 (s, m) -> m.put("repoArchive", repoArchives.repoArchive(s)));
         add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", archives.archive(s)));
         add("pages/archive-detail", List.of("full", "preview", "small"), (s, m) -> m.put("digest", samples.digest(s)));
-        add("pages/repo", List.of("with-intro", "no-intro"), (s, m) -> m.put("repo", archives.repo(s)));
+        add("pages/repo", RepoPageSamples.SCENARIOS, (s, m) -> m.put("repo", repoPages.repoPage(s)));
         add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
         add("error/404", List.of(DEFAULT), (s, m) -> {});
         add("error/500", List.of(DEFAULT), (s, m) -> {});

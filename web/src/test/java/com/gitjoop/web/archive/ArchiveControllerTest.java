@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
@@ -53,6 +54,7 @@ class ArchiveControllerTest {
 
     final DigestSamples samples = new DigestSamples("https://gitjoop.test");
     final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
+    final RepoPageSamples repoPages = new RepoPageSamples("https://gitjoop.test");
 
     // ── GET / (W1) ───────────────────────────────────────────────────
 
@@ -202,7 +204,7 @@ class ArchiveControllerTest {
 
     @Test
     void 레포_상세는_repo와_이름_제목_한_줄_요약_설명을_넘긴다() throws Exception {
-        RepoPageView repo = archives.repoWithIntro();
+        RepoPageView repo = repoPages.repoPage("repo");
         String[] parts = repo.fullName().split("/", -1);
         given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
 
@@ -210,18 +212,29 @@ class ArchiveControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/repo"))
                 .andExpect(model().attribute("repo", repo))
-                .andExpect(model().attribute(
-                                "meta",
-                                new PageMeta(
-                                        repo.fullName() + " · 깃줍",
-                                        repo.latestIntro().oneLiner(),
-                                        false)))
+                .andExpect(model().attribute("meta", new PageMeta(repo.fullName() + " · 깃줍", repo.summary(), false)))
                 .andExpect(model().attributeExists("site", "theme"));
     }
 
     @Test
+    void 레포_설명이_없으면_메타_설명은_최근_전체_소개_oneLiner다() throws Exception {
+        RepoPageView repo = repoPages.repoPage("repo-no-description");
+        String[] parts = repo.fullName().split("/", -1);
+        given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
+
+        mvc.perform(get("/repos/" + repo.fullName()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute(
+                                "meta",
+                                new PageMeta(
+                                        repo.fullName() + " · 깃줍",
+                                        repo.latestDetail().card().oneLiner(),
+                                        false)));
+    }
+
+    @Test
     void 전체_소개가_없는_레포는_설명이_기본값이다() throws Exception {
-        RepoPageView repo = archives.repoNoIntro();
+        RepoPageView repo = repoPages.repoPage("repo-short-only");
         String[] parts = repo.fullName().split("/", -1);
         given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
 
@@ -233,8 +246,24 @@ class ArchiveControllerTest {
 
     @Test
     void 점이_들어간_레포_이름도_그대로_서비스에_넘긴다() throws Exception {
+        RepoPageView sample = repoPages.repoPage("repo-short-only");
         RepoPageView repo = new RepoPageView(
-                "vercel/next.js", "https://github.com/vercel/next.js", "120k", "9년 차", null, null, java.util.List.of());
+                "vercel/next.js",
+                "vercel",
+                "next.js",
+                "https://github.com/vercel/next.js",
+                sample.tile(),
+                null,
+                null,
+                null,
+                null,
+                java.util.List.of(),
+                null,
+                sample.info(),
+                java.util.List.of(),
+                null,
+                sample.log(),
+                java.util.List.of());
         given(archive.repoPage("vercel", "next.js")).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/vercel/next.js"))

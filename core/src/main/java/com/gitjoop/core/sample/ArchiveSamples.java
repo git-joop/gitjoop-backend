@@ -2,14 +2,9 @@ package com.gitjoop.core.sample;
 
 import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
-import static com.gitjoop.core.sample.SampleCommon.withFace;
 
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
-import com.gitjoop.core.view.IntroHistoryView;
-import com.gitjoop.core.view.MoleFace;
-import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.RepoPageView;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,11 +12,7 @@ import java.util.Locale;
 
 public final class ArchiveSamples {
 
-    private final DigestSamples digests;
-
-    public ArchiveSamples(String baseUrl) {
-        this.digests = new DigestSamples(baseUrl);
-    }
+    public ArchiveSamples(String baseUrl) {}
 
     public ArchiveListView archiveList() {
         String[] weekdays = {"수", "화", "월", "일", "토"};
@@ -55,50 +46,5 @@ public final class ArchiveSamples {
             case "empty" -> archiveEmpty();
             default -> throw unknown("archive", scenario);
         };
-    }
-
-    public RepoPageView repoWithIntro() {
-        RepoCardView latest = withFace(digests.digestFull().top10().getFirst(), MoleFace.BASIC);
-        return new RepoPageView(
-                latest.fullName(),
-                latest.githubUrl(),
-                "45.2k",
-                "4년 차",
-                latest,
-                "11/25",
-                List.of(
-                        history(DATE, "1위", "전체 소개", latest.anchorId()),
-                        history(DATE.minusDays(1), "3위", "짧은 소개", latest.anchorId()),
-                        history(DATE.minusDays(5), "7위", "전체 소개", latest.anchorId())));
-    }
-
-    public RepoPageView repoNoIntro() {
-        String fullName = "classic/steady";
-        String anchorId = "classic--steady";
-        return new RepoPageView(
-                fullName,
-                "https://github.com/" + fullName,
-                "88.1k",
-                "6년 차",
-                null,
-                null,
-                List.of(history(DATE, "6위", "짧은 소개", anchorId), history(DATE.minusDays(1), "3위", "짧은 소개", anchorId)));
-    }
-
-    public RepoPageView repo(String scenario) {
-        return switch (scenario) {
-            case "with-intro" -> repoWithIntro();
-            case "no-intro" -> repoNoIntro();
-            default -> throw unknown("repo", scenario);
-        };
-    }
-
-    private static IntroHistoryView history(LocalDate date, String rankLabel, String volumeLabel, String anchorId) {
-        return new IntroHistoryView(
-                date,
-                date.getMonthValue() + "/" + date.getDayOfMonth(),
-                rankLabel,
-                volumeLabel,
-                "/archive/" + date + "#" + anchorId);
     }
 }

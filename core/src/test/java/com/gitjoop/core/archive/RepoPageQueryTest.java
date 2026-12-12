@@ -1,0 +1,583 @@
+package com.gitjoop.core.archive;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.describe.DescriptionHow;
+import com.gitjoop.core.describe.DescriptionKind;
+import com.gitjoop.core.describe.RepoDescription;
+import com.gitjoop.core.describe.RepoDescriptionContent;
+import com.gitjoop.core.digest.DigestAssembler;
+import com.gitjoop.core.digest.DigestLoader;
+import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.repo.DetailScope;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoInfo;
+import com.gitjoop.core.repoimage.RepoImage;
+import com.gitjoop.core.repoimage.RepoImageQuery;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingSnapshot;
+import com.gitjoop.core.view.DescriptionChangeView;
+import com.gitjoop.core.view.FlowStepView;
+import com.gitjoop.core.view.InlineKind;
+import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.IntroLogView;
+import com.gitjoop.core.view.MoleFace;
+import com.gitjoop.core.view.ParagraphView;
+import com.gitjoop.core.view.RepoImageView;
+import com.gitjoop.core.view.RepoPageView;
+import com.gitjoop.core.view.SimilarRepoView;
+import com.gitjoop.core.view.SiteView;
+import jakarta.persistence.EntityManager;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * BE-072 수용 기준 (02-architecture.md §6.7 W10 모델).
+ * <ul>
+ *   <li>이미지는 숨김이면 null, 라이선스 {@code NOASSERTION}은 "기타 라이선스"·없으면 "—", 별 기준일은 {@code info_date}(없으면 마지막 공개 수집일).</li>
+ *   <li>변경 내역은 최신순, 맨 아래 NEW 문구, ADMIN 판의 빈 {@code change_note}는 "설명을 다시 썼어요".</li>
+ *   <li>소개 기록의 짧은 소개 날은 {@code shortOnly}이고 한 줄이 없다.</li>
+ *   <li>비슷한 레포: 같은 분류·겹치는 토픽 → 토픽 → 언어 순으로 최대 3개, 자기 자신 없음.</li>
+ *   <li>레포 설명이 없으면 {@code description} null·{@code changes} 빈 목록.</li>
+ *   <li>조회 수가 소개 기록 수와 상관없이 일정하다(Hibernate 통계).</li>
+ * </ul>
+ */
+@DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({
+    PostgresContainerConfiguration.class,
+    RepoPageQueryTest.Beans.class,
+    DigestLoader.class,
+    DigestAssembler.class,
+    RepoImageQuery.class,
+    RepoPageQuery.class
+})
+class RepoPageQueryTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-12T00:00:00Z");
+    private static final LocalDate DAY = LocalDate.of(2026, 12, 9);
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Beans {
+        @Bean
+        SiteView siteView() {
+            return new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc.");
+        }
+    }
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    RepoPageQuery query;
+
+    private final Map<LocalDate, DailyRun> runs = new HashMap<>();
+    private final Map<LocalDate, TrendingSnapshot> snapshots = new HashMap<>();
+    private final Map<String, Repo> repos = new HashMap<>();
+    private final Map<String, RepoDetailSnapshot> detailSnapshots = new HashMap<>();
+
+    @BeforeEach
+    void setUp() {
+        new DatabaseCleaner(jdbc).clean();
+        runs.clear();
+        snapshots.clear();
+        repos.clear();
+        detailSnapshots.clear();
+    }
+
+    // ── 준비 도우미 ───────────────────────────────────────────
+
+    private static LocalDate day(int n) {
+        return DAY.minusDays(n);
+    }
+
+    private DailyRun run(LocalDate date, DailyRunStatus status) {
+        return runs.computeIfAbsent(date, d -> {
+            DailyRun run = new DailyRun(d, status, NOW);
+            em.persist(run);
+            TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+            em.persist(snapshot);
+            snapshots.put(d, snapshot);
+            return run;
+        });
+    }
+
+    private Repo repo(String fullName) {
+        return repos.computeIfAbsent(fullName, n -> {
+            int slash = n.indexOf('/');
+            Repo repo = new Repo(n.substring(0, slash), n.substring(slash + 1), DAY, NOW);
+            em.persist(repo);
+            return repo;
+        });
+    }
+
+    private long id(String fullName) {
+        return Objects.requireNonNull(repo(fullName).getId());
+    }
+
+    private Introduction intro(String fullName, LocalDate date, int rank, IntroVolume volume) {
+        return intro(fullName, date, rank, volume, DailyRunStatus.SENT, 1000, "Java");
+    }
+
+    private Introduction intro(
+            String fullName,
+            LocalDate date,
+            int rank,
+            IntroVolume volume,
+            DailyRunStatus status,
+            int totalStars,
+            @Nullable String language) {
+        DailyRun run = run(date, status);
+        Repo repo = repo(fullName);
+        em.persist(new TrendingEntry(snapshots.get(date), repo, rank, null, language, totalStars, 10));
+        Introduction i = new Introduction(run, repo, rank, volume, NOW);
+        i.setFinalVolume(volume);
+        i.setTop10(true);
+        i.setPreviousRank(rank + 1);
+        if (volume == IntroVolume.FULL) {
+            i.setHook(fullName + " hook " + date);
+            i.setOneLiner(fullName + " 한 줄 " + date);
+        }
+        em.persist(i);
+        return i;
+    }
+
+    private RepoDescription describe(
+            String fullName,
+            DescriptionKind kind,
+            LocalDate date,
+            DescriptionCategory category,
+            @Nullable String changeNote) {
+        Repo repo = repo(fullName);
+        em.createQuery("update RepoDescription d set d.current = false where d.repoId = :id")
+                .setParameter("id", repo.getId())
+                .executeUpdate();
+        RepoDetailSnapshot snapshot = detailSnapshots.computeIfAbsent(fullName, n -> {
+            RepoDetailSnapshot made =
+                    new RepoDetailSnapshot(repo, runs.values().iterator().next(), DetailScope.FULL, true, NOW);
+            em.persist(made);
+            return made;
+        });
+        RepoDescription d = new RepoDescription(
+                Objects.requireNonNull(repo.getId()),
+                kind,
+                date,
+                new RepoDescriptionContent(
+                        fullName + " 설명 " + date,
+                        List.of("기능 하나", "기능 둘"),
+                        category,
+                        List.of("**굵은** 무엇"),
+                        new DescriptionHow(
+                                List.of("`명령`으로 동작"),
+                                List.of(new DetailDoc.FlowStep("설치", "`npm i`"), new DetailDoc.FlowStep("실행", "끝"))),
+                        List.of("누구"),
+                        changeNote),
+                Objects.requireNonNull(snapshot.getId()),
+                NOW);
+        em.persist(d);
+        em.flush();
+        return d;
+    }
+
+    private void info(String fullName, int stars, @Nullable String license, List<String> topics, String language) {
+        repo(fullName).updateInfo(new RepoInfo(stars, license, null, topics, language, null), day(0));
+    }
+
+    private void flush() {
+        em.flush();
+        em.clear();
+    }
+
+    private RepoPageView page(String fullName) {
+        int slash = fullName.indexOf('/');
+        return query.repoPage(fullName.substring(0, slash), fullName.substring(slash + 1))
+                .orElseThrow();
+    }
+
+    // ── 머리·정보 ─────────────────────────────────────────────
+
+    @Test
+    void 머리와_정보_칸이_레포_정보와_현재_설명에서_온다() {
+        intro("acme/lint", day(5), 4, IntroVolume.SHORT);
+        intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        describe("acme/lint", DescriptionKind.NEW, day(3), DescriptionCategory.DEV_TOOLS, null);
+        info("acme/lint", 213_894, "MIT", List.of("lint", "js"), "TypeScript");
+        em.persist(new RepoImage(id("acme/lint"), new byte[] {1, 2, 3}, RepoImage.PNG, 1280, 640, "https://img", NOW));
+        flush();
+
+        RepoPageView page = page("acme/lint");
+
+        assertThat(page.fullName()).isEqualTo("acme/lint");
+        assertThat(page.owner()).isEqualTo("acme");
+        assertThat(page.name()).isEqualTo("lint");
+        assertThat(page.githubUrl()).isEqualTo("https://github.com/acme/lint");
+        assertThat(page.tile()).isEqualTo(DisplayText.tile("acme"));
+        assertThat(page.image()).isNotNull();
+        assertThat(page.image().url())
+                .startsWith("/repo-images/" + id("acme/lint") + "-")
+                .endsWith(".png");
+        assertThat(page.image())
+                .extracting(RepoImageView::width, RepoImageView::height, RepoImageView::alt)
+                .containsExactly(1280, 640, "acme/lint 레포 이미지");
+        assertThat(page.summary()).as("현재 설명 summary").isEqualTo("acme/lint 설명 " + day(3));
+        assertThat(page.language()).isEqualTo("TypeScript");
+        assertThat(page.categoryLabel()).isEqualTo("개발 도구");
+        assertThat(page.topics()).containsExactly("lint", "js");
+        assertThat(page.info().starsLabel()).isEqualTo("213,894");
+        assertThat(page.info().starsAsOfLabel()).as("info_date").isEqualTo("2026년 12월 9일 기준");
+        assertThat(page.info().language()).isEqualTo("TypeScript");
+        assertThat(page.info().licenseLabel()).isEqualTo("MIT");
+        assertThat(page.info().firstIntroLabel()).isEqualTo("2026년 12월 4일");
+        assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 6일");
+    }
+
+    @Test
+    void 레포_설명_문단과_흐름은_꾸밈_조각으로_나뉜다() {
+        intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        flush();
+
+        var description = page("acme/lint").description();
+
+        assertThat(description).isNotNull();
+        assertThat(description.features()).containsExactly("기능 하나", "기능 둘");
+        assertThat(description.what())
+                .containsExactly(new ParagraphView(
+                        List.of(new InlineSpan(InlineKind.BOLD, "굵은"), new InlineSpan(InlineKind.TEXT, " 무엇"))));
+        assertThat(description.how())
+                .containsExactly(new ParagraphView(
+                        List.of(new InlineSpan(InlineKind.CODE, "명령"), new InlineSpan(InlineKind.TEXT, "으로 동작"))));
+        assertThat(description.flow())
+                .containsExactly(
+                        new FlowStepView("1", "설치", List.of(new InlineSpan(InlineKind.CODE, "npm i"))),
+                        new FlowStepView("2", "실행", List.of(new InlineSpan(InlineKind.TEXT, "끝"))));
+        assertThat(description.who())
+                .containsExactly(new ParagraphView(List.of(new InlineSpan(InlineKind.TEXT, "누구"))));
+    }
+
+    @Test
+    void 숨긴_이미지는_null이다() {
+        intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        RepoImage image = new RepoImage(id("acme/lint"), new byte[] {1}, RepoImage.PNG, 1280, 640, "https://img", NOW);
+        image.setHidden(true);
+        em.persist(image);
+        flush();
+
+        assertThat(page("acme/lint").image()).isNull();
+    }
+
+    @Test
+    void 라이선스는_spdx_NOASSERTION은_기타_없으면_대시() {
+        intro("o/mit", day(1), 1, IntroVolume.SHORT);
+        intro("o/other", day(1), 2, IntroVolume.SHORT);
+        intro("o/none", day(1), 3, IntroVolume.SHORT);
+        info("o/mit", 1, "Apache-2.0", List.of(), "Go");
+        info("o/other", 1, "NOASSERTION", List.of(), "Go");
+        info("o/none", 1, null, List.of(), "Go");
+        flush();
+
+        assertThat(page("o/mit").info().licenseLabel()).isEqualTo("Apache-2.0");
+        assertThat(page("o/other").info().licenseLabel()).isEqualTo("기타 라이선스");
+        assertThat(page("o/none").info().licenseLabel()).isEqualTo("—");
+    }
+
+    @Test
+    void 레포_정보를_받기_전이면_별과_언어는_마지막_공개_수집_값이고_기준일은_그날이다() {
+        intro("o/new", day(4), 3, IntroVolume.SHORT, DailyRunStatus.SENT, 900, "Rust");
+        intro("o/new", day(2), 2, IntroVolume.SHORT, DailyRunStatus.SENT, 1_234, "Rust");
+        intro("o/new", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 9_999, "Go");
+        flush();
+
+        RepoPageView page = page("o/new");
+
+        assertThat(page.info().starsLabel()).isEqualTo("1,234");
+        assertThat(page.info().starsAsOfLabel()).isEqualTo("2026년 12월 7일 기준");
+        assertThat(page.language()).isEqualTo("Rust");
+        assertThat(page.info().language()).isEqualTo("Rust");
+        assertThat(page.info().licenseLabel()).isEqualTo("—");
+    }
+
+    @Test
+    void 언어를_모르면_머리는_null_정보는_대시() {
+        intro("o/plain", day(1), 1, IntroVolume.SHORT, DailyRunStatus.SENT, 5, null);
+        flush();
+
+        RepoPageView page = page("o/plain");
+
+        assertThat(page.language()).isNull();
+        assertThat(page.info().language()).isEqualTo("—");
+        assertThat(page.topics()).isEmpty();
+    }
+
+    // ── 레포 설명 없음 ────────────────────────────────────────
+
+    @Test
+    void 레포_설명이_없으면_description이_null이고_changes가_비며_한_문장은_최근_전체_소개_oneLiner다() {
+        intro("o/plain", day(3), 1, IntroVolume.FULL);
+        intro("o/plain", day(1), 2, IntroVolume.SHORT);
+        flush();
+
+        RepoPageView page = page("o/plain");
+
+        assertThat(page.description()).isNull();
+        assertThat(page.changes()).isEmpty();
+        assertThat(page.categoryLabel()).isNull();
+        assertThat(page.info().descriptionDateLabel()).isNull();
+        assertThat(page.summary()).isEqualTo("o/plain 한 줄 " + day(3));
+    }
+
+    @Test
+    void 레포_설명도_전체_소개도_없으면_한_문장과_자세한_분석이_null이다() {
+        intro("o/short", day(1), 2, IntroVolume.SHORT);
+        flush();
+
+        RepoPageView page = page("o/short");
+
+        assertThat(page.summary()).isNull();
+        assertThat(page.latestDetail()).isNull();
+    }
+
+    // ── 변경 내역 ─────────────────────────────────────────────
+
+    @Test
+    void 변경_내역은_최신순이고_맨_아래가_처음_쓴_판이며_ADMIN의_빈_change_note는_다시_썼어요() {
+        intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        describe("acme/lint", DescriptionKind.NEW, day(8), DescriptionCategory.DEV_TOOLS, null);
+        describe("acme/lint", DescriptionKind.ADMIN, day(5), DescriptionCategory.DEV_TOOLS, " ");
+        describe("acme/lint", DescriptionKind.REWRITE, day(2), DescriptionCategory.DEV_TOOLS, "v2 내용을 더했어요");
+        flush();
+
+        RepoPageView page = page("acme/lint");
+
+        assertThat(page.changes())
+                .containsExactly(
+                        new DescriptionChangeView("2026년 12월 7일", "v2 내용을 더했어요"),
+                        new DescriptionChangeView("2026년 12월 4일", "설명을 다시 썼어요"),
+                        new DescriptionChangeView("2026년 12월 1일", "깃줍이 이 레포 설명을 처음 썼어요."));
+        assertThat(page.summary()).as("현재 판").isEqualTo("acme/lint 설명 " + day(2));
+        assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 7일");
+    }
+
+    @Test
+    void 판이_하나면_처음_쓴_한_줄만_있다() {
+        intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        flush();
+
+        assertThat(page("acme/lint").changes())
+                .containsExactly(new DescriptionChangeView("2026년 12월 8일", "깃줍이 이 레포 설명을 처음 썼어요."));
+    }
+
+    // ── 가장 최근 자세한 분석·소개 기록 ─────────────────────────
+
+    @Test
+    void 가장_최근_자세한_분석은_마지막_공개_전체_소개다() {
+        intro("acme/lint", day(6), 7, IntroVolume.FULL);
+        intro("acme/lint", day(3), 2, IntroVolume.FULL);
+        intro("acme/lint", day(1), 5, IntroVolume.SHORT);
+        intro("acme/lint", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
+        flush();
+
+        var latest = page("acme/lint").latestDetail();
+
+        assertThat(latest).isNotNull();
+        assertThat(latest.headingNote()).isEqualTo("2026년 12월 6일 2위로 소개");
+        assertThat(latest.dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
+        assertThat(latest.dayLinkLabel()).isEqualTo("12월 6일 날짜별 소개에서 전체 보기 →");
+        assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
+    }
+
+    @Test
+    void 소개_기록은_최신순이고_짧은_소개_날은_shortOnly이며_한_줄이_없다() {
+        Introduction first = intro("acme/lint", day(6), 7, IntroVolume.FULL);
+        first.setReason("v1이 나왔어요");
+        intro("acme/lint", day(3), 2, IntroVolume.FULL);
+        intro("acme/lint", day(1), 5, IntroVolume.SHORT);
+        intro("acme/lint", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
+        flush();
+
+        List<IntroLogView> log = page("acme/lint").log();
+
+        assertThat(log)
+                .containsExactly(
+                        new IntroLogView(
+                                "2026년 12월 8일", "5위", MoleFace.BASIC, null, true, "/archive/2026-12-08#acme--lint"),
+                        new IntroLogView(
+                                "2026년 12월 6일",
+                                "2위",
+                                MoleFace.BASIC,
+                                "acme/lint hook " + day(3),
+                                false,
+                                "/archive/2026-12-06#acme--lint"),
+                        new IntroLogView(
+                                "2026년 12월 3일",
+                                "7위",
+                                MoleFace.BASIC,
+                                "v1이 나왔어요",
+                                false,
+                                "/archive/2026-12-03#acme--lint"));
+    }
+
+    @Test
+    void 소개_기록의_표정은_그날_카드의_표정과_같다() {
+        intro("acme/lint", day(3), 1, IntroVolume.FULL);
+        Introduction fresh = intro("acme/lint", day(2), 4, IntroVolume.FULL);
+        fresh.setPreviousRank(null);
+        intro("o/other", day(2), 2, IntroVolume.SHORT);
+        Introduction firstDay = intro("acme/lint", day(1), 3, IntroVolume.SHORT);
+        firstDay.setPreviousRank(null);
+        flush();
+
+        assertThat(page("acme/lint").log())
+                .extracting(IntroLogView::face)
+                .as("1위 HAPPY, 직전 순위 없음 SURPRISED, 그날 모두 직전 순위 없음(첫 수집일) BASIC")
+                .containsExactly(MoleFace.BASIC, MoleFace.SURPRISED, MoleFace.HAPPY);
+    }
+
+    // ── 비슷한 레포 ───────────────────────────────────────────
+
+    @Test
+    void 비슷한_레포는_같은_분류와_겹치는_토픽_다음_토픽_다음_언어_순으로_3개까지_자기_자신_없이() {
+        intro("me/self", day(1), 1, IntroVolume.FULL);
+        describe("me/self", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("me/self", 1, null, List.of("lint", "js", "ts"), "TypeScript");
+
+        intro("cat/one-topic", day(3), 2, IntroVolume.FULL);
+        describe("cat/one-topic", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("cat/one-topic", 1, null, List.of("lint"), "Go");
+
+        intro("cat/no-topic", day(1), 3, IntroVolume.FULL);
+        describe("cat/no-topic", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("cat/no-topic", 1, null, List.of(), "Go");
+
+        intro("cat/two-topics", day(5), 4, IntroVolume.FULL);
+        describe("cat/two-topics", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("cat/two-topics", 1, null, List.of("js", "ts"), "Go");
+
+        intro("other/three-topics", day(1), 5, IntroVolume.FULL);
+        describe("other/three-topics", DescriptionKind.NEW, day(1), DescriptionCategory.DOCS, null);
+        info("other/three-topics", 1, null, List.of("lint", "js", "ts"), "Go");
+
+        intro("lang/same", day(1), 6, IntroVolume.FULL);
+        info("lang/same", 1, null, List.of(), "TypeScript");
+        flush();
+
+        assertThat(page("me/self").similar())
+                .containsExactly(
+                        new SimilarRepoView("cat/two-topics", "/repos/cat/two-topics", DisplayText.tile("cat")),
+                        new SimilarRepoView("cat/one-topic", "/repos/cat/one-topic", DisplayText.tile("cat")),
+                        new SimilarRepoView("cat/no-topic", "/repos/cat/no-topic", DisplayText.tile("cat")));
+    }
+
+    @Test
+    void 분류가_모자라면_토픽_그래도_모자라면_언어_최근_소개순() {
+        intro("me/self", day(1), 1, IntroVolume.FULL);
+        describe("me/self", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("me/self", 1, null, List.of("lint", "js"), "TypeScript");
+
+        intro("cat/same", day(4), 2, IntroVolume.FULL);
+        describe("cat/same", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("cat/same", 1, null, List.of(), "Go");
+
+        intro("topic/one", day(1), 3, IntroVolume.FULL);
+        info("topic/one", 1, null, List.of("js"), "Go");
+
+        intro("lang/old", day(6), 4, IntroVolume.FULL);
+        info("lang/old", 1, null, List.of(), "typescript");
+
+        intro("lang/new", day(2), 5, IntroVolume.FULL);
+        info("lang/new", 1, null, List.of(), "TypeScript");
+
+        intro("none/match", day(0), 6, IntroVolume.FULL);
+        info("none/match", 1, null, List.of("rust"), "Rust");
+        flush();
+
+        assertThat(page("me/self").similar())
+                .extracting(SimilarRepoView::fullName)
+                .containsExactly("cat/same", "topic/one", "lang/new");
+    }
+
+    @Test
+    void 레포_설명이_없는_레포는_토픽과_언어만_본다() {
+        intro("me/self", day(1), 1, IntroVolume.FULL);
+        info("me/self", 1, null, List.of("lint"), "Go");
+
+        intro("cat/none", day(1), 2, IntroVolume.FULL);
+        describe("cat/none", DescriptionKind.NEW, day(1), DescriptionCategory.OTHER, null);
+        info("cat/none", 1, null, List.of(), "Rust");
+
+        intro("topic/one", day(2), 3, IntroVolume.FULL);
+        info("topic/one", 1, null, List.of("lint"), "Rust");
+        intro("o/unpublished", day(0), 4, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Go");
+        flush();
+
+        assertThat(page("me/self").similar())
+                .extracting(SimilarRepoView::fullName)
+                .as("공개된 소개가 없는 레포는 후보가 아니다")
+                .containsExactly("topic/one");
+    }
+
+    // ── 조회 수 ─────────────────────────────────────────────
+
+    private long statements(String fullName) {
+        em.clear();
+        Statistics stats =
+                em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        RepoPageView page = page(fullName);
+        assertThat(page.log()).isNotEmpty();
+        return stats.getPrepareStatementCount();
+    }
+
+    @Test
+    void 조회_수가_소개_기록_수와_상관없이_일정하다() {
+        for (int n = 0; n < 3; n++) {
+            intro("o/few", day(n), 1 + n, n == 0 ? IntroVolume.FULL : IntroVolume.SHORT);
+        }
+        describe("o/few", DescriptionKind.NEW, day(2), DescriptionCategory.DEV_TOOLS, null);
+        describe("o/few", DescriptionKind.REWRITE, day(1), DescriptionCategory.DEV_TOOLS, "고침");
+        for (int n = 0; n < 30; n++) {
+            intro("o/many", day(n), 11 + n % 10, n % 3 == 0 ? IntroVolume.FULL : IntroVolume.SHORT);
+        }
+        describe("o/many", DescriptionKind.NEW, day(9), DescriptionCategory.DEV_TOOLS, null);
+        for (int n = 0; n < 8; n++) {
+            describe("o/many", DescriptionKind.REWRITE, day(8 - n), DescriptionCategory.DEV_TOOLS, "고침 " + n);
+        }
+        flush();
+
+        long few = statements("o/few");
+        long many = statements("o/many");
+
+        assertThat(page("o/many").log()).hasSize(30);
+        assertThat(page("o/many").changes()).hasSize(9);
+        assertThat(many).as("소개 30번·판 9개(%d) = 소개 3번·판 2개(%d)", many, few).isEqualTo(few);
+    }
+}

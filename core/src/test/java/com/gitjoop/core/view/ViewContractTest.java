@@ -102,12 +102,29 @@ class ViewContractTest {
                         "LocalDate date, String dateLabel, String url, " + "String headline, int totalCount"),
                 Arguments.of(
                         RepoPageView.class,
-                        "String fullName, String githubUrl, String totalStars, "
-                                + "String ageLabel, RepoCardView latestIntro, String latestIntroDateLabel, "
-                                + "List<IntroHistoryView> history"),
+                        "String fullName, String owner, String name, String githubUrl, TileView tile, "
+                                + "RepoImageView image, String summary, String language, String categoryLabel, "
+                                + "List<String> topics, RepoDescriptionView description, RepoInfoView info, "
+                                + "List<DescriptionChangeView> changes, LatestDetailView latestDetail, "
+                                + "List<IntroLogView> log, List<SimilarRepoView> similar"),
+                Arguments.of(RepoImageView.class, "String url, int width, int height, String alt"),
                 Arguments.of(
-                        IntroHistoryView.class,
-                        "LocalDate date, String shortDateLabel, String rankLabel, " + "String volumeLabel, String url"),
+                        RepoDescriptionView.class,
+                        "List<String> features, List<ParagraphView> what, List<ParagraphView> how, "
+                                + "List<FlowStepView> flow, List<ParagraphView> who"),
+                Arguments.of(
+                        RepoInfoView.class,
+                        "String starsLabel, String starsAsOfLabel, String language, String licenseLabel, "
+                                + "String firstIntroLabel, String descriptionDateLabel"),
+                Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
+                Arguments.of(
+                        LatestDetailView.class,
+                        "String headingNote, String dayUrl, String dayLinkLabel, RepoCardView card"),
+                Arguments.of(
+                        IntroLogView.class,
+                        "String dateLabel, String rankLabel, MoleFace face, String line, boolean shortOnly, "
+                                + "String dayUrl"),
+                Arguments.of(SimilarRepoView.class, "String fullName, String pageUrl, TileView tile"),
                 Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"),
                 Arguments.of(
                         OperatorAlertView.class, "AlertType type, String typeLabel, LocalDate date, String message"));

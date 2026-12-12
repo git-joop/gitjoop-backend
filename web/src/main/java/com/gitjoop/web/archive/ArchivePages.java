@@ -50,8 +50,7 @@ class ArchivePages {
     }
 
     PageMeta repo(RepoPageView repo) {
-        String oneLiner = repo.latestIntro() == null ? null : repo.latestIntro().oneLiner();
-        return new PageMeta(repo.fullName() + " · " + site.name(), orDefault(oneLiner), false);
+        return new PageMeta(repo.fullName() + " · " + site.name(), orDefault(repo.summary()), false);
     }
 
     PageMeta privacy() {

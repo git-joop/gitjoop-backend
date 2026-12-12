@@ -69,7 +69,17 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
                         "/archive/2026-11-22#" + ANCHOR,
                         "/archive/2026-11-20#" + ANCHOR);
         String history = page.main().substring(page.main().indexOf("소개 이력"));
-        assertThat(history).containsSubsequence("11/24", "2위", "전체 소개", "11/22", "3위", "짧은 소개", "11/20", "7위", "전체 소개");
+        assertThat(history)
+                .containsSubsequence(
+                        "2026년 11월 24일",
+                        "2위",
+                        REPO + " 주목받는 이유 " + DAY_3,
+                        "2026년 11월 22일",
+                        "3위",
+                        "짧은 소개만 보낸 날",
+                        "2026년 11월 20일",
+                        "7위",
+                        REPO + " 주목받는 이유 " + DAY_1);
         assertThat(history).doesNotContain("11/25");
     }
 
@@ -80,7 +90,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         Page page = open("/repos/" + REPO);
         String main = page.main();
 
-        assertThat(page.mainText()).contains("가장 최근 소개 · 11/24");
+        assertThat(page.mainText()).contains("2026년 11월 24일 2위로 소개");
         assertThat(main)
                 .contains(
                         REPO + " hook " + DAY_3,
@@ -115,7 +125,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.main()).contains("아직 자세히 소개한 적이 없어요", "href=\"https://github.com/" + REPO + "\"");
         assertThat(page.all(HISTORY_LINK)).containsExactly("/archive/2026-11-22#" + ANCHOR);
-        assertThat(page.main()).containsSubsequence("11/22", "3위", "짧은 소개");
+        assertThat(page.main()).containsSubsequence("2026년 11월 22일", "3위", "짧은 소개만 보낸 날");
         assertThat(page.main()).doesNotContain("가장 최근 소개 ·", "쉽게 말하면");
     }
 

@@ -78,7 +78,7 @@ public class DigestAssembler {
         };
     }
 
-    static MoleFace face(int rank, boolean hasPreviousRank, boolean firstDay) {
+    public static MoleFace face(int rank, boolean hasPreviousRank, boolean firstDay) {
         if (rank == 1) {
             return MoleFace.HAPPY;
         }
