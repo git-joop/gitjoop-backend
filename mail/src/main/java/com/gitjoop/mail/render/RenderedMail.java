@@ -1,3 +1,5 @@
 package com.gitjoop.mail.render;
 
-public record RenderedMail(String subject, String html, String text) {}
+import org.jspecify.annotations.Nullable;
+
+public record RenderedMail(String subject, @Nullable String html, String text) {}

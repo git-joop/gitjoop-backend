@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.HttpClientErrorException;
@@ -139,7 +140,7 @@ class RestGitHubClient implements GitHubClient {
         }
     }
 
-    private <T> T call(String owner, String name, String what, Fetch<T> fetch) {
+    private <T> @Nullable T call(String owner, String name, String what, Fetch<T> fetch) {
         try {
             return fetch.get();
         } catch (RestClientException e) {
@@ -153,7 +154,7 @@ class RestGitHubClient implements GitHubClient {
 
     @FunctionalInterface
     private interface Fetch<T> {
-        T get();
+        @Nullable T get();
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

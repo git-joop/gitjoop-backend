@@ -5,6 +5,7 @@ import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -30,7 +31,7 @@ public class VerificationMailSender implements VerificationMailPort {
                     rendered.subject(),
                     rendered.html(),
                     rendered.text(),
-                    null));
+                    Map.of()));
         } catch (MailDeliveryException e) {
             throw e;
         } catch (RuntimeException e) {

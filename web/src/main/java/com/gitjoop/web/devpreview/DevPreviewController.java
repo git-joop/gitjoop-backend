@@ -17,8 +17,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -52,7 +54,9 @@ public class DevPreviewController {
     }
 
     private record Entry(
-            List<String> scenarios, BiConsumer<String, Map<String, Object>> model, Function<String, String> mailBody) {}
+            List<String> scenarios,
+            @Nullable BiConsumer<String, Map<String, Object>> model,
+            @Nullable Function<String, String> mailBody) {}
 
     private void add(String template, List<String> scenarios, BiConsumer<String, Map<String, Object>> model) {
         entries.put(template, new Entry(scenarios, model, null));
@@ -200,7 +204,7 @@ public class DevPreviewController {
                     .body(entry.mailBody().apply(chosen));
         }
         Map<String, Object> values = new HashMap<>();
-        entry.model().accept(chosen, values);
+        Objects.requireNonNull(entry.model()).accept(chosen, values);
         model.addAllAttributes(values);
         return template;
     }

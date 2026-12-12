@@ -68,7 +68,10 @@ class AnalysisInputLoader {
     private AnalysisJob job(DailyRun run, Introduction intro) {
         AnalysisInput input = input(run, intro);
         return new AnalysisJob(
-                intro.getId(), input.fullName(), prompt.request(input), AnalysisPrompt.allowedEvidenceIds(input));
+                Objects.requireNonNull(intro.getId()),
+                input.fullName(),
+                prompt.request(input),
+                AnalysisPrompt.allowedEvidenceIds(input));
     }
 
     private DailyRun loadRun(long runId) {

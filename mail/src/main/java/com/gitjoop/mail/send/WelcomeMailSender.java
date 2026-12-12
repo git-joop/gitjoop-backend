@@ -8,6 +8,7 @@ import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -30,7 +31,7 @@ public class WelcomeMailSender implements WelcomeMailPort {
     }
 
     @Override
-    public void sendWelcomeMail(String email, String unsubscribeToken, LocalDate digestDate) {
+    public void sendWelcomeMail(String email, String unsubscribeToken, @Nullable LocalDate digestDate) {
         try {
             DigestView digest =
                     digestDate == null ? null : archive.digest(digestDate).orElse(null);

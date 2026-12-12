@@ -6,12 +6,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 public record AnalysisOutput(
-        String hook, String oneLiner, String easyExplanation, String reason, List<String> evidenceIds, Detail detail) {
+        String hook,
+        String oneLiner,
+        String easyExplanation,
+        @Nullable String reason,
+        List<String> evidenceIds,
+        Detail detail) {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -31,7 +37,8 @@ public record AnalysisOutput(
         return Optional.ofNullable(read(text).output());
     }
 
-    public record Read(AnalysisOutput output, String failure) {
+    public record Read(
+            @Nullable AnalysisOutput output, @Nullable String failure) {
         static Read ok(AnalysisOutput output) {
             return new Read(output, null);
         }
@@ -110,8 +117,8 @@ public record AnalysisOutput(
     public record Detail(
             DetailDoc.Section overview,
             List<DetailDoc.Section> sections,
-            DetailDoc.Section recentChanges,
-            DetailDoc.Section notes) {
+            DetailDoc.@Nullable Section recentChanges,
+            DetailDoc.@Nullable Section notes) {
 
         public Detail {
             sections = List.copyOf(sections);
@@ -148,7 +155,8 @@ public record AnalysisOutput(
             return new Detail(overview, sections, recent, notes);
         }
 
-        private static DetailDoc.Section optionalSection(JsonNode parent, String path, String field, String title) {
+        private static DetailDoc.@Nullable Section optionalSection(
+                JsonNode parent, String path, String field, String title) {
             JsonNode node = parent.get(field);
             if (node != null && node.isNull()) {
                 return null;
@@ -156,7 +164,7 @@ public record AnalysisOutput(
             return section(node, path + "." + field, title, false);
         }
 
-        private static DetailDoc.Section section(JsonNode node, String path, String title, boolean withFlow) {
+        private static DetailDoc.@Nullable Section section(JsonNode node, String path, String title, boolean withFlow) {
             requireObject(node, path);
             List<String> paragraphs = paragraphs(node.get("paragraphs"), path + ".paragraphs");
             List<DetailDoc.FlowStep> flow = withFlow ? flow(node.get("flow"), path + ".flow") : null;
@@ -185,7 +193,7 @@ public record AnalysisOutput(
             return paragraphs;
         }
 
-        private static List<DetailDoc.FlowStep> flow(JsonNode node, String path) {
+        private static @Nullable List<DetailDoc.FlowStep> flow(JsonNode node, String path) {
             if (node == null || !(node.isArray() || node.isNull())) {
                 throw new DetailFormatException(path);
             }
@@ -231,7 +239,7 @@ public record AnalysisOutput(
         return JSON.writeValueAsString(values);
     }
 
-    private static String string(JsonNode root, String field) {
+    private static @Nullable String string(JsonNode root, String field) {
         JsonNode node = root.get(field);
         return node != null && node.isString() ? node.asString() : null;
     }

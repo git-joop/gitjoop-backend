@@ -10,6 +10,7 @@ import com.gitjoop.core.view.format.DisplayText;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,7 +24,8 @@ public class DigestAssembler {
         this.baseUrl = site.baseUrl();
     }
 
-    public DigestView assemble(LocalDate date, boolean preview, List<DigestRow> rows, String trendingFirstFullName) {
+    public DigestView assemble(
+            LocalDate date, boolean preview, List<DigestRow> rows, @Nullable String trendingFirstFullName) {
         List<DigestRow> sorted =
                 rows.stream().sorted(Comparator.comparingInt(DigestRow::rank)).toList();
         boolean firstDay = sorted.stream().allMatch(row -> row.previousRank() == null);
@@ -52,8 +54,11 @@ public class DigestAssembler {
                 pageUrl(date));
     }
 
-    public static String preheader(
-            IntroVolume firstVolume, String firstHook, String firstFullName, String trendingFirstFullName) {
+    public static @Nullable String preheader(
+            @Nullable IntroVolume firstVolume,
+            @Nullable String firstHook,
+            @Nullable String firstFullName,
+            @Nullable String trendingFirstFullName) {
         if (firstVolume != null) {
             String hook = kindOf(firstVolume) == CardKind.FULL ? blankToNull(firstHook) : null;
             return DisplayText.preheader(hook, firstFullName);
@@ -116,7 +121,7 @@ public class DigestAssembler {
         return baseUrl + "/archive/" + date;
     }
 
-    private static String blankToNull(String s) {
+    private static @Nullable String blankToNull(@Nullable String s) {
         return s == null || s.isBlank() ? null : s;
     }
 }

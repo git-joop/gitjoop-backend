@@ -7,6 +7,7 @@ import com.gitjoop.core.view.ThemeView;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -47,7 +48,7 @@ public class MailContentRenderer {
                 renderer.render(VERIFY_TEXT, model));
     }
 
-    public RenderedMail welcome(DigestView digest, String unsubscribeUrl, boolean previewMode) {
+    public RenderedMail welcome(@Nullable DigestView digest, String unsubscribeUrl, boolean previewMode) {
         Map<String, Object> model = new HashMap<>();
         model.put("digest", digest);
         model.put("unsubscribeUrl", unsubscribeUrl);

@@ -9,6 +9,7 @@ import com.gitjoop.core.run.DailyRun;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ public class DetailHistory {
 
     @Transactional(readOnly = true)
     public Optional<RepoDetailSnapshot> previous(Repo repo, LocalDate runDate) {
-        return previous(repo.getId(), runDate);
+        return previous(Objects.requireNonNull(repo.getId()), runDate);
     }
 
     Optional<RepoDetailSnapshot> previous(long repoId, LocalDate runDate) {

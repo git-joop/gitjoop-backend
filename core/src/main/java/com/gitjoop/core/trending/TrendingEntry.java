@@ -2,6 +2,7 @@ package com.gitjoop.core.trending;
 
 import com.gitjoop.core.repo.Repo;
 import jakarta.persistence.*;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "trending_entry")
@@ -9,7 +10,7 @@ public class TrendingEntry {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "snapshot_id")
@@ -23,10 +24,10 @@ public class TrendingEntry {
     private int rank;
 
     @Column(name = "description")
-    private String description;
+    private @Nullable String description;
 
     @Column(name = "language")
-    private String language;
+    private @Nullable String language;
 
     @Column(name = "total_stars", nullable = false)
     private int totalStars;
@@ -40,8 +41,8 @@ public class TrendingEntry {
             TrendingSnapshot snapshot,
             Repo repo,
             int rank,
-            String description,
-            String language,
+            @Nullable String description,
+            @Nullable String language,
             int totalStars,
             int todayStars) {
         this.snapshot = snapshot;
@@ -53,7 +54,7 @@ public class TrendingEntry {
         this.todayStars = todayStars;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -81,19 +82,19 @@ public class TrendingEntry {
         this.rank = rank;
     }
 
-    public String getDescription() {
+    public @Nullable String getDescription() {
         return description;
     }
 
-    public void setDescription(String description) {
+    public void setDescription(@Nullable String description) {
         this.description = description;
     }
 
-    public String getLanguage() {
+    public @Nullable String getLanguage() {
         return language;
     }
 
-    public void setLanguage(String language) {
+    public void setLanguage(@Nullable String language) {
         this.language = language;
     }
 

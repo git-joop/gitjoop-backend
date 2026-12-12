@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -71,23 +72,24 @@ public class DailyRunTransitions {
         return transition(runId, Set.of(from), to, now) != null;
     }
 
-    public DailyRunStatus transition(long runId, Set<DailyRunStatus> from, DailyRunStatus to, Instant now) {
+    public @Nullable DailyRunStatus transition(long runId, Set<DailyRunStatus> from, DailyRunStatus to, Instant now) {
         return tx.execute(status -> {
-            DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
-            if (run == null || !from.contains(run.getStatus())) {
-                return null;
-            }
-            DailyRunStatus before = run.getStatus();
-            run.setStatus(to);
-            run.setUpdatedAt(now);
-            switch (to) {
-                case READY -> run.setReadyAt(now);
-                case SENDING -> run.setSendStartedAt(now);
-                case SENT -> run.setSentAt(now);
-                default -> {}
-            }
-            return before;
-        });
+                    DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
+                    if (run == null || !from.contains(run.getStatus())) {
+                        return Optional.<DailyRunStatus>empty();
+                    }
+                    DailyRunStatus before = run.getStatus();
+                    run.setStatus(to);
+                    run.setUpdatedAt(now);
+                    switch (to) {
+                        case READY -> run.setReadyAt(now);
+                        case SENDING -> run.setSendStartedAt(now);
+                        case SENT -> run.setSentAt(now);
+                        default -> {}
+                    }
+                    return Optional.of(before);
+                })
+                .orElse(null);
     }
 
     public static final Set<DailyRunStatus> REOPENABLE =

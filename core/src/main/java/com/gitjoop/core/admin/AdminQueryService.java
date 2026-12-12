@@ -46,6 +46,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.env.Environment;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -239,13 +240,13 @@ public class AdminQueryService {
     private static AdminRunRowView row(
             DailyRun run,
             boolean running,
-            TrendingSnapshot snapshot,
+            @Nullable TrendingSnapshot snapshot,
             List<IntroCount> introCounts,
             List<DeliveryCount> deliveryCounts,
             List<String> alertTexts) {
         long full = 0;
         long shortCount = 0;
-        BigDecimal cost = null;
+        @Nullable BigDecimal cost = null;
         Map<ShortReason, Long> reasons = new EnumMap<>(ShortReason.class);
         for (IntroCount c : introCounts) {
             if (c.effectiveVolume() == IntroVolume.FULL) {
@@ -279,7 +280,7 @@ public class AdminQueryService {
     }
 
     private static AdminRepoView repoView(
-            LocalDate date, Introduction i, RepoDetailSnapshot detail, boolean statusAllowsReanalyze) {
+            LocalDate date, Introduction i, @Nullable RepoDetailSnapshot detail, boolean statusAllowsReanalyze) {
         Repo repo = i.getRepo();
         IntroVolume volume = i.effectiveVolume();
         ShortReason reason = volume == IntroVolume.SHORT ? i.getShortReason() : null;
@@ -311,7 +312,7 @@ public class AdminQueryService {
                 statusAllowsReanalyze && detailSucceeded);
     }
 
-    private boolean batchRunnable(LocalDate date, DailyRunStatus status, boolean running) {
+    private boolean batchRunnable(LocalDate date, @Nullable DailyRunStatus status, boolean running) {
         return !date.isAfter(today()) && !running && (status == null || !NOT_RUNNABLE.contains(status));
     }
 

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.jspecify.annotations.Nullable;
 
 public class ResendWebhookVerifier {
 
@@ -18,7 +19,7 @@ public class ResendWebhookVerifier {
     private static final String SECRET_PREFIX = "whsec_";
     private static final String HMAC = "HmacSHA256";
 
-    private final byte[] key;
+    private final byte @Nullable [] key;
     private final Clock clock;
 
     public ResendWebhookVerifier(String secret, Clock clock, boolean required) {

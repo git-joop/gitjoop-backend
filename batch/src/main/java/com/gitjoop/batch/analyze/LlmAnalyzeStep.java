@@ -20,6 +20,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,7 +92,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         runWithCutoff(runId, cutoff);
     }
 
-    private void runWithCutoff(long runId, Instant deadline) {
+    private void runWithCutoff(long runId, @Nullable Instant deadline) {
         if (passed(deadline)) {
             int n = writer.sweepDeadlinePassed(runId);
             log.info("07:50 마감 이후라 AI를 부르지 않고 {}개를 짧은 소개로 바꿨습니다 (run {})", n, runId);
@@ -110,13 +111,13 @@ public class LlmAnalyzeStep implements AnalyzeStep {
 
     private final class Execution {
         private final long runId;
-        private final Instant deadline;
+        private final @Nullable Instant deadline;
         private BigDecimal spent;
         private final Set<Thread> calling = new HashSet<>();
         private volatile boolean aborted;
         private volatile boolean cancelled;
 
-        Execution(long runId, Instant deadline, BigDecimal spent) {
+        Execution(long runId, @Nullable Instant deadline, BigDecimal spent) {
             this.runId = runId;
             this.deadline = deadline;
             this.spent = spent;
@@ -290,7 +291,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 .toInstant();
     }
 
-    private boolean passed(Instant deadline) {
+    private boolean passed(@Nullable Instant deadline) {
         return deadline != null && !clock.instant().isBefore(deadline);
     }
 

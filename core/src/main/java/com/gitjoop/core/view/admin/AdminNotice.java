@@ -3,6 +3,7 @@ package com.gitjoop.core.view.admin;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import org.jspecify.annotations.Nullable;
 
 public enum AdminNotice {
     BATCH_STARTED("배치를 시작했어요. 끝나면 상태가 바뀝니다.", true),
@@ -67,7 +68,7 @@ public enum AdminNotice {
         };
     }
 
-    public static AdminNotice fromParam(String value) {
+    public static @Nullable AdminNotice fromParam(@Nullable String value) {
         if (value == null) {
             return null;
         }

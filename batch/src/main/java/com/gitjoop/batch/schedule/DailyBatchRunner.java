@@ -38,9 +38,11 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -82,7 +84,7 @@ public class DailyBatchRunner {
 
     private final Map<LocalDate, LockOwner> locks = new HashMap<>();
 
-    private FailureStreak streak;
+    private @Nullable FailureStreak streak;
 
     private record FailureStreak(long runId, DailyRunStatus status, int count) {}
 
@@ -132,7 +134,7 @@ public class DailyBatchRunner {
         }
     }
 
-    LockOwner lockOwner(LocalDate runDate) {
+    @Nullable LockOwner lockOwner(LocalDate runDate) {
         synchronized (locks) {
             return locks.get(runDate);
         }
@@ -175,7 +177,8 @@ public class DailyBatchRunner {
                 if (locks.get(today) == LockOwner.ADMIN_BATCH) {
                     return;
                 }
-                before = transitions.transition(run.get().getId(), NOT_YET_SENDING, SEND_MISSED, now);
+                before = transitions.transition(
+                        Objects.requireNonNull(run.get().getId()), NOT_YET_SENDING, SEND_MISSED, now);
             }
             if (before != null) {
                 sendMissed(today, before);
@@ -210,7 +213,7 @@ public class DailyBatchRunner {
     }
 
     private void finishInterrupted(DailyRun run, Instant now, String why) {
-        if (transitions.finishInterrupted(run.getId(), now)) {
+        if (transitions.finishInterrupted(Objects.requireNonNull(run.getId()), now)) {
             log.warn("발송 중단: {} {}", run.getRunDate(), why);
             alert(AlertType.SEND_INTERRUPTED, run.getRunDate(), why + " 남은 구독자에게는 그날 보내지 않습니다.");
         }
@@ -227,13 +230,13 @@ public class DailyBatchRunner {
             return;
         }
         try {
-            advance(run.get().getId(), true);
+            advance(Objects.requireNonNull(run.get().getId()), true);
         } finally {
             unlock(today, LockOwner.SCHEDULED);
         }
     }
 
-    public DailyRunStatus runDay(LocalDate runDate) {
+    public @Nullable DailyRunStatus runDay(LocalDate runDate) {
         if (!tryLock(runDate, LockOwner.ADMIN_BATCH)) {
             log.warn("{} 날짜를 다른 실행({})이 잡고 있어 단계를 부르지 않는다", runDate, lockOwner(runDate));
             return transitions.find(runDate).map(DailyRun::getStatus).orElse(null);
@@ -250,7 +253,7 @@ public class DailyBatchRunner {
             throw new IllegalStateException("관리 배치 실행이 날짜를 잡고 있지 않다: " + runDate);
         }
         DailyRun run = transitions.createCollecting(runDate, clock.instant());
-        advance(run.getId(), false);
+        advance(Objects.requireNonNull(run.getId()), false);
         return transitions.findById(run.getId()).map(DailyRun::getStatus).orElseThrow();
     }
 
@@ -286,7 +289,7 @@ public class DailyBatchRunner {
     }
 
     private void stepFailed(DailyRun run, DailyRunStatus status, RuntimeException e) {
-        int count = countFailure(run.getId(), status);
+        int count = countFailure(Objects.requireNonNull(run.getId()), status);
         String causes = LogSafe.describe(e);
         if (count == 1) {
             log.error("{} {} 단계 실패. 상태를 그대로 두고 다음 tick에서 다시 부른다", run.getRunDate(), status, e);
@@ -319,7 +322,7 @@ public class DailyBatchRunner {
     }
 
     private boolean step(DailyRun run, DailyRunStatus status, boolean timed) {
-        long id = run.getId();
+        long id = Objects.requireNonNull(run.getId());
         return switch (status) {
             case COLLECTING -> collect(run);
             case SELECTING -> {
@@ -347,7 +350,7 @@ public class DailyBatchRunner {
     private boolean collect(DailyRun run) {
         CollectStep.Result result;
         try {
-            result = collectStep.run(run.getId());
+            result = collectStep.run(Objects.requireNonNull(run.getId()));
         } catch (CancellationException e) {
             throw e;
         } catch (RuntimeException e) {
@@ -356,9 +359,9 @@ public class DailyBatchRunner {
         }
         Instant now = clock.instant();
         if (result == CollectStep.Result.SUCCESS) {
-            return transitions.transition(run.getId(), COLLECTING, SELECTING, now);
+            return transitions.transition(Objects.requireNonNull(run.getId()), COLLECTING, SELECTING, now);
         }
-        if (transitions.transition(run.getId(), COLLECTING, COLLECT_FAILED, now)) {
+        if (transitions.transition(Objects.requireNonNull(run.getId()), COLLECTING, COLLECT_FAILED, now)) {
             alert(AlertType.COLLECT_FAILED, run.getRunDate(), "Trending 수집에 실패했습니다. 그날은 분석·발송을 하지 않습니다.");
         }
         return false;
@@ -371,7 +374,7 @@ public class DailyBatchRunner {
                         .isBefore(run.getRunDate().atTime(sendAt))) {
             return false;
         }
-        if (!transitions.transition(run.getId(), READY, SENDING, now)) {
+        if (!transitions.transition(Objects.requireNonNull(run.getId()), READY, SENDING, now)) {
             return false;
         }
         try {
@@ -389,7 +392,8 @@ public class DailyBatchRunner {
 
     private void checkAllShort(DailyRun run) {
         try {
-            DailyRun ready = transitions.findById(run.getId()).orElse(run);
+            DailyRun ready =
+                    transitions.findById(Objects.requireNonNull(run.getId())).orElse(run);
             DigestView digest = digests.build(ready);
             List<RepoCardView> cards = digest.top10() == null ? List.of() : digest.top10();
             if (cards.isEmpty() || cards.stream().anyMatch(c -> c.kind() == CardKind.FULL)) {
@@ -409,7 +413,7 @@ public class DailyBatchRunner {
     private void alertOnce(DailyRun run, String key, AlertType type, String message) {
         boolean first;
         try {
-            first = runAlerts.markIfAbsent(run.getId(), key, clock.instant());
+            first = runAlerts.markIfAbsent(Objects.requireNonNull(run.getId()), key, clock.instant());
         } catch (RuntimeException e) {
             log.error("운영자 알림 {} 기록 실패 ({}, {}). 보내지 않는다", key, run.getRunDate(), LogSafe.describe(e));
             return;

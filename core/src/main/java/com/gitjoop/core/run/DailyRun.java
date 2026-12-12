@@ -3,6 +3,7 @@ package com.gitjoop.core.run;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "daily_run")
@@ -10,7 +11,7 @@ public class DailyRun {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @Column(name = "run_date", nullable = false)
     private LocalDate runDate;
@@ -20,34 +21,34 @@ public class DailyRun {
     private DailyRunStatus status;
 
     @Column(name = "previous_success_run_date")
-    private LocalDate previousSuccessRunDate;
+    private @Nullable LocalDate previousSuccessRunDate;
 
     @Column(name = "preview")
-    private Boolean preview;
+    private @Nullable Boolean preview;
 
     @Column(name = "subject")
-    private String subject;
+    private @Nullable String subject;
 
     @Column(name = "preheader")
-    private String preheader;
+    private @Nullable String preheader;
 
     @Column(name = "collect_started_at")
-    private Instant collectStartedAt;
+    private @Nullable Instant collectStartedAt;
 
     @Column(name = "ready_at")
-    private Instant readyAt;
+    private @Nullable Instant readyAt;
 
     @Column(name = "send_started_at")
-    private Instant sendStartedAt;
+    private @Nullable Instant sendStartedAt;
 
     @Column(name = "sent_at")
-    private Instant sentAt;
+    private @Nullable Instant sentAt;
 
     @Column(name = "send_interrupted", nullable = false)
     private boolean sendInterrupted;
 
     @Column(name = "ai_cost_limit_alerted_at")
-    private Instant aiCostLimitAlertedAt;
+    private @Nullable Instant aiCostLimitAlertedAt;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -64,7 +65,7 @@ public class DailyRun {
         this.updatedAt = now;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -80,67 +81,67 @@ public class DailyRun {
         this.status = status;
     }
 
-    public LocalDate getPreviousSuccessRunDate() {
+    public @Nullable LocalDate getPreviousSuccessRunDate() {
         return previousSuccessRunDate;
     }
 
-    public void setPreviousSuccessRunDate(LocalDate previousSuccessRunDate) {
+    public void setPreviousSuccessRunDate(@Nullable LocalDate previousSuccessRunDate) {
         this.previousSuccessRunDate = previousSuccessRunDate;
     }
 
-    public Boolean getPreview() {
+    public @Nullable Boolean getPreview() {
         return preview;
     }
 
-    public void setPreview(Boolean preview) {
+    public void setPreview(@Nullable Boolean preview) {
         this.preview = preview;
     }
 
-    public String getSubject() {
+    public @Nullable String getSubject() {
         return subject;
     }
 
-    public void setSubject(String subject) {
+    public void setSubject(@Nullable String subject) {
         this.subject = subject;
     }
 
-    public String getPreheader() {
+    public @Nullable String getPreheader() {
         return preheader;
     }
 
-    public void setPreheader(String preheader) {
+    public void setPreheader(@Nullable String preheader) {
         this.preheader = preheader;
     }
 
-    public Instant getCollectStartedAt() {
+    public @Nullable Instant getCollectStartedAt() {
         return collectStartedAt;
     }
 
-    public void setCollectStartedAt(Instant collectStartedAt) {
+    public void setCollectStartedAt(@Nullable Instant collectStartedAt) {
         this.collectStartedAt = collectStartedAt;
     }
 
-    public Instant getReadyAt() {
+    public @Nullable Instant getReadyAt() {
         return readyAt;
     }
 
-    public void setReadyAt(Instant readyAt) {
+    public void setReadyAt(@Nullable Instant readyAt) {
         this.readyAt = readyAt;
     }
 
-    public Instant getSendStartedAt() {
+    public @Nullable Instant getSendStartedAt() {
         return sendStartedAt;
     }
 
-    public void setSendStartedAt(Instant sendStartedAt) {
+    public void setSendStartedAt(@Nullable Instant sendStartedAt) {
         this.sendStartedAt = sendStartedAt;
     }
 
-    public Instant getSentAt() {
+    public @Nullable Instant getSentAt() {
         return sentAt;
     }
 
-    public void setSentAt(Instant sentAt) {
+    public void setSentAt(@Nullable Instant sentAt) {
         this.sentAt = sentAt;
     }
 
@@ -152,11 +153,11 @@ public class DailyRun {
         this.sendInterrupted = sendInterrupted;
     }
 
-    public Instant getAiCostLimitAlertedAt() {
+    public @Nullable Instant getAiCostLimitAlertedAt() {
         return aiCostLimitAlertedAt;
     }
 
-    public void setAiCostLimitAlertedAt(Instant aiCostLimitAlertedAt) {
+    public void setAiCostLimitAlertedAt(@Nullable Instant aiCostLimitAlertedAt) {
         this.aiCostLimitAlertedAt = aiCostLimitAlertedAt;
     }
 

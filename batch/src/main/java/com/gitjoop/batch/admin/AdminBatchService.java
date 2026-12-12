@@ -25,9 +25,11 @@ import com.gitjoop.core.view.digest.DigestService;
 import com.gitjoop.mail.send.DailyMailService;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -51,7 +53,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
     private final DailyMailService mail;
     private final Clock clock;
 
-    private LocalDate adminRunning;
+    private @Nullable LocalDate adminRunning;
 
     public AdminBatchService(
             DailyBatchRunner runner,
@@ -103,7 +105,8 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
             }
             if (run.isPresent()
                     && DailyRunTransitions.REOPENABLE.contains(run.get().getStatus())
-                    && transitions.reopenFinished(run.get().getId(), clock.instant())) {
+                    && transitions.reopenFinished(
+                            Objects.requireNonNull(run.get().getId()), clock.instant())) {
                 log.info("관리 배치 실행: {} 끝난 날({})을 다시 열었다", date, run.get().getStatus());
             }
             log.info("관리 배치 실행 시작: {}", date);
@@ -159,7 +162,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         if (!REANALYZABLE.contains(run.get().getStatus())) {
             return ReanalyzeResult.NOT_ALLOWED_STATUS;
         }
-        long introId = intro.get().getId();
+        long introId = Objects.requireNonNull(intro.get().getId());
         if (reanalyzer.request(introId).isEmpty()) {
             return ReanalyzeResult.NO_DETAIL;
         }
@@ -169,7 +172,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         try {
             // 잡기 전에 관리 배치 실행이 끝난 날을 다시 열었을 수 있어 잡은 뒤 다시 확인한다.
             DailyRunStatus status = transitions
-                    .findById(run.get().getId())
+                    .findById(Objects.requireNonNull(run.get().getId()))
                     .map(DailyRun::getStatus)
                     .orElse(null);
             if (status == null || !REANALYZABLE.contains(status)) {
@@ -217,7 +220,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
         return transitions
                 .find(date)
                 .flatMap(run -> introOf(run, fullName))
-                .flatMap(intro -> reanalyzer.request(intro.getId()))
+                .flatMap(intro -> reanalyzer.request(Objects.requireNonNull(intro.getId())))
                 .map(request -> new AdminPrompt(AnalysisPrompt.SYSTEM_PROMPT, request.userPrompt()));
     }
 

@@ -3,6 +3,7 @@ package com.gitjoop.core.subscription;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "subscriber")
@@ -10,7 +11,7 @@ public class Subscriber {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @Column(name = "email", nullable = false)
     private String email;
@@ -23,13 +24,13 @@ public class Subscriber {
     private Instant consentedAt;
 
     @Column(name = "verification_token_hash")
-    private String verificationTokenHash;
+    private @Nullable String verificationTokenHash;
 
     @Column(name = "verification_expires_at")
-    private Instant verificationExpiresAt;
+    private @Nullable Instant verificationExpiresAt;
 
     @Column(name = "verification_mail_date")
-    private LocalDate verificationMailDate;
+    private @Nullable LocalDate verificationMailDate;
 
     @Column(name = "verification_mail_count", nullable = false)
     private int verificationMailCount;
@@ -41,16 +42,16 @@ public class Subscriber {
     private int softBounceStreak;
 
     @Column(name = "last_soft_bounce_date")
-    private LocalDate lastSoftBounceDate;
+    private @Nullable LocalDate lastSoftBounceDate;
 
     @Column(name = "activated_at")
-    private Instant activatedAt;
+    private @Nullable Instant activatedAt;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     @Column(name = "welcome_run_id")
-    private Long welcomeRunId;
+    private @Nullable Long welcomeRunId;
 
     protected Subscriber() {}
 
@@ -62,7 +63,7 @@ public class Subscriber {
         this.createdAt = consentedAt;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -90,27 +91,27 @@ public class Subscriber {
         this.consentedAt = consentedAt;
     }
 
-    public String getVerificationTokenHash() {
+    public @Nullable String getVerificationTokenHash() {
         return verificationTokenHash;
     }
 
-    public void setVerificationTokenHash(String verificationTokenHash) {
+    public void setVerificationTokenHash(@Nullable String verificationTokenHash) {
         this.verificationTokenHash = verificationTokenHash;
     }
 
-    public Instant getVerificationExpiresAt() {
+    public @Nullable Instant getVerificationExpiresAt() {
         return verificationExpiresAt;
     }
 
-    public void setVerificationExpiresAt(Instant verificationExpiresAt) {
+    public void setVerificationExpiresAt(@Nullable Instant verificationExpiresAt) {
         this.verificationExpiresAt = verificationExpiresAt;
     }
 
-    public LocalDate getVerificationMailDate() {
+    public @Nullable LocalDate getVerificationMailDate() {
         return verificationMailDate;
     }
 
-    public void setVerificationMailDate(LocalDate verificationMailDate) {
+    public void setVerificationMailDate(@Nullable LocalDate verificationMailDate) {
         this.verificationMailDate = verificationMailDate;
     }
 
@@ -138,19 +139,19 @@ public class Subscriber {
         this.softBounceStreak = softBounceStreak;
     }
 
-    public LocalDate getLastSoftBounceDate() {
+    public @Nullable LocalDate getLastSoftBounceDate() {
         return lastSoftBounceDate;
     }
 
-    public void setLastSoftBounceDate(LocalDate lastSoftBounceDate) {
+    public void setLastSoftBounceDate(@Nullable LocalDate lastSoftBounceDate) {
         this.lastSoftBounceDate = lastSoftBounceDate;
     }
 
-    public Instant getActivatedAt() {
+    public @Nullable Instant getActivatedAt() {
         return activatedAt;
     }
 
-    public void setActivatedAt(Instant activatedAt) {
+    public void setActivatedAt(@Nullable Instant activatedAt) {
         this.activatedAt = activatedAt;
     }
 
@@ -162,11 +163,11 @@ public class Subscriber {
         this.createdAt = createdAt;
     }
 
-    public Long getWelcomeRunId() {
+    public @Nullable Long getWelcomeRunId() {
         return welcomeRunId;
     }
 
-    public void setWelcomeRunId(Long welcomeRunId) {
+    public void setWelcomeRunId(@Nullable Long welcomeRunId) {
         this.welcomeRunId = welcomeRunId;
     }
 }

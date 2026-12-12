@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +43,7 @@ public class DigestLoader {
     }
 
     @Transactional(readOnly = true)
-    public List<DigestRow> load(DailyRun run, Repo onlyRepo) {
+    public List<DigestRow> load(DailyRun run, @Nullable Repo onlyRepo) {
         if (onlyRepo == null) {
             return load(run);
         }
@@ -91,7 +92,7 @@ public class DigestLoader {
         return i.getEvidenceText() != null && !i.getEvidenceText().isBlank();
     }
 
-    private static DigestRow toRow(Introduction i, TrendingEntry entry, Map<String, LocalDate> releaseDates) {
+    private static DigestRow toRow(Introduction i, @Nullable TrendingEntry entry, Map<String, LocalDate> releaseDates) {
         Repo repo = i.getRepo();
         IntroVolume volume = i.effectiveVolume();
         return new DigestRow(
@@ -111,7 +112,7 @@ public class DigestLoader {
                 repo.getGithubCreatedAt());
     }
 
-    private static String evidenceText(Introduction i, Map<String, LocalDate> releaseDates) {
+    private static @Nullable String evidenceText(Introduction i, Map<String, LocalDate> releaseDates) {
         if (hasStoredEvidenceText(i)) {
             return i.getEvidenceText();
         }

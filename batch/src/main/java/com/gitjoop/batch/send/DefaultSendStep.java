@@ -20,7 +20,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CancellationException;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -149,7 +151,7 @@ public class DefaultSendStep implements SendStep {
             }
             Recipient recipient;
             try {
-                recipient = tx.execute(status -> claim(deliveryId));
+                recipient = tx.execute(status -> claim(deliveryId)).orElse(null);
             } catch (RuntimeException e) {
                 log.warn("{} 발송 행 {} 준비 실패: {}", run.getRunDate(), deliveryId, LogSafe.describe(e));
                 markFailed(deliveryId, null, e);
@@ -296,7 +298,7 @@ public class DefaultSendStep implements SendStep {
                 .getResultList();
     }
 
-    private Recipient claim(long deliveryId) {
+    private Optional<Recipient> claim(long deliveryId) {
         // 갱신이 행을 잠가 커밋 전에는 수신 거부 삭제가 끼어들지 못한다.
         int updated = em.createQuery("update Delivery d set d.status = :sending, d.sendingAt = :now"
                         + " where d.id = :id and d.status = :pending")
@@ -306,7 +308,7 @@ public class DefaultSendStep implements SendStep {
                 .setParameter("pending", DeliveryStatus.PENDING)
                 .executeUpdate();
         if (updated == 0) {
-            return null;
+            return Optional.empty();
         }
         Object[] row = em.createQuery(
                         "select d.recipientKind, s.id, s.email, s.unsubscribeToken"
@@ -314,10 +316,11 @@ public class DefaultSendStep implements SendStep {
                         Object[].class)
                 .setParameter("id", deliveryId)
                 .getSingleResult();
-        return new Recipient(row[0] == RecipientKind.OPERATOR, (Long) row[1], (String) row[2], (String) row[3]);
+        return Optional.of(
+                new Recipient(row[0] == RecipientKind.OPERATOR, (Long) row[1], (String) row[2], (String) row[3]));
     }
 
-    private void markSent(long deliveryId, String messageId) {
+    private void markSent(long deliveryId, @Nullable String messageId) {
         try {
             tx.executeWithoutResult(status -> em.createQuery("update Delivery d set d.status = :sent,"
                             + " d.sentAt = :now, d.messageId = :messageId where d.id = :id")
@@ -331,7 +334,7 @@ public class DefaultSendStep implements SendStep {
         }
     }
 
-    private void markFailed(long deliveryId, Recipient recipient, Exception cause) {
+    private void markFailed(long deliveryId, @Nullable Recipient recipient, Exception cause) {
         try {
             tx.executeWithoutResult(status -> em.createQuery(
                             "update Delivery d set d.status = :failed," + " d.failureReason = :reason where d.id = :id")

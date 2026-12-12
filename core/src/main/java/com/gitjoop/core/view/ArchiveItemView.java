@@ -1,5 +1,11 @@
 package com.gitjoop.core.view;
 
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
-public record ArchiveItemView(LocalDate date, String dateLabel, String url, String headline, int totalCount) {}
+public record ArchiveItemView(
+        LocalDate date,
+        String dateLabel,
+        String url,
+        @Nullable String headline,
+        int totalCount) {}

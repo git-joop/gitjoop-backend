@@ -31,6 +31,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public final class SampleViews {
 
@@ -68,7 +69,7 @@ public final class SampleViews {
         };
     }
 
-    public DigestView home(String scenario) {
+    public @Nullable DigestView home(String scenario) {
         return switch (scenario) {
             case "latest" -> digestFull();
             case "none" -> null;
@@ -247,7 +248,8 @@ public final class SampleViews {
         return copy(c, c.rankChange(), c.trend(), face);
     }
 
-    private static RepoCardView copy(RepoCardView c, String rankChange, RankTrend trend, MoleFace face) {
+    private static RepoCardView copy(
+            RepoCardView c, @Nullable String rankChange, @Nullable RankTrend trend, MoleFace face) {
         return new RepoCardView(
                 c.kind(),
                 c.fullName(),
@@ -288,19 +290,19 @@ public final class SampleViews {
 
     private RepoCardView full(
             int rank,
-            String rankChange,
-            RankTrend trend,
+            @Nullable String rankChange,
+            @Nullable RankTrend trend,
             MoleFace face,
-            String todayStars,
-            String totalStars,
-            String age,
+            @Nullable String todayStars,
+            @Nullable String totalStars,
+            @Nullable String age,
             String fullName,
-            String hook,
-            String oneLiner,
-            String easy,
-            String reason,
-            String evidence,
-            String detail) {
+            @Nullable String hook,
+            @Nullable String oneLiner,
+            @Nullable String easy,
+            @Nullable String reason,
+            @Nullable String evidence,
+            @Nullable String detail) {
         return card(
                 CardKind.FULL,
                 rank,
@@ -321,12 +323,12 @@ public final class SampleViews {
 
     private RepoCardView shortLine(
             int rank,
-            String rankChange,
-            RankTrend trend,
+            @Nullable String rankChange,
+            @Nullable RankTrend trend,
             MoleFace face,
-            String todayStars,
-            String totalStars,
-            String age,
+            @Nullable String todayStars,
+            @Nullable String totalStars,
+            @Nullable String age,
             String fullName) {
         return card(
                 CardKind.SHORT,
@@ -349,19 +351,19 @@ public final class SampleViews {
     private RepoCardView card(
             CardKind kind,
             int rank,
-            String rankChange,
-            RankTrend trend,
+            @Nullable String rankChange,
+            @Nullable RankTrend trend,
             MoleFace face,
-            String todayStars,
-            String totalStars,
-            String age,
+            @Nullable String todayStars,
+            @Nullable String totalStars,
+            @Nullable String age,
             String fullName,
-            String hook,
-            String oneLiner,
-            String easy,
-            String reason,
-            String evidence,
-            String detail) {
+            @Nullable String hook,
+            @Nullable String oneLiner,
+            @Nullable String easy,
+            @Nullable String reason,
+            @Nullable String evidence,
+            @Nullable String detail) {
         String anchorId = fullName.replace("/", "--");
         return new RepoCardView(
                 kind,
@@ -511,7 +513,8 @@ public final class SampleViews {
         return type.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
-    public record AdminScreen<T>(AdminHeaderView admin, AdminNotice notice, T model) {}
+    public record AdminScreen<T>(
+            AdminHeaderView admin, @Nullable AdminNotice notice, T model) {}
 
     public static final LocalDate ADMIN_TODAY = LocalDate.of(2026, 12, 3);
 
@@ -652,13 +655,13 @@ public final class SampleViews {
 
     private static AdminRunRowView adminRow(
             LocalDate date,
-            String status,
+            @Nullable String status,
             String statusLabel,
             boolean running,
             String collect,
             int full,
             int shortCount,
-            String reasons,
+            @Nullable String reasons,
             String cost,
             String send,
             boolean preview,
@@ -885,13 +888,13 @@ public final class SampleViews {
             String owner,
             String name,
             String volumeLabel,
-            String reasonLabel,
-            String reasonDetail,
+            @Nullable String reasonLabel,
+            @Nullable String reasonDetail,
             String analysisStatus,
-            String rawOutput,
-            String failureReason,
-            String cost,
-            String analyzedAt,
+            @Nullable String rawOutput,
+            @Nullable String failureReason,
+            @Nullable String cost,
+            @Nullable String analyzedAt,
             boolean reanalyzable) {
         String fullName = owner + "/" + name;
         String repoUrl = "/admin/runs/" + date + "/repos/" + fullName;

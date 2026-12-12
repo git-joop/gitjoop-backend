@@ -2,6 +2,7 @@ package com.gitjoop.core.view;
 
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record DigestView(
         LocalDate date,
@@ -9,7 +10,7 @@ public record DigestView(
         String shortDateLabel,
         boolean preview,
         String subject,
-        String preheader,
+        @Nullable String preheader,
         int totalCount,
         List<RepoCardView> top10,
         String archiveUrl,

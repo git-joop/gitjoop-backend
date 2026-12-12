@@ -7,6 +7,7 @@ import com.github.difflib.patch.DeltaType;
 import com.github.difflib.patch.Patch;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class TextChanges {
 
@@ -14,7 +15,7 @@ final class TextChanges {
 
     private TextChanges() {}
 
-    static String readmeDiff(String before, String after) {
+    static @Nullable String readmeDiff(@Nullable String before, @Nullable String after) {
         List<String> a = lines(before);
         List<String> b = lines(after);
         Patch<String> patch = DiffUtils.diff(a, b);
@@ -26,7 +27,7 @@ final class TextChanges {
         return String.join("\n", unified);
     }
 
-    static String changelogAdded(String before, String after) {
+    static @Nullable String changelogAdded(@Nullable String before, @Nullable String after) {
         Patch<String> patch = DiffUtils.diff(lines(before), lines(after));
         List<String> added = new ArrayList<>();
         for (AbstractDelta<String> delta : patch.getDeltas()) {
@@ -38,7 +39,7 @@ final class TextChanges {
         return text.isBlank() ? null : text;
     }
 
-    private static List<String> lines(String text) {
+    private static List<String> lines(@Nullable String text) {
         return text == null ? List.of() : text.lines().toList();
     }
 }

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
+import org.jspecify.annotations.Nullable;
 
 public final class DisplayText {
 
@@ -25,7 +26,7 @@ public final class DisplayText {
         return rank + "위";
     }
 
-    public static RankChange rankChange(Integer previousRank, int rank) {
+    public static @Nullable RankChange rankChange(@Nullable Integer previousRank, int rank) {
         if (previousRank == null) {
             return null;
         }
@@ -49,7 +50,7 @@ public final class DisplayText {
         return k.toPlainString() + "k";
     }
 
-    public static String ageLabel(Instant githubCreatedAt, LocalDate on) {
+    public static @Nullable String ageLabel(@Nullable Instant githubCreatedAt, @Nullable LocalDate on) {
         if (githubCreatedAt == null || on == null) {
             return null;
         }
@@ -85,15 +86,15 @@ public final class DisplayText {
         return "[" + siteName + "] " + shortDateLabel(date) + " 오늘 주운 레포 " + totalCount + "개";
     }
 
-    public static String preheader(String firstHook, String firstFullName) {
-        return isBlank(firstHook) ? "오늘의 1위: " + firstFullName : firstHook;
+    public static String preheader(@Nullable String firstHook, @Nullable String firstFullName) {
+        return firstHook == null || firstHook.isBlank() ? "오늘의 1위: " + firstFullName : firstHook;
     }
 
     public static final String EVIDENCE_README = "readme";
     public static final String EVIDENCE_CHANGELOG = "changelog";
     public static final String EVIDENCE_RELEASE_PREFIX = "release:";
 
-    public static String evidenceText(String evidenceIdsJson, Map<String, LocalDate> releaseDates) {
+    public static @Nullable String evidenceText(String evidenceIdsJson, Map<String, LocalDate> releaseDates) {
         List<String> ids = JsonStrings.parseArray(evidenceIdsJson);
         StringJoiner joiner = new StringJoiner(", ");
         for (String raw : ids) {
@@ -114,7 +115,7 @@ public final class DisplayText {
         return joiner.length() == 0 ? null : joiner.toString();
     }
 
-    public static List<String> releaseTags(String evidenceIdsJson) {
+    public static List<String> releaseTags(@Nullable String evidenceIdsJson) {
         if (evidenceIdsJson == null) {
             return List.of();
         }
@@ -142,7 +143,7 @@ public final class DisplayText {
         return String.format(Locale.ROOT, "%,d", value);
     }
 
-    static boolean isBlank(String s) {
+    static boolean isBlank(@Nullable String s) {
         return s == null || s.isBlank();
     }
 }

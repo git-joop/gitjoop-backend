@@ -3,6 +3,7 @@ package com.gitjoop.core.intro;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -70,7 +71,7 @@ public final class DetailDocJson {
         return Optional.of(new DetailDoc(sections));
     }
 
-    private static DetailDoc.Section section(JsonNode node) {
+    private static DetailDoc.@Nullable Section section(JsonNode node) {
         if (!node.isObject()) {
             return null;
         }
@@ -106,7 +107,7 @@ public final class DetailDocJson {
         return new DetailDoc.Section(title, paragraphs, flow);
     }
 
-    private static String string(JsonNode node) {
+    private static @Nullable String string(@Nullable JsonNode node) {
         return node != null && node.isString() ? node.asString() : null;
     }
 }
