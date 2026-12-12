@@ -184,9 +184,21 @@ class TemplateRulesTest {
             failsWith(
                     TemplateRules.fs4("pages/repo.html", "<article th:class=\"'card'\"></article>"), TemplateRules.FS4);
             failsWith(
-                    TemplateRules.fs4("pages/repo.html", "<p th:classappend=\"${a.b} ? 'rank'\"></p>"),
+                    TemplateRules.fs4("pages/repo.html", "<p th:classappend=\"${a.b} ? 'rank-chip'\"></p>"),
                     TemplateRules.FS4);
             failsWith(TemplateRules.fs4("pages/repo.html", "<p th:classappend=\"card\"></p>"), TemplateRules.FS4);
+            failsWith(
+                    TemplateRules.fs4(
+                            "pages/archive-list.html",
+                            "<span class=\"rank-chip rank-chip--lead\"><span class=\"rank-chip__num num\">1</span>"
+                                    + "<span class=\"rank-chip__unit\">위</span></span>"),
+                    TemplateRules.FS4);
+            failsWith(
+                    TemplateRules.fs4(
+                            "pages/archive-list.html",
+                            "<span class=\"mascot\"><img class=\"mascot__img\" src=\"/brand/svg/mole-face-basic.svg\""
+                                    + " alt=\"\" width=\"88\" height=\"88\"></span>"),
+                    TemplateRules.FS4);
             failsWith(
                     TemplateRules.fs4("pages/repo.html", "<form data-th-class=\"'subscribe-form'\"></form>"),
                     TemplateRules.FS4);
