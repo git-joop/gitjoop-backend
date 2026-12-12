@@ -367,6 +367,44 @@ class ResourceCommentRulesTest {
         }
 
         @Test
+        void JS_정규식_글자_안의_따옴표_뒤_연달은_슬래시_두_줄도_C_1() {
+            failsWith(violations("web/x/static/js/a.js", "const ok = /'/.test(s);\n// 첫째 줄\n// 둘째 줄\ngo();\n"), C1);
+            failsWith(violations("web/x/static/js/a.js", "s = s.replace(/[\"`]/g, '');\n// 첫째 줄\n// 둘째 줄\n"), C1);
+        }
+
+        @Test
+        void JS_CRLF_줄바꿈의_연달은_슬래시_두_줄도_C_1() {
+            failsWith(violations("web/x/static/js/a.js", "// 첫째 줄\r\n// 둘째 줄\r\ngo();\r\n"), C1);
+        }
+
+        @Test
+        void JS_템플릿_글자_중괄호_안의_주석도_C_3() {
+            failsWith(violations("web/x/static/js/a.js", "const s = `${a /* return x; */}`;\n"), C3);
+        }
+
+        @Test
+        void JS_정규식_글자_안의_슬래시는_주석이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "const ok = /^https?:\\/\\//.test(u);\n"))
+                    .isEmpty();
+            assertThat(violations("web/x/static/js/a.js", "if (!/\\/\\/|[/*]/.test(u)) go();\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void JS_템플릿_글자_안_템플릿의_슬래시는_주석이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "const u = `x ${y ? `https://e.com` : ''} z`;\n"))
+                    .isEmpty();
+            assertThat(violations("web/x/static/js/a.js", "const u = `${a}//${b}`;\nconst v = `${'/*'}`;\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void JS_나눗셈은_정규식이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "const r = a / b / c; // 한 줄 이유\n"))
+                    .isEmpty();
+        }
+
+        @Test
         void 지키는_예시는_통과한다() {
             assertThat(violations("web/x/pages/a.html", "<!--/* 한 줄 이유 */--><p>a</p>"))
                     .isEmpty();

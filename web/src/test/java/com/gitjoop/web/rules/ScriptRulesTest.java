@@ -121,6 +121,63 @@ class ScriptRulesTest {
         }
 
         @Test
+        void 템플릿_글자_안_템플릿의_바깥_주소도_FS_8() {
+            assertThat(violations("static/js/x.js", "const u = `x ${y ? `https://e.com` : ''} z`;"))
+                    .contains(fs8("static/js/x.js", "`https://e.com`"));
+        }
+
+        @Test
+        void 템플릿_글자의_중괄호_안_문자열의_바깥_주소도_FS_8() {
+            assertThat(violations("static/js/x.js", "const u = `${'https://e.com'}`;"))
+                    .contains(fs8("static/js/x.js", "'https://e.com'"));
+            assertThat(violations("static/js/x.js", "const u = `a ${f({k: \"//cdn.e.com\"})} b`;"))
+                    .contains(fs8("static/js/x.js", "\"//cdn.e.com\""));
+        }
+
+        @Test
+        void 정규식_글자_뒤_같은_줄의_금지_글자도_FS_8() {
+            assertThat(violations("static/js/x.js", "if (/^https?:\\/\\//.test(u)) el.innerHTML = u;"))
+                    .contains(fs8("static/js/x.js", "innerHTML"));
+            assertThat(violations("static/js/x.js", "const ok = /[/'\"]/.test(s); localStorage.clear();"))
+                    .contains(fs8("static/js/x.js", "localStorage"));
+        }
+
+        @Test
+        void 템플릿_글자의_중괄호_뒤_코드의_금지_글자도_FS_8() {
+            assertThat(violations("static/js/x.js", "const s = `${a}`; eval(s);"))
+                    .contains(fs8("static/js/x.js", "eval("));
+        }
+    }
+
+    /** 문자열·정규식·템플릿 글자의 경계를 바르게 읽어 정상 코드를 막지 않는다. */
+    @Nested
+    class 지키는_예시 {
+
+        @Test
+        void 정규식_글자_안의_슬래시와_따옴표는_문자열이나_주석이_아니다() {
+            assertThat(violations("static/js/x.js", "const ok = /^https?:\\/\\//.test(u);"))
+                    .isEmpty();
+            assertThat(violations("static/js/x.js", "s.replace(/[\"]/g, '');\n// innerHTML 대신 replaceChildren\n"))
+                    .isEmpty();
+            assertThat(violations("static/js/x.js", "return /'/.test(s);\n// innerHTML 대신 textContent\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void 나눗셈은_정규식이_아니다() {
+            assertThat(violations("static/js/x.js", "const r = a / b / c; // innerHTML 아님\n"))
+                    .isEmpty();
+            assertThat(violations("static/js/x.js", "const r = (a + 1) / 2 / f(x)[0]; // 이유\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void 템플릿_글자의_중괄호_안_같은_앱_주소는_통과한다() {
+            assertThat(violations("static/js/x.js", "fetch(`/archive?${new URLSearchParams({q: '/a'})}`);"))
+                    .isEmpty();
+        }
+
+        @Test
         void 지키는_예시는_통과한다() {
             String js = """
                     const form = document.querySelector('.archive-search');
@@ -128,7 +185,10 @@ class ScriptRulesTest {
                     form.addEventListener('input', () => {
                       clearTimeout(timer);
                       timer = setTimeout(async () => {
-                        const res = await fetch('/archive?' + new URLSearchParams(new FormData(form)));
+                        const q = form.q.value.replace(/\\s+/g, ' ').trim();
+                        const url = `/archive?${new URLSearchParams({q, page: '1'})}`;
+                        if (!/^\\/(?!\\/)/.test(url)) return;
+                        const res = await fetch(url);
                         const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
                         list.replaceChildren(...doc.querySelector('.archive-list').childNodes);
                         count.textContent = doc.querySelector('.archive-count').textContent;
