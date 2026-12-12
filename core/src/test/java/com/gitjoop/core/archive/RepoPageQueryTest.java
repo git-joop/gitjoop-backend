@@ -413,6 +413,7 @@ class RepoPageQueryTest {
         assertThat(latest.dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
         assertThat(latest.dayLinkLabel()).isEqualTo("12월 6일 날짜별 소개에서 전체 보기 →");
         assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
+        assertThat(latest.card().face()).isEqualTo(MoleFace.BASIC);
     }
 
     @Test

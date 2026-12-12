@@ -208,6 +208,7 @@ class SampleViewsTest {
                 .containsOnly(true, false);
         assertThat(archives.archive("empty").items()).isEmpty();
         assertThat(repoPages.repoPage("repo").latestDetail().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(repoPages.repoPage("repo").latestDetail().card().face()).isEqualTo(MoleFace.BASIC);
         assertThat(repoPages.repoPage("repo-short-only").latestDetail()).isNull();
         assertThat(repoPages.repoPage("repo-short-only").log()).isNotEmpty();
         assertThat(forms.formErrors("blank")).isEmpty();
