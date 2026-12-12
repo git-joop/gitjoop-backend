@@ -246,6 +246,7 @@ class ViewFlagsTest {
                 null,
                 null,
                 null,
+                null,
                 null);
     }
 

@@ -122,7 +122,8 @@ class MailDesignTest {
                                 model.easyExplanation(),
                                 model.reason(),
                                 model.evidenceText(),
-                                model.detail()))
+                                model.detail(),
+                                model.detailView()))
                 .toList();
         return new DigestView(
                 d.date(),

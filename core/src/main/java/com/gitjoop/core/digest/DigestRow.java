@@ -16,6 +16,7 @@ public record DigestRow(
         @Nullable String reason,
         @Nullable String evidenceText,
         @Nullable String detail,
+        @Nullable String detailDoc,
         @Nullable Integer todayStars,
         @Nullable Integer totalStars,
         @Nullable Instant githubCreatedAt) {

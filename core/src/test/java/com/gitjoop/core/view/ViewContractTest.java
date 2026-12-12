@@ -62,7 +62,14 @@ class ViewContractTest {
                                 + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
                                 + "RankTrend trend, MoleFace face, String todayStars, String totalStars, String ageLabel, "
                                 + "String hook, String oneLiner, String easyExplanation, String reason, String evidenceText, "
-                                + "String detail"),
+                                + "String detail, DetailView detailView"),
+                Arguments.of(DetailView.class, "List<DetailSectionView> sections"),
+                Arguments.of(
+                        DetailSectionView.class,
+                        "String anchorId, String heading, List<ParagraphView> paragraphs, List<FlowStepView> flow"),
+                Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
+                Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
+                Arguments.of(InlineSpan.class, "InlineKind kind, String text"),
                 Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items"),
                 Arguments.of(
                         ArchiveItemView.class,
@@ -95,6 +102,7 @@ class ViewContractTest {
         assertThat(names(CardKind.values())).containsExactly("FULL", "SHORT");
         assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME");
         assertThat(names(MoleFace.values())).containsExactly("HAPPY", "SURPRISED", "BASIC");
+        assertThat(names(InlineKind.values())).containsExactly("TEXT", "BOLD", "CODE");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
         assertThat(names(AlertType.values()))
                 .containsExactly(

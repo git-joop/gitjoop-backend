@@ -22,7 +22,8 @@ public record RepoCardView(
         @Nullable String easyExplanation,
         @Nullable String reason,
         @Nullable String evidenceText,
-        @Nullable String detail) {
+        @Nullable String detail,
+        @Nullable DetailView detailView) {
 
     public boolean full() {
         return kind == CardKind.FULL;
