@@ -7,19 +7,26 @@ import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailSectionView;
+import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.FlowStepView;
+import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.OperatorAlertView;
+import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -189,6 +196,26 @@ class MailTemplatesTest {
     @Nested
     class 웹_전용_필드 {
 
+        /** 새 형식 자세한 분석의 글자: 소제목, 문단 조각, 단계 이름, 단계 설명 조각 (BE-044, gitjoop-docs#178). */
+        private static List<String> detailViewTexts(DetailView view) {
+            List<String> texts = new ArrayList<>();
+            for (DetailSectionView section : view.sections()) {
+                texts.add(section.heading());
+                for (ParagraphView paragraph : section.paragraphs()) {
+                    texts.add(spansText(paragraph.spans()));
+                }
+                for (FlowStepView step : section.flow()) {
+                    texts.add(step.name());
+                    texts.add(spansText(step.description()));
+                }
+            }
+            return texts;
+        }
+
+        private static String spansText(List<InlineSpan> spans) {
+            return spans.stream().map(InlineSpan::text).collect(Collectors.joining());
+        }
+
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
         void easyExplanation_근거_문구_detail이_없다(String ext) {
@@ -202,10 +229,19 @@ class MailTemplatesTest {
                 for (RepoCardView card : full) {
                     assertThat(card.easyExplanation()).isNotNull();
                     assertThat(out).doesNotContain(card.easyExplanation());
-                    assertThat(card.detail()).isNotNull();
-                    for (String line :
-                            Pattern.compile("\n").splitAsStream(card.detail()).toList()) {
-                        assertThat(out).doesNotContain(line);
+                    assertThat(card.detail() == null)
+                            .as("detail·detailView 중 정확히 하나")
+                            .isNotEqualTo(card.detailView() == null);
+                    if (card.detail() != null) {
+                        for (String line : Pattern.compile("\n")
+                                .splitAsStream(card.detail())
+                                .toList()) {
+                            assertThat(out).doesNotContain(line);
+                        }
+                    } else {
+                        for (String text : detailViewTexts(card.detailView())) {
+                            assertThat(out).doesNotContain(text);
+                        }
                     }
                     if (card.evidenceText() != null) {
                         assertThat(out).doesNotContain(card.evidenceText());
