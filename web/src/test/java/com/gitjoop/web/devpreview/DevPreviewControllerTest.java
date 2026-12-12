@@ -79,6 +79,10 @@ class DevPreviewControllerTest {
         for (String s : new String[] {"latest", "none"}) { // W1
             b.add(Arguments.of("pages/home", s));
         }
+        for (String s : new String[] {"repos", "search", "empty-result", "empty-archive", "no-description"
+        }) { // repoArchive (BE-071)
+            b.add(Arguments.of("pages/repo-archive", s));
+        }
         for (String s : new String[] {"list", "empty"}) { // archive
             b.add(Arguments.of("pages/archive-list", s));
         }
@@ -139,6 +143,7 @@ class DevPreviewControllerTest {
                         "pages/verify-expired",
                         "pages/unsubscribe",
                         "pages/unsubscribe-done",
+                        "pages/repo-archive",
                         "pages/archive-list",
                         "pages/archive-detail",
                         "pages/repo",

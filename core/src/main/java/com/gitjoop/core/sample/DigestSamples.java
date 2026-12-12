@@ -235,7 +235,7 @@ public final class DigestSamples {
                 top10.getFirst().hook(),
                 total,
                 top10,
-                baseUrl + "/archive",
+                baseUrl + "/archive/dates",
                 baseUrl + "/archive/" + DATE);
     }
 

@@ -130,7 +130,7 @@ class DigestAssemblerTest {
         assertThat(d.preview()).isTrue();
         assertThat(d.dateLabel()).isEqualTo("11월 25일 (수)");
         assertThat(d.shortDateLabel()).isEqualTo("11/25");
-        assertThat(d.archiveUrl()).isEqualTo("https://gitjoop.test/archive");
+        assertThat(d.archiveUrl()).isEqualTo("https://gitjoop.test/archive/dates");
         assertThat(d.pageUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25");
     }
 

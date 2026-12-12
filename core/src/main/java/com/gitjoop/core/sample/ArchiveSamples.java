@@ -42,11 +42,11 @@ public final class ArchiveSamples {
                     headlines[i],
                     10));
         }
-        return new ArchiveListView(List.copyOf(items));
+        return new ArchiveListView(List.copyOf(items), "/archive");
     }
 
     public ArchiveListView archiveEmpty() {
-        return new ArchiveListView(List.of());
+        return new ArchiveListView(List.of(), "/archive");
     }
 
     public ArchiveListView archive(String scenario) {

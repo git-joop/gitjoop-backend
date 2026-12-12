@@ -1,8 +1,10 @@
 package com.gitjoop.core.format;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.RankTrend;
+import com.gitjoop.core.view.TileView;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -73,6 +75,47 @@ public final class DisplayText {
 
     public static String shortDateLabel(LocalDate date) {
         return date.getMonthValue() + "/" + date.getDayOfMonth();
+    }
+
+    public static String fullDateLabel(LocalDate date) {
+        return date.getYear() + "년 " + monthDayLabel(date);
+    }
+
+    public static String monthDayLabel(LocalDate date) {
+        return date.getMonthValue() + "월 " + date.getDayOfMonth() + "일";
+    }
+
+    public static String repoCount(int count) {
+        return "레포 " + count + "개";
+    }
+
+    public static String categoryLabel(DescriptionCategory category) {
+        return switch (category) {
+            case AI_LLM -> "AI·LLM";
+            case DOCS -> "문서·글";
+            case MEDIA -> "사진·미디어";
+            case DEV_TOOLS -> "개발 도구";
+            case AUTOMATION -> "자동화";
+            case SECURITY -> "보안·암호";
+            case COLLAB -> "협업";
+            case OTHER -> "기타";
+        };
+    }
+
+    public static String categoryCode(DescriptionCategory category) {
+        return category.name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    public static TileView tile(String owner) {
+        String lower = owner.toLowerCase(Locale.ROOT);
+        int h = 0;
+        for (int i = 0; i < lower.length(); i++) {
+            h = h * 31 + lower.charAt(i);
+        }
+        int tone = (int) (Integer.toUnsignedLong(h) % 4) + 1;
+        String letter =
+                owner.isEmpty() ? "" : new String(Character.toChars(owner.codePointAt(0))).toUpperCase(Locale.ROOT);
+        return new TileView(letter, tone);
     }
 
     public static String volumeLabel(IntroVolume volume) {

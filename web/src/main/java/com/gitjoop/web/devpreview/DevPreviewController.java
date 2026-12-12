@@ -6,6 +6,7 @@ import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
+import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
@@ -45,6 +46,7 @@ public class DevPreviewController {
 
     private final DigestSamples samples;
     private final ArchiveSamples archives;
+    private final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     private final FormSamples forms;
     private final AlertSamples alerts;
     private final AdminSamples admins;
@@ -93,6 +95,10 @@ public class DevPreviewController {
         add("pages/verify-expired", List.of(DEFAULT), (s, m) -> {});
         add("pages/unsubscribe", List.of(DEFAULT), (s, m) -> m.put("token", "sample-unsubscribe-token"));
         add("pages/unsubscribe-done", List.of(DEFAULT), (s, m) -> {});
+        add(
+                "pages/repo-archive",
+                RepoArchiveSamples.SCENARIOS,
+                (s, m) -> m.put("repoArchive", repoArchives.repoArchive(s)));
         add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", archives.archive(s)));
         add("pages/archive-detail", List.of("full", "preview", "small"), (s, m) -> m.put("digest", samples.digest(s)));
         add("pages/repo", List.of("with-intro", "no-intro"), (s, m) -> m.put("repo", archives.repo(s)));

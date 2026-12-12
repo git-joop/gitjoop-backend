@@ -79,7 +79,24 @@ class ViewContractTest {
                 Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
                 Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
                 Arguments.of(InlineSpan.class, "InlineKind kind, String text"),
-                Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items"),
+                Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items, String repoArchiveUrl"),
+                Arguments.of(
+                        RepoArchiveView.class,
+                        "String countLabel, String query, String language, String sort, List<ChipView> categories, "
+                                + "List<OptionView> languages, List<OptionView> sorts, List<RepoRowView> rows, "
+                                + "PagerView pager, boolean empty, boolean archiveEmpty, String datesUrl"),
+                Arguments.of(ChipView.class, "String label, String countLabel, String url, boolean current"),
+                Arguments.of(OptionView.class, "String value, String label, boolean selected"),
+                Arguments.of(
+                        RepoRowView.class,
+                        "String pageUrl, TileView tile, List<HighlightSpan> owner, List<HighlightSpan> name, "
+                                + "List<HighlightSpan> summary, String language, String categoryLabel, String starsLabel, "
+                                + "String lastIntroLabel, HitView hit"),
+                Arguments.of(HitView.class, "String label, List<HighlightSpan> spans"),
+                Arguments.of(HighlightSpan.class, "String text, boolean mark"),
+                Arguments.of(TileView.class, "String letter, int tone"),
+                Arguments.of(PagerView.class, "String prevUrl, String nextUrl, List<PageLinkView> pages"),
+                Arguments.of(PageLinkView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         ArchiveItemView.class,
                         "LocalDate date, String dateLabel, String url, " + "String headline, int totalCount"),

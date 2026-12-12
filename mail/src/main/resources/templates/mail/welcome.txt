@@ -12,6 +12,6 @@
 [# th:each="card : ${digest.top10}"][# th:insert="~{mail/fragments/card.txt}" /][/][/]
 
 ──────────
-지난 메일 모아 보기 → [[${site.baseUrl}]]/archive
+지난 메일 모아 보기 → [[${site.baseUrl}]]/archive/dates
 이 메일은 [[${site.name}]]을 구독한 분께 보내요.
 수신 거부: [[${unsubscribeUrl}]]

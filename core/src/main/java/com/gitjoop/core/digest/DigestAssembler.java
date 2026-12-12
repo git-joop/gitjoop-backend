@@ -51,7 +51,7 @@ public class DigestAssembler {
                         : preheader(first.volume(), first.hook(), first.fullName(), trendingFirstFullName),
                 total,
                 top10,
-                baseUrl + "/archive",
+                baseUrl + "/archive/dates",
                 pageUrl(date));
     }
 
