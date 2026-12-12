@@ -28,4 +28,16 @@ public interface RepoRepository extends JpaRepository<Repo, Long> {
     @Query("select r from Repo r where exists (select 1 from Introduction i"
             + " where i.repo = r and i.run.status = :status) order by r.id")
     List<Repo> findIntroducedOnStatus(@Param("status") DailyRunStatus status);
+
+    default List<ArchivedRepoRow> findArchivedRows(String nameContains, Limit limit) {
+        return findIntroducedRowsOnStatus(DailyRunRepository.PUBLIC_STATUS, nameContains, limit);
+    }
+
+    @Query("select new com.gitjoop.core.repo.ArchivedRepoRow(r.id, r.fullName, max(i.run.runDate), r.infoDate,"
+            + " r.infoFailStreak) from Introduction i join i.repo r where i.run.status = :status"
+            + " and locate(lower(:part), lower(r.fullName)) > 0"
+            + " group by r.id, r.fullName, r.infoDate, r.infoFailStreak"
+            + " order by max(i.run.runDate) desc, r.id")
+    List<ArchivedRepoRow> findIntroducedRowsOnStatus(
+            @Param("status") DailyRunStatus status, @Param("part") String nameContains, Limit limit);
 }

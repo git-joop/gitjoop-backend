@@ -110,7 +110,13 @@ class DevPreviewControllerTest {
                 Arguments.of("admin/input", "none"),
                 Arguments.of("admin/settings", "production"),
                 Arguments.of("admin/settings", "development"),
-                Arguments.of("admin/confirm", "default"));
+                Arguments.of("admin/confirm", "default"),
+                Arguments.of("admin/repos", "list"),
+                Arguments.of("admin/repos", "search"),
+                Arguments.of("admin/repos", "empty"),
+                Arguments.of("admin/repo", "described"),
+                Arguments.of("admin/repo", "hidden"),
+                Arguments.of("admin/repo", "none"));
     }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
@@ -150,7 +156,9 @@ class DevPreviewControllerTest {
                         "admin/run",
                         "admin/input",
                         "admin/settings",
-                        "admin/confirm");
+                        "admin/confirm",
+                        "admin/repos",
+                        "admin/repo");
         for (var entry : controller.scenarios().entrySet()) {
             for (String scenario : entry.getValue()) {
                 mvc.perform(get("/_dev/preview/" + entry.getKey()).param("scenario", scenario))
@@ -185,6 +193,8 @@ class DevPreviewControllerTest {
             case "input" -> admins().adminInput(scenario);
             case "settings" -> admins().adminSettings(scenario);
             case "confirm" -> admins().adminConfirm(scenario);
+            case "repos" -> admins().adminRepos(scenario);
+            case "repo" -> admins().adminRepo(scenario);
             default -> throw new IllegalArgumentException(modelName);
         };
         mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
@@ -216,6 +226,10 @@ class DevPreviewControllerTest {
             case "admin/settings?production", "admin/settings?development" ->
                 "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.";
             case "admin/confirm?default" -> "운영 앱이고 미리보기 모드가 꺼져 있어요.";
+            case "admin/repos?list", "admin/repos?search", "admin/repos?empty" -> "<h1>레포</h1>";
+            case "admin/repo?described" -> "<h1>acme/turbo-lint</h1>";
+            case "admin/repo?hidden" -> "<h1>byte/dance-ui</h1>";
+            case "admin/repo?none" -> "<h1>edge/proxy</h1>";
             default -> throw new IllegalArgumentException(template + "?" + scenario);
         };
     }

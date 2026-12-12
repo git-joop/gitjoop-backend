@@ -9,6 +9,12 @@ import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoCallView;
+import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
+import com.gitjoop.core.view.admin.AdminRepoListRowView;
+import com.gitjoop.core.view.admin.AdminRepoListView;
+import com.gitjoop.core.view.admin.AdminRepoPageView;
+import com.gitjoop.core.view.admin.AdminRepoVersionView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
@@ -516,5 +522,166 @@ public final class AdminSamples {
                 null,
                 new AdminConfirmView(
                         date, DisplayText.dateLabel(date), date.toString(), "/admin/batch", "/admin/runs/" + date));
+    }
+
+    public AdminScreen<AdminRepoListView> adminRepos(String scenario) {
+        return switch (scenario) {
+            case "list" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.REPO_INFO_STARTED,
+                        new AdminRepoListView(
+                                List.of(
+                                        repoRow("acme/turbo-lint", 0, "있음 12/2", "있음", 0, 0),
+                                        repoRow("byte/dance-ui", 0, "있음 11/28 · 마지막 시도 실패", "숨김", 0, 0),
+                                        repoRow("cloud/kit", 1, "한도로 미룸 12/2", "없음", 0, 0),
+                                        repoRow("data/flow", 3, "실패 11/30", "있음", 1, 3),
+                                        repoRow("edge/proxy", 5, "없음", "없음", null, 0)),
+                                null,
+                                "$0.42"));
+            case "search" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        AdminNotice.DESCRIBE_DISABLED,
+                        new AdminRepoListView(
+                                List.of(repoRow("acme/turbo-lint", 0, "있음 12/2", "있음", 0, 0)), "turbo", "$0.00"));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL), null, new AdminRepoListView(List.of(), "없는-이름", "$0.00"));
+            default -> throw unknown("admin/repos", scenario);
+        };
+    }
+
+    private static AdminRepoListRowView repoRow(
+            String fullName,
+            int introDaysAgo,
+            String descriptionLabel,
+            String imageLabel,
+            @Nullable Integer infoDaysAgo,
+            int failStreak) {
+        LocalDate lastIntro = ADMIN_TODAY.minusDays(introDaysAgo);
+        return new AdminRepoListRowView(
+                fullName,
+                "/admin/repos/" + fullName,
+                lastIntro,
+                DisplayText.shortDateLabel(lastIntro),
+                descriptionLabel,
+                imageLabel,
+                infoDaysAgo == null ? null : DisplayText.shortDateLabel(ADMIN_TODAY.minusDays(infoDaysAgo)),
+                failStreak > 0 ? failStreak + "일째 못 받음" : null);
+    }
+
+    public AdminScreen<AdminRepoPageView> adminRepo(String scenario) {
+        return switch (scenario) {
+            case "described" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.DESCRIPTION_REMADE,
+                        repoPage(
+                                "acme/turbo-lint",
+                                "있음",
+                                false,
+                                repoDescription(),
+                                List.of(
+                                        new AdminRepoVersionView("12/2", "ADMIN", "설치 방법이 추가됐어요", true),
+                                        new AdminRepoVersionView("11/20", "REWRITE", "플러그인 기능이 추가됐어요", false),
+                                        new AdminRepoVersionView("11/3", "NEW", null, false)),
+                                List.of(
+                                        new AdminRepoCallView(
+                                                "12/2",
+                                                "ADMIN",
+                                                "OK",
+                                                null,
+                                                "$0.08",
+                                                null,
+                                                "{\n  \"summary\": \"코드를 빠르게 검사하는 린터예요.\"\n}"),
+                                        new AdminRepoCallView(
+                                                "11/28",
+                                                "JUDGE",
+                                                "OK",
+                                                "영향 없음: 배지와 버전 숫자만 바뀌었어요",
+                                                "$0.01",
+                                                null,
+                                                "{\"affects\": false}"),
+                                        new AdminRepoCallView(
+                                                "11/25",
+                                                "REWRITE",
+                                                "FAILED",
+                                                null,
+                                                null,
+                                                "호출 실패: Read timed out",
+                                                null),
+                                        new AdminRepoCallView(
+                                                "11/24", "REWRITE", "SKIPPED_COST", null, null, null, null))));
+            case "hidden" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        AdminNotice.IMAGE_HIDDEN,
+                        repoPage(
+                                "byte/dance-ui",
+                                "숨김",
+                                true,
+                                repoDescription(),
+                                List.of(new AdminRepoVersionView("11/28", "NEW", null, true)),
+                                List.of(new AdminRepoCallView(
+                                        "11/28", "NEW", "OK", null, "$0.07", null, "{\"summary\": \"UI 조각 모음\"}"))));
+            case "none" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.DESCRIPTION_AI_FAILED,
+                        repoPage(
+                                "edge/proxy",
+                                "없음",
+                                false,
+                                null,
+                                List.of(),
+                                List.of(new AdminRepoCallView(
+                                        "12/2",
+                                        "NEW",
+                                        "FAILED",
+                                        null,
+                                        "$0.03",
+                                        "응답을 읽을 수 없음: JSON이 아님 (Unexpected character)",
+                                        "죄송하지만 JSON으로 답할 수 없어요."))));
+            default -> throw unknown("admin/repo", scenario);
+        };
+    }
+
+    private static AdminRepoPageView repoPage(
+            String fullName,
+            String imageLabel,
+            boolean hidden,
+            @Nullable AdminRepoDescriptionView description,
+            List<AdminRepoVersionView> versions,
+            List<AdminRepoCallView> calls) {
+        String base = "/admin/repos/" + fullName;
+        boolean hasImage = !imageLabel.equals("없음");
+        return new AdminRepoPageView(
+                fullName,
+                "https://github.com/" + fullName,
+                "/repos/" + fullName,
+                base + "/description",
+                imageLabel,
+                hasImage,
+                hidden,
+                hasImage ? base + "/image" : null,
+                base + "/image",
+                description,
+                versions,
+                calls);
+    }
+
+    private static AdminRepoDescriptionView repoDescription() {
+        return new AdminRepoDescriptionView(
+                "12/2",
+                "ADMIN",
+                "개발 도구",
+                "코드를 빠르게 검사하는 린터예요.",
+                List.of("여러 언어 검사", "자동 고침", "플러그인"),
+                List.of("코드에서 실수를 찾아 알려 주는 도구예요. **Rust**로 만들어 빨라요."),
+                List.of("파일을 읽어 규칙마다 검사하고, 고칠 수 있는 것은 `--fix`로 바로 고쳐요."),
+                List.of("1. 읽기 — 파일을 읽어요", "2. 검사 — 규칙을 적용해요", "3. 고치기 — 결과를 써요"),
+                List.of("큰 코드베이스를 빠르게 검사하고 싶은 개발자에게 맞아요."),
+                "설치 방법이 추가됐어요");
     }
 }

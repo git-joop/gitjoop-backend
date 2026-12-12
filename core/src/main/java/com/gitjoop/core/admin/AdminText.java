@@ -4,12 +4,16 @@ import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.delivery.DeliveryCount;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
+import com.gitjoop.core.describe.DescriptionCallStatus;
+import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -146,5 +150,58 @@ final class AdminText {
 
     static @Nullable String analyzedAt(@Nullable Instant at) {
         return at == null ? null : ANALYZED_AT.format(at.atZone(CoreConfiguration.ZONE));
+    }
+
+    static String descriptionStatus(
+            @Nullable LocalDate currentDate,
+            @Nullable DescriptionCallStatus lastCallStatus,
+            @Nullable LocalDate lastCallDate) {
+        if (currentDate != null) {
+            String label = "있음 " + DisplayText.shortDateLabel(currentDate);
+            if (lastCallStatus == DescriptionCallStatus.FAILED) {
+                return label + SEPARATOR + "마지막 시도 실패";
+            }
+            if (lastCallStatus == DescriptionCallStatus.SKIPPED_COST) {
+                return label + SEPARATOR + "한도로 미룸";
+            }
+            return label;
+        }
+        if (lastCallStatus == null || lastCallDate == null || lastCallStatus == DescriptionCallStatus.OK) {
+            return "없음";
+        }
+        String date = DisplayText.shortDateLabel(lastCallDate);
+        return lastCallStatus == DescriptionCallStatus.FAILED ? "실패 " + date : "한도로 미룸 " + date;
+    }
+
+    static String imageLabel(@Nullable Boolean hidden) {
+        if (hidden == null) {
+            return "없음";
+        }
+        return hidden ? "숨김" : "있음";
+    }
+
+    static @Nullable String infoFail(int streak) {
+        return streak > 0 ? streak + "일째 못 받음" : null;
+    }
+
+    static String categoryLabel(DescriptionCategory category) {
+        return switch (category) {
+            case AI_LLM -> "AI·LLM";
+            case DOCS -> "문서·글";
+            case MEDIA -> "사진·미디어";
+            case DEV_TOOLS -> "개발 도구";
+            case AUTOMATION -> "자동화";
+            case SECURITY -> "보안·암호";
+            case COLLAB -> "협업";
+            case OTHER -> "기타";
+        };
+    }
+
+    static @Nullable String judgement(@Nullable Boolean affects, @Nullable String reason) {
+        if (affects == null) {
+            return null;
+        }
+        String label = affects ? "영향 있음" : "영향 없음";
+        return reason == null || reason.isBlank() ? label : label + ": " + reason;
     }
 }

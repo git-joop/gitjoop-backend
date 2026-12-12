@@ -1,9 +1,13 @@
 package com.gitjoop.web;
 
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.admin.AdminRepoImageService;
+import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.port.RepoDescriptionPort;
+import com.gitjoop.core.port.RepoInfoRefreshPort;
 import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
@@ -55,5 +59,12 @@ public @interface WebSliceTest {
     @MockitoBean(types = RepoImageQuery.class)
     @MockitoBean(types = {BounceService.class, ResendWebhookVerifier.class})
     @MockitoBean(types = {AdminQueryService.class, AdminBatchPort.class, DailyMailService.class})
+    @MockitoBean(
+            types = {
+                AdminRepoQuery.class,
+                AdminRepoImageService.class,
+                RepoInfoRefreshPort.class,
+                RepoDescriptionPort.class
+            })
     @interface ControllerServiceMocks {}
 }

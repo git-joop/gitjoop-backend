@@ -11,6 +11,8 @@ class AdminPages {
     static final String INPUT = "admin/input";
     static final String SETTINGS = "admin/settings";
     static final String CONFIRM = "admin/confirm";
+    static final String REPOS = "admin/repos";
+    static final String REPO = "admin/repo";
 
     private final SiteView site;
     private final String description;
@@ -38,6 +40,14 @@ class AdminPages {
 
     PageMeta confirm() {
         return titled("실행 확인");
+    }
+
+    PageMeta repos() {
+        return titled("레포");
+    }
+
+    PageMeta repo(String fullName) {
+        return titled(fullName);
     }
 
     private PageMeta titled(String screenName) {
