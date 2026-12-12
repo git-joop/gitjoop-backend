@@ -146,14 +146,17 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         publishDay(LocalDate.of(2026, 11, 20), REPO, "gone/repo");
         repoInfo.givenRepo(REPO, FakeRepoInfoClient.Response.of(REPO).withStars(500));
 
+        int partialDayPausesBefore = pauser.pauses().size();
         refreshOn(LocalDate.of(2026, 11, 25));
+        List<Duration> partialDayPauses =
+                pauser.pauses().subList(partialDayPausesBefore, pauser.pauses().size());
 
         assertThat(operatorAlerts.ofType(AlertType.REPO_INFO_FAILED))
                 .as("일부만 못 받음 → 알림 없음")
                 .isEmpty();
         assertThat(stars(open("/repos/" + REPO))).isEqualTo("500 2026년 11월 25일 기준");
 
-        assertThat(pauser.pauses()).as("일부만 못 받은 날 갱신은 다시 보내지 않아 대기 기록이 없다").isEmpty();
+        assertThat(partialDayPauses).as("일부만 못 받은 날 갱신은 다시 보내지 않아 대기 기록이 없다").isEmpty();
 
         repoInfo.failAll();
         int callsBefore = repoInfo.calls().size();

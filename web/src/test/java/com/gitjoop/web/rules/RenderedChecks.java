@@ -233,6 +233,74 @@ final class RenderedChecks {
         return message("R-10", name, "바깥 글자가 이스케이프되지 않아 " + element + "가 생겼습니다", "th:text로 내세요");
     }
 
+    /** R-11 기준인 W1 꼬리말의 링크(문구, 경로) 차례(04-ui-design.md §7.0). */
+    static final List<String> FOOTER_LINKS =
+            List.of("레포 아카이브 /archive", "날짜별 소개 /archive/dates", "구독하기 /subscribe", "개인정보 처리방침 /privacy");
+
+    /** R-11: 화면의 {@code footer.site-footer}가 정확히 1개이고 그 {@code outerHtml}이 기준(W1) 꼬리말과 같다. */
+    static List<String> footer(String name, String html, String expectedFooter) {
+        var footers = Jsoup.parse(html).select("footer.site-footer");
+        if (footers.size() != 1) {
+            return List.of(footerMessage(name, "꼬리말 " + footers.size() + "개"));
+        }
+        String actual = footers.getFirst().outerHtml();
+        if (actual.equals(expectedFooter)) {
+            return List.of();
+        }
+        return List.of(footerMessage(name, footerDifference(actual, expectedFooter)));
+    }
+
+    /** R-11 기준: W1 꼬리말이 1개이고 그 링크가 {@link #FOOTER_LINKS} 차례다. */
+    static List<String> footerLinks(String name, String html) {
+        var footers = Jsoup.parse(html).select("footer.site-footer");
+        if (footers.size() != 1) {
+            return List.of(footerMessage(name, "꼬리말 " + footers.size() + "개"));
+        }
+        List<String> links = links(footers.getFirst());
+        if (links.equals(FOOTER_LINKS)) {
+            return List.of();
+        }
+        return List.of(footerMessage(name, "링크 " + links + ", 04 §7.0은 " + FOOTER_LINKS));
+    }
+
+    static String footerHtml(String html) {
+        Element footer = Jsoup.parse(html).selectFirst("footer.site-footer");
+        return footer == null ? "" : footer.outerHtml();
+    }
+
+    private static List<String> links(Element footer) {
+        return footer.select("a").stream()
+                .map(a -> linkLabel(a) + " " + a.attr("href"))
+                .toList();
+    }
+
+    private static String footerDifference(String actual, String expected) {
+        List<String> actualLinks = links(Jsoup.parse(actual).body());
+        List<String> expectedLinks = links(Jsoup.parse(expected).body());
+        for (int i = 0; i < Math.max(actualLinks.size(), expectedLinks.size()); i++) {
+            String a = i < actualLinks.size() ? actualLinks.get(i) : "없음";
+            String e = i < expectedLinks.size() ? expectedLinks.get(i) : "없음";
+            if (!a.equals(e)) {
+                return "링크 " + (i + 1) + "번째가 '" + a + "', 첫 화면은 '" + e + "'";
+            }
+        }
+        List<String> actualLines = actual.lines().map(String::trim).toList();
+        List<String> expectedLines = expected.lines().map(String::trim).toList();
+        for (int i = 0; i < Math.max(actualLines.size(), expectedLines.size()); i++) {
+            String a = i < actualLines.size() ? actualLines.get(i) : "없음";
+            String e = i < expectedLines.size() ? expectedLines.get(i) : "없음";
+            if (!a.equals(e)) {
+                return "'" + a + "', 첫 화면은 '" + e + "'";
+            }
+        }
+        return "공백이 다름";
+    }
+
+    private static String footerMessage(String name, String difference) {
+        return message(
+                "R-11", name, "꼬리말이 첫 화면과 다릅니다(" + difference + ")", "꼬리말은 fragments/footer 조각을 th:replace로 넣으세요");
+    }
+
     private static List<String> langAndTitle(String name, Document doc) {
         List<String> out = new ArrayList<>();
         Element html = doc.selectFirst("html");
