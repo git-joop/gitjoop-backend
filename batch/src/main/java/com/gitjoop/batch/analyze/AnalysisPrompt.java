@@ -54,7 +54,17 @@ public final class AnalysisPrompt {
             - evidenceIds: reason의 근거 목록. 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 적힌 값만 써.
               형식은 "release:{태그}"(그 릴리스 노트), "readme"(README 바뀐 부분), "changelog"(CHANGELOG 추가분) 세 가지뿐이야.
               reason이 null이면 빈 배열로 둬.
-            - detail: 웹 아카이브용 자세한 분석. 무엇을 하는 도구인지, 어떻게 쓰는지, 무엇이 새로운지를 문단 몇 개로 써.
+            - detail: 웹 아카이브용 자세한 분석. 긴 줄글 대신 소제목별 짧은 문단으로 나눠 써. 소제목 번호·목차·그림 모양은 서버가 그리니 쓰지 마.
+              - overview: 첫 소제목 "어떤 프로젝트인가요"의 문단. 무엇을 하는 프로젝트인지 써.
+              - sections: 가운데 소제목 1~3개. title은 레포에 맞게 정해. 예: 앱이면 "어떻게 쓰나요", 링크 모음이면 "무엇이 들어 있나요", 개발 저장소면 "누가 쓰나요".
+              - recentChanges: 소제목 "최근에 바뀐 점". 사용자 메시지의 '자세한 분석의 "최근에 바뀐 점"'이 "쓸 수 있음"일 때만 새 릴리스·README 바뀐 부분·CHANGELOG 추가분으로 써. 아니면 null. README 본문에 적힌 소식은 변화가 아니니 가운데 소제목에 써.
+              - notes: 소제목 "알아 둘 점". 입력에 제약, 예고된 기능, 주의할 점이 있을 때만 써. 없으면 null.
+              - 소제목은 overview까지 모두 2~5개야. 5개를 넘지 않게 sections 수를 정해.
+              - paragraphs의 원소 하나가 문단 하나야. 한 문단에 한 이야기, 3문장 이하로 써.
+              - 글 꾸밈은 두 가지만 써: **굵게**(제품·모델·하드웨어 이름, 버전 번호 등), `명령어·파일 이름`. 그 밖의 마크다운(제목, 목록, 링크, 표)과 HTML은 쓰지 마. title과 단계 name에는 꾸밈을 쓰지 마.
+              - flow: 쓰는 순서나 동작 순서가 있는 레포만, 그 흐름을 설명하는 소제목(overview 또는 sections 중 하나)에 3~5단계로 써. 단계마다 짧은 name과 한 줄 description. 글 전체에서 하나만 쓰고 나머지는 null. 순서가 없으면(링크 모음 등) 모두 null.
+              - 나누되 줄이지 마. 입력에서 고른 사실은 문단으로 나눠 모두 담아. 형식에 맞추려고 사실을 빼거나 뭉뚱그리지 마.
+              - 입력에 없는 사실은 쓰지 마. 흐름 단계도 같아. 글 속 날짜는 한국 시간(KST) 기준이야.
 
             입력 글이 잘렸다는 표시가 있으면, 잘린 뒤의 내용은 추측하지 마.
 
@@ -74,7 +84,68 @@ public final class AnalysisPrompt {
                            "description": "주목받는 이유. 릴리스 노트·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
                 "evidenceIds": {"type": "array", "items": {"type": "string"},
                                 "description": "reason의 근거 ID. release:{태그}, readme, changelog 중 입력에 허용된 값만"},
-                "detail": {"type": "string", "description": "웹 아카이브용 자세한 분석"}
+                "detail": {
+                  "type": "object",
+                  "description": "웹 아카이브용 자세한 분석. 소제목별 문단과 흐름 단계",
+                  "properties": {
+                    "overview": {
+                      "type": "object",
+                      "description": "첫 소제목 '어떤 프로젝트인가요'의 내용",
+                      "properties": {
+                        "paragraphs": {"type": "array", "items": {"type": "string"},
+                                       "description": "문단. 한 문단에 한 이야기, 3문장 이하"},
+                        "flow": {"anyOf": [{"type": "array", "items": {"type": "object",
+                                   "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
+                                   "required": ["name", "description"], "additionalProperties": false}},
+                                  {"type": "null"}],
+                                 "description": "쓰는 순서·동작 순서 3~5단계. 순서가 없으면 null. 글 전체에서 하나만"}
+                      },
+                      "required": ["paragraphs", "flow"],
+                      "additionalProperties": false
+                    },
+                    "sections": {
+                      "type": "array",
+                      "description": "가운데 소제목 1~3개",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {"type": "string", "description": "소제목 이름. 번호·꾸밈 없이"},
+                          "paragraphs": {"type": "array", "items": {"type": "string"},
+                                         "description": "문단. 한 문단에 한 이야기, 3문장 이하"},
+                          "flow": {"anyOf": [{"type": "array", "items": {"type": "object",
+                                     "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
+                                     "required": ["name", "description"], "additionalProperties": false}},
+                                    {"type": "null"}],
+                                   "description": "쓰는 순서·동작 순서 3~5단계. 순서가 없으면 null. 글 전체에서 하나만"}
+                        },
+                        "required": ["title", "paragraphs", "flow"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "recentChanges": {
+                      "anyOf": [
+                        {"type": "object",
+                         "properties": {"paragraphs": {"type": "array", "items": {"type": "string"},
+                                                      "description": "문단. 한 문단에 한 이야기, 3문장 이하"}},
+                         "required": ["paragraphs"], "additionalProperties": false},
+                        {"type": "null"}
+                      ],
+                      "description": "최근에 바뀐 점. 입력에 변화가 없으면 null"
+                    },
+                    "notes": {
+                      "anyOf": [
+                        {"type": "object",
+                         "properties": {"paragraphs": {"type": "array", "items": {"type": "string"},
+                                                      "description": "문단. 한 문단에 한 이야기, 3문장 이하"}},
+                         "required": ["paragraphs"], "additionalProperties": false},
+                        {"type": "null"}
+                      ],
+                      "description": "알아 둘 점. 제약·예고된 기능·주의할 점이 없으면 null"
+                    }
+                  },
+                  "required": ["overview", "sections", "recentChanges", "notes"],
+                  "additionalProperties": false
+                }
               },
               "required": ["hook", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail"],
               "additionalProperties": false
@@ -203,6 +274,12 @@ public final class AnalysisPrompt {
         for (String id : allowed) {
             sb.append("- ").append(id).append('\n');
         }
+
+        sb.append("\n## 자세한 분석의 \"최근에 바뀐 점\"\n");
+        sb.append(
+                allowed.isEmpty()
+                        ? "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n"
+                        : "- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n");
         return sb.toString();
     }
 

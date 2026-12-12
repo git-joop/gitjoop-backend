@@ -140,7 +140,7 @@ class AdminQueryServiceTest {
                 i.downgradeToShort(reason, status, NOW);
             }
         } else {
-            i.recordAnalysis("hook" + rank, "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
+            i.recordAnalysis("hook" + rank, "한 줄", "쉬운 설명", null, "[]", null, NOW);
         }
         if (cost != null) {
             i.recordResponse(100, 200, new BigDecimal(cost), "{\"hook\":\"원본 " + rank + "\"}", NOW);

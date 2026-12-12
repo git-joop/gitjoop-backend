@@ -75,7 +75,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         llm.forPrompt(promptKey(3), Behavior.success("[\"hook\"]")); // JSON 객체가 아님
         llm.forPrompt(promptKey(4), Behavior.success("""
                 {"hook": 1, "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null, "evidenceIds": [],
-                 "detail": "자세히"}
+                 "detail": {"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}
                 """)); // hook이 문자열이 아님
 
         analyzeStep.run(runId);

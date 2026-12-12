@@ -7,6 +7,8 @@ import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.analyze.LlmRequest;
 import com.gitjoop.batch.collect.TrendingItem;
+import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.DetailDocJson;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -214,12 +216,14 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("easy_explanation", "회의를 녹음해 두면 할 일을 뽑아 줘요.")
                 .containsEntry("reason", "v1.0.0에서 브라우저 확장이 생겼어요.")
                 .containsEntry("evidence_ids", "[\"release:v1.0.0\"]")
-                .containsEntry("detail", "자세한 분석이에요.")
+                .containsEntry("detail", null)
                 .containsEntry("input_tokens", 2_000)
                 .containsEntry("output_tokens", 1_000);
         // 단가 입력 $4·출력 $20 / 100만 토큰 (application.yml)
         assertThat(((java.math.BigDecimal) intro.get("cost_usd"))).isEqualByComparingTo("0.028");
         assertThat(intro.get("analyzed_at")).isNotNull();
+        assertThat(DetailDocJson.read((String) intro.get("detail_doc")))
+                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));
     }
 
     @Test

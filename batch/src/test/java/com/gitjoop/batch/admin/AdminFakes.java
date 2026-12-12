@@ -118,7 +118,7 @@ final class AdminFakes {
 
         static LlmResponse ok(String hook) {
             return new LlmResponse("""
-                    {"hook":"%s","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":"자세히"}""".formatted(hook), LlmResponse.StopReason.END_TURN, 1_000, 500);
+                    {"hook":"%s","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(hook), LlmResponse.StopReason.END_TURN, 1_000, 500);
         }
 
         static LlmResponse refusal() {

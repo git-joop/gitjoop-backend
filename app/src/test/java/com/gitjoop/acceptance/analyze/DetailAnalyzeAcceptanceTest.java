@@ -117,7 +117,7 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
                  "easyExplanation": "회의를 녹음해 두면 할 일을 뽑아 줘요.",
                  "reason": %s,
                  "evidenceIds": %s,
-                 "detail": "자세한 분석이에요."}
+                 "detail": {"overview":{"paragraphs":["자세한 분석이에요."],"flow":null},"sections":[],"recentChanges":null,"notes":null}}
                 """.formatted(reason == null ? "null" : "\"" + reason + "\"", ids);
     }
 
@@ -139,7 +139,7 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
         for (Map<String, Object> row : jdbc.queryForList("""
                 select r.full_name, d.run_date, i.rank, i.previous_rank, i.planned_volume, i.volume, i.final_volume,
                        i.short_reason, i.analysis_status, i.hook, i.one_liner, i.easy_explanation, i.reason,
-                       i.evidence_ids, i.detail, i.input_tokens, i.output_tokens, i.cost_usd, i.analyzed_at
+                       i.evidence_ids, i.detail, i.detail_doc, i.input_tokens, i.output_tokens, i.cost_usd, i.analyzed_at
                 from introduction i
                 join repository r on r.id = i.repo_id
                 join daily_run d on d.id = i.run_id

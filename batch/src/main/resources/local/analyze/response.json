@@ -4,5 +4,31 @@
   "easyExplanation": "local 프로필에서는 Claude를 부르지 않고 이 고정 응답을 써요. 모든 레포가 같은 글을 받아요.",
   "reason": "v1.0.0 정식 릴리스가 나왔어요.",
   "evidenceIds": ["release:v1.0.0"],
-  "detail": "local 가짜 AI 응답이에요. 실제 분석은 local이 아닌 프로필에서 Claude가 만들어요.\n\n근거 ID는 그 레포 입력에 v1.0.0 릴리스가 있을 때만 저장돼요."
+  "detail": {
+    "overview": {
+      "paragraphs": [
+        "local 가짜 AI 응답이에요. 실제 분석은 local이 아닌 프로필에서 **Claude**가 만들어요.",
+        "근거 ID는 그 레포 입력에 **v1.0.0** 릴리스가 있을 때만 저장돼요."
+      ],
+      "flow": null
+    },
+    "sections": [
+      {
+        "title": "어떻게 쓰나요",
+        "paragraphs": ["`./gradlew :app:bootRun --args='--spring.profiles.active=local'`로 앱을 띄우면 이 응답으로 소개가 만들어져요."],
+        "flow": [
+          {"name": "앱 띄우기", "description": "local 프로필로 앱을 띄워요"},
+          {"name": "배치 돌리기", "description": "관리 페이지에서 하루 배치를 돌려요"},
+          {"name": "결과 보기", "description": "웹 아카이브에서 자세한 분석을 봐요"}
+        ]
+      },
+      {
+        "title": "무엇이 들어 있나요",
+        "paragraphs": ["모든 레포가 같은 hook, 한 줄 소개, 쉬운 설명, 자세한 분석을 받아요."],
+        "flow": null
+      }
+    ],
+    "recentChanges": null,
+    "notes": null
+  }
 }

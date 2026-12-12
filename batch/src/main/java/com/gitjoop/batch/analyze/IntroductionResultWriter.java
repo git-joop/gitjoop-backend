@@ -1,6 +1,7 @@
 package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.ShortReason;
 import jakarta.persistence.EntityManager;
@@ -40,7 +41,7 @@ class IntroductionResultWriter {
                     output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
-                    output.detail(),
+                    DetailDocJson.write(output.detailWithin(job.allowedEvidenceIds())),
                     clock.instant());
         });
     }
@@ -81,7 +82,7 @@ class IntroductionResultWriter {
                     output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
-                    output.detail(),
+                    DetailDocJson.write(output.detailWithin(job.allowedEvidenceIds())),
                     clock.instant());
             addUsage(intro, usage);
         });

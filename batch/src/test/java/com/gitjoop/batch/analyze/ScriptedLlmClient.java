@@ -12,7 +12,7 @@ import java.util.function.Function;
 class ScriptedLlmClient implements LlmClient {
 
     static final String VALID = """
-            {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":"자세히"}""";
+            {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""";
 
     final List<LlmRequest> requests = new CopyOnWriteArrayList<>();
     final Map<String, Function<LlmRequest, LlmResponse>> byRepo = new ConcurrentHashMap<>();
