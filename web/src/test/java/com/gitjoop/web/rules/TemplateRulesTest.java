@@ -420,6 +420,31 @@ class TemplateRulesTest {
                     .isEmpty();
         }
 
+        /** FE-025: 내용 요소는 자기 닫기를 쓰지 않는다(06 W-2). */
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<style th:inline=\"css\"/>[(${x})]</style>",
+                    "<style th:inline=\"css\" />",
+                    "<script th:src=\"@{/js/archive.js}\"/>",
+                    "<title th:text=\"${t}\"/>"
+                })
+        void W_2_내용_요소를_자기_닫기로_쓰면_실패한다(String template) {
+            assertThat(TemplateRules.w2("pages/x.html", template))
+                    .contains(TemplateRules.W2 + " 위치: pages/x.html (<style>·<script>·<textarea>·<title>은 />로 닫지 않습니다)")
+                    .allSatisfy(v -> assertThat(v).startsWith(TemplateRules.W2));
+        }
+
+        @Test
+        void W_2_th_block_자기_닫기와_여닫는_내용_요소는_통과한다() {
+            assertThat(TemplateRules.w2(
+                            "pages/x.html",
+                            "<th:block th:replace=\"~{x}\"/><img src=\"/a.png\" alt=\"\"/>"
+                                    + "<script th:src=\"@{/js/archive.js}\" defer></script><title th:text=\"${t}\">t</title>"
+                                    + "<textarea name=\"a\"></textarea>"))
+                    .isEmpty();
+        }
+
         @Test
         void FS_1_프로토타입_전용_주석_안의_식도_보고_파서_주석_안의_식은_보지_않는다() {
             failsWith(TemplateRules.fs1("pages/x.html", "<!--/*/ <p th:if=\"${a == b}\"></p> /*/-->"), "[FS-1] ");

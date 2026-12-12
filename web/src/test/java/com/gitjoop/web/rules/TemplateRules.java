@@ -43,6 +43,7 @@ final class TemplateRules {
             + " (design/06-code-rules.md W-1)";
     static final String W2 =
             "[W-2] th:utext 대신 th:text를 쓰세요. 꾸밈은 서버가 조각(InlineSpan)으로 나눠 줍니다." + " (design/06-code-rules.md W-2)";
+    static final String SELF_CLOSED = " (<style>·<script>·<textarea>·<title>은 />로 닫지 않습니다)";
     static final Pattern UNESCAPED_INLINE = Pattern.compile("\\[\\(");
     static final String W3 = "[W-3] 색 값은 theme.yml(관리 화면은 admin/admin-tokens.css)에만 둡니다. CSS는 var(--토큰),"
             + " 메일은 theme.light['토큰']을 쓰세요. (design/06-code-rules.md W-3)";
@@ -314,7 +315,23 @@ final class TemplateRules {
         if (UNESCAPED_INLINE.matcher(withoutCssInlineStyles(html)).find()) {
             out.add(at(W2, path + " ([(…)]는 <style th:inline=\"css\"> 안에서만)"));
         }
+        if (selfClosedContentElement(html)) {
+            out.add(at(W2, path + SELF_CLOSED));
+        }
         return out;
+    }
+
+    /** W-2: {@code <style>}·{@code <script>}·{@code <textarea>}·{@code <title>}의 여는 태그 원문이 {@code />}로 끝나는지. */
+    static boolean selfClosedContentElement(String html) {
+        Document doc = Jsoup.parse(html, "", Parser.htmlParser().setTrackPosition(true));
+        for (Element e : doc.select("style, script, textarea, title")) {
+            Range start = e.sourceRange();
+            if (start.isTracked()
+                    && html.substring(start.startPos(), start.endPos()).endsWith("/>")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** W-2 예외 요소: {@code th:inline}·{@code data-th-inline} 속성 값이 {@code css}인 {@code <style>}을 여는 태그부터 닫는 태그까지 뺀 글자. */

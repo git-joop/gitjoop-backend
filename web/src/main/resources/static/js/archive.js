@@ -12,11 +12,16 @@
     var timer = 0;
     var pending = null;
 
+    var defaults = {};
+    form.querySelectorAll('select[data-archive-default]').forEach(function (select) {
+        defaults[select.name] = select.getAttribute('data-archive-default');
+    });
+
     function formUrl() {
         var url = new URL(form.action, window.location.href);
         var params = new URLSearchParams();
         new FormData(form).forEach(function (value, name) {
-            if (typeof value === 'string' && value !== '') {
+            if (typeof value === 'string' && value !== '' && value !== defaults[name]) {
                 params.append(name, value);
             }
         });
@@ -59,7 +64,21 @@
         return true;
     }
 
-    function load(url, fallback) {
+    function focusChip(href) {
+        var same = Array.prototype.filter.call(results.querySelectorAll('.chips a[href]'), function (chip) {
+            return chip.getAttribute('href') === href;
+        });
+        var target = same[0] || results.querySelector('.chips [aria-current="true"]')
+            || results.querySelector('[data-archive-count]');
+        target.focus();
+    }
+
+    function focusCount() {
+        results.scrollIntoView({ block: 'start' });
+        results.querySelector('[data-archive-count]').focus({ preventScroll: true });
+    }
+
+    function load(url, fallback, after) {
         if (pending) {
             pending.abort();
         }
@@ -86,6 +105,9 @@
                 }
                 pending = null;
                 window.history.replaceState(window.history.state, '', url.pathname + url.search);
+                if (after) {
+                    after();
+                }
             })
             .catch(function (error) {
                 if (error && error.name === 'AbortError') {
@@ -161,8 +183,12 @@
         }
         event.preventDefault();
         window.clearTimeout(timer);
+        var href = link.getAttribute('href');
+        var chip = Boolean(link.closest('.chips'));
         load(url, function () {
             window.location.assign(url.toString());
-        });
+        }, chip ? function () {
+            focusChip(href);
+        } : focusCount);
     });
 }());

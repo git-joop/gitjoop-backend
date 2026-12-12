@@ -295,6 +295,31 @@ class MailTemplateRulesTest {
             failsWith(MailTemplateRules.w2("mail/x.html", template), MailTemplateRules.W2);
         }
 
+        /** FE-025: 내용 요소는 자기 닫기를 쓰지 않는다(06 W-2). */
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<style th:inline=\"css\"/>[(${x})]</style>",
+                    "<style th:inline=\"css\" />",
+                    "<script th:src=\"@{/js/archive.js}\"/>",
+                    "<title th:text=\"${t}\"/>"
+                })
+        void W_2_내용_요소를_자기_닫기로_쓰면_실패한다(String template) {
+            assertThat(MailTemplateRules.w2("mail/x.html", template))
+                    .contains(MailTemplateRules.W2
+                            + " 위치: mail/x.html (<style>·<script>·<textarea>·<title>은 />로 닫지 않습니다)")
+                    .allSatisfy(v -> assertThat(v).startsWith(MailTemplateRules.W2));
+        }
+
+        @Test
+        void W_2_th_block_자기_닫기와_여닫는_내용_요소는_통과한다() {
+            assertThat(MailTemplateRules.w2(
+                            "mail/x.html",
+                            "<th:block th:replace=\"~{x}\"/><img src=\"/a.png\" alt=\"\"/>"
+                                    + "<style th:inline=\"css\">a {}</style><title th:text=\"${t}\">t</title>"))
+                    .isEmpty();
+        }
+
         @Test
         void W_2_data_th_inline_css_안의_식과_파서_주석_안의_식은_통과한다() {
             assertThat(MailTemplateRules.w2(

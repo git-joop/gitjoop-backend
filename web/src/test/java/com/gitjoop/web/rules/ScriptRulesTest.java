@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 자바스크립트 파일 검사 (FE-016, 06-code-rules.md FS-8, 03-frontend-stack.md §2). {@code static/} 아래 모든 {@code .js}에서 주석을
@@ -74,11 +75,31 @@ class ScriptRulesTest {
         return out;
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"th:src=\"\"", "th:src=\"@{}\""})
+    void FS_7_th_src가_빈_script는_앞쪽_메시지로_실패한다(String src) {
+        assertThat(ScriptTable.violations(
+                        "pages/repo-archive.html", "<body><script " + src + " defer></script></body>"))
+                .containsExactly(TemplateRules.FS7 + " 위치: pages/repo-archive.html (<script>의 th:src가 빔)")
+                .allSatisfy(m -> assertThat(m).doesNotContain(": 은"));
+    }
+
     @Test
     void FS_7_static_아래_js_파일_목록은_스크립트_파일_표와_같다() {
         assertThat(scripts())
                 .containsExactlyInAnyOrderElementsOf(
                         ScriptTable.FILES.keySet().stream().map(f -> "js/" + f).toList());
+    }
+
+    @Test
+    void FS_7_주소가_없는_script는_표_밖_메시지를_내지_않고_표에_없는_파일은_그_주소로_낸다() {
+        assertThat(ScriptTable.violations("pages/x.html", "<body><script>alert(1)</script></body>"))
+                .isNotEmpty()
+                .allSatisfy(m -> assertThat(m).startsWith(TemplateRules.FS7).doesNotContain(": 은"));
+        assertThat(ScriptTable.violations(
+                        "pages/repo-archive.html", "<body><script th:src=\"@{/js/other.js}\" defer></script></body>"))
+                .anySatisfy(m ->
+                        assertThat(m).startsWith("[FS-7] pages/repo-archive.html: /js/other.js은 스크립트 파일 표에 없습니다."));
     }
 
     @Test
