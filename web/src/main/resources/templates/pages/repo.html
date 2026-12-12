@@ -8,27 +8,27 @@
         <section class="section">
             <h1 th:text="${repo.fullName}">owner/repo-name</h1>
             <p><a class="button button--small" th:href="${repo.githubUrl}">GitHub에서 보기 ↗</a></p>
-            <p class="muted small tnum" th:if="${repo.totalStars != null}"
-               th:text="|★ 총 ${repo.totalStars}${repo.ageLabel != null ? ' · ' + repo.ageLabel : ''}|">★ 총 45.2k · 4년 차</p>
+            <p th:if="${repo.summary != null}" th:text="${repo.summary}">한 문장 설명</p>
         </section>
 
-        <section class="section" th:if="${repo.latestIntro != null}">
-            <h2 class="section__title">가장 최근 소개 · <span class="num" th:text="${repo.latestIntroDateLabel}">11/20</span></h2>
-            <article th:replace="~{fragments/card :: intro-card(${repo.latestIntro})}"></article>
+        <section class="section" th:if="${repo.latestDetail != null}">
+            <h2 class="section__title">가장 최근 자세한 분석 · <span th:text="${repo.latestDetail.headingNote}">2026년 11월 20일 2위로 소개</span></h2>
+            <article th:replace="~{fragments/card :: intro-card(${repo.latestDetail.card})}"></article>
         </section>
 
-        <section class="section" th:if="${repo.latestIntro == null}">
+        <section class="section" th:if="${repo.latestDetail == null}">
             <p class="muted">아직 자세히 소개한 적이 없어요</p>
         </section>
 
         <section class="section">
             <h2 class="section__title">소개 이력</h2>
-            <div class="row" th:each="h : ${repo.history}">
-                <span class="num"><a th:href="${h.url}" th:text="${h.shortDateLabel}">11/25</a></span>
+            <div class="row" th:each="l : ${repo.log}">
+                <span class="num"><a th:href="${l.dayUrl}" th:text="${l.dateLabel}">2026년 11월 25일</a></span>
                 <span aria-hidden="true">·</span>
-                <span th:text="${h.rankLabel}">2위</span>
+                <span th:text="${l.rankLabel}">2위</span>
                 <span aria-hidden="true">·</span>
-                <span th:text="${h.volumeLabel}">전체 소개</span>
+                <span th:if="${l.shortOnly}">짧은 소개만 보낸 날</span>
+                <span th:unless="${l.shortOnly}" th:text="${l.line}">그날 한 줄</span>
             </div>
         </section>
     </div>

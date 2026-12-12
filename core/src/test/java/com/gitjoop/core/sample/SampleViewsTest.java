@@ -11,6 +11,7 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SubscribeError;
@@ -22,6 +23,7 @@ class SampleViewsTest {
 
     private final DigestSamples samples = new DigestSamples("https://gitjoop.test");
     private final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
+    private final RepoPageSamples repoPages = new RepoPageSamples("https://gitjoop.test");
     private final FormSamples forms = new FormSamples();
     private final AlertSamples alerts = new AlertSamples();
 
@@ -128,8 +130,8 @@ class SampleViewsTest {
     }
 
     @Test
-    void 레포_with_intro의_가장_최근_소개는_흐름_있는_새_형식이다() {
-        RepoCardView latest = archives.repo("with-intro").latestIntro();
+    void 레포의_가장_최근_자세한_분석은_흐름_있는_새_형식이다() {
+        RepoCardView latest = repoPages.repoPage("repo").latestDetail().card();
 
         assertThat(latest).isNotNull();
         assertThat(latest.detail()).isNull();
@@ -201,14 +203,14 @@ class SampleViewsTest {
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         assertThat(samples.home("none")).isNull();
         assertThat(archives.archive("list").items()).hasSize(5);
-        assertThat(archives.repo("with-intro").history())
-                .extracting(h -> h.volumeLabel())
-                .containsOnly("전체 소개", "짧은 소개");
+        assertThat(repoPages.repoPage("repo").log())
+                .extracting(IntroLogView::shortOnly)
+                .containsOnly(true, false);
         assertThat(archives.archive("empty").items()).isEmpty();
-        assertThat(archives.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);
-        assertThat(archives.repo("with-intro").latestIntro().face()).isEqualTo(MoleFace.BASIC);
-        assertThat(archives.repo("no-intro").latestIntro()).isNull();
-        assertThat(archives.repo("no-intro").history()).isNotEmpty();
+        assertThat(repoPages.repoPage("repo").latestDetail().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(repoPages.repoPage("repo").latestDetail().card().face()).isEqualTo(MoleFace.BASIC);
+        assertThat(repoPages.repoPage("repo-short-only").latestDetail()).isNull();
+        assertThat(repoPages.repoPage("repo-short-only").log()).isNotEmpty();
         assertThat(forms.formErrors("blank")).isEmpty();
         assertThat(forms.formErrors("invalid-email")).containsExactly(SubscribeError.INVALID_EMAIL);
         assertThat(forms.formErrors("consent-required")).containsExactly(SubscribeError.CONSENT_REQUIRED);

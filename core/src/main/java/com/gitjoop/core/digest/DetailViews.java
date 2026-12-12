@@ -44,7 +44,7 @@ public final class DetailViews {
         return new DetailView(sections);
     }
 
-    private static List<FlowStepView> flow(@Nullable List<DetailDoc.FlowStep> steps) {
+    public static List<FlowStepView> flow(@Nullable List<DetailDoc.FlowStep> steps) {
         if (steps == null) {
             return List.of();
         }

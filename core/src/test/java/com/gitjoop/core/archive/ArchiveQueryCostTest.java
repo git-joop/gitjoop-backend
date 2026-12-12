@@ -9,6 +9,7 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
@@ -61,6 +62,8 @@ import org.springframework.context.annotation.Import;
     DigestLoader.class,
     DigestAssembler.class,
     DigestService.class,
+    RepoImageQuery.class,
+    RepoPageQuery.class,
     ArchiveQueryService.class
 })
 class ArchiveQueryCostTest {

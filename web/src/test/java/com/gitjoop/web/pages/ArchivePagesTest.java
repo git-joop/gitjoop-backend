@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
@@ -44,6 +45,7 @@ class ArchivePagesTest {
 
     final DigestSamples samples = new DigestSamples("https://gitjoop.test");
     final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
+    final RepoPageSamples repoPages = new RepoPageSamples("https://gitjoop.test");
 
     String render(String page, String scenario) throws Exception {
         return mvc.perform(get(ArchivePageProbeController.PATH + page).param("scenario", scenario))
@@ -63,8 +65,11 @@ class ArchivePagesTest {
                 Arguments.of("archive-detail", "full"),
                 Arguments.of("archive-detail", "preview"),
                 Arguments.of("archive-detail", "small"),
-                Arguments.of("repo", "with-intro"),
-                Arguments.of("repo", "no-intro"));
+                Arguments.of("repo", "repo"),
+                Arguments.of("repo", "repo-no-description"),
+                Arguments.of("repo", "repo-no-image"),
+                Arguments.of("repo", "repo-short-only"),
+                Arguments.of("repo", "repo-rewritten"));
     }
 
     /** digest를 그리는 화면: W9의 digest 시나리오. W1은 FE-011(DEC-32)부터 digest를 그리지 않는다. */
@@ -318,9 +323,9 @@ class ArchivePagesTest {
     }
 
     @Test
-    void W10_no_intro는_빈_상태_문구와_이력만_보여준다() throws Exception {
-        String html = render("repo", "no-intro");
-        var repo = archives.repoNoIntro();
+    void W10_short_only는_빈_상태_문구와_소개_기록만_보여준다() throws Exception {
+        String html = render("repo", "repo-short-only");
+        var repo = repoPages.repoPage("repo-short-only");
         assertThat(html)
                 .contains(
                         "아직 자세히 소개한 적이 없어요",
@@ -328,22 +333,23 @@ class ArchivePagesTest {
                         repo.fullName(),
                         "href=\"" + repo.githubUrl() + "\"",
                         "GitHub에서 보기 ↗");
-        assertThat(html).doesNotContain("가장 최근 소개", "왜 주목받나요?");
-        for (var h : repo.history()) {
-            assertThat(html).contains("<a href=\"" + h.url() + "\">" + h.shortDateLabel() + "</a>");
+        assertThat(html).doesNotContain("가장 최근 자세한 분석", "왜 주목받나요?");
+        for (var l : repo.log()) {
+            assertThat(html).contains("<a href=\"" + l.dayUrl() + "\">" + l.dateLabel() + "</a>");
         }
+        assertThat(html).contains("짧은 소개만 보낸 날");
     }
 
     @Test
-    void W10_with_intro는_가장_최근_소개와_이력이_최신순이다() throws Exception {
-        String html = render("repo", "with-intro");
-        var repo = archives.repoWithIntro();
-        RepoCardView intro = repo.latestIntro();
+    void W10_repo는_가장_최근_자세한_분석과_소개_기록이_최신순이다() throws Exception {
+        String html = render("repo", "repo");
+        var repo = repoPages.repoPage("repo");
+        RepoCardView intro = repo.latestDetail().card();
         assertThat(Jsoup.parse(html).select("h2.section__title").eachText())
-                .contains("가장 최근 소개 · " + repo.latestIntroDateLabel());
+                .contains("가장 최근 자세한 분석 · " + repo.latestDetail().headingNote());
         assertThat(html)
                 .contains(
-                        "★ 총 " + repo.totalStars() + " · " + repo.ageLabel(),
+                        repo.summary(),
                         intro.hook(),
                         intro.oneLiner(),
                         intro.easyExplanation(),
@@ -362,12 +368,12 @@ class ArchivePagesTest {
                 .startsWith("1. ");
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         int prev = -1;
-        for (var h : repo.history()) {
-            int at = html.indexOf("<a href=\"" + h.url() + "\">" + h.shortDateLabel() + "</a>");
-            assertThat(at).as(h.shortDateLabel()).isGreaterThan(prev);
+        for (var l : repo.log()) {
+            int at = html.indexOf("<a href=\"" + l.dayUrl() + "\">" + l.dateLabel() + "</a>");
+            assertThat(at).as(l.dateLabel()).isGreaterThan(prev);
             prev = at;
         }
-        assertThat(html).contains("전체 소개", "짧은 소개");
+        assertThat(html).contains("짧은 소개만 보낸 날");
     }
 
     @Test

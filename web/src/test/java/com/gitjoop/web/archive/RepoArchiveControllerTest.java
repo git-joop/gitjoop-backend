@@ -14,6 +14,7 @@ import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.web.WebSliceTest;
@@ -111,7 +112,8 @@ class RepoArchiveControllerTest {
     @Test
     void 이전_링크_날짜별_상세와_레포_상세가_그대로_열린다() throws Exception {
         given(archive.digest(any())).willReturn(Optional.of(digests.digestFull()));
-        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(archives.repo("with-intro")));
+        given(archive.repoPage(anyString(), anyString()))
+                .willReturn(Optional.of(new RepoPageSamples("https://gitjoop.test").repoPage("repo")));
 
         mvc.perform(get("/archive/2026-11-25"))
                 .andExpect(status().isOk())
