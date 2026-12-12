@@ -203,6 +203,9 @@ class ArchivePagesTest {
         RepoCardView first = samples.digestFull().top10().getFirst();
         String block = cardBlock(html, first.anchorId());
         assertThat(block).contains(first.hook(), first.oneLiner(), "쉽게 말하면", first.easyExplanation(), first.ageLabel());
+        assertThat(block).contains("<summary>자세한 분석 펼치기</summary>");
+        assertThat(Jsoup.parseBodyFragment(block).select("details.intro-detail nav.detail-toc"))
+                .hasSize(1);
         RepoCardView third = samples.digestFull().top10().get(2);
         assertThat(cardBlock(html, third.anchorId())).contains("<summary>자세한 분석 펼치기</summary>");
         assertThat(html).containsPattern("<details class=\"intro-detail\">");
@@ -347,6 +350,16 @@ class ArchivePagesTest {
                         "왜 주목받나요?",
                         intro.reason(),
                         "근거: " + intro.evidenceText());
+        assertThat(html).contains("<summary>자세한 분석 펼치기</summary>");
+        Element detail = Jsoup.parse(html).getElementById(intro.anchorId()).selectFirst("details.intro-detail");
+        assertThat(detail.select("nav.detail-toc")).hasSize(1);
+        assertThat(detail.select("section.detail-section > h4").eachText())
+                .containsExactlyElementsOf(intro.detailView().sections().stream()
+                        .map(s -> s.heading())
+                        .toList())
+                .first()
+                .asString()
+                .startsWith("1. ");
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         int prev = -1;
         for (var h : repo.history()) {
@@ -424,13 +437,25 @@ class ArchivePagesTest {
         return n;
     }
 
-    /** id="anchorId"인 카드·한 줄의 HTML: 그 위치부터 다음 카드·한 줄 또는 섹션 끝까지. */
+    /**
+     * id="anchorId"인 카드·한 줄의 HTML: 그 위치부터 그 {@code <li>}가 닫힐 때까지. 자세한 분석(FE-007) 안의 {@code <li>}·{@code
+     * </ol>}·{@code </section>}에서 끊기지 않게 {@code <li>} 깊이를 센다.
+     */
     static String cardBlock(String html, String anchorId) {
         int start = html.indexOf("id=\"" + anchorId + "\"");
         assertThat(start).as(anchorId).isNotNegative();
-        Matcher next =
-                Pattern.compile("<li class=\"rank-item[ \"]|</ol>|</section>").matcher(html);
-        int end = next.find(start) ? next.start() : html.length();
+        Matcher tag = Pattern.compile("<li[\\s>]|</li>").matcher(html);
+        int depth = 1;
+        int end = html.length();
+        int from = start;
+        while (tag.find(from)) {
+            depth += tag.group().startsWith("</") ? -1 : 1;
+            if (depth == 0) {
+                end = tag.start();
+                break;
+            }
+            from = tag.end();
+        }
         return html.substring(start, end);
     }
 

@@ -3,10 +3,16 @@ package com.gitjoop.web.pages;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailSectionView;
+import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.InlineKind;
+import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
@@ -24,7 +30,8 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 05-tickets.md §3.1 가짜 데이터(DigestSamples·ArchiveSamples)와 테스트용 {@code meta}로 렌더링한다.
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
- * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), home {@code faces}.
+ * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
+ * 새 형식·이전 줄글·없음 카드, FE-007), home {@code faces}.
  */
 @Controller
 class ArchivePageProbeController {
@@ -76,6 +83,7 @@ class ArchivePageProbeController {
         return switch (scenario) {
             case "xss" -> withTop10(samples.digestFull(), List.of(xssCard()));
             case "no-rows" -> withTop10(samples.digestFull(), List.of());
+            case "detail" -> withTop10(samples.digestFull(), List.of(detailCard(), proseCard(), noDetailCard()));
             default -> samples.digest(scenario);
         };
     }
@@ -92,6 +100,90 @@ class ArchivePageProbeController {
                 top10,
                 d.archiveUrl(),
                 d.pageUrl());
+    }
+
+    static final String DETAIL_ANCHOR = "new--form";
+    static final String DETAIL_XSS = "<script>alert(1)</script>";
+
+    /** FE-007 새 형식: 소제목 3개, 2번만 흐름(3단계), 1번 첫 문단은 CODE·TEXT·BOLD가 붙은 조각, 3번 문단에 HTML이 섞인 TEXT. */
+    static DetailView detailView() {
+        return new DetailView(List.of(
+                new DetailSectionView(
+                        DETAIL_ANCHOR + ":1",
+                        "1. 어떤 프로젝트인가요",
+                        List.of(
+                                paragraph(
+                                        span(InlineKind.CODE, "a"),
+                                        span(InlineKind.TEXT, "b"),
+                                        span(InlineKind.BOLD, "c")),
+                                paragraph(span(InlineKind.BOLD, "Strata"), span(InlineKind.TEXT, "는 설정 파일을 읽는 도구예요."))),
+                        List.of()),
+                new DetailSectionView(
+                        DETAIL_ANCHOR + ":2",
+                        "2. 어떻게 쓰나요",
+                        List.of(paragraph(
+                                span(InlineKind.TEXT, "설치는 "),
+                                span(InlineKind.CODE, "pip install strata"),
+                                span(InlineKind.TEXT, "예요."))),
+                        List.of(
+                                new FlowStepView("1", "설치", List.of(span(InlineKind.CODE, "pip install strata"))),
+                                new FlowStepView(
+                                        "2",
+                                        "설정",
+                                        List.of(span(InlineKind.TEXT, "파일 하나를 "), span(InlineKind.BOLD, "고쳐요"))),
+                                new FlowStepView("3", "실행", List.of(span(InlineKind.TEXT, "명령 한 줄이면 돼요."))))),
+                new DetailSectionView(
+                        DETAIL_ANCHOR + ":3",
+                        "3. 최근에 바뀐 점",
+                        List.of(paragraph(span(InlineKind.TEXT, DETAIL_XSS))),
+                        List.of())));
+    }
+
+    private static ParagraphView paragraph(InlineSpan... spans) {
+        return new ParagraphView(List.of(spans));
+    }
+
+    private static InlineSpan span(InlineKind kind, String text) {
+        return new InlineSpan(kind, text);
+    }
+
+    private static RepoCardView detailCard() {
+        return card(1, "new/form", null, detailView());
+    }
+
+    private static RepoCardView proseCard() {
+        return card(2, "old/prose", "줄글 자세한 분석\n둘째 줄", null);
+    }
+
+    private static RepoCardView noDetailCard() {
+        return card(3, "no/detail", null, null);
+    }
+
+    private static RepoCardView card(
+            int rank, String fullName, @Nullable String detail, @Nullable DetailView detailView) {
+        String anchor = fullName.replace("/", "--");
+        return new RepoCardView(
+                CardKind.FULL,
+                fullName,
+                "https://github.com/" + fullName,
+                anchor,
+                "https://gitjoop.test/archive/2026-11-25#" + anchor,
+                "/repos/" + fullName,
+                rank,
+                rank + "위",
+                null,
+                null,
+                MoleFace.BASIC,
+                "+1",
+                "1",
+                null,
+                "hook " + fullName,
+                "oneLiner " + fullName,
+                null,
+                null,
+                null,
+                detail,
+                detailView);
     }
 
     private static RepoCardView xssCard() {
