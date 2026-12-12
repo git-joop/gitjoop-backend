@@ -19,6 +19,8 @@ services:
       DB_PASSWORD: $${POSTGRES_PASSWORD}
       # 컨테이너 안에서는 모든 주소로 관리 커넥터를 연다. 바깥 제한은 아래 127.0.0.1 바인딩이 맡는다(§11.4).
       GITJOOP_ADMIN_ADDRESS: 0.0.0.0
+      # 외부 연동 확인(앱 시작·05:00 배치 시작)은 운영 앱만 켠다(01-backend-setup.md §5.5 "정한 것 3").
+      GITJOOP_INTEGRATIONCHECK_ENABLED: "true"
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:9090:9090"

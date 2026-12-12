@@ -57,6 +57,19 @@ public class DailyRunTransitions {
         }));
     }
 
+    public boolean createCollectingIfAbsent(LocalDate runDate, Instant now) {
+        Boolean created = tx.execute(status -> {
+            if (runs.findByRunDate(runDate).isPresent()) {
+                return false;
+            }
+            DailyRun run = new DailyRun(runDate, DailyRunStatus.COLLECTING, now);
+            run.setCollectStartedAt(now);
+            runs.saveAndFlush(run);
+            return true;
+        });
+        return Boolean.TRUE.equals(created);
+    }
+
     public boolean createMissed(LocalDate runDate, Instant now) {
         Boolean created = tx.execute(status -> {
             if (runs.findByRunDate(runDate).isPresent()) {
