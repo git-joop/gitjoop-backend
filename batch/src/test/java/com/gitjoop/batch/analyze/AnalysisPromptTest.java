@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * BE-023 수용 기준: 프롬프트에 넣는 릴리스 최신 5개, 외부 글 구분자, 자르기 문구 (01-backend-setup.md §5.1).
@@ -227,5 +229,91 @@ class AnalysisPromptTest {
                 .userPrompt();
 
         assertThat(user).doesNotContain("만 넣었어요");
+    }
+
+    // ── 자세한 분석 소제목 형식 (BE-043, 02-architecture.md §6.6 ①②) ──
+
+    static final JsonMapper JSON = JsonMapper.builder().build();
+
+    @Test
+    void 시스템_프롬프트에_자세한_분석_규칙_문구가_모두_있다() {
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .contains(
+                        "어떤 프로젝트인가요",
+                        "최근에 바뀐 점",
+                        "알아 둘 점",
+                        "2~5개",
+                        "3문장 이하",
+                        "**굵게**",
+                        "`명령어·파일 이름`",
+                        "3~5단계",
+                        "나누되 줄이지 마",
+                        "KST");
+    }
+
+    @Test
+    void 스키마의_detail은_티켓의_스키마와_같고_ref_minItems_maxItems가_없다() {
+        String paras = """
+                {"type": "array", "items": {"type": "string"}, "description": "문단. 한 문단에 한 이야기, 3문장 이하"}""";
+        String flow = """
+                {"anyOf": [{"type": "array", "items": {"type": "object",
+                             "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
+                             "required": ["name", "description"], "additionalProperties": false}},
+                           {"type": "null"}],
+                 "description": "쓰는 순서·동작 순서 3~5단계. 순서가 없으면 null. 글 전체에서 하나만"}""";
+        String expected = """
+                {
+                  "type": "object",
+                  "description": "웹 아카이브용 자세한 분석. 소제목별 문단과 흐름 단계",
+                  "properties": {
+                    "overview": {"type": "object", "description": "첫 소제목 '어떤 프로젝트인가요'의 내용",
+                                 "properties": {"paragraphs": PARAS, "flow": FLOW},
+                                 "required": ["paragraphs", "flow"], "additionalProperties": false},
+                    "sections": {"type": "array", "description": "가운데 소제목 1~3개",
+                                 "items": {"type": "object",
+                                           "properties": {"title": {"type": "string", "description": "소제목 이름. 번호·꾸밈 없이"},
+                                                          "paragraphs": PARAS, "flow": FLOW},
+                                           "required": ["title", "paragraphs", "flow"], "additionalProperties": false}},
+                    "recentChanges": {"anyOf": [{"type": "object", "properties": {"paragraphs": PARAS},
+                                                 "required": ["paragraphs"], "additionalProperties": false},
+                                                {"type": "null"}],
+                                      "description": "최근에 바뀐 점. 입력에 변화가 없으면 null"},
+                    "notes": {"anyOf": [{"type": "object", "properties": {"paragraphs": PARAS},
+                                         "required": ["paragraphs"], "additionalProperties": false},
+                                        {"type": "null"}],
+                              "description": "알아 둘 점. 제약·예고된 기능·주의할 점이 없으면 null"}
+                  },
+                  "required": ["overview", "sections", "recentChanges", "notes"],
+                  "additionalProperties": false
+                }""".replace("PARAS", paras).replace("FLOW", flow);
+
+        JsonNode schema = JSON.readTree(AnalysisPrompt.JSON_SCHEMA);
+
+        assertThat(schema.get("properties").get("detail")).isEqualTo(JSON.readTree(expected));
+        assertThat(AnalysisPrompt.JSON_SCHEMA).doesNotContain("$ref", "minItems", "maxItems");
+    }
+
+    @Test
+    void 허용_근거_ID가_없으면_사용자_메시지_끝에_최근에_바뀐_점을_쓰지_않는다고_적는다() {
+        String user =
+                prompt.request(input("# README", true, null, null, List.of())).userPrompt();
+
+        assertThat(user)
+                .endsWith("\n## 자세한 분석의 \"최근에 바뀐 점\"\n"
+                        + "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n");
+    }
+
+    @Test
+    void 릴리스가_있으면_직전_기록이_없는_레포의_최근_릴리스도_최근에_바뀐_점을_쓸_수_있다() {
+        String expected = "\n## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n";
+
+        assertThat(prompt.request(withReleases(List.of(release(1)))).userPrompt())
+                .endsWith(expected);
+        assertThat(prompt.request(input("# README", false, null, null, List.of(release(1))))
+                        .userPrompt())
+                .endsWith(expected);
+        assertThat(prompt.request(input("# README", true, "+바뀜", null, List.of()))
+                        .userPrompt())
+                .endsWith(expected);
     }
 }

@@ -151,7 +151,7 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
     static String analysis(String hook) {
         return """
                 {"hook":"%s","oneLiner":"한 줄 소개","easyExplanation":"쉬운 설명","reason":"지금 뜨는 이유",\
-                "evidenceIds":[],"detail":"자세한 설명"}""".formatted(hook);
+                "evidenceIds":[],"detail":{"overview":{"paragraphs":["자세한 설명"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(hook);
     }
 
     // ── 확인 ─────────────────────────────────────────────────

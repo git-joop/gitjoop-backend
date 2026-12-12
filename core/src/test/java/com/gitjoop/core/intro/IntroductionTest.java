@@ -40,14 +40,16 @@ class IntroductionTest {
     void 분석_결과를_저장하면_DONE이고_분석_시각과_updated_at이_바뀐다() {
         Introduction i = intro(IntroVolume.FULL);
 
-        i.recordAnalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "자세히", LATER);
+        i.setDetail("이전 줄글");
+        i.recordAnalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
 
         assertThat(i.getHook()).isEqualTo("hook");
         assertThat(i.getOneLiner()).isEqualTo("한 줄");
         assertThat(i.getEasyExplanation()).isEqualTo("쉬운 설명");
         assertThat(i.getReason()).isEqualTo("이유");
         assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
-        assertThat(i.getDetail()).isEqualTo("자세히");
+        assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
+        assertThat(i.getDetail()).as("이전 줄글은 건드리지 않음 (BE-043)").isEqualTo("이전 줄글");
         assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
         assertThat(i.getUpdatedAt()).isEqualTo(LATER);
@@ -119,7 +121,7 @@ class IntroductionTest {
         Introduction i = intro(IntroVolume.FULL);
         i.failAnalysis("호출 실패: timeout", CREATED);
 
-        i.recordAnalysis("hook", "한 줄", "쉬운 설명", null, "[]", "자세히", LATER);
+        i.recordAnalysis("hook", "한 줄", "쉬운 설명", null, "[]", null, LATER);
 
         assertThat(i.getAiFailureReason()).isNull();
     }
@@ -132,8 +134,11 @@ class IntroductionTest {
         i.failAnalysis("호출 실패: timeout", CREATED);
         i.fixFinalVolume(CREATED);
 
-        i.recordReanalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "자세히", LATER);
+        i.setDetail("이전 줄글");
+        i.recordReanalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
 
+        assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
+        assertThat(i.getDetail()).as("이전 줄글은 건드리지 않음 (BE-043)").isEqualTo("이전 줄글");
         assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(i.getShortReason()).isNull();
@@ -150,7 +155,7 @@ class IntroductionTest {
         Introduction i = intro(IntroVolume.FULL);
         i.failAnalysis("호출 실패: timeout", CREATED);
 
-        i.recordReanalysis("hook", "한 줄", "쉬운 설명", null, "[]", "자세히", LATER);
+        i.recordReanalysis("hook", "한 줄", "쉬운 설명", null, "[]", null, LATER);
 
         assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(i.getFinalVolume()).isNull();

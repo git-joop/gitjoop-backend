@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -141,7 +143,7 @@ class ReanalyzerTest {
 
     static LlmResponse response(String hook, LlmResponse.StopReason stop, long in, long out) {
         String text = stop == LlmResponse.StopReason.END_TURN ? """
-                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"evidenceIds":[],"detail":"새 자세히"}""".formatted(hook) : REFUSED;
+                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["새 자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(hook) : REFUSED;
         return new LlmResponse(text, stop, in, out);
     }
 
@@ -172,7 +174,9 @@ class ReanalyzerTest {
         assertThat(after.getHook()).isEqualTo("새 훅");
         assertThat(after.getOneLiner()).isEqualTo("새 한 줄");
         assertThat(after.getEasyExplanation()).isEqualTo("새 쉽게");
-        assertThat(after.getDetail()).isEqualTo("새 자세히");
+        assertThat(after.getDetail()).isNull();
+        assertThat(DetailDocJson.read(after.getDetailDoc()))
+                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("새 자세히"), null))));
         assertThat(after.getEvidenceIds()).isEqualTo("[]");
         assertThat(after.getReason()).isNull();
         assertThat(after.getAiRawOutput()).isEqualTo(ok.text());
@@ -238,6 +242,33 @@ class ReanalyzerTest {
         assertThat(afterText.getAiRawOutput()).isEqualTo(notJson.text());
         assertThat(afterText.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(notJson)));
         assertThat(alerts.sent).as("운영자 알림 없음").isEmpty();
+    }
+
+    @Test
+    void BE_043_이전_줄글이_있는_행을_다시_분석하면_detail_doc만_새_형식으로_채우고_줄글은_그대로다() {
+        Introduction intro = pending("octo/old", 1, true);
+        Introduction failing = pending("octo/fail", 2, true);
+        jdbc.update(
+                "update introduction set analysis_status = 'DONE', hook = '이전 훅', detail = '이전 줄글' where id in (?, ?)",
+                intro.getId(),
+                failing.getId());
+        String previousDoc =
+                "{\"version\":1,\"sections\":[{\"title\":\"이전 소제목\",\"paragraphs\":[\"이전 문단\"],\"flow\":null}]}";
+        jdbc.update("update introduction set detail_doc = ? where id = ?", previousDoc, failing.getId());
+        llm.on("octo/old", r -> response("새 훅", LlmResponse.StopReason.END_TURN, 1_000, 500));
+        llm.on("octo/fail", r -> response(null, LlmResponse.StopReason.REFUSAL, 700, 3));
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+        assertThat(reanalyzer.reanalyze(failing.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        Introduction after = reload(intro);
+        assertThat(after.getDetail()).isEqualTo("이전 줄글");
+        assertThat(DetailDocJson.read(after.getDetailDoc()))
+                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+        Introduction afterFailure = reload(failing);
+        assertThat(afterFailure.getDetail()).isEqualTo("이전 줄글");
+        assertThat(afterFailure.getDetailDoc()).isEqualTo(previousDoc);
+        assertThat(afterFailure.getHook()).isEqualTo("이전 훅");
     }
 
     @Test

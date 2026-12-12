@@ -35,7 +35,7 @@ class AnalysisVerdictTest {
                 .isEqualTo(new AnalysisVerdict.Failed("응답을 읽을 수 없음: JSON 객체가 아님"));
         assertThat(AnalysisVerdict.judge(response(
                         "{\"hook\":\"h\",\"oneLiner\":\"o\",\"easyExplanation\":1}", LlmResponse.StopReason.END_TURN)))
-                .isEqualTo(new AnalysisVerdict.Failed("응답을 읽을 수 없음: 문자열 필드가 없음 (easyExplanation, detail)"));
+                .isEqualTo(new AnalysisVerdict.Failed("응답을 읽을 수 없음: 문자열 필드가 없음 (easyExplanation)"));
         assertThat(AnalysisVerdict.judge(response("not json", LlmResponse.StopReason.OTHER)))
                 .isInstanceOfSatisfying(
                         AnalysisVerdict.Failed.class,

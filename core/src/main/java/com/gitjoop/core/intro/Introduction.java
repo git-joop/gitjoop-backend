@@ -72,6 +72,9 @@ public class Introduction {
     @Column(name = "detail")
     private String detail;
 
+    @Column(name = "detail_doc")
+    private String detailDoc;
+
     @Column(name = "input_tokens")
     private Integer inputTokens;
 
@@ -127,14 +130,14 @@ public class Introduction {
             String easyExplanation,
             String reason,
             String evidenceIds,
-            String detail,
+            String detailDoc,
             Instant now) {
         this.hook = hook;
         this.oneLiner = oneLiner;
         this.easyExplanation = easyExplanation;
         this.reason = reason;
         this.evidenceIds = evidenceIds;
-        this.detail = detail;
+        this.detailDoc = detailDoc;
         this.aiFailureReason = null;
         this.analysisStatus = AnalysisStatus.DONE;
         this.analyzedAt = now;
@@ -156,14 +159,14 @@ public class Introduction {
             String easyExplanation,
             String reason,
             String evidenceIds,
-            String detail,
+            String detailDoc,
             Instant now) {
         this.volume = IntroVolume.FULL;
         if (this.finalVolume != null) {
             this.finalVolume = IntroVolume.FULL;
         }
         this.shortReason = null;
-        recordAnalysis(hook, oneLiner, easyExplanation, reason, evidenceIds, detail, now);
+        recordAnalysis(hook, oneLiner, easyExplanation, reason, evidenceIds, detailDoc, now);
     }
 
     public void recordReanalysisFailure(String failureReason, Instant now) {
@@ -319,6 +322,10 @@ public class Introduction {
 
     public void setDetail(String detail) {
         this.detail = detail;
+    }
+
+    public String getDetailDoc() {
+        return detailDoc;
     }
 
     public Integer getInputTokens() {
