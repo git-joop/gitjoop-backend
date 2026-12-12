@@ -9,13 +9,14 @@
 
         <section class="section" th:if="${!#lists.isEmpty(archive.items)}">
             <div class="row" th:each="item : ${archive.items}">
-                <a class="num" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a>
-                <span class="muted small num" th:text="|레포 ${item.totalCount}개|">레포 10개</span>
+                <a class="tnum" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a>
+                <span class="muted small tnum" th:text="|레포 ${item.totalCount}개|">레포 10개</span>
                 <span th:text="${item.headline}">4년 차 린터가 하루 만에 1위로 올라섰어요</span>
             </div>
         </section>
 
         <section class="section" th:if="${#lists.isEmpty(archive.items)}">
+            <span th:replace="~{fragments/mascot :: face('basic')}"></span>
             <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
             <a class="button" th:href="@{/subscribe}">구독하기</a>
         </section>

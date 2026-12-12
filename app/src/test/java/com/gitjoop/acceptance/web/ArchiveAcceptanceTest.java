@@ -123,7 +123,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.main()).doesNotContain("새로 등장한 레포", "계속 머무는 레포");
         // 순위 문구
         for (int rank = 1; rank <= 10; rank++) {
-            assertThat(page.block(anchorOf(rank), anchorOf(rank + 1))).contains(rank + "위");
+            assertThat(page.blockText(anchorOf(rank), anchorOf(rank + 1))).contains(rank + "위");
         }
     }
 
@@ -162,7 +162,8 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
         assertThat(page.indexOfId(anchorOf(3))).isLessThan(page.indexOfId(anchorOf(4)));
         assertThat(page.indexOfId(anchorOf(4))).isLessThan(page.indexOfId(anchorOf(5)));
-        assertThat(line).contains("4위", "href=\"https://github.com/" + repoOf(4) + "\"", "★ 오늘 +960 · 총 9,600");
+        assertThat(line).contains("href=\"https://github.com/" + repoOf(4) + "\"", "★ 오늘 +960 · 총 9,600");
+        assertThat(page.blockText(anchorOf(4), anchorOf(5))).contains("4위");
         assertThat(line).doesNotContain("쉽게 말하면", "왜 주목받나요?", "<details");
     }
 

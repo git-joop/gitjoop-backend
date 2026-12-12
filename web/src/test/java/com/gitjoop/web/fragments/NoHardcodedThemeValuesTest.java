@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * FE-001 수용 기준: site.css와 템플릿에 색 코드·글꼴 이름이 없다(theme.yml에만 있음).
- * 색은 var(--토큰), 글꼴은 var(--font-web)으로만 쓴다. "site.css"는 공개 페이지가 부르는 CSS 전부다(06 §6-2).
+ * 색은 var(--토큰), 글꼴은 var(--font-display)·var(--font-web)·var(--font-mono)로만 쓴다. "site.css"는 공개 페이지가 부르는 CSS 전부다(06 §6-2).
  */
 @WebSliceTest
 class NoHardcodedThemeValuesTest {
@@ -79,7 +79,8 @@ class NoHardcodedThemeValuesTest {
     static Set<String> fontNames() {
         Set<String> names = new LinkedHashSet<>();
         ThemeView theme = theme();
-        for (String stack : List.of(theme.fontWeb(), theme.fontMail())) {
+        for (String stack : List.of(
+                theme.fontDisplay(), theme.fontWeb(), theme.fontMono(), theme.fontMail(), theme.fontMailMono())) {
             Arrays.stream(stack.split(","))
                     .map(s -> s.trim().replace("'", "").replace("\"", ""))
                     .filter(s -> !s.isEmpty())
@@ -130,14 +131,16 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void site_css의_글꼴은_var_font_web만_쓴다() throws Exception {
+    void site_css의_글꼴은_var_font_변수만_쓴다() throws Exception {
         String css = siteCssWithoutComments();
         Matcher m = DECLARATION.matcher(css);
         while (m.find()) {
             String property = m.group(1).toLowerCase();
             String value = m.group(2).trim();
             if (property.equals("font-family")) {
-                assertThat(value).as(property).isIn("var(--font-web)", "inherit");
+                assertThat(value)
+                        .as(property)
+                        .isIn("var(--font-display)", "var(--font-web)", "var(--font-mono)", "inherit");
             }
             if (property.equals("font")) {
                 assertThat(value).as(property).isEqualTo("inherit");
@@ -149,6 +152,36 @@ class NoHardcodedThemeValuesTest {
     void site_css에_theme_yml의_글꼴_이름이_없다() throws Exception {
         String css = siteCss().toLowerCase();
         assertThat(fontNames()).isNotEmpty().allSatisfy(name -> assertThat(css).doesNotContain(name.toLowerCase()));
+    }
+
+    @Test
+    void FE_008_monospace_box_shadow를_쓰지_않고_gradient는_var_grid_규칙에만_쓴다() throws Exception {
+        String css = siteCssWithoutComments();
+        assertThat(css).doesNotContainIgnoringCase("monospace").doesNotContain("box-shadow");
+        Matcher rule = Pattern.compile("([^{}]+)\\{([^{}]*)}").matcher(RenderedCss.withoutMedia(css));
+        while (rule.find()) {
+            if (rule.group(2).contains("gradient")) {
+                assertThat(rule.group(2)).as(rule.group(1).trim()).contains("var(--grid)");
+            }
+        }
+    }
+
+    @Test
+    void FE_008_모서리는_radius_변수와_50퍼센트만_미디어_쿼리는_min_width_40em_하나다() throws Exception {
+        String css = siteCssWithoutComments();
+        Matcher radius = Pattern.compile("border-radius\\s*:\\s*([^;}]+)").matcher(css);
+        List<String> values = new ArrayList<>();
+        while (radius.find()) {
+            values.add(radius.group(1).trim());
+        }
+        assertThat(values).isNotEmpty().allSatisfy(v -> assertThat(v).matches("var\\(--radius-(sm|md|lg)\\)|50%"));
+        assertThat(Pattern.compile("@media\\s*([^{]+)\\{")
+                        .matcher(css)
+                        .results()
+                        .map(r -> r.group(1).trim())
+                        .distinct()
+                        .toList())
+                .containsExactly("(min-width: 40em)");
     }
 
     @ParameterizedTest(name = "{0}")
@@ -179,7 +212,10 @@ class NoHardcodedThemeValuesTest {
         while (m.find()) {
             used.add(m.group(1));
         }
-        used.remove("font-web"); // head가 theme.fontWeb으로 만든다
+        used.removeAll(List.of("font-display", "font-web", "font-mono")); // head가 theme 글꼴 값으로 만든다
+        used.removeAll(RenderedCss.rootVariables(siteCssWithoutComments()).keySet().stream()
+                .map(name -> name.substring(2))
+                .toList()); // base.css :root의 모서리·간격·폭 변수
         assertThat(used).contains("accent", "bg", "text");
         assertThat(theme.light().keySet()).containsAll(used);
         assertThat(theme.dark().keySet()).containsAll(used);

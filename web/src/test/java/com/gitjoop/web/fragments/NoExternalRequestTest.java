@@ -61,7 +61,8 @@ class NoExternalRequestTest {
                 .results()
                 .map(r -> r.group(3))
                 .toList();
-        assertThat(loaded).isNotEmpty().allSatisfy(u -> assertThat(u).matches("/[^/].*|data:.*"));
+        assertThat(loaded).isNotEmpty().allSatisfy(u -> assertThat(u).matches("/[^/].*"));
+        assertThat(loaded).contains("/brand/svg/logo-horizontal.svg");
         assertThat(html).doesNotContain("<script");
         String style = html.substring(html.indexOf("<style>"), html.indexOf("</style>"));
         assertThat(EXTERNAL_LOAD.matcher(style).find()).isFalse();
@@ -73,7 +74,12 @@ class NoExternalRequestTest {
         mvc.perform(get("/site.css"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/css"));
-        for (String font : List.of("/fonts/web-regular.woff2", "/fonts/web-bold.woff2")) {
+        for (String font : List.of(
+                "/fonts/web-regular.woff2",
+                "/fonts/web-bold.woff2",
+                "/fonts/display-regular.woff2",
+                "/fonts/mono-regular.woff2",
+                "/fonts/mono-bold.woff2")) {
             byte[] body = mvc.perform(get(font))
                     .andExpect(status().isOk())
                     .andReturn()
@@ -81,5 +87,20 @@ class NoExternalRequestTest {
                     .getContentAsByteArray();
             assertThat(new String(body, 0, 4)).as(font + "는 WOFF2 파일").isEqualTo("wOF2");
         }
+        for (String license : List.of("/fonts/OFL-Pretendard.txt", "/fonts/OFL-JetBrainsMono.txt")) {
+            String body = mvc.perform(get(license))
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            assertThat(body).as(license).contains("SIL Open Font License, Version 1.1");
+        }
+        assertThat(body("/fonts/OFL-Pretendard.txt")).contains("Reserved Font Name Pretendard");
+        assertThat(body("/fonts/OFL-JetBrainsMono.txt")).contains("The JetBrains Mono Project Authors");
+        mvc.perform(get("/fonts/OFL.txt")).andExpect(status().isNotFound());
+    }
+
+    String body(String path) throws Exception {
+        return mvc.perform(get(path)).andReturn().getResponse().getContentAsString();
     }
 }

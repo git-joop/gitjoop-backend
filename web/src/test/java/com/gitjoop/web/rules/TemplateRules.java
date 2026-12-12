@@ -49,7 +49,8 @@ final class TemplateRules {
     static final String TOKEN_FILE = "admin/admin-tokens.css";
     static final Map<String, String> PART_FILES = Map.of(
             "card", "fragments/card.html",
-            "rank", "fragments/rank.html",
+            "rank-chip", "fragments/rank.html",
+            "mascot", "fragments/mascot.html",
             "subscribe-form", "fragments/subscribe-form.html");
 
     static final Pattern CLASS_ATTRIBUTE = Pattern.compile("(?:data-)?th[:-]class(?:append)?");

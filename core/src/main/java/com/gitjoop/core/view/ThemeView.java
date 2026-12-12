@@ -13,10 +13,22 @@ public record ThemeView(
         String logoText) {
 
     public String webFace() {
-        if (fontWeb == null) {
+        return firstFace(fontWeb);
+    }
+
+    public String displayFace() {
+        return firstFace(fontDisplay);
+    }
+
+    public String monoFace() {
+        return firstFace(fontMono);
+    }
+
+    private static String firstFace(String stack) {
+        if (stack == null) {
             return null;
         }
-        int comma = fontWeb.indexOf(',');
-        return (comma < 0 ? fontWeb : fontWeb.substring(0, comma)).strip();
+        int comma = stack.indexOf(',');
+        return (comma < 0 ? stack : stack.substring(0, comma)).strip();
     }
 }

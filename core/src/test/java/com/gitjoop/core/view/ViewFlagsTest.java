@@ -3,6 +3,7 @@ package com.gitjoop.core.view;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
@@ -21,6 +22,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.core.io.ClassPathResource;
 
 /** BE-052: 템플릿이 하던 판정·계산을 화면 데이터가 값으로 준다 (06-code-rules.md FS-1). */
 class ViewFlagsTest {
@@ -34,6 +36,12 @@ class ViewFlagsTest {
         void full은_FULL일_때만_참() {
             assertThat(card(CardKind.FULL, null).full()).isTrue();
             assertThat(card(CardKind.SHORT, null).full()).isFalse();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"FULL, 1, true", "SHORT, 1, true", "FULL, 2, false", "SHORT, 2, false", "FULL, 10, false"})
+        void lead는_1위일_때만_참(CardKind kind, int rank, boolean expected) {
+            assertThat(card(kind, null, rank).lead()).isEqualTo(expected);
         }
 
         @ParameterizedTest
@@ -98,6 +106,35 @@ class ViewFlagsTest {
         @Test
         void webFace는_fontWeb이_없으면_null() {
             assertThat(theme(null).webFace()).isNull();
+        }
+
+        @ParameterizedTest
+        @MethodSource("fonts")
+        void displayFace는_fontDisplay의_맨_앞_글꼴을_공백_없이(String fontDisplay, String expected) {
+            assertThat(theme(null, fontDisplay, null).displayFace()).isEqualTo(expected);
+        }
+
+        @Test
+        void displayFace는_fontDisplay가_없으면_null() {
+            assertThat(theme(null, null, null).displayFace()).isNull();
+        }
+
+        @ParameterizedTest
+        @MethodSource("fonts")
+        void monoFace는_fontMono의_맨_앞_글꼴을_공백_없이(String fontMono, String expected) {
+            assertThat(theme(null, null, fontMono).monoFace()).isEqualTo(expected);
+        }
+
+        @Test
+        void monoFace는_fontMono가_없으면_null() {
+            assertThat(theme(null, null, null).monoFace()).isNull();
+        }
+
+        @Test
+        void theme_yml의_큰_제목은_Jua_고정폭은_JetBrains_Mono() {
+            ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
+            assertThat(theme.displayFace()).isEqualTo("Jua");
+            assertThat(theme.monoFace()).isEqualTo("'JetBrains Mono'");
         }
     }
 
@@ -184,6 +221,10 @@ class ViewFlagsTest {
     }
 
     private static RepoCardView card(CardKind kind, RankTrend trend) {
+        return card(kind, trend, 1);
+    }
+
+    private static RepoCardView card(CardKind kind, RankTrend trend, int rank) {
         String change = trend == null ? null : "▲1";
         return new RepoCardView(
                 kind,
@@ -192,8 +233,8 @@ class ViewFlagsTest {
                 "owner--name",
                 "https://gitjoop.example/archive/2026-12-03#owner--name",
                 "/repos/owner/name",
-                1,
-                "1위",
+                rank,
+                rank + "위",
                 change,
                 trend,
                 MoleFace.HAPPY,
@@ -224,6 +265,10 @@ class ViewFlagsTest {
 
     private static ThemeView theme(String fontWeb) {
         return new ThemeView(Map.of(), Map.of(), "sans-serif", fontWeb, "monospace", "sans-serif", "monospace", "깃줍");
+    }
+
+    private static ThemeView theme(String fontWeb, String fontDisplay, String fontMono) {
+        return new ThemeView(Map.of(), Map.of(), fontDisplay, fontWeb, fontMono, "sans-serif", "monospace", "깃줍");
     }
 
     private static AdminRunRowView row(boolean running) {

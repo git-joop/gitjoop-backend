@@ -87,31 +87,29 @@ class ArchivePagesTest {
         assertThat(html).contains("오늘 주운 레포 " + digest.totalCount() + "개", digest.dateLabel());
 
         // 화면에 나온 카드·한 줄의 순서와 종류
-        Matcher m = Pattern.compile("<(article|div) class=\"(card|row)\" id=\"([^\"]+)\"")
+        Matcher m = Pattern.compile("<li class=\"rank-item rank-item--(full|short)\" id=\"([^\"]+)\"")
                 .matcher(html);
         List<String> ids = new ArrayList<>();
         List<String> kinds = new ArrayList<>();
         while (m.find()) {
-            ids.add(m.group(3));
-            kinds.add(m.group(2));
+            ids.add(m.group(2));
+            kinds.add(m.group(1));
         }
         assertThat(ids)
                 .containsExactlyElementsOf(
                         digest.top10().stream().map(RepoCardView::anchorId).toList());
         assertThat(kinds)
                 .containsExactlyElementsOf(digest.top10().stream()
-                        .map(c -> c.kind() == CardKind.FULL ? "card" : "row")
+                        .map(c -> c.kind() == CardKind.FULL ? "full" : "short")
                         .toList());
-        assertThat(kinds).contains("card", "row"); // 카드와 한 줄이 섞여 있다
+        assertThat(kinds).contains("full", "short"); // 카드와 한 줄이 섞여 있다
 
         // 짧은 소개 한 줄: 순위 · 이름(GitHub 링크) · ★ 오늘 · 총. 소개 글·카드 링크는 없다.
         for (RepoCardView c : digest.top10()) {
             String block = cardBlock(html, c.anchorId());
+            assertThat(rankChipText(block)).isEqualTo(c.rankLabel());
             assertThat(block)
-                    .contains(
-                            c.rankLabel(),
-                            "href=\"" + c.githubUrl() + "\"",
-                            "★ 오늘 " + c.todayStars() + " · 총 " + c.totalStars());
+                    .contains("href=\"" + c.githubUrl() + "\"", "★ 오늘 " + c.todayStars() + " · 총 " + c.totalStars());
             if (c.kind() == CardKind.SHORT) {
                 assertThat(block).doesNotContain("왜 주목받나요?", "쉽게 말하면", "<details", "지난 소개");
             } else {
@@ -284,7 +282,7 @@ class ArchivePagesTest {
         String html = render("archive-list", "list");
         int prev = -1;
         for (var item : samples.archiveList().items()) {
-            int at = html.indexOf("<a class=\"num\" href=\"" + item.url() + "\">" + item.dateLabel() + "</a>");
+            int at = html.indexOf("<a class=\"tnum\" href=\"" + item.url() + "\">" + item.dateLabel() + "</a>");
             assertThat(at).as(item.dateLabel()).isGreaterThan(prev);
             prev = at;
             assertThat(html).contains(item.headline(), "레포 " + item.totalCount() + "개");
@@ -338,9 +336,10 @@ class ArchivePagesTest {
         String html = render("repo", "with-intro");
         var repo = samples.repoWithIntro();
         RepoCardView intro = repo.latestIntro();
+        assertThat(Jsoup.parse(html).select("h2.section__title").eachText())
+                .contains("가장 최근 소개 · " + repo.latestIntroDateLabel());
         assertThat(html)
                 .contains(
-                        "가장 최근 소개 · " + repo.latestIntroDateLabel(),
                         "★ 총 " + repo.totalStars() + " · " + repo.ageLabel(),
                         intro.hook(),
                         intro.oneLiner(),
@@ -403,12 +402,12 @@ class ArchivePagesTest {
         String home = render("home", "latest");
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         Element detailCards = digestCards(detail);
-        assertThat(detailCards.select("article.card, div.row"))
+        assertThat(detailCards.select("li.rank-item"))
                 .hasSize(samples.digestFull().top10().size());
         assertThat(digestCards(home).outerHtml()).isEqualTo(detailCards.outerHtml());
         String date = samples.digestFull().dateLabel();
-        assertThat(detail).contains("<h1 class=\"num\">" + date + "</h1>");
-        assertThat(home).contains("<h2 class=\"num\">" + date + "</h2>").doesNotContain("<h1 class=\"num\">" + date);
+        assertThat(detail).contains("<h1 class=\"tnum\">" + date + "</h1>");
+        assertThat(home).contains("<h2 class=\"tnum\">" + date + "</h2>").doesNotContain("<h1 class=\"tnum\">" + date);
     }
 
     // ── 도우미 ────────────────────────────────────────────
@@ -432,10 +431,17 @@ class ArchivePagesTest {
     static String cardBlock(String html, String anchorId) {
         int start = html.indexOf("id=\"" + anchorId + "\"");
         assertThat(start).as(anchorId).isNotNegative();
-        Matcher next = Pattern.compile("<(article class=\"card\"|div class=\"row\")|</section>")
-                .matcher(html);
+        Matcher next =
+                Pattern.compile("<li class=\"rank-item[ \"]|</ol>|</section>").matcher(html);
         int end = next.find(start) ? next.start() : html.length();
         return html.substring(start, end);
+    }
+
+    /** 카드·한 줄 블록 첫 순위 칩의 글자(숫자 + 위). */
+    static String rankChipText(String block) {
+        Element chip = Jsoup.parseBodyFragment(block).selectFirst("span.rank-chip");
+        assertThat(chip).as("순위 칩").isNotNull();
+        return chip.text().replace(" ", "");
     }
 
     /** 주석(<!--/* ... *&#47;-->, <!-- -->)을 뺀 템플릿 소스. */

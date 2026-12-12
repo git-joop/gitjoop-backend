@@ -26,6 +26,10 @@ public record RepoCardView(
         return kind == CardKind.FULL;
     }
 
+    public boolean lead() {
+        return rank == 1;
+    }
+
     public String trendClass() {
         if (trend == null) {
             return null;

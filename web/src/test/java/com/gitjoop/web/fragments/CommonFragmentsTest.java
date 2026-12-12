@@ -93,9 +93,54 @@ class CommonFragmentsTest {
     void 머리에_로고_아카이브_구독하기가_있다() throws Exception {
         String header = block(page(""), "header", "site-header");
         assertThat(header)
-                .containsPattern("<a class=\"logo\" href=\"/\"><span class=\"logo__text\">깃줍</span>"
-                        + "<span class=\"logo__dot\" aria-hidden=\"true\"></span></a>");
+                .contains("<a class=\"logo\" href=\"/\"><picture>"
+                        + "<source media=\"(prefers-color-scheme: dark)\" srcset=\"/brand/svg/logo-horizontal-on-dark.svg\">"
+                        + "<img class=\"logo__img\" src=\"/brand/svg/logo-horizontal.svg\" alt=\"깃줍\" width=\"92\" height=\"40\">"
+                        + "</picture></a>");
+        assertThat(header).doesNotContain("logo__dot", "logo__text");
         assertThat(header).contains("href=\"/archive\">아카이브</a>", "href=\"/subscribe\">구독하기</a>");
+    }
+
+    @Test
+    void FE_008_head에_글꼴_5개와_파비콘_manifest_링크가_있다() throws Exception {
+        String html = page("");
+        String style = html.substring(html.indexOf("<style>"), html.indexOf("</style>"));
+        List<String> faces = Pattern.compile("@font-face\\s*\\{([^}]*)}")
+                .matcher(style)
+                .results()
+                .map(r -> r.group(1).trim())
+                .toList();
+        assertThat(faces)
+                .containsExactly(
+                        "font-family: Jua; font-style: normal; font-weight: 400; font-display: swap;"
+                                + " src: url(\"/fonts/display-regular.woff2\") format(\"woff2\");",
+                        "font-family: Pretendard; font-style: normal; font-weight: 400; font-display: swap;"
+                                + " src: url(\"/fonts/web-regular.woff2\") format(\"woff2\");",
+                        "font-family: Pretendard; font-style: normal; font-weight: 700; font-display: swap;"
+                                + " src: url(\"/fonts/web-bold.woff2\") format(\"woff2\");",
+                        "font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap;"
+                                + " src: url(\"/fonts/mono-regular.woff2\") format(\"woff2\");"
+                                + " unicode-range: U+0000-00FF, U+2000-206F;",
+                        "font-family: 'JetBrains Mono'; font-style: normal; font-weight: 700; font-display: swap;"
+                                + " src: url(\"/fonts/mono-bold.woff2\") format(\"woff2\");"
+                                + " unicode-range: U+0000-00FF, U+2000-206F;");
+        assertThat(style)
+                .contains(
+                        "--font-display: Jua, Pretendard,",
+                        "--font-web: Pretendard,",
+                        "--font-mono: 'JetBrains Mono', ui-monospace,");
+        assertThat(html)
+                .contains(
+                        "<link rel=\"icon\" type=\"image/png\" sizes=\"16x16\" href=\"/brand/png/favicon-16.png\">",
+                        "<link rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"/brand/png/favicon-32.png\">",
+                        "<link rel=\"icon\" type=\"image/png\" sizes=\"48x48\" href=\"/brand/png/favicon-48.png\">",
+                        "<link rel=\"apple-touch-icon\" href=\"/brand/png/apple-touch-icon-180.png\">",
+                        "<link rel=\"manifest\" href=\"/site.webmanifest\">");
+        assertThat(count(html, "rel=\"icon\"")).isEqualTo(3);
+    }
+
+    static int count(String text, String part) {
+        return text.split(Pattern.quote(part), -1).length - 1;
     }
 
     @Test
@@ -155,9 +200,27 @@ class CommonFragmentsTest {
         assertThat(texts(html, "rank-change num rank-change--down")).containsExactlyElementsOf(changes(RankTrend.DOWN));
         assertThat(texts(html, "rank-change num rank-change--same")).containsExactlyElementsOf(changes(RankTrend.SAME));
         assertThat(html).doesNotContainPattern("rank-change--(?!up\"|down\"|same\")");
-        assertThat(texts(html, "rank__label num"))
+        assertThat(rankChips(html).stream().map(c -> c.text().replace(" ", "")).toList())
                 .containsExactlyElementsOf(
                         CARDS.stream().map(RepoCardView::rankLabel).toList());
+    }
+
+    static List<org.jsoup.nodes.Element> rankChips(String html) {
+        return org.jsoup.Jsoup.parse(html).select("span.rank-chip");
+    }
+
+    @Test
+    void FE_008_순위_칩은_고정폭_숫자와_위이고_1위만_lead다() throws Exception {
+        var chips = rankChips(page(""));
+        assertThat(chips).hasSize(CARDS.size());
+        for (int i = 0; i < CARDS.size(); i++) {
+            RepoCardView card = CARDS.get(i);
+            var chip = chips.get(i);
+            assertThat(chip.select("span.rank-chip__num.num").text()).isEqualTo(String.valueOf(card.rank()));
+            assertThat(chip.select("span.rank-chip__unit").text()).isEqualTo("위");
+            assertThat(chip.hasClass("rank-chip--lead")).as(card.rankLabel()).isEqualTo(card.rank() == 1);
+        }
+        assertThat(chips).filteredOn(c -> c.hasClass("rank-chip--lead")).hasSize(1);
     }
 
     @Test
@@ -171,7 +234,8 @@ class CommonFragmentsTest {
         assertThat(m.find()).isTrue();
         String card = m.group(1);
         assertThat(card)
-                .contains("<span class=\"rank__label num\">" + noChange.rankLabel() + "</span>")
+                .contains("<span class=\"rank-chip__num num\">" + noChange.rank()
+                        + "</span><span class=\"rank-chip__unit\">위</span>")
                 .doesNotContain("rank-change", "▲", "▼", "–", "()");
     }
 

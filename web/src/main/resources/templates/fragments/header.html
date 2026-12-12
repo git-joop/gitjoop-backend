@@ -3,7 +3,7 @@
 <body>
 <header class="site-header" th:fragment="header">
     <div class="container site-header__inner">
-        <a class="logo" th:href="@{/}"><span class="logo__text" th:text="${theme.logoText}">깃줍</span><span class="logo__dot" aria-hidden="true"></span></a>
+        <a class="logo" th:href="@{/}"><picture><source media="(prefers-color-scheme: dark)" th:srcset="@{/brand/svg/logo-horizontal-on-dark.svg}"><img class="logo__img" th:src="@{/brand/svg/logo-horizontal.svg}" th:alt="${theme.logoText}" alt="깃줍" width="92" height="40"></picture></a>
         <nav class="site-nav" aria-label="주 메뉴">
             <a class="site-nav__link" th:href="@{/archive}">아카이브</a>
             <a class="button button--small" th:href="@{/subscribe}">구독하기</a>
