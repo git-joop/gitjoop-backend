@@ -35,7 +35,7 @@ public final class MailTestSupport {
     }
 
     public static ThemeView theme() {
-        return new ThemeView(Map.of("accent", "#2f6fed"), Map.of(), "sans", "sans", "깃줍");
+        return new ThemeView(Map.of("accent", "#2f6fed"), Map.of(), "sans", "sans", "mono", "sans", "mono", "깃줍");
     }
 
     public static MailContentRenderer contents() {

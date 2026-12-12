@@ -2,5 +2,5 @@
 colors:
   light: { bg: "#ffffff", accent: "#ff0066" }
   dark: { bg: "#000000", accent: "#ff66aa" }
-font: { web: "serif", mail: "serif" }
+font: { display: "serif", web: "serif", mono: "monospace", mail: "serif", mailMono: "monospace" }
 logo: { text: "깃줍" }

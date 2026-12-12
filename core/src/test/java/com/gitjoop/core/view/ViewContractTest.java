@@ -47,7 +47,8 @@ class ViewContractTest {
                 Arguments.of(
                         ThemeView.class,
                         "Map<String, String> light, Map<String, String> dark, "
-                                + "String fontWeb, String fontMail, String logoText"),
+                                + "String fontDisplay, String fontWeb, String fontMono, String fontMail, "
+                                + "String fontMailMono, String logoText"),
                 Arguments.of(PageMeta.class, "String title, String description, boolean noindex"),
                 Arguments.of(
                         DigestView.class,

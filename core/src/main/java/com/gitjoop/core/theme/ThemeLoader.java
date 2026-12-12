@@ -27,8 +27,11 @@ public final class ThemeLoader {
             return new ThemeView(
                     stringMap(colors.get("light"), "colors.light"),
                     stringMap(colors.get("dark"), "colors.dark"),
+                    requiredString(font.get("display"), "font.display"),
                     requiredString(font.get("web"), "font.web"),
+                    requiredString(font.get("mono"), "font.mono"),
                     requiredString(font.get("mail"), "font.mail"),
+                    requiredString(font.get("mailMono"), "font.mailMono"),
                     requiredString(logo.get("text"), "logo.text"));
         } catch (IOException e) {
             throw new IllegalStateException("테마 파일을 읽지 못했습니다: " + resource.getDescription(), e);

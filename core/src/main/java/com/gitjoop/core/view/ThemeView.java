@@ -3,7 +3,14 @@ package com.gitjoop.core.view;
 import java.util.Map;
 
 public record ThemeView(
-        Map<String, String> light, Map<String, String> dark, String fontWeb, String fontMail, String logoText) {
+        Map<String, String> light,
+        Map<String, String> dark,
+        String fontDisplay,
+        String fontWeb,
+        String fontMono,
+        String fontMail,
+        String fontMailMono,
+        String logoText) {
 
     public String webFace() {
         if (fontWeb == null) {

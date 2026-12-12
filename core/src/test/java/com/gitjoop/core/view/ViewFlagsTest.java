@@ -223,7 +223,7 @@ class ViewFlagsTest {
     }
 
     private static ThemeView theme(String fontWeb) {
-        return new ThemeView(Map.of(), Map.of(), fontWeb, "sans-serif", "깃줍");
+        return new ThemeView(Map.of(), Map.of(), "sans-serif", fontWeb, "monospace", "sans-serif", "monospace", "깃줍");
     }
 
     private static AdminRunRowView row(boolean running) {

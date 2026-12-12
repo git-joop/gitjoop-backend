@@ -76,7 +76,8 @@ class MailTemplatesTest {
             light.put(tokens[i], String.format("#0000%02x", i + 1));
         }
         light.put("accent", accent);
-        return new ThemeView(light, Map.of(), "web-font", "mail-font", "깃줍");
+        return new ThemeView(
+                light, Map.of(), "display-font", "web-font", "mono-font", "mail-font", "mail-mono-font", "깃줍");
     }
 
     String daily(Object digest, String ext) {
