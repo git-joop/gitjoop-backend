@@ -12,6 +12,7 @@ import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.core.view.sample.SampleViews;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -81,9 +82,11 @@ class MailDesignTest {
         assertThat(html).doesNotContainPattern("(?i)\\.svg\\b|data:|cid:|background-image");
     }
 
-    /** {@code rankLabel} 글자를 가진 순위 칩. */
+    /** 순위 칩: 자기 글자가 {@code 위}이고 숫자 {@code <span>}을 품어 전체 글자가 {@code rankLabel}인 {@code <span>}. */
     static Element chip(Document doc, RepoCardView card) {
-        Elements chips = doc.select("span").select("span:matchesOwn(^" + Pattern.quote(card.rankLabel()) + "$)");
+        Elements chips = new Elements(doc.select("span:matchesOwn(^위$)").stream()
+                .filter(s -> s.text().equals(card.rankLabel()))
+                .toList());
         assertThat(chips).as(card.rankLabel() + " 칩").hasSize(1);
         return chips.getFirst();
     }
@@ -166,9 +169,19 @@ class MailDesignTest {
         DigestView digest = samples.digest(scenario);
         Document doc = Jsoup.parse(daily(digest, ROLES));
         String mono = "font-family:" + ROLES.fontMailMono() + ";";
+        String body = "font-family:" + ROLES.fontMail() + ";";
         for (RepoCardView card : digest.top10()) {
-            String style = chip(doc, card).attr("style");
-            assertThat(style).contains(mono, "border-radius:8px;");
+            Element chip = chip(doc, card);
+            String style = chip.attr("style");
+            assertThat(style)
+                    .as(card.rankLabel() + " 칩의 위는 본문 글꼴")
+                    .contains(body, "border-radius:8px;")
+                    .doesNotContain(mono);
+            assertThat(chip.children()).as(card.rankLabel() + " 칩의 숫자").hasSize(1);
+            assertThat(chip.child(0).text()).isEqualTo(String.valueOf(card.rank()));
+            assertThat(chip.child(0).attr("style"))
+                    .as(card.rankLabel() + " 칩 숫자는 고정폭")
+                    .contains(mono);
             if (card.rank() == 1) {
                 assertThat(style)
                         .contains("background-color:" + c("star") + ";", "color:" + c("on-star") + ";")
@@ -184,7 +197,18 @@ class MailDesignTest {
                 assertThat(change.attr("style")).as(card.rankLabel() + " 순위 변화").contains(mono);
             }
             Element stars = row.selectFirst("*:matchesOwn(^★ 오늘 )");
-            assertThat(stars.attr("style")).as(card.rankLabel() + " 스타 수").contains(mono);
+            assertThat(stars.attr("style"))
+                    .as(card.rankLabel() + " 스타 줄의 한글은 본문 글꼴")
+                    .contains(body)
+                    .doesNotContain(mono);
+            assertThat(stars.children().eachText())
+                    .as(card.rankLabel() + " 스타 수")
+                    .containsExactly(card.todayStars(), card.totalStars());
+            for (Element number : stars.children()) {
+                assertThat(number.attr("style"))
+                        .as(card.rankLabel() + " 스타 수는 고정폭")
+                        .contains(mono);
+            }
         }
     }
 
@@ -229,7 +253,7 @@ class MailDesignTest {
             assertThat(own).as(card.rankLabel()).hasSize(1);
             Element img = own.getFirst();
             assertThat(img.attr("src"))
-                    .isEqualTo(PNG + "mole-face-" + card.face().name().toLowerCase() + "-240.png");
+                    .isEqualTo(PNG + "mole-face-" + card.face().name().toLowerCase(Locale.ROOT) + "-240.png");
             assertThat(img.attr("alt")).isEqualTo(FACE_ALT.get(card.face()));
             assertThat(img.attr("width")).isEqualTo("40");
             assertThat(img.attr("height")).isEqualTo("40");

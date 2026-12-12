@@ -139,9 +139,11 @@ class MailTemplatesTest {
         return HtmlUtils.htmlEscape(s, "UTF-8");
     }
 
-    /** HTML에서 태그를 지운 글자만 (속성 값 제외). */
+    /** HTML에서 태그를 지운 글자만 (속성 값 제외). 인라인 {@code <span>}은 글자 사이를 띄우지 않으므로 빈칸 없이 지운다(칩 {@code <span>1</span>위}). */
     static String visibleText(String html) {
-        return HtmlUtils.htmlUnescape(html.replaceAll("(?s)<!--.*?-->", "").replaceAll("(?s)<[^>]*>", " "));
+        return HtmlUtils.htmlUnescape(html.replaceAll("(?s)<!--.*?-->", "")
+                .replaceAll("(?s)</?span\\b[^>]*>", "")
+                .replaceAll("(?s)<[^>]*>", " "));
     }
 
     /** 보이는 글자의 공백(줄바꿈·nbsp 포함)을 한 칸으로 줄인 것. */
@@ -599,11 +601,11 @@ class MailTemplatesTest {
             // 순위 칸이 순위 글자로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
             String muted = "color:" + THEME.light().get("text-muted") + ";\"></span>";
             assertThat(fullHtml)
-                    .containsPattern(">8위</span></p>")
+                    .containsPattern(">8</span>위</span></p>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(smallHtml)
-                    .containsPattern(">8위</span></p>")
+                    .containsPattern(">8</span>위</span></p>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(flatText(fullHtml)).contains("자세히 보기 → 8위 " + fullCard.hook());

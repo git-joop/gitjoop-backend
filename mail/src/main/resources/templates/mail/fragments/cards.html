@@ -30,25 +30,27 @@
           <td valign="top"
               th:style="|padding:0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|">
             <p style="margin:0;"><span th:if="${card.lead}"
-                th:style="|display:inline-block;padding:0 8px;border:1px solid ${theme.light['star']};border-radius:8px;background-color:${theme.light['star']};font-family:${theme.fontMailMono};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['on-star']};|"
-                th:text="${card.rankLabel}">1위</span><span th:unless="${card.lead}"
-                th:style="|display:inline-block;padding:0 8px;border:1px solid ${theme.light['border']};border-radius:8px;background-color:${theme.light['paper']};font-family:${theme.fontMailMono};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['text-muted']};|"
-                th:text="${card.rankLabel}">3위</span><th:block
+                th:style="|display:inline-block;padding:0 8px;border:1px solid ${theme.light['star']};border-radius:8px;background-color:${theme.light['star']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['on-star']};|"><span
+                th:style="|font-family:${theme.fontMailMono};|" th:text="${card.rank}">1</span>위</span><span th:unless="${card.lead}"
+                th:style="|display:inline-block;padding:0 8px;border:1px solid ${theme.light['border']};border-radius:8px;background-color:${theme.light['paper']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['text-muted']};|"><span
+                th:style="|font-family:${theme.fontMailMono};|" th:text="${card.rank}">3</span>위</span><th:block
                 th:if="${card.rankChange != null}">&nbsp;&nbsp;<span
                 th:style="|font-family:${theme.fontMailMono};font-size:13px;line-height:1.6;color:${theme.light[card.trendToken]};|"
                 th:text="${card.rankChange}">▲4</span></th:block></p>
 
             <th:block th:if="${card.full}">
               <p th:if="${card.hook != null}"
-                 th:style="|margin:8px 0 2px 0;font-family:${theme.fontMail};font-size:${card.lead ? '19px' : '17px'};line-height:1.5;font-weight:bold;color:${theme.light['text']};|"
+                 th:style="|margin:8px 0 2px 0;font-family:${theme.fontMail};font-size:${card.lead ? '19px' : '17px'};line-height:${card.lead ? '1.45' : '1.5'};font-weight:bold;color:${theme.light['text']};|"
                  th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</p>
               <p th:style="|margin:${card.hook != null ? '0' : '8px'} 0 2px 0;font-family:${theme.fontMail};font-size:${card.hook != null ? '15px' : '17px'};line-height:1.6;font-weight:bold;word-break:break-all;|"><a
                  th:href="${card.githubUrl}"
                  th:style="|color:${theme.light['link']};text-decoration:none;|"
                  th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
 
-              <p th:style="|margin:0 0 8px 0;font-family:${theme.fontMailMono};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|"
-                 th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
+              <p th:style="|margin:0 0 8px 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|">★ 오늘 <span
+                 th:style="|font-family:${theme.fontMailMono};|" th:text="${card.todayStars}">+1,234</span> · 총 <span
+                 th:style="|font-family:${theme.fontMailMono};|" th:text="${card.totalStars}">5,678</span><th:block
+                 th:if="${card.ageLabel != null}" th:text="| · ${card.ageLabel}|"> · 생긴 지 6일</th:block></p>
 
               <p th:if="${card.oneLiner != null}"
                  th:style="|margin:0 0 12px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};|"
@@ -75,8 +77,9 @@
                th:href="${card.githubUrl}"
                th:style="|color:${theme.light['link']};text-decoration:none;font-weight:bold;word-break:break-all;|"
                th:text="${card.fullName}">owner/repo-a</a><br><span
-               th:style="|font-family:${theme.fontMailMono};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|"
-               th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}|">★ 오늘 +2,104 · 총 45.2k</span></p>
+               th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|">★ 오늘 <span
+               th:style="|font-family:${theme.fontMailMono};|" th:text="${card.todayStars}">+2,104</span> · 총 <span
+               th:style="|font-family:${theme.fontMailMono};|" th:text="${card.totalStars}">45.2k</span></span></p>
           </td>
         </tr>
       </table>

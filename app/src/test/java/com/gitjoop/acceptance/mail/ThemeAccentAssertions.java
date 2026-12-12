@@ -114,7 +114,10 @@ final class ThemeAccentAssertions {
                     .contains("color:" + link + ";")
                     .doesNotContain("color:" + accent + ";", "color:" + notAccent + ";");
         }
-        Element lead = doc.selectFirst("span:matchesOwn(^1위$)");
+        Element lead = doc.select("span:matchesOwn(^위$)").stream()
+                .filter(s -> s.text().equals("1위"))
+                .findFirst()
+                .orElse(null);
         assertThat(lead).as("1위 칩").isNotNull();
         assertThat(lead.attr("style")).contains("background-color:" + star + ";", "color:" + onStar + ";");
         Element why = doc.selectFirst("strong:matchesOwn(^왜 주목받나요\\?$)");
