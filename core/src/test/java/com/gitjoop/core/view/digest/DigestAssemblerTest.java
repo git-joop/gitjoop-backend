@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
@@ -212,5 +213,75 @@ class DigestAssemblerTest {
         DigestView d = assembler.assemble(DAY, false, List.of(), null);
         assertThat(d.top10()).isEmpty();
         assertThat(d.totalCount()).isZero();
+    }
+
+    /** 1위는 직전 순위가 없어도 HAPPY다 (BE-048, 02 §6.3). */
+    @Test
+    void 표정_1위는_직전_순위가_없어도_HAPPY다() {
+        DigestView d = assembler.assemble(
+                DAY,
+                false,
+                List.of(
+                        row("new-first", 1, null, IntroVolume.FULL),
+                        row("second", 2, 1, IntroVolume.FULL),
+                        row("third", 3, 5, IntroVolume.SHORT)),
+                null);
+
+        assertThat(d.top10().getFirst().face()).isEqualTo(MoleFace.HAPPY);
+    }
+
+    /** 직전 순위가 있는 날: 직전 순위가 없는 2위 이하는 SURPRISED, 있는 카드는 BASIC. 짧은 소개 한 줄도 같다 (BE-048). */
+    @Test
+    void 표정_직전_순위가_없는_2위_이하는_SURPRISED_있으면_BASIC이다_짧은_소개도_같다() {
+        DigestView d = assembler.assemble(
+                DAY,
+                false,
+                List.of(
+                        row("first", 1, 2, IntroVolume.FULL),
+                        row("new-full", 2, null, IntroVolume.FULL),
+                        row("new-short", 3, null, IntroVolume.SHORT),
+                        row("kept-full", 4, 4, IntroVolume.FULL),
+                        row("kept-short", 5, 9, IntroVolume.SHORT)),
+                null);
+
+        assertThat(d.top10())
+                .extracting(RepoCardView::kind)
+                .containsExactly(CardKind.FULL, CardKind.FULL, CardKind.SHORT, CardKind.FULL, CardKind.SHORT);
+        assertThat(d.top10())
+                .extracting(RepoCardView::face)
+                .containsExactly(
+                        MoleFace.HAPPY, MoleFace.SURPRISED, MoleFace.SURPRISED, MoleFace.BASIC, MoleFace.BASIC);
+    }
+
+    /** 모든 카드의 직전 순위가 없는 날(첫 성공 수집한 날)은 1위 HAPPY, 나머지 모두 BASIC (BE-048). */
+    @Test
+    void 표정_첫_성공_수집한_날은_1위_HAPPY_나머지_BASIC이다() {
+        List<DigestRow> rows = IntStream.rangeClosed(1, 10)
+                .mapToObj(r -> row("r" + r, r, null, r % 2 == 0 ? IntroVolume.SHORT : IntroVolume.FULL))
+                .toList();
+
+        DigestView d = assembler.assemble(DAY, false, rows, null);
+
+        assertThat(d.top10()).extracting(RepoCardView::rankChange).containsOnlyNulls();
+        assertThat(d.top10().getFirst().face()).isEqualTo(MoleFace.HAPPY);
+        assertThat(d.top10().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.BASIC);
+    }
+
+    /** 규칙 한 곳(정적 메서드)의 모든 경우 (BE-048). */
+    @Test
+    void 표정_규칙() {
+        assertThat(DigestAssembler.face(1, true, false)).isEqualTo(MoleFace.HAPPY);
+        assertThat(DigestAssembler.face(1, false, false)).isEqualTo(MoleFace.HAPPY);
+        assertThat(DigestAssembler.face(1, false, true)).isEqualTo(MoleFace.HAPPY);
+        assertThat(DigestAssembler.face(2, false, false)).isEqualTo(MoleFace.SURPRISED);
+        assertThat(DigestAssembler.face(2, true, false)).isEqualTo(MoleFace.BASIC);
+        assertThat(DigestAssembler.face(2, false, true)).isEqualTo(MoleFace.BASIC);
+    }
+
+    /** digest 조립 밖에서 만든 카드(W10 가장 최근 소개 등)는 BASIC이다 (BE-048). */
+    @Test
+    void 표정_조립_밖에서_만든_카드는_BASIC이다() {
+        RepoCardView card = assembler.card(row("solo", 1, null, IntroVolume.FULL), DAY, CardKind.FULL);
+        assertThat(card.face()).isEqualTo(MoleFace.BASIC);
     }
 }

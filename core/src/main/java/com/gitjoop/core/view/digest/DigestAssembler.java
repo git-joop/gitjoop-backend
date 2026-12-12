@@ -3,6 +3,7 @@ package com.gitjoop.core.view.digest;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.format.DisplayText;
@@ -23,9 +24,11 @@ public class DigestAssembler {
     }
 
     public DigestView assemble(LocalDate date, boolean preview, List<DigestRow> rows, String trendingFirstFullName) {
-        List<RepoCardView> top10 = rows.stream()
-                .sorted(Comparator.comparingInt(DigestRow::rank))
-                .map(row -> card(row, date, kindOf(row)))
+        List<DigestRow> sorted =
+                rows.stream().sorted(Comparator.comparingInt(DigestRow::rank)).toList();
+        boolean firstDay = sorted.stream().allMatch(row -> row.previousRank() == null);
+        List<RepoCardView> top10 = sorted.stream()
+                .map(row -> card(row, date, kindOf(row), face(row.rank(), row.previousRank() != null, firstDay)))
                 .toList();
         DigestRow first = rows.stream()
                 .sorted(Comparator.comparingInt(DigestRow::rank))
@@ -69,7 +72,18 @@ public class DigestAssembler {
         };
     }
 
+    static MoleFace face(int rank, boolean hasPreviousRank, boolean firstDay) {
+        if (rank == 1) {
+            return MoleFace.HAPPY;
+        }
+        return hasPreviousRank || firstDay ? MoleFace.BASIC : MoleFace.SURPRISED;
+    }
+
     public RepoCardView card(DigestRow row, LocalDate date, CardKind kind) {
+        return card(row, date, kind, MoleFace.BASIC);
+    }
+
+    private RepoCardView card(DigestRow row, LocalDate date, CardKind kind, MoleFace face) {
         DisplayText.RankChange change = DisplayText.rankChange(row.previousRank(), row.rank());
         String anchorId = DisplayText.anchorId(row.owner(), row.name());
         boolean full = kind == CardKind.FULL;
@@ -86,6 +100,7 @@ public class DigestAssembler {
                 DisplayText.rankLabel(row.rank()),
                 change == null ? null : change.label(),
                 change == null ? null : change.trend(),
+                face,
                 row.todayStars() == null ? null : DisplayText.todayStars(row.todayStars()),
                 row.totalStars() == null ? null : DisplayText.totalStars(row.totalStars()),
                 DisplayText.ageLabel(row.githubCreatedAt(), date),
