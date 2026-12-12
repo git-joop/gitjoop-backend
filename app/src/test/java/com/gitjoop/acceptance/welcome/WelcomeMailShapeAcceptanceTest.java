@@ -2,29 +2,32 @@ package com.gitjoop.acceptance.welcome;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.mail.send.OutgoingMail;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Set;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * TE-015 ⑨ 모양 (F-043, DEC-33): 환영 메일이 메일 적용 방식(DESIGN.md §8)과 메일 이미지 규칙(§8.1)을 지킨다.
- * 색 기대값은 클래스패스의 실제 {@code theme/theme.yml}에서 읽는다.
+ * 색 기대값은 앱이 실제 {@code theme/theme.yml}에서 읽은 {@code ThemeView}의 light 값이다(파일 줄 순서에 기대지 않는다).
  */
 @DisplayName("F-043 환영 메일 모양")
 class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
 
     private static final LocalDate LATEST = LocalDate.of(2026, 11, 24);
     private static final String PNG_PREFIX = BASE + "/brand/png/";
+    private static final Set<Integer> SHORT_RANKS = Set.of(2, 5, 10);
+
+    @Autowired
+    ThemeView theme;
 
     /** DESIGN.md §8 "없음" 목록: 메일 앱이 지우거나 무시하는 것과 §8.1에서 쓰지 않는 것. */
     private static final String[] ABSENT = {
@@ -49,7 +52,8 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
     @DisplayName("TE-015 ⑨모양(F-043): 글자 링크 색이 theme.light.link이고 DESIGN.md §8 \"없음\" 목록이 없다")
     void linkColorAndAbsentList() throws Exception {
         OutgoingMail mail = welcomeMail();
-        String link = lightToken("link");
+        String link = theme.light().get("link");
+        assertThat(link).as("theme.yml의 colors.light.link").matches("#[0-9a-fA-F]{6}");
         Document doc = Jsoup.parse(mail.html());
 
         Elements links = doc.select("a");
@@ -67,7 +71,25 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
     @DisplayName(
             "TE-015 ⑨모양(DEC-33): 머리에 로고와 웃는 얼굴(alt=\"환영해요\"), 모든 <img>는 {site.baseUrl}/brand/png/…png + 비어 있지 않은 alt + width·height, 탑10 항목마다 표정")
     void imagesFollowMailImageRules() throws Exception {
-        OutgoingMail mail = welcomeMail();
+        publishDay(LATEST, "latest");
+        assertImagesFollowRules(subscribeAndReceiveWelcome(READER).mail(), "latest");
+    }
+
+    @Test
+    @DisplayName("TE-015 ⑨모양(DEC-33): 짧은 소개가 섞인 날에도 모든 <img> 규칙을 지키고 짧은 소개 한 줄 행까지 탑10 항목마다 40×40 표정")
+    void imagesFollowMailImageRulesWithShortIntroductions() throws Exception {
+        publishMixedDay(LATEST, "mixed", SHORT_RANKS);
+        OutgoingMail mail = subscribeAndReceiveWelcome(READER).mail();
+        for (int rank = 1; rank <= 10; rank++) {
+            String name = repo("mixed", rank);
+            assertThat(mail.html())
+                    .as("%d위 카드: 짧은 소개는 이름 한 줄, 전체 소개는 이름 ↗", rank)
+                    .contains(SHORT_RANKS.contains(rank) ? ">" + name + "</a>" : ">" + name + " ↗</a>");
+        }
+        assertImagesFollowRules(mail, "mixed");
+    }
+
+    private static void assertImagesFollowRules(OutgoingMail mail, String owner) {
         Document doc = Jsoup.parse(mail.html());
 
         Elements images = doc.select("img");
@@ -98,7 +120,7 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         assertThat(head.text()).contains("구독을 환영해요");
 
         for (int rank = 1; rank <= 10; rank++) {
-            Element name = doc.selectFirst("a[href=https://github.com/" + repo("latest", rank) + "]");
+            Element name = doc.selectFirst("a[href=https://github.com/" + repo(owner, rank) + "]");
             assertThat(name).as("%d위 레포 링크", rank).isNotNull();
             Element row = name.closest("td").parent();
             Element face = row.selectFirst("> td > img");
@@ -111,19 +133,5 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
     private OutgoingMail welcomeMail() throws Exception {
         publishDay(LATEST, "latest");
         return subscribeAndReceiveWelcome(READER).mail();
-    }
-
-    /** 실제 {@code theme/theme.yml}의 {@code colors.light.token} 값 (파일에서 처음 나오는 줄 = light 블록). */
-    private static String lightToken(String token) throws IOException {
-        String yaml;
-        try (InputStream in =
-                WelcomeMailShapeAcceptanceTest.class.getClassLoader().getResourceAsStream("theme/theme.yml")) {
-            assertThat(in).as("theme/theme.yml").isNotNull();
-            yaml = new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        Matcher m = Pattern.compile("(?m)^\\s+" + Pattern.quote(token) + ":\\s*\"(#[0-9a-fA-F]{6})\"")
-                .matcher(yaml);
-        assertThat(m.find()).as("theme.yml의 colors.light.%s", token).isTrue();
-        return m.group(1);
     }
 }

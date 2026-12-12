@@ -12,6 +12,9 @@ import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.nio.charset.StandardCharsets;
@@ -19,6 +22,7 @@ import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.stream.IntStream;
@@ -90,9 +94,26 @@ abstract class WelcomeAcceptanceSupport extends AcceptanceTest {
 
     /** 공개되지 않은 날(그 상태 그대로): 스냅샷 + 탑10 전체 소개 + 메일 준비. */
     long day(LocalDate date, DailyRunStatus status, String owner) {
+        return day(date, status, owner, Set.of());
+    }
+
+    /** 공개된 날(SENT): {@code shortRanks} 순위는 짧은 소개(AI 실패), 나머지는 전체 소개(DESIGN.md §8 짧은 소개 한 줄 행). */
+    long publishMixedDay(LocalDate date, String owner, Set<Integer> shortRanks) {
+        return day(date, DailyRunStatus.SENT, owner, shortRanks);
+    }
+
+    private long day(LocalDate date, DailyRunStatus status, String owner, Set<Integer> shortRanks) {
         long runId = data.successfulSnapshot(date, status, items(owner)).runId();
         for (int rank = 1; rank <= 10; rank++) {
-            data.fullIntroduction(runId, repo(owner, rank), rank);
+            if (shortRanks.contains(rank)) {
+                data.introduction(runId, repo(owner, rank), rank, IntroVolume.FULL, i -> {
+                    i.setVolume(IntroVolume.SHORT);
+                    i.setShortReason(ShortReason.AI_FAILED);
+                    i.setAnalysisStatus(AnalysisStatus.FAILED);
+                });
+            } else {
+                data.fullIntroduction(runId, repo(owner, rank), rank);
+            }
         }
         jdbc.update("update daily_run set preview = false where id = ?", runId);
         prepareStep.run(runId);
