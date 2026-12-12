@@ -122,6 +122,33 @@ class RepoImageRefreshTest {
     }
 
     @Test
+    void 허용_호스트와_비슷하기만_한_주소는_부르지_않는다() {
+        String[] lookalikes = {
+            "https://repository-images.githubusercontent.com.evil.example/x",
+            "https://repository-images.githubusercontent.com@evil.example/x",
+            "https://repository-images.githubusercontent.com:8443/x",
+            "https://REPOSITORY-IMAGES.GITHUBUSERCONTENT.COM/1/aaa",
+            "http://repository-images.githubusercontent.com/1/aaa",
+            "https://repository-images.githubusercontent.com"
+        };
+        long[] repoIds = new long[lookalikes.length];
+        for (int i = 0; i < lookalikes.length; i++) {
+            String name = "octo/lookalike" + i;
+            repoIds[i] = archived(name);
+            info.customImages.put(name, lookalikes[i]);
+            images.answers.put(
+                    lookalikes[i], new DownloadedImage(TestImages.opaquePng(200, 100, Color.GREEN), "image/png"));
+        }
+
+        refresher.refresh();
+
+        assertThat(images.calls).isEmpty();
+        for (long repoId : repoIds) {
+            assertThat(imageRows.findById(repoId)).isEmpty();
+        }
+    }
+
+    @Test
     void 같은_source_url이면_다시_받지_않고_바뀌면_다시_받아_content_hash가_바뀐다() {
         long cat = archived("octo/cat");
         info.customImages.put("octo/cat", IMAGE_A);
