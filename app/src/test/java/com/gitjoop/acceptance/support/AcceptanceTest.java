@@ -4,6 +4,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.web.admin.access.AdminProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,10 +12,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * 인수 테스트 기본 클래스 (TE-001). 상속하면:
@@ -29,6 +35,10 @@ import org.springframework.test.web.servlet.MockMvc;
  *   <li>외부 연동은 가짜({@link FakeTrendingClient}, {@link FakeGitHubClient}, {@link FakeLlmClient},
  *       {@link RecordingMailSender}, {@link RecordingOperatorAlerts})만 쓴다. 발송 대기는 {@link RecordingPauser}가 기록만 한다. 테스트마다 외부 네트워크 요청이 0건인지 확인한다({@link NoExternalNetworkExtension}).</li>
  * </ul>
+ *
+ * 관리 포트 요청(TE-020)은 이 클래스의 {@link #onAdminPort()}·{@link #getOnAdminPort}·{@link #postOnAdminPort}로만 만든다.
+ * MockMvc에는 실제 커넥터가 없어 받은 포트를 관리 포트 설정값({@code gitjoop.admin.port})으로 두고, {@code Host: localhost:{관리 포트}},
+ * POST에는 같은 {@code Origin}을 넣는다(gitjoop-docs#108). support 밖에서 포트를 직접 정하면 {@link AdminPortRequestGuardTest}가 실패한다.
  *
  * 하위 클래스는 같은 컨텍스트를 나눠 쓰도록 {@code @SpringBootTest} 속성이나 {@code @MockitoBean}을 더하지 않는다.
  * 실행: {@code ./gradlew :app:test} (인수 테스트만: {@code --tests 'com.gitjoop.acceptance.*'}).
@@ -73,6 +83,9 @@ public abstract class AcceptanceTest {
     @Autowired
     private DatabaseCleaner databaseCleaner;
 
+    @Autowired
+    private AdminProperties adminProperties;
+
     /** 앱 전체를 띄울 때 넘기는 설정값: 필수 값과 가짜 비밀값 배열을 통째로 넘긴다 (TE-011). */
     @DynamicPropertySource
     static void gitjoopProperties(DynamicPropertyRegistry registry) {
@@ -90,5 +103,54 @@ public abstract class AcceptanceTest {
         mailSender.reset();
         operatorAlerts.reset();
         pauser.reset();
+    }
+
+    // ── 관리 포트 요청 (TE-020) ─────────────────────────────────
+
+    protected int adminPort() {
+        return adminProperties.port();
+    }
+
+    /** 관리 포트 요청의 {@code Host} 값: {@code localhost:{관리 포트}}. */
+    protected String adminHost() {
+        return "localhost:" + adminPort();
+    }
+
+    /** 관리 포트 POST의 같은 {@code Origin} 값. */
+    protected String sameOrigin() {
+        return "http://" + adminHost();
+    }
+
+    /** 관리 포트로 들어온 요청 (MockMvc에는 실제 커넥터가 없어 받은 포트를 직접 정한다). */
+    protected RequestPostProcessor onAdminPort() {
+        return request -> {
+            request.setLocalPort(adminPort());
+            request.setServerPort(adminPort());
+            request.setServerName("localhost");
+            return request;
+        };
+    }
+
+    /** 관리 포트·{@code Host: localhost}로 GET. */
+    protected MvcResult getOnAdminPort(String path) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.get(path).with(onAdminPort()).header(HttpHeaders.HOST, adminHost()))
+                .andReturn();
+    }
+
+    /** 관리 포트·{@code Host: localhost}·같은 {@code Origin}으로 폼 POST. {@code params}는 이름, 값 순서. */
+    protected MvcResult postOnAdminPort(String path, String... params) throws Exception {
+        return postOnAdminPortWithOrigin(path, sameOrigin(), params);
+    }
+
+    /** 관리 포트·{@code Host: localhost}·주어진 {@code Origin}으로 폼 POST. {@code params}는 이름, 값 순서. */
+    protected MvcResult postOnAdminPortWithOrigin(String path, String origin, String... params) throws Exception {
+        MockHttpServletRequestBuilder request = MockMvcRequestBuilders.post(path)
+                .with(onAdminPort())
+                .header(HttpHeaders.HOST, adminHost())
+                .header(HttpHeaders.ORIGIN, origin);
+        for (int i = 0; i < params.length; i += 2) {
+            request.param(params[i], params[i + 1]);
+        }
+        return mvc.perform(request).andReturn();
     }
 }

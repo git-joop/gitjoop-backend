@@ -2,7 +2,6 @@ package com.gitjoop.acceptance.detail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
@@ -21,7 +20,6 @@ import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.mail.send.OutgoingMail;
-import com.gitjoop.web.admin.access.AdminProperties;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -122,9 +120,6 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
     @Autowired
     SendStep sendStep;
 
-    @Autowired
-    private AdminProperties adminProperties;
-
     // ── 레포 이름 ──────────────────────────────────────────────
 
     static String repo(int rank) {
@@ -221,22 +216,11 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
     // ── 관리 페이지 ─────────────────────────────────────────────
 
     /**
-     * 관리 화면의 "다시 분석" 버튼(POST). MockMvc에는 실제 커넥터가 없어 받은 포트를 관리 포트 설정값으로 두고,
-     * {@code Host}·{@code Origin}을 그 주소로 넣는다(gitjoop-docs#108). 303 이동 주소를 돌려준다.
+     * 관리 화면의 "다시 분석" 버튼(POST). 관리 포트·{@code Host}·같은 {@code Origin}으로 보낸다(AcceptanceTest 도우미,
+     * gitjoop-docs#108). 303 이동 주소를 돌려준다.
      */
     String reanalyze(LocalDate date, int rank) throws Exception {
-        int port = adminProperties.port();
-        String host = "localhost:" + port;
-        MvcResult result = mvc.perform(post("/admin/runs/" + date + "/repos/" + repo(rank) + "/reanalyze")
-                        .with(request -> {
-                            request.setLocalPort(port);
-                            request.setServerPort(port);
-                            request.setServerName("localhost");
-                            return request;
-                        })
-                        .header(HttpHeaders.HOST, host)
-                        .header(HttpHeaders.ORIGIN, "http://" + host))
-                .andReturn();
+        MvcResult result = postOnAdminPort("/admin/runs/" + date + "/repos/" + repo(rank) + "/reanalyze");
         assertThat(result.getResponse().getStatus()).as("다시 분석 POST는 303").isEqualTo(303);
         return result.getResponse().getHeader(HttpHeaders.LOCATION);
     }
