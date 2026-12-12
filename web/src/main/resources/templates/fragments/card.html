@@ -39,10 +39,31 @@
         <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
         <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
     </div>
-    <details class="intro-detail" th:if="${card.detail != null}">
+    <details class="intro-detail" th:if="${card.hasDetail}">
         <summary>자세한 분석 펼치기</summary>
-        <p class="pre-line" th:text="${card.detail}">자세한 분석 …</p>
+        <div class="detail-body">
+            <th:block th:if="${card.detailView != null}">
+                <nav class="detail-toc" aria-label="자세한 분석 목차">
+                    <p class="detail-toc__title">목차</p>
+                    <ul>
+                        <li th:each="s : ${card.detailView.sections}"><a th:href="|#${s.anchorId}|"><span class="detail-toc__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></a></li>
+                    </ul>
+                </nav>
+                <section class="detail-section" th:each="s : ${card.detailView.sections}" th:id="${s.anchorId}">
+                    <h4><span class="detail-section__num" th:text="|${s.number}.|">1.</span> <span th:text="${s.heading}">어떤 프로젝트인가요</span></h4>
+                    <p th:each="para : ${s.paragraphs}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
+                    <figure class="detail-flow" th:if="${!#lists.isEmpty(s.flow)}">
+                        <ol class="detail-flow__steps">
+                            <li class="detail-flow__step" th:each="step : ${s.flow}"><span class="detail-flow__num" th:text="${step.number}">1</span><strong class="detail-flow__name" th:text="${step.name}">설치</strong><span class="detail-flow__desc"><th:block th:replace="~{fragments/card :: inline-spans(${step.description})}"></th:block></span></li>
+                        </ol>
+                    </figure>
+                </section>
+            </th:block>
+            <p class="pre-line" th:if="${card.detailView == null}" th:text="${card.detail}">자세한 분석 …</p>
+        </div>
     </details>
 </th:block>
+
+<th:block th:fragment="inline-spans(spans)"><th:block th:each="span : ${spans}"><strong th:if="${span.bold}" th:text="${span.text}">굵게</strong><code th:if="${span.code}" th:text="${span.text}">code</code><th:block th:if="${span.plain}" th:text="${span.text}">글자</th:block></th:block></th:block>
 </body>
 </html>

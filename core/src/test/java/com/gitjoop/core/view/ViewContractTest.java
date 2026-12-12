@@ -66,7 +66,7 @@ class ViewContractTest {
                 Arguments.of(DetailView.class, "List<DetailSectionView> sections"),
                 Arguments.of(
                         DetailSectionView.class,
-                        "String anchorId, String heading, List<ParagraphView> paragraphs, List<FlowStepView> flow"),
+                        "String anchorId, String number, String heading, List<ParagraphView> paragraphs, List<FlowStepView> flow"),
                 Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
                 Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
                 Arguments.of(InlineSpan.class, "InlineKind kind, String text"),

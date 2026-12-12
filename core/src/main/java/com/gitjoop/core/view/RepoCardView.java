@@ -29,6 +29,10 @@ public record RepoCardView(
         return kind == CardKind.FULL;
     }
 
+    public boolean hasDetail() {
+        return detailView != null || detail != null;
+    }
+
     public boolean lead() {
         return rank == 1;
     }
