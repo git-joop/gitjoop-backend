@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-09 토큰 19개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-12 토큰 28개). */
     static final Map<String, String> DESIGN_LIGHT = ordered(
             "bg", "#fff8ec",
             "surface", "#fff1dc",
@@ -37,9 +37,18 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "error", "#b42318",
             "preview-text", "#5a4100",
             "preview-bg", "#fce3a6",
-            "mascot-bg", "#fff1dc");
+            "mascot-bg", "#fff1dc",
+            "tile-1", "#8a6a55",
+            "on-tile-1", "#fff8ec",
+            "tile-2", "#d8b48a",
+            "on-tile-2", "#16181d",
+            "tile-3", "#f28b9a",
+            "on-tile-3", "#16181d",
+            "tile-4", "#16181d",
+            "on-tile-4", "#fff8ec",
+            "mark", "#fce3a6");
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-09 토큰 19개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-12 토큰 28개). */
     static final Map<String, String> DESIGN_DARK = ordered(
             "bg", "#2a211c",
             "surface", "#33281f",
@@ -59,7 +68,16 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "error", "#ff8b80",
             "preview-text", "#f3d67a",
             "preview-bg", "#2c250a",
-            "mascot-bg", "#fff1dc");
+            "mascot-bg", "#fff1dc",
+            "tile-1", "#8a6a55",
+            "on-tile-1", "#fff8ec",
+            "tile-2", "#d8b48a",
+            "on-tile-2", "#16181d",
+            "tile-3", "#f28b9a",
+            "on-tile-3", "#16181d",
+            "tile-4", "#fff4e4",
+            "on-tile-4", "#2a211c",
+            "mark", "#5a4100");
 
     /** DESIGN.md §2.2 재는 쌍: 글자 7개 × 바탕 3개. */
     private static final List<String> TEXTS = List.of("text", "text-muted", "star-text", "link", "up", "down", "error");
@@ -67,25 +85,30 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
     private static final List<String> GROUNDS = List.of("bg", "surface", "paper");
 
     /** DESIGN.md §2.2 재는 쌍: 글자 / 배경. */
-    private static final List<String[]> ON_PAIRS =
-            List.of(new String[] {"on-accent", "accent"}, new String[] {"on-star", "star"}, new String[] {
-                "preview-text", "preview-bg"
-            });
+    private static final List<String[]> ON_PAIRS = List.of(
+            new String[] {"on-accent", "accent"},
+            new String[] {"on-star", "star"},
+            new String[] {"preview-text", "preview-bg"},
+            new String[] {"on-tile-1", "tile-1"},
+            new String[] {"on-tile-2", "tile-2"},
+            new String[] {"on-tile-3", "tile-3"},
+            new String[] {"on-tile-4", "tile-4"},
+            new String[] {"text", "mark"});
 
     /** WCAG 2.1 AA 글자 기준. */
     private static final double MIN_CONTRAST = 4.5;
 
     @Test
-    void 기준1_theme_yml의_라이트_색_19개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_LIGHT).hasSize(19);
+    void 기준1_theme_yml의_라이트_색_28개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_LIGHT).hasSize(28);
         assertThat(themeColors(realThemeYaml(), "light"))
                 .as("[기준1] theme.yml colors.light = DESIGN.md YAML colors.light")
                 .containsExactlyInAnyOrderEntriesOf(DESIGN_LIGHT);
     }
 
     @Test
-    void 기준1_theme_yml의_다크_색_19개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_DARK).hasSize(19);
+    void 기준1_theme_yml의_다크_색_28개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_DARK).hasSize(28);
         assertThat(themeColors(realThemeYaml(), "dark"))
                 .as("[기준1] theme.yml colors.dark = DESIGN.md YAML colors.dark")
                 .containsExactlyInAnyOrderEntriesOf(DESIGN_DARK);

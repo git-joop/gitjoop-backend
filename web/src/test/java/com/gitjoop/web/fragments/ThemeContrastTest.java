@@ -23,7 +23,7 @@ class ThemeContrastTest {
 
     /** 글자 토큰 → 그 글자가 놓이는 배경 토큰들. */
     static final Map<String, List<String>> PAIRS = Map.ofEntries(
-            Map.entry("text", SURFACES),
+            Map.entry("text", List.of("bg", "surface", "paper", "mark")),
             Map.entry("text-muted", SURFACES),
             Map.entry("star-text", SURFACES),
             Map.entry("link", SURFACES),
@@ -32,7 +32,11 @@ class ThemeContrastTest {
             Map.entry("error", SURFACES),
             Map.entry("on-accent", List.of("accent")),
             Map.entry("on-star", List.of("star")),
-            Map.entry("preview-text", List.of("preview-bg")));
+            Map.entry("preview-text", List.of("preview-bg")),
+            Map.entry("on-tile-1", List.of("tile-1")),
+            Map.entry("on-tile-2", List.of("tile-2")),
+            Map.entry("on-tile-3", List.of("tile-3")),
+            Map.entry("on-tile-4", List.of("tile-4")));
 
     static Stream<Arguments> pairs() {
         ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));

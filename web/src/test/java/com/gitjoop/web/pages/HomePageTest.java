@@ -51,7 +51,7 @@ class HomePageTest {
             "그만 받고 싶으면요?",
             "매일 받는 메일과 환영 메일의 맨 위와 맨 아래에 있는 \"수신 거부\"를 누르면 돼요.",
             "지난 메일은 어디서 보나요?",
-            "웹 아카이브의 날짜별 소개에서 볼 수 있어요.");
+            "웹 아카이브의 날짜별 소개에서 볼 수 있어요. 소개했던 레포는 레포 아카이브에서 이름이나 하는 일로 찾을 수 있어요.");
 
     @Autowired
     MockMvc mvc;
@@ -131,7 +131,7 @@ class HomePageTest {
         }
         assertThat(pairs).containsExactlyElementsOf(expected);
         assertThat(textElement(main, "구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.")).isNotNull();
-        assertThat(main.text()).doesNotContain("구독자", "후기", "레포 아카이브에서 이름이나");
+        assertThat(main.text()).doesNotContain("구독자", "후기");
         assertThat(doc.select("header a[href=/archive]")).isNotEmpty();
     }
 

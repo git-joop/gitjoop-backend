@@ -375,6 +375,18 @@ class RepoArchiveQueryTest {
     }
 
     @Test
+    void 고른_분류_코드는_category이고_없거나_모르는_코드면_빈_글자다() {
+        intro("o/a", day(1), 1);
+        describe("o/a", DescriptionCategory.AI_LLM, "에이아이");
+        flush();
+
+        assertThat(view(null, "ai-llm", null, null, null).category()).isEqualTo("ai-llm");
+        assertThat(view(null, null, null, null, null).category()).isEmpty();
+        assertThat(view(null, "Docs", null, null, null).category()).isEmpty();
+        assertThat(view(null, "nope", null, null, null).category()).isEmpty();
+    }
+
+    @Test
     void 언어는_대소문자_없이_목록의_값으로_고른다() {
         intro("o/a", day(1), 1, DailyRunStatus.SENT, 10, "Java", null);
         intro("o/b", day(2), 2, DailyRunStatus.SENT, 10, "Go", null);

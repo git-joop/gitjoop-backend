@@ -2,15 +2,82 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
 <body>
-<header th:replace="~{fragments/header :: header}"></header>
+<header th:replace="~{fragments/header :: header(reposCurrent=true)}"></header>
 <main class="page">
     <div class="container">
         <section class="section">
             <h1>깃줍이 주운 레포</h1>
-            <p th:text="${repoArchive.countLabel}">레포 42개</p>
+            <p class="muted">메일로 소개한 GitHub 레포를 레포마다 한 장씩 정리했어요.</p>
+
+            <form class="archive-search" th:unless="${repoArchive.archiveEmpty}" method="get" th:action="@{/archive}" role="search" data-archive-form>
+                <input type="hidden" name="cat" th:value="${repoArchive.category}">
+                <div class="archive-search__row">
+                    <input class="archive-search__input" type="search" name="q" aria-label="레포 찾기" placeholder="레포 이름이나 하는 일로 찾기 (예: PDF, 사진 백업)" autocomplete="off" th:value="${repoArchive.query}">
+                    <button class="button" type="submit">찾기</button>
+                </div>
+                <div class="archive-search__row">
+                    <select class="archive-search__select" name="lang" aria-label="언어">
+                        <option th:each="option : ${repoArchive.languages}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">모든 언어</option>
+                    </select>
+                    <select class="archive-search__select" name="sort" aria-label="정렬">
+                        <option th:each="option : ${repoArchive.sorts}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">최근 소개순</option>
+                    </select>
+                </div>
+            </form>
+
+            <div class="archive-results" th:unless="${repoArchive.archiveEmpty}" data-archive-results>
+                <p class="archive-results__count" aria-live="polite" data-archive-count th:text="${repoArchive.countLabel}">레포 42개</p>
+                <nav class="chips" aria-label="분류">
+                    <a class="chip" th:each="chip : ${repoArchive.categories}" th:href="${chip.url}" th:attr="aria-current=${chip.current} ? 'true' : null"><span th:text="${chip.label}">전체</span> <span class="chip__count" th:text="${chip.countLabel}">42</span></a>
+                </nav>
+
+                <ul class="repo-list" th:unless="${repoArchive.empty}">
+                    <li class="repo-row" th:each="row : ${repoArchive.rows}">
+                        <a class="repo-row__link" th:href="${row.pageUrl}">
+                            <span class="tile" th:classappend="|tile--${row.tile.tone}|" aria-hidden="true" th:text="${row.tile.letter}">A</span>
+                            <span class="repo-row__body">
+                                <span class="repo-row__top">
+                                    <span class="repo-row__name"><span class="repo-row__owner"><th:block th:each="span : ${row.owner}"><mark th:if="${span.mark}" th:text="${span.text}">o</mark><th:block th:unless="${span.mark}" th:text="${span.text}">owner</th:block></th:block> /</span> <span class="repo-row__repo"><th:block th:each="span : ${row.name}"><mark th:if="${span.mark}" th:text="${span.text}">n</mark><th:block th:unless="${span.mark}" th:text="${span.text}">name</th:block></th:block></span></span>
+                                    <span class="repo-row__stars" th:if="${row.starsLabel != null}" th:text="|★ ${row.starsLabel}|">★ 45.2k</span>
+                                </span>
+                                <span class="repo-row__summary" th:if="${!#lists.isEmpty(row.summary)}"><th:block th:each="span : ${row.summary}"><mark th:if="${span.mark}" th:text="${span.text}">s</mark><th:block th:unless="${span.mark}" th:text="${span.text}">한 문장 설명</th:block></th:block></span>
+                                <span class="repo-row__hit" th:if="${row.hit != null}"><span class="repo-row__hit-label" th:text="${row.hit.label}">주요 기능</span> <th:block th:each="span : ${row.hit.spans}"><mark th:if="${span.mark}" th:text="${span.text}">h</mark><th:block th:unless="${span.mark}" th:text="${span.text}">걸린 곳</th:block></th:block></span>
+                                <span class="repo-row__meta">
+                                    <span th:if="${row.language != null}" th:text="${row.language}">Go</span>
+                                    <span class="repo-row__tag" th:if="${row.categoryLabel != null}" th:text="${row.categoryLabel}">AI·LLM</span>
+                                    <span th:text="${row.lastIntroLabel}">마지막 소개 2026년 12월 9일</span>
+                                </span>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="empty-state" th:if="${repoArchive.empty}">
+                    <span th:replace="~{fragments/mascot :: face('basic')}"></span>
+                    <p class="empty-state__title">맞는 레포가 없어요</p>
+                    <p class="muted">다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.</p>
+                </div>
+
+                <nav class="pager" th:if="${repoArchive.pager != null}" aria-label="페이지">
+                    <a class="pager__item" th:if="${repoArchive.pager.prevUrl != null}" th:href="${repoArchive.pager.prevUrl}" aria-label="이전 페이지">←</a>
+                    <span class="pager__item pager__item--off" th:if="${repoArchive.pager.prevUrl == null}" aria-hidden="true">←</span>
+                    <a class="pager__item" th:each="link : ${repoArchive.pager.pages}" th:href="${link.url}" th:attr="aria-current=${link.current} ? 'page' : null" th:text="${link.label}">1</a>
+                    <a class="pager__item" th:if="${repoArchive.pager.nextUrl != null}" th:href="${repoArchive.pager.nextUrl}" aria-label="다음 페이지">→</a>
+                    <span class="pager__item pager__item--off" th:if="${repoArchive.pager.nextUrl == null}" aria-hidden="true">→</span>
+                </nav>
+            </div>
+
+            <div class="empty-state" th:if="${repoArchive.archiveEmpty}">
+                <span th:replace="~{fragments/mascot :: face('basic')}"></span>
+                <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
+                <a class="button" th:href="@{/subscribe}">구독하기</a>
+            </div>
         </section>
+
+        <p class="archive-box">그날 메일에서 소개한 내용을 다시 보고 싶다면 <a class="archive-box__link" th:href="${repoArchive.datesUrl}">날짜별 소개 보기 →</a></p>
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/archive.js}" defer></script>
 </body>
 </html>

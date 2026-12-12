@@ -28,6 +28,9 @@ import org.jsoup.nodes.Document;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
  * TE-014 디자인 규칙·첫 화면 인수 테스트 공용 도우미 (F-043, F-029, DEC-31, DEC-33).
@@ -38,7 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  *       선별 단계가 직전 성공 수집에서 채우므로, 표정(DEC-33)은 실제 이력에서 나온다.</li>
  *   <li>메일: 미리보기 설정은 기본값(켜짐)이라 05:00 tick이 그날을 미리보기로 고정한다. 구독자에게 가는 정기 메일을 보려면 메일 준비 뒤
  *       {@code daily_run.preview}를 끄고 08:00 tick을 돌린다(TE-008 {@code MailAcceptanceSupport}와 같은 방법).</li>
- *   <li>테마: 클래스패스 {@code theme/theme.yml}(실제 파일)을 줄 단위로 읽는다.</li>
+ *   <li>테마: 클래스패스 {@code theme/theme.yml}(실제 파일)을 SnakeYAML로 읽는다.</li>
  * </ul>
  */
 public abstract class DesignAcceptanceSupport extends AcceptanceTest {
@@ -48,8 +51,6 @@ public abstract class DesignAcceptanceSupport extends AcceptanceTest {
 
     /** 정기 메일 제목 머리. 운영자 알림({@code [깃줍 운영]})과 구분한다. */
     private static final String DAILY_SUBJECT_PREFIX = "[깃줍] ";
-
-    private static final Pattern TOKEN_LINE = Pattern.compile("^ {4}([a-z0-9-]+):\\s*\"([^\"]*)\"\\s*$");
 
     @Autowired
     protected DailyBatchRunner runner;
@@ -168,24 +169,22 @@ public abstract class DesignAcceptanceSupport extends AcceptanceTest {
         }
     }
 
-    /** {@code colors.<scheme>} 아래 토큰과 값, 파일에 적힌 순서대로. */
+    /**
+     * {@code colors.<scheme>} 아래 토큰과 값, 파일에 적힌 순서대로. SnakeYAML({@link SafeConstructor})로 읽어 끝에 주석을 단 줄·작은따옴표·따옴표
+     * 없는 값도 빠뜨리지 않고, 값이 글자가 아니면(맵·숫자 등) 실패한다. 앱의 {@code ThemeLoader}는 쓰지 않는다(검사 대상과 같은 코드로 읽지 않음).
+     */
     protected static Map<String, String> themeColors(String yaml, String scheme) {
+        Object root = new Yaml(new SafeConstructor(new LoaderOptions())).load(yaml);
+        assertThat(root).as("theme.yml 맨 위").isInstanceOf(Map.class);
+        Object colors = ((Map<?, ?>) root).get("colors");
+        assertThat(colors).as("theme.yml colors").isInstanceOf(Map.class);
+        Object schemeColors = ((Map<?, ?>) colors).get(scheme);
+        assertThat(schemeColors).as("theme.yml colors.%s", scheme).isInstanceOf(Map.class);
         Map<String, String> tokens = new LinkedHashMap<>();
-        boolean inColors = false;
-        boolean inScheme = false;
-        for (String line : yaml.split("\n", -1)) {
-            if (!line.startsWith(" ") && !line.isBlank()) {
-                inColors = line.equals("colors:");
-                inScheme = false;
-            } else if (inColors && line.matches("^ {2}[a-z]+:\\s*$")) {
-                inScheme = line.trim().equals(scheme + ":");
-            } else if (inScheme) {
-                Matcher m = TOKEN_LINE.matcher(line);
-                if (m.matches()) {
-                    tokens.put(m.group(1), m.group(2));
-                }
-            }
-        }
+        ((Map<?, ?>) schemeColors).forEach((token, value) -> {
+            assertThat(value).as("theme.yml colors.%s.%s 값은 글자", scheme, token).isInstanceOf(String.class);
+            tokens.put(String.valueOf(token), (String) value);
+        });
         assertThat(tokens).as("theme.yml colors.%s", scheme).isNotEmpty();
         return tokens;
     }

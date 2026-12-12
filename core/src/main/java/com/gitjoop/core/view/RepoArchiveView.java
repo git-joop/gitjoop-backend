@@ -8,6 +8,7 @@ public record RepoArchiveView(
         String query,
         String language,
         String sort,
+        String category,
         List<ChipView> categories,
         List<OptionView> languages,
         List<OptionView> sorts,
