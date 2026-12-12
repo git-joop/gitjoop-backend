@@ -57,7 +57,7 @@ class WelcomeMailSenderTest {
     };
 
     static GitjoopProperties properties(boolean previewMode) {
-        Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.REQUIRED);
+        Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.required());
         values.put("gitjoop.mail.preview-mode", String.valueOf(previewMode));
         return new Binder(new MapConfigurationPropertySource(values))
                 .bind("gitjoop", GitjoopProperties.class)

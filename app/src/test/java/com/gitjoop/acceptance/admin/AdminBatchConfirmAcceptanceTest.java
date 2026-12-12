@@ -38,7 +38,7 @@ class AdminBatchConfirmAcceptanceTest extends AdminAcceptanceSupport {
 
         assertThat(confirm.status()).isEqualTo(200);
         assertThat(confirm.view()).isEqualTo("admin/confirm");
-        AdminConfirmView view = confirm.model("confirm");
+        AdminConfirmView view = confirm.model("confirm", AdminConfirmView.class);
         assertThat(view.dateValue()).isEqualTo(YESTERDAY.toString());
         assertThat(confirm.html()).contains("name=\"confirm\"").contains("value=\"yes\"");
         AdminAccessAcceptanceTest.assertProductionBandOnTop("/admin/batch (확인)", confirm.html());

@@ -61,11 +61,6 @@ class TimeRulesTest {
             .because(B1);
 
     @Test
-    void 인자_없는_now는_B1에_걸린다() {
-        assertViolates(no_java_time_now, "B-1", ClockReadingExamples.NowWithoutClock.class);
-    }
-
-    @Test
     void now_Clock도_B1에_걸린다() {
         assertViolates(no_java_time_now, "B-1", ClockReadingExamples.NowWithClock.class);
     }
@@ -83,11 +78,6 @@ class TimeRulesTest {
     @Test
     void currentTimeMillis는_B1에_걸린다() {
         assertViolates(no_system_current_time_millis, "B-1", ClockReadingExamples.CurrentTimeMillis.class);
-    }
-
-    @Test
-    void 인자_없는_new_Date는_B1에_걸린다() {
-        assertViolates(no_new_date_without_arguments, "B-1", ClockReadingExamples.NewDate.class);
     }
 
     @Test

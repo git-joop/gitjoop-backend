@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * <ul>
  *   <li>앱 전체({@code GitjoopApplication})를 기본 프로필로 띄운다. DB는 Testcontainers {@code postgres:18}이고 Flyway가 적용된다.
  *       모든 인수 테스트가 같은 설정이라 앱과 컨테이너는 한 번만 뜬다(Spring 테스트 컨텍스트 캐시).</li>
- *   <li>필수 설정값 {@link TestGitjoopProperties#REQUIRED}와 테스트용 비밀값 {@link TestGitjoopProperties#SECRETS}를 넘긴다
+ *   <li>필수 설정값 {@link TestGitjoopProperties#required()}와 테스트용 비밀값 {@link TestGitjoopProperties#secrets()}를 넘긴다
  *       (05-tickets.md §3.2).</li>
  *   <li>스케줄러를 끈다({@code gitjoop.schedule.enabled=false}). 하루 배치는 단계나 {@code DailyBatchRunner}를 직접 부른다.</li>
  *   <li>테스트마다 DB를 비우고, 시계를 {@link MutableClock#DEFAULT_START}로, 가짜 연동을 처음 상태로 되돌린다.</li>

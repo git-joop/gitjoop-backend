@@ -188,7 +188,8 @@ class MailTemplatesTest {
                     assertThat(card.easyExplanation()).isNotNull();
                     assertThat(out).doesNotContain(card.easyExplanation());
                     assertThat(card.detail()).isNotNull();
-                    for (String line : card.detail().split("\n")) {
+                    for (String line :
+                            Pattern.compile("\n").splitAsStream(card.detail()).toList()) {
                         assertThat(out).doesNotContain(line);
                     }
                     if (card.evidenceText() != null) {

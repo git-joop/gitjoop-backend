@@ -28,7 +28,7 @@ class AdminSettingsTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-03T00:00:00Z"), CoreConfiguration.ZONE);
 
     private static GitjoopProperties properties(Map<String, String> extra) {
-        Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.REQUIRED);
+        Map<String, String> values = TestGitjoopProperties.asMap(TestGitjoopProperties.required());
         values.putAll(extra);
         return new Binder(new MapConfigurationPropertySource(values))
                 .bind("gitjoop", GitjoopProperties.class)
@@ -41,7 +41,7 @@ class AdminSettingsTest {
 
     @Test
     void 비밀값은_있으면_present이고_DTO_어디에도_값이_없다() {
-        GitjoopProperties props = properties(TestGitjoopProperties.asMap(TestGitjoopProperties.SECRETS));
+        GitjoopProperties props = properties(TestGitjoopProperties.asMap(TestGitjoopProperties.secrets()));
         AdminSettingsView settings =
                 service(props, RunEnvironment.PRODUCTION, new MockEnvironment()).settings();
 

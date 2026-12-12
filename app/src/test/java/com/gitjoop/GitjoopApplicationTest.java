@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * 앱 전체 조립: application.yml(ddl-auto: validate) 그대로 postgres:18에 Flyway V1을 적용하고 뜬다.
  * 기본 프로필에서는 미리 보기 주소가 열리지 않는다. 실제 외부 연동 빈이 만들어지므로 가짜 비밀값({@code SECRETS})도 넘긴다.
- * 필수 값과 비밀값은 하나하나 적지 않고 {@link TestGitjoopProperties#REQUIRED}·{@link TestGitjoopProperties#SECRETS} 배열을
+ * 필수 값과 비밀값은 하나하나 적지 않고 {@link TestGitjoopProperties#required()}·{@link TestGitjoopProperties#secrets()} 배열을
  * 통째로 넘긴다. {@code SECRETS}에 값을 더하면 이 테스트는 고치지 않아도 받는다 (05-tickets.md §3.2, TE-011).
  */
 @SpringBootTest(properties = "gitjoop.schedule.enabled=false") // 스케줄러를 끈다: 실제 시각 tick·외부 요청 없음 (gitjoop-docs#58)

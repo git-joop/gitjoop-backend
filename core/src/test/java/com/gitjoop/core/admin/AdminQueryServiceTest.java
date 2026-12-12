@@ -152,7 +152,7 @@ class AdminQueryServiceTest {
 
     private void deliveries(DailyRun run, DeliveryStatus status, int count) {
         for (int n = 0; n < count; n++) {
-            Subscriber s = new Subscriber("s" + (subscriberSeq++) + "@example.com", "token-" + subscriberSeq, NOW);
+            Subscriber s = new Subscriber("s" + subscriberSeq++ + "@example.com", "token-" + subscriberSeq, NOW);
             em.persist(s);
             Delivery d = Delivery.forSubscriber(run, s, NOW);
             d.setStatus(status);

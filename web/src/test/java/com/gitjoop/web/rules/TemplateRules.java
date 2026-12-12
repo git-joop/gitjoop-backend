@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -236,13 +237,13 @@ final class TemplateRules {
         }
         for (Element e : doc.getAllElements()) {
             for (Attribute a : e.attributes()) {
-                String key = a.getKey().toLowerCase().replaceFirst("^(data-)?th[:-]", "");
+                String key = a.getKey().toLowerCase(Locale.ROOT).replaceFirst("^(data-)?th[:-]", "");
                 if (key.matches("on[a-z]+")) {
                     out.add(at(FS7, path + " (" + a.getKey() + ")"));
                 }
             }
         }
-        if (html.toLowerCase().contains("javascript:")) {
+        if (html.toLowerCase(Locale.ROOT).contains("javascript:")) {
             out.add(at(FS7, path + " (javascript:)"));
         }
         return out;
@@ -376,7 +377,7 @@ final class TemplateRules {
                 if (!rule.selector().equals(":root") || !rule.media().isEmpty()) {
                     out.add(at(W3, path + " (" + rule.selector() + ": :root의 --admin-… 선언만)"));
                 }
-                for (String decl : rule.body().split(";")) {
+                for (String decl : rule.body().split(";", -1)) {
                     if (!decl.isBlank() && !decl.trim().matches("--admin-[a-z0-9-]+\\s*:\\s*[^:]+")) {
                         out.add(at(W3, path + " (" + decl.trim() + ": :root의 --admin-… 선언만)"));
                     }
@@ -398,12 +399,12 @@ final class TemplateRules {
     private static void namedColors(String declarations, String path, List<String> out) {
         Matcher m = DECLARATION.matcher(declarations);
         while (m.find()) {
-            String property = m.group(1).toLowerCase();
+            String property = m.group(1).toLowerCase(Locale.ROOT);
             if (property.startsWith("--") || !COLOR_PROPERTY.matcher(property).matches()) {
                 continue;
             }
             String value = m.group(2).replaceAll("var\\(--[a-zA-Z0-9-]+\\)", " ");
-            for (String word : value.toLowerCase().split("[^a-z]+")) {
+            for (String word : value.toLowerCase(Locale.ROOT).split("[^a-z]+", -1)) {
                 if (!word.isEmpty() && !NOT_COLOR_WORDS.contains(word)) {
                     out.add(at(W3, path + " (" + property + ": " + m.group(2).trim() + ")"));
                     break;

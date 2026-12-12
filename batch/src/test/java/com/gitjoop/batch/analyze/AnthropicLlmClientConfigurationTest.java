@@ -24,8 +24,8 @@ class AnthropicLlmClientConfigurationTest {
 
     final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(CoreConfiguration.class, AnthropicLlmClientConfiguration.class)
-            .withPropertyValues(TestGitjoopProperties.REQUIRED)
-            .withPropertyValues(TestGitjoopProperties.SECRETS);
+            .withPropertyValues(TestGitjoopProperties.required())
+            .withPropertyValues(TestGitjoopProperties.secrets());
 
     @Test
     void 앱_컨텍스트를_닫으면_AnthropicClient를_닫는다() {

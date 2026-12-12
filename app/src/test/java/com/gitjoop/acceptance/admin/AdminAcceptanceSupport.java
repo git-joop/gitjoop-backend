@@ -60,9 +60,8 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
                     result.getResponse().getHeader(HttpHeaders.LOCATION));
         }
 
-        @SuppressWarnings("unchecked")
-        <T> T model(String name) {
-            return (T) model.get(name);
+        <T> T model(String name, Class<T> type) {
+            return type.cast(model.get(name));
         }
     }
 

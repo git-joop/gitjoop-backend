@@ -129,7 +129,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
             try {
                 for (int i = 0; i < workers; i++) {
-                    executor.submit(() -> {
+                    executor.execute(() -> {
                         try {
                             AnalysisJob job;
                             while (!stopping() && (job = queue.poll()) != null) {

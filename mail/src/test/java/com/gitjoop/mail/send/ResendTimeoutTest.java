@@ -35,7 +35,7 @@ class ResendTimeoutTest {
         new ApplicationContextRunner()
                 .withUserConfiguration(CoreConfiguration.class, MailSendConfiguration.class)
                 .withBean(RestClient.Builder.class, () -> shared)
-                .withPropertyValues(TestGitjoopProperties.REQUIRED)
+                .withPropertyValues(TestGitjoopProperties.required())
                 .withPropertyValues("gitjoop.secrets.resend-api-key=re_test")
                 .run(context -> {
                     assertThat(context).hasNotFailed();

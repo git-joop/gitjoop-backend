@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.springframework.core.ParameterizedTypeReference;
@@ -81,8 +82,8 @@ class RestGitHubClient implements GitHubClient {
                 .filter(c -> "file".equals(c.type())
                         && c.name() != null
                         && CHANGELOG_NAME.matcher(c.name()).matches())
-                .min(Comparator.comparing(
-                                (ContentJson c) -> !c.name().toLowerCase().endsWith(".md"))
+                .min(Comparator.comparing((ContentJson c) ->
+                                !c.name().toLowerCase(Locale.ROOT).endsWith(".md"))
                         .thenComparing(ContentJson::name));
         if (changelog.isEmpty()) {
             return Optional.empty();

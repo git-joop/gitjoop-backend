@@ -289,7 +289,7 @@ public final class AnalysisPrompt {
             return "▲" + diff;
         }
         if (diff < 0) {
-            return "▼" + (-diff);
+            return "▼" + -diff;
         }
         return "변화 없음";
     }

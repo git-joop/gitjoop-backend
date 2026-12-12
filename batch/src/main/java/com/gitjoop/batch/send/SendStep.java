@@ -1,9 +1,10 @@
 package com.gitjoop.batch.send;
 
+import java.util.concurrent.CancellationException;
+
 public interface SendStep {
 
-    /** @throws java.util.concurrent.CancellationException 인터럽트되면. 재시작 때 이 단계를 다시 부른다 */
-    Result run(long runId);
+    Result run(long runId) throws CancellationException;
 
     record Result(int sent, int failed, int skipped) {}
 }

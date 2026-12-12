@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -85,7 +86,9 @@ class NoExternalRequestTest {
                     .andReturn()
                     .getResponse()
                     .getContentAsByteArray();
-            assertThat(new String(body, 0, 4)).as(font + "는 WOFF2 파일").isEqualTo("wOF2");
+            assertThat(new String(body, 0, 4, StandardCharsets.UTF_8))
+                    .as(font + "는 WOFF2 파일")
+                    .isEqualTo("wOF2");
         }
         for (String license : List.of("/fonts/OFL-Pretendard.txt", "/fonts/OFL-JetBrainsMono.txt")) {
             String body = mvc.perform(get(license))

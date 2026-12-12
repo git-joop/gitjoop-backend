@@ -1,14 +1,17 @@
+import net.ltgt.gradle.errorprone.errorprone
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {
     id("org.springframework.boot") version "4.2.0" apply false
     id("com.diffplug.spotless") version "8.12.0" apply false
+    id("net.ltgt.errorprone") version "5.2.0" apply false
 }
 
 subprojects {
     apply(plugin = "java-library")
     apply(plugin = "com.diffplug.spotless")
     apply(plugin = "checkstyle")
+    apply(plugin = "net.ltgt.errorprone")
 
     group = "com.gitjoop"
     version = "0.0.1-SNAPSHOT"
@@ -32,6 +35,8 @@ subprojects {
 
         "testImplementation"("org.springframework.boot:spring-boot-starter-test")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+
+        "errorprone"("com.google.errorprone:error_prone_core:2.53.0")
     }
 
     extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension> {
@@ -58,6 +63,11 @@ subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
         options.compilerArgs.add("-parameters")
+        options.compilerArgs.add("-Werror")
+        options.errorprone {
+            disableWarningsInGeneratedCode = true
+            disable("UnicodeInCode")
+        }
     }
 
     tasks.withType<Test>().configureEach {

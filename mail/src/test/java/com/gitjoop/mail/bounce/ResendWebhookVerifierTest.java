@@ -62,7 +62,8 @@ class ResendWebhookVerifierTest {
 
     @Test
     void 다른_비밀값으로_서명하면_거절한다() throws Exception {
-        String other = "whsec_" + Base64.getEncoder().encodeToString("another-secret-another-secret!".getBytes());
+        String other = "whsec_"
+                + Base64.getEncoder().encodeToString("another-secret-another-secret!".getBytes(StandardCharsets.UTF_8));
         assertThat(verifier.verify(ID, TS, svixSignature(other, ID, TS, BODY), BODY))
                 .isFalse();
     }

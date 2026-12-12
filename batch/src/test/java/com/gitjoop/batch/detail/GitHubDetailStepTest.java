@@ -138,7 +138,7 @@ class GitHubDetailStepTest {
     }
 
     Repo repo(String fullName) {
-        String[] parts = fullName.split("/");
+        String[] parts = fullName.split("/", -1);
         return repos.findByFullName(fullName)
                 .orElseGet(() -> repos.save(new Repo(parts[0], parts[1], DAY1, clock.instant())));
     }

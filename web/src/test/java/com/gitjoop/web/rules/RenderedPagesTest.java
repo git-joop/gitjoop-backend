@@ -41,10 +41,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -387,8 +389,8 @@ class RenderedPagesTest {
                 links.putIfAbsent("GET " + a.attr("href").replaceFirst("#.*", ""), r.name());
             }
             for (Element form : doc.select("form[action^=/]")) {
-                StringBuilder key =
-                        new StringBuilder(form.attr("method").toUpperCase().equals("POST") ? "POST " : "GET ");
+                StringBuilder key = new StringBuilder(
+                        form.attr("method").toUpperCase(Locale.ROOT).equals("POST") ? "POST " : "GET ");
                 key.append(form.attr("action"));
                 String sep = "?";
                 for (Element hidden : form.select("input[type=hidden]")) {
@@ -425,7 +427,9 @@ class RenderedPagesTest {
                 ? (isPost ? adminPost(path) : adminGet(path))
                 : (isPost ? post(path) : get(path));
         if (url.contains("?")) {
-            for (String pair : url.substring(url.indexOf('?') + 1).split("&")) {
+            for (String pair : Pattern.compile("&")
+                    .splitAsStream(url.substring(url.indexOf('?') + 1))
+                    .toList()) {
                 int eq = pair.indexOf('=');
                 request.param(
                         decode(eq < 0 ? pair : pair.substring(0, eq)), eq < 0 ? "" : decode(pair.substring(eq + 1)));
@@ -562,7 +566,7 @@ class RenderedPagesTest {
 
         @Test
         void FS_2() {
-            assertThat(RenderedChecks.modelTypes("pages/example", Map.of("repo", new StringBuilder("entity"))))
+            assertThat(RenderedChecks.modelTypes("pages/example", Map.of("repo", Optional.of("entity"))))
                     .singleElement()
                     .satisfies(v -> assertThat(v).startsWith("[FS-2] ").contains("pages/example", "'repo'"));
             assertThat(RenderedChecks.modelTypes(

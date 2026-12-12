@@ -7,6 +7,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -141,6 +142,6 @@ class RequiredPropertiesStartupTest {
     }
 
     private static String kebab(String field) {
-        return field.replaceAll("([A-Z])", "-$1").toLowerCase();
+        return field.replaceAll("([A-Z])", "-$1").toLowerCase(Locale.ROOT);
     }
 }

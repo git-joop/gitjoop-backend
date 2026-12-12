@@ -16,7 +16,7 @@ class BounceConfigurationTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(CoreConfiguration.class, BounceConfiguration.class)
-            .withPropertyValues(TestGitjoopProperties.REQUIRED)
+            .withPropertyValues(TestGitjoopProperties.required())
             .withPropertyValues("gitjoop.secrets.resend-webhook-secret=");
 
     @ParameterizedTest

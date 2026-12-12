@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -130,12 +131,12 @@ final class MailTemplateRules {
         List<String> out = new ArrayList<>();
         Matcher style = STYLE.matcher(withoutComments(content));
         while (style.find()) {
-            for (String declaration : style.group(1).replace("|", "").split(";")) {
+            for (String declaration : style.group(1).replace("|", "").split(";", -1)) {
                 int colon = declaration.indexOf(':');
                 if (colon < 0) {
                     continue;
                 }
-                String property = declaration.substring(0, colon).trim().toLowerCase();
+                String property = declaration.substring(0, colon).trim().toLowerCase(Locale.ROOT);
                 if (!COLOR_PROPERTY.matcher(property).matches()) {
                     continue;
                 }
@@ -144,8 +145,9 @@ final class MailTemplateRules {
                 boolean bad = value.contains("${")
                         || value.contains("#")
                         || COLOR_FUNCTION.matcher(value).find();
-                for (String word :
-                        value.toLowerCase().replaceAll("[0-9.]+", " ").split("[^a-z]+")) {
+                for (String word : value.toLowerCase(Locale.ROOT)
+                        .replaceAll("[0-9.]+", " ")
+                        .split("[^a-z]+", -1)) {
                     bad |= !word.isEmpty() && !NOT_COLOR_WORDS.contains(word);
                 }
                 if (bad) {
@@ -169,7 +171,7 @@ final class MailTemplateRules {
             for (Element e : doc.getAllElements()) {
                 for (Attribute a : e.attributes()) {
                     if (a.getKey()
-                            .toLowerCase()
+                            .toLowerCase(Locale.ROOT)
                             .replaceFirst("^(data-)?th[:-]", "")
                             .matches("on[a-z]+")) {
                         out.add(at(FS7, path + " (" + a.getKey() + ")"));
@@ -177,7 +179,7 @@ final class MailTemplateRules {
                 }
             }
         }
-        if (text.toLowerCase().contains("javascript:")) {
+        if (text.toLowerCase(Locale.ROOT).contains("javascript:")) {
             out.add(at(FS7, path + " (javascript:)"));
         }
         return out;

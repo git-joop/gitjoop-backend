@@ -28,12 +28,12 @@ public final class TestGitjoopProperties {
     public static final String FROM_ADDRESS = "gitjoop.mail.from-address=" + FROM_ADDRESS_VALUE;
 
     /** 필수 값 3개. */
-    public static final String[] REQUIRED = {PUBLIC_BASE_URL, OPERATOR_ADDRESS, FROM_ADDRESS};
+    private static final String[] REQUIRED = {PUBLIC_BASE_URL, OPERATOR_ADDRESS, FROM_ADDRESS};
 
     /**
-     * 가짜 비밀값 (05-tickets.md §3.2). local이 아닌 프로필로 앱 전체를 띄우는 테스트는 {@link #REQUIRED}와 함께 넘긴다.
+     * 가짜 비밀값 (05-tickets.md §3.2). local이 아닌 프로필로 앱 전체를 띄우는 테스트는 {@link #required()}와 함께 넘긴다.
      * 비밀값을 검증하는 구현 티켓(BE-004·005·008·009·031)은 자기 키를 여기에 더한다. 앱 전체를 띄우는 테스트
-     * ({@code GitjoopApplicationTest}·{@code RequiredPropertiesStartupTest}·인수 테스트 기본 클래스)는 {@link #SECRETS}
+     * ({@code GitjoopApplicationTest}·{@code RequiredPropertiesStartupTest}·인수 테스트 기본 클래스)는 {@link #secrets()}
      * 배열을 통째로 넘기므로, 배열에 더하기만 하면 그 테스트들은 고치지 않아도 새 값을 받는다 (TE-011).
      */
     public static final String RESEND_API_KEY = "gitjoop.secrets.resend-api-key=test-resend-key";
@@ -52,13 +52,23 @@ public final class TestGitjoopProperties {
 
     public static final String DISCORD_WEBHOOK_URL = "gitjoop.secrets.discord-webhook-url=" + DISCORD_WEBHOOK_URL_VALUE;
 
-    public static final String[] SECRETS = {
+    private static final String[] SECRETS = {
         RESEND_API_KEY, GITHUB_TOKEN, ANTHROPIC_API_KEY, RESEND_WEBHOOK_SECRET, DISCORD_WEBHOOK_URL
     };
 
     private TestGitjoopProperties() {}
 
-    /** {@link #REQUIRED} 뒤에 {@link #SECRETS}를 이은 새 배열. local이 아닌 프로필로 앱 전체를 띄울 때 넘기는 값. */
+    /** 필수 값 3개를 담은 새 배열. */
+    public static String[] required() {
+        return REQUIRED.clone();
+    }
+
+    /** 가짜 비밀값을 담은 새 배열. */
+    public static String[] secrets() {
+        return SECRETS.clone();
+    }
+
+    /** {@link #required()} 뒤에 {@link #secrets()}를 이은 새 배열. local이 아닌 프로필로 앱 전체를 띄울 때 넘기는 값. */
     public static String[] requiredAndSecrets() {
         return Stream.concat(Arrays.stream(REQUIRED), Arrays.stream(SECRETS)).toArray(String[]::new);
     }

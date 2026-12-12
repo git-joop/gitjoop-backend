@@ -2,11 +2,16 @@ package com.gitjoop.batch.schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.batch.analyze.AnalyzeStep;
+import com.gitjoop.batch.collect.CollectStep;
+import com.gitjoop.batch.detail.DetailStep;
+import com.gitjoop.batch.send.SendStep;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
@@ -41,13 +46,11 @@ class BatchCodeRulesTest {
     }
 
     @Test
-    void 단계_인터페이스_Javadoc에_CancellationException_계약이_있다() {
-        for (String step :
-                List.of("collect/CollectStep", "detail/DetailStep", "analyze/AnalyzeStep", "send/SendStep")) {
-            String source = read(MAIN.resolve(step + ".java"));
-            assertThat(source)
-                    .as(step)
-                    .containsPattern("@throws\\s+(java\\.util\\.concurrent\\.)?CancellationException");
+    void 단계_인터페이스_run이_CancellationException을_선언한다() throws NoSuchMethodException {
+        for (Class<?> step : List.of(CollectStep.class, DetailStep.class, AnalyzeStep.class, SendStep.class)) {
+            assertThat(step.getMethod("run", long.class).getExceptionTypes())
+                    .as(step.getName())
+                    .contains(CancellationException.class);
         }
     }
 

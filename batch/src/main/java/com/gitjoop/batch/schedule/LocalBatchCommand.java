@@ -49,7 +49,7 @@ public class LocalBatchCommand implements ApplicationRunner {
     List<LocalDate> dates(List<String> values) {
         List<LocalDate> dates = new ArrayList<>();
         for (String value : values == null ? List.<String>of() : values) {
-            for (String part : value.split(",")) {
+            for (String part : value.split(",", -1)) {
                 if (!part.isBlank()) {
                     dates.add(LocalDate.parse(part.strip()));
                 }

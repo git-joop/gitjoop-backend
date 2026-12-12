@@ -1,6 +1,7 @@
 package com.gitjoop.acceptance.support;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.net.ProxySelector;
@@ -23,8 +24,10 @@ import org.testcontainers.DockerClientFactory;
  */
 public final class NetworkGuard extends ProxySelector {
 
-    private static final Proxy BLACKHOLE_HTTP = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", 1));
-    private static final Proxy BLACKHOLE_SOCKS = new Proxy(Proxy.Type.SOCKS, new InetSocketAddress("127.0.0.1", 1));
+    private static final Proxy BLACKHOLE_HTTP =
+            new Proxy(Proxy.Type.HTTP, new InetSocketAddress(InetAddress.getLoopbackAddress(), 1));
+    private static final Proxy BLACKHOLE_SOCKS =
+            new Proxy(Proxy.Type.SOCKS, new InetSocketAddress(InetAddress.getLoopbackAddress(), 1));
     private static final Set<String> LOOPBACK = Set.of("localhost", "127.0.0.1", "::1", "[::1]", "0:0:0:0:0:0:0:1");
 
     private static final NetworkGuard INSTANCE = new NetworkGuard();

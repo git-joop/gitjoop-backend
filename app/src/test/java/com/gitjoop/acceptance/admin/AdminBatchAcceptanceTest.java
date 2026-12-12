@@ -88,7 +88,7 @@ class AdminBatchAcceptanceTest extends AdminAcceptanceSupport {
     @Test
     @DisplayName("F-037: 시계를 그날 07:50 이후로 두고 실행해도 소개에 DEADLINE_PASSED가 없다 (관리 실행은 07:50 마감 없음)")
     void noDeadlineForAdminRun() throws Exception {
-        AdminSettingsView settings = adminGet("/admin/settings").model("settings");
+        AdminSettingsView settings = adminGet("/admin/settings").model("settings", AdminSettingsView.class);
         assertThat(settings.deadlineEnabled())
                 .as("이 앱은 07:50 마감 설정이 켜져 있다 (정기 배치는 마감을 본다)")
                 .isTrue();

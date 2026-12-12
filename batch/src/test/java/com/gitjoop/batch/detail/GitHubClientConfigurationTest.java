@@ -24,7 +24,7 @@ class GitHubClientConfigurationTest {
     final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(RestClientAutoConfiguration.class))
             .withUserConfiguration(Properties.class, GitHubClientConfiguration.class, LocalGitHubClient.class)
-            .withPropertyValues(TestGitjoopProperties.REQUIRED);
+            .withPropertyValues(TestGitjoopProperties.required());
 
     @Test
     void local이_아니고_토큰이_있으면_실제_클라이언트를_쓴다() {

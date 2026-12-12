@@ -28,7 +28,7 @@ class AdminAccessFilterOrderTest {
     void 관리_접속_필터는_문자_인코딩_필터_뒤_다른_필터보다_먼저다() {
         assertThat(filters).hasSizeGreaterThan(2);
         for (Filter filter : filters) {
-            if (filter == adminAccess) {
+            if (filter.equals(adminAccess)) {
                 continue;
             }
             if (filter instanceof CharacterEncodingFilter) {
