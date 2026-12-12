@@ -49,12 +49,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /**
  * BE-062 수용 기준: 05:00 tick이 오늘 행을 {@code COLLECTING}으로 새로 만들 때만 배치 시작 외부 연동 확인
  * ({@link IntegrationCheckService#checkOnBatchStart})을 별도 실행기에 맡긴다. 확인 서비스는 가짜(Mockito), 실행기는 동기
  * 실행기({@link BatchStartCheckExecutor#sync()})이고, "멈춘 확인"만 실제 스레드 실행기로 본다. 상태 전이는 실제 DB.
+ * 컨텍스트는 {@link DailyBatchRunnerTest}와 같은 것을 쓰고(DB 연결 수를 늘리지 않음), 러너는 같은 빈과 가짜 확인 서비스로 만든다.
  */
 @SpringBootTest(
         classes = RunnerTestApplication.class,
@@ -69,10 +69,8 @@ class BatchStartCheckTest {
 
     static final LocalDate TODAY = LocalDate.of(2026, 12, 1);
 
-    @MockitoBean
-    IntegrationCheckService check;
+    final IntegrationCheckService check = mock(IntegrationCheckService.class);
 
-    @Autowired
     DailyBatchRunner runner;
 
     @Autowired
@@ -97,6 +95,7 @@ class BatchStartCheckTest {
     void clean() {
         new DatabaseCleaner(jdbc).clean();
         steps.reset();
+        runner = runnerWith(BatchStartCheckExecutor.sync());
     }
 
     private void at(String time) {
@@ -128,7 +127,9 @@ class BatchStartCheckTest {
     }
 
     private DailyBatchRunner runnerWith(BatchStartCheckExecutor executor) {
-        return runnerWith(executor, context.getBeanProvider(IntegrationCheckService.class));
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("integrationCheckService", check);
+        return runnerWith(executor, beans.getBeanProvider(IntegrationCheckService.class));
     }
 
     @Test

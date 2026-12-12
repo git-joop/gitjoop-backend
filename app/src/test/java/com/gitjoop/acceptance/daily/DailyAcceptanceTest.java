@@ -11,6 +11,7 @@ import com.gitjoop.batch.analyze.AnalyzeStep;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.detail.DetailStep;
+import com.gitjoop.batch.schedule.BatchStartCheckExecutor;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
 import com.gitjoop.batch.schedule.DailyRunTransitions;
 import com.gitjoop.batch.select.SelectStep;
@@ -26,6 +27,7 @@ import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.RunAlertRepository;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.mail.check.IntegrationCheckService;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.send.DailyMailService;
 import com.gitjoop.mail.send.MailSender;
@@ -34,6 +36,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -114,6 +117,12 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
     @Autowired
     private PlatformTransactionManager transactionManager;
 
+    @Autowired
+    private ObjectProvider<IntegrationCheckService> integrationCheck;
+
+    @Autowired
+    private BatchStartCheckExecutor startCheckExecutor;
+
     // ── 준비 ─────────────────────────────────────────────────
 
     /**
@@ -186,7 +195,9 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 runAlerts,
                 digests,
                 clock,
-                properties);
+                properties,
+                integrationCheck,
+                startCheckExecutor);
     }
 
     /** 설정의 미리보기 값만 바꾼 {@link DefaultPrepareStep}. 실제 빈처럼 한 트랜잭션에서 돈다. */
