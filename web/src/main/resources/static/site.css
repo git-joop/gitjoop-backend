@@ -1061,9 +1061,6 @@
 
 .repo-row__meta > * {
     position: relative;
-}
-
-.repo-row__meta > * {
     white-space: nowrap;
 }
 
@@ -1216,17 +1213,15 @@
     position: relative;
 }
 
-.repo-head__meta > *,
-.repo-head__topic {
+.repo-head__meta > :not(:last-child) {
+    margin-right: var(--space-5);
     white-space: nowrap;
 }
 
-.repo-head__meta > :has(.repo-head__topic) {
-    white-space: normal;
-}
-
-.repo-head__meta > :not(:last-child) {
-    margin-right: var(--space-5);
+.repo-head__topic {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .repo-head__meta > :not(:last-child)::after {
@@ -1242,6 +1237,7 @@
     border-radius: var(--radius-sm);
     background: var(--surface);
     font-size: 0.75rem;
+    white-space: nowrap;
 }
 
 .repo-head__github {

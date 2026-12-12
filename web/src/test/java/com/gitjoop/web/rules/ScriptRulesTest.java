@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 자바스크립트 파일 검사 (FE-016, 06-code-rules.md FS-8, 03-frontend-stack.md §2). {@code static/} 아래 모든 {@code .js}에서 주석을
@@ -72,6 +73,15 @@ class ScriptRulesTest {
             }
         }
         return out;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"th:src=\"\"", "th:src=\"@{}\""})
+    void FS_7_th_src가_빈_script는_앞쪽_메시지로_실패한다(String src) {
+        assertThat(ScriptTable.violations(
+                        "pages/repo-archive.html", "<body><script " + src + " defer></script></body>"))
+                .containsExactly(TemplateRules.FS7 + " 위치: pages/repo-archive.html (<script>의 th:src가 빔)")
+                .allSatisfy(m -> assertThat(m).doesNotContain(": 은"));
     }
 
     @Test

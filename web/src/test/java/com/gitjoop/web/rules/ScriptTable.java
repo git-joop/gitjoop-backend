@@ -37,7 +37,11 @@ public final class ScriptTable {
                 out.add(TemplateRules.at(TemplateRules.FS7, path + " (<script>에 defer·type=\"module\" 없음)"));
             }
             String src = TemplateRules.scriptSource(script);
-            if (!script.hasAttr("th:src") || src.isEmpty()) {
+            if (!script.hasAttr("th:src")) {
+                continue;
+            }
+            if (src.isEmpty()) {
+                out.add(TemplateRules.at(TemplateRules.FS7, path + " (<script>의 th:src가 빔)"));
                 continue;
             }
             String file = src.startsWith("/js/") ? src.substring("/js/".length()) : src;

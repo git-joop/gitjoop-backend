@@ -287,8 +287,11 @@ class RepoArchivePageTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"/archive, repo-row__meta", "/_test/pages/repo?scenario=repo, repo-head__meta"})
-    void 작은_글자_줄의_점은_앞_칸_끝의_after이고_칸은_끊지_않는다(String path, String meta) throws Exception {
+    @CsvSource({
+        "/archive, repo-row__meta, '> *'",
+        "/_test/pages/repo?scenario=repo, repo-head__meta, '> :not(:last-child)'"
+    })
+    void 작은_글자_줄의_점은_앞_칸_끝의_after이고_칸은_끊지_않는다(String path, String meta, String unbroken) throws Exception {
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(chosen());
         String html = mvc.perform(get(path)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         String css = RenderedCss.withoutComments(RenderedCss.linked(mvc, html, UnaryOperator.identity()));
@@ -297,8 +300,30 @@ class RepoArchivePageTest {
                 .isEqualTo("\"·\"");
         assertThat(RenderedCss.declaration(css, "." + meta + " > :not(:last-child)::after", "left"))
                 .isEqualTo("100%");
-        assertThat(css).containsPattern("\\." + meta + " > \\*[^{]*\\{\\s*white-space: nowrap;");
+        assertThat(RenderedCss.declaration(css, "." + meta + " " + unbroken, "white-space"))
+                .isEqualTo("nowrap");
         assertThat(css).doesNotContainPattern("\\." + meta + "[^{]*::before\\s*\\{[^}]*content:\\s*\"·\"");
+    }
+
+    @Test
+    void 레포_상세_머리_줄은_언어와_분류를_끊지_않고_토픽은_사이에서_접으며_줄보다_긴_토픽만_안에서_끊는다() throws Exception {
+        String html = mvc.perform(get("/_test/pages/repo?scenario=repo"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        String css = RenderedCss.withoutComments(RenderedCss.linked(mvc, html, UnaryOperator.identity()));
+
+        assertThat(RenderedCss.declaration(css, ".repo-head__tag", "white-space"))
+                .isEqualTo("nowrap");
+        assertThat(RenderedCss.rule(css, ".repo-head__topic")).doesNotContain("white-space");
+        assertThat(RenderedCss.declaration(css, ".repo-head__topic", "display")).isEqualTo("inline-block");
+        assertThat(RenderedCss.declaration(css, ".repo-head__topic", "max-width"))
+                .isEqualTo("100%");
+        assertThat(RenderedCss.declaration(css, ".repo-head__topic", "overflow-wrap"))
+                .isEqualTo("anywhere");
+        assertThat(css).doesNotContainPattern("\\.repo-head__topic[^{]*\\{[^}]*white-space:\\s*nowrap");
+        assertThat(css).doesNotContainPattern("\\.repo-head__meta > \\*[^{]*\\{[^}]*white-space");
+        assertThat(css).doesNotContain(":has(");
     }
 
     @Test
