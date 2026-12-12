@@ -6,6 +6,7 @@
 <main class="page">
     <div class="container">
         <section class="section">
+            <span th:replace="~{fragments/mascot :: face('basic')}"></span>
             <h1>주울 게 없는 곳이에요</h1>
             <p>주소를 다시 확인해 주세요. <span class="muted num">(404)</span></p>
             <p><a class="button" th:href="@{/archive}">아카이브로</a></p>

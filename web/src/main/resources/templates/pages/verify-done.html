@@ -6,6 +6,7 @@
 <main class="page">
     <div class="container">
         <section class="section">
+            <span th:replace="~{fragments/mascot :: face('happy')}"></span>
             <h1>구독이 완료됐어요</h1>
             <p th:unless="${previewMode}">다음 아침 8시 메일부터 주운 레포를 보내 드릴게요.</p>
             <p th:if="${previewMode}">정식 발송이 시작되면 아침 8시에 보내 드려요.</p>

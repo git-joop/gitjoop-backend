@@ -1,0 +1,114 @@
+package com.gitjoop.web.pages;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.gitjoop.web.WebSliceTest;
+import java.nio.charset.StandardCharsets;
+import java.util.stream.Stream;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+
+/**
+ * FE-008 수용 기준: W4에 웃는 얼굴, W12·500·W8 빈 목록·레포가 0개인 날에 기본 얼굴(88px, 둥근 판 안, alt="")이 제목 위에 있고, W9·W10의
+ * 순위 목록에는 표정 그림이 없다. 화면의 모든 img src는 앱 안 주소(/로 시작)다 (DESIGN.md §5.3·§5.5, 04 §7.4·§7.5).
+ */
+@WebSliceTest
+class MoleFacePagesTest {
+
+    static final String HAPPY = "/brand/svg/mole-face-happy.svg";
+    static final String BASIC = "/brand/svg/mole-face-basic.svg";
+
+    @Autowired
+    MockMvc mvc;
+
+    Document render(String path) throws Exception {
+        return Jsoup.parse(mvc.perform(get(path))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    static String subscribePage(String template) {
+        return SubscribePageProbeController.PATH + template + "?scenario=default";
+    }
+
+    static String archivePage(String page, String scenario) {
+        return ArchivePageProbeController.PATH + page + "?scenario=" + scenario;
+    }
+
+    static Stream<Arguments> 얼굴이_있는_화면() {
+        return Stream.of(
+                Arguments.of("W4", subscribePage("pages/verify-done"), HAPPY, "h1"),
+                Arguments.of("W12", subscribePage("error/404"), BASIC, "h1"),
+                Arguments.of("500", subscribePage("error/500"), BASIC, "h1"),
+                Arguments.of("W8 빈 목록", archivePage("archive-list", "empty"), BASIC, "p"),
+                Arguments.of("W9 레포 0개", archivePage("archive-detail", "no-rows"), BASIC, "p"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("얼굴이_있는_화면")
+    void 표정_그림이_둥근_판_안에_꾸밈_그림으로_글_위에_있다(String name, String path, String src, String next) throws Exception {
+        Elements faces = render(path).select("main img[src^=/brand/svg/mole-face-]");
+        assertThat(faces).as(name).hasSize(1);
+        Element img = faces.first();
+        assertThat(img.attr("src")).isEqualTo(src);
+        assertThat(img.hasAttr("alt")).isTrue();
+        assertThat(img.attr("alt")).isEmpty();
+        assertThat(img.attr("width")).isEqualTo("88");
+        assertThat(img.attr("height")).isEqualTo("88");
+        Element disc = img.parent();
+        assertThat(disc).isNotNull();
+        assertThat(disc.hasClass("mascot")).isTrue();
+        Element after = disc.nextElementSibling();
+        assertThat(after).as(name + " 그림 뒤").isNotNull();
+        assertThat(after.tagName()).isEqualTo(next);
+    }
+
+    static Stream<Arguments> 표정이_없는_화면() {
+        return Stream.of(
+                Arguments.of(archivePage("archive-detail", "full")),
+                Arguments.of(archivePage("archive-detail", "small")),
+                Arguments.of(archivePage("repo", "with-intro")),
+                Arguments.of(archivePage("repo", "no-intro")),
+                Arguments.of(archivePage("archive-list", "list")));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("표정이_없는_화면")
+    void W9_W10_W8_목록에는_표정_그림이_없다(String path) throws Exception {
+        assertThat(render(path).select("main img")).isEmpty();
+    }
+
+    static Stream<Arguments> 모든_화면() {
+        return Stream.concat(
+                Stream.concat(얼굴이_있는_화면().map(a -> Arguments.of(a.get()[1])), 표정이_없는_화면()),
+                Stream.of(
+                        Arguments.of(SubscribePageProbeController.PATH + "pages/subscribe?scenario=no-errors"),
+                        Arguments.of(archivePage("home", "latest"))));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("모든_화면")
+    void 모든_img와_source는_앱_안_주소이고_머리에_로고_그림이_있다(String path) throws Exception {
+        Document page = render(path);
+        assertThat(page.select("img"))
+                .isNotEmpty()
+                .allSatisfy(img -> assertThat(img.attr("src")).matches("/[^/].*"));
+        assertThat(page.select("source"))
+                .allSatisfy(s -> assertThat(s.attr("srcset")).matches("/[^/].*"));
+        Elements logo = page.select("header.site-header picture img");
+        assertThat(logo).hasSize(1);
+        assertThat(logo.attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
+        assertThat(logo.attr("alt")).isEqualTo("깃줍");
+    }
+}

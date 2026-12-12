@@ -1,24 +1,30 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<article class="card" th:fragment="full-card(card)" th:id="${card.anchorId}">
-    <p class="small"><span th:replace="~{fragments/rank :: rank(${card})}"></span></p>
-    <h3 class="pre-line" th:if="${card.hook != null}" th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</h3>
-    <p><a th:href="${card.githubUrl}" th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
-    <p class="muted small num"
-       th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
-    <th:block th:replace="~{fragments/card :: intro-body(${card})}"></th:block>
-    <p class="small"><a th:href="${card.repoPageUrl}">이 레포의 지난 소개 →</a></p>
-</article>
-
-<div class="row" th:fragment="short-line(card)" th:id="${card.anchorId}">
+<li class="rank-item rank-item--full" th:fragment="full-card(card)" th:id="${card.anchorId}">
     <span th:replace="~{fragments/rank :: rank(${card})}"></span>
-    <a th:href="${card.githubUrl}" th:text="${card.fullName}">owner/repo-a</a>
-    <span class="muted small num" th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}|">★ 오늘 +2,104 · 총 45.2k</span>
-</div>
+    <article class="rank-item__body card">
+        <p class="card__change small" th:if="${card.rankChange != null}"><span th:replace="~{fragments/rank :: rank-change(${card})}"></span></p>
+        <h3 class="card__hook pre-line" th:if="${card.hook != null}" th:classappend="${card.lead} ? 'card__hook--lead' : ''" th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</h3>
+        <p class="card__repo"><a class="card__name" th:href="${card.githubUrl}" th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
+        <p class="muted small tnum"
+           th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
+        <th:block th:replace="~{fragments/card :: intro-body(${card})}"></th:block>
+        <p class="small"><a th:href="${card.repoPageUrl}">이 레포의 지난 소개 →</a></p>
+    </article>
+</li>
+
+<li class="rank-item rank-item--short" th:fragment="short-line(card)" th:id="${card.anchorId}">
+    <span th:replace="~{fragments/rank :: rank(${card})}"></span>
+    <div class="rank-item__body short-row">
+        <span th:replace="~{fragments/rank :: rank-change(${card})}"></span>
+        <a class="card__name" th:href="${card.githubUrl}" th:text="${card.fullName}">owner/repo-a</a>
+        <span class="small tnum" th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}|">★ 오늘 +2,104 · 총 45.2k</span>
+    </div>
+</li>
 
 <article class="card" th:fragment="intro-card(card)" th:id="${card.anchorId}">
-    <h3 class="pre-line" th:if="${card.hook != null}" th:text="${card.hook}">hook</h3>
+    <h3 class="card__hook pre-line" th:if="${card.hook != null}" th:text="${card.hook}">hook</h3>
     <th:block th:replace="~{fragments/card :: intro-body(${card})}"></th:block>
 </article>
 

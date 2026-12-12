@@ -3,22 +3,27 @@
 <body>
 <section class="digest" th:fragment="digest(digest, standalone)">
     <div class="section">
-        <h1 th:if="${standalone}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
-        <h2 th:unless="${standalone}" class="num" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
-        <p class="muted num" th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</p>
+        <h1 th:if="${standalone}" class="tnum" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
+        <h2 th:unless="${standalone}" class="tnum" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
+        <p class="muted tnum" th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</p>
     </div>
     <section class="section" th:if="${!#lists.isEmpty(digest.top10)}">
         <h2 class="section__title">오늘의 탑10</h2>
-        <th:block th:each="card : ${digest.top10}">
-            <th:block th:if="${card.full}">
-                <article th:replace="~{fragments/card :: full-card(${card})}"></article>
+        <ol class="rank-list">
+            <th:block th:each="card : ${digest.top10}">
+                <th:block th:if="${card.full}">
+                    <li th:replace="~{fragments/card :: full-card(${card})}"></li>
+                </th:block>
+                <th:block th:unless="${card.full}">
+                    <li th:replace="~{fragments/card :: short-line(${card})}"></li>
+                </th:block>
             </th:block>
-            <th:block th:unless="${card.full}">
-                <div th:replace="~{fragments/card :: short-line(${card})}"></div>
-            </th:block>
-        </th:block>
+        </ol>
     </section>
-    <p class="section muted" th:if="${#lists.isEmpty(digest.top10)}">오늘은 주울 게 없었어요</p>
+    <div class="section" th:if="${#lists.isEmpty(digest.top10)}">
+        <span th:replace="~{fragments/mascot :: face('basic')}"></span>
+        <p class="muted">오늘은 주울 게 없었어요</p>
+    </div>
 </section>
 </body>
 </html>

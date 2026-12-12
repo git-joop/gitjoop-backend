@@ -8,11 +8,16 @@
     <meta name="robots" content="noindex" th:if="${meta.noindex}">
     <meta name="color-scheme" content="light dark">
     <style th:inline="css">
+        @font-face { font-family: [(${theme.displayFace})]; font-style: normal; font-weight: 400; font-display: swap; src: url("[(@{/fonts/display-regular.woff2})]") format("woff2"); }
         @font-face { font-family: [(${theme.webFace})]; font-style: normal; font-weight: 400; font-display: swap; src: url("[(@{/fonts/web-regular.woff2})]") format("woff2"); }
         @font-face { font-family: [(${theme.webFace})]; font-style: normal; font-weight: 700; font-display: swap; src: url("[(@{/fonts/web-bold.woff2})]") format("woff2"); }
+        @font-face { font-family: [(${theme.monoFace})]; font-style: normal; font-weight: 400; font-display: swap; src: url("[(@{/fonts/mono-regular.woff2})]") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+        @font-face { font-family: [(${theme.monoFace})]; font-style: normal; font-weight: 700; font-display: swap; src: url("[(@{/fonts/mono-bold.woff2})]") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
         :root {
             [# th:each="token : ${theme.light}"]--[(${token.key})]: [(${token.value})];
-            [/]--font-web: [(${theme.fontWeb})];
+            [/]--font-display: [(${theme.fontDisplay})];
+            --font-web: [(${theme.fontWeb})];
+            --font-mono: [(${theme.fontMono})];
         }
         @media (prefers-color-scheme: dark) {
             :root {
@@ -23,6 +28,10 @@
     </style>
     <link rel="stylesheet" th:href="@{/base.css}">
     <link rel="stylesheet" th:href="@{/site.css}">
-    <link rel="icon" href="data:,">
+    <link rel="icon" type="image/png" sizes="16x16" th:href="@{/brand/png/favicon-16.png}">
+    <link rel="icon" type="image/png" sizes="32x32" th:href="@{/brand/png/favicon-32.png}">
+    <link rel="icon" type="image/png" sizes="48x48" th:href="@{/brand/png/favicon-48.png}">
+    <link rel="apple-touch-icon" th:href="@{/brand/png/apple-touch-icon-180.png}">
+    <link rel="manifest" th:href="@{/site.webmanifest}">
 </head>
 </html>

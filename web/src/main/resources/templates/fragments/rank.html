@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<span class="rank" th:fragment="rank(card)"><span class="rank__label num" th:text="${card.rankLabel}">3위</span>
-    <span th:replace="~{:: rank-change(${card})}"></span></span>
+<span class="rank-chip" th:fragment="rank(card)" th:classappend="${card.lead} ? 'rank-chip--lead' : ''"><span class="rank-chip__num num" th:text="${card.rank}">3</span><span class="rank-chip__unit">위</span></span>
 
 <span class="rank-change num" th:fragment="rank-change(card)" th:if="${card.rankChange != null}"
       th:classappend="${card.trendClass}"

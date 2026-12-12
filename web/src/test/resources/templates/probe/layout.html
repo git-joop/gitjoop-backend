@@ -9,6 +9,7 @@
         <section class="section" id="cards">
             <article class="card" th:each="card : ${cards}" th:id="${card.anchorId}">
                 <span th:replace="~{fragments/rank :: rank(${card})}"></span>
+                <span th:replace="~{fragments/rank :: rank-change(${card})}"></span>
                 <a th:href="${card.githubUrl}" th:text="${card.fullName}">owner/name</a>
             </article>
         </section>

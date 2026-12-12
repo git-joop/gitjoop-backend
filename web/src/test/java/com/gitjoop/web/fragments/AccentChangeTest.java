@@ -17,9 +17,10 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-001 수용 기준: theme.yml의 accent를 바꾸고 다시 시작하면 웹의 버튼 배경·링크·로고 점 색이 바뀐다.
+ * FE-001·FE-008 수용 기준: theme.yml의 색 값을 바꾸고 다시 시작하면 그 토큰을 쓰는 웹 요소의 색이 바뀐다
+ * (DESIGN.md §2.1 역할: 주 버튼 = accent, 글자 링크 = link, 1위 칩 = star).
  *
- * <p>① 그 세 요소의 색은 공개 페이지가 부르는 CSS에서 var(--accent)로만 정해지고, ② 공통 head가 theme.yml의 accent 값으로
+ * <p>① 그 요소의 색은 공개 페이지가 부르는 CSS에서 var(--토큰)으로만 정해지고, ② 공통 head가 theme.yml의 accent 값으로
  * :root의 --accent를 만든다. accent만 다른 테마 파일로 각각 컨텍스트를 띄워(= 다시 시작) ②의 값을 비교한다.
  */
 class AccentChangeTest {
@@ -33,7 +34,7 @@ class AccentChangeTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        assertThat(html).contains("class=\"logo__dot\"").contains("class=\"button");
+        assertThat(html).contains("src=\"/brand/svg/logo-horizontal.svg\"").contains("class=\"button");
         Matcher root = ROOT_LIGHT.matcher(html);
         assertThat(root.find()).isTrue();
         Matcher accent = Pattern.compile("--accent:\\s*([^;]+);").matcher(root.group(1));
@@ -53,11 +54,28 @@ class AccentChangeTest {
         MockMvc mvc;
 
         @Test
-        void 버튼_배경_링크_로고_점은_var_accent를_쓴다() throws Exception {
+        void 주_버튼은_accent_글자_링크는_link_1위_칩은_star를_쓴다() throws Exception {
             String css = RenderedCss.publicPage(mvc);
             assertThat(rule(css, ".button")).containsPattern("(?m)^\\s*background:\\s*var\\(--accent\\);");
-            assertThat(rule(css, "a")).containsPattern("(?m)^\\s*color:\\s*var\\(--accent\\);");
-            assertThat(rule(css, ".logo__dot")).containsPattern("(?m)^\\s*background:\\s*var\\(--accent\\);");
+            assertThat(rule(css, ".button")).containsPattern("(?m)^\\s*color:\\s*var\\(--on-accent\\);");
+            assertThat(rule(css, "a")).containsPattern("(?m)^\\s*color:\\s*var\\(--link\\);");
+            assertThat(rule(css, ".rank-chip--lead")).containsPattern("(?m)^\\s*background:\\s*var\\(--star\\);");
+            assertThat(rule(css, ".rank-chip--lead")).containsPattern("(?m)^\\s*color:\\s*var\\(--on-star\\);");
+            assertThat(RenderedCss.withoutComments(css)).doesNotContain("logo__dot");
+        }
+
+        @Test
+        void 로고는_밝은_어두운_화면_그림이다() throws Exception {
+            String html = mvc.perform(get(FragmentProbeController.PATH))
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            var picture = org.jsoup.Jsoup.parse(html).select("header.site-header a.logo > picture");
+            assertThat(picture).hasSize(1);
+            assertThat(picture.select("source").attr("media")).isEqualTo("(prefers-color-scheme: dark)");
+            assertThat(picture.select("source").attr("srcset")).isEqualTo("/brand/svg/logo-horizontal-on-dark.svg");
+            assertThat(picture.select("img").attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
+            assertThat(html).doesNotContain("logo__dot");
         }
 
         @Test
