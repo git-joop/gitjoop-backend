@@ -61,11 +61,27 @@ public class DiscordOperatorAlertSender implements OperatorAlertPort {
                     .body(body)
                     .exchange((request, response) -> response.getStatusCode(), true);
         } catch (RestClientException e) {
-            throw new OperatorAlertException("디스코드 웹훅 요청이 실패했습니다: " + type + " (" + LogSafe.describe(e) + ")");
+            String reason = LogSafe.describe(e);
+            throw new OperatorAlertException("디스코드 웹훅 요청이 실패했습니다: " + type + " (" + reason + ")", reason);
         }
         if (status == null || !status.is2xxSuccessful()) {
-            throw new OperatorAlertException(
-                    "디스코드 웹훅 요청이 실패했습니다: " + type + " (HTTP " + (status == null ? "?" : status.value()) + ")");
+            String reason = "HTTP " + (status == null ? "?" : status.value());
+            throw new OperatorAlertException("디스코드 웹훅 요청이 실패했습니다: " + type + " (" + reason + ")", reason);
+        }
+    }
+
+    @Override
+    public void checkConnection() {
+        HttpStatusCode status;
+        try {
+            status = client.get().uri(webhook).exchange((request, response) -> response.getStatusCode(), true);
+        } catch (RestClientException e) {
+            String reason = LogSafe.describe(e);
+            throw new OperatorAlertException("디스코드 웹훅 확인 요청이 실패했습니다 (" + reason + ")", reason);
+        }
+        if (status == null || !status.is2xxSuccessful()) {
+            String reason = "HTTP " + (status == null ? "?" : status.value());
+            throw new OperatorAlertException("디스코드 웹훅 확인 요청이 실패했습니다 (" + reason + ")", reason);
         }
     }
 

@@ -47,6 +47,9 @@ public class FileOperatorAlertSender implements OperatorAlertPort {
         log.info("운영자 알림을 파일로 저장했습니다: {}", file.toAbsolutePath());
     }
 
+    @Override
+    public void checkConnection() {}
+
     Path directory() {
         return directory;
     }

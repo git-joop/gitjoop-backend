@@ -176,4 +176,73 @@ class DiscordOperatorAlertSenderTest {
         assertThat(DiscordOperatorAlertSender.CONNECT_TIMEOUT).hasSeconds(5);
         assertThat(DiscordOperatorAlertSender.READ_TIMEOUT).hasSeconds(10);
     }
+
+    /** BE-061: 배치 시작 때의 디스코드 확인은 웹훅 주소에 본문 없는 GET 1번이다 (01-backend-setup.md §5.5 "정한 것 4"). */
+    @Test
+    void checkConnection은_웹훅_주소로_본문_없는_GET을_1번_보내고_200이면_성공이다() {
+        server.expect(once(), requestTo(WEBHOOK))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(request -> assertThat(((MockClientHttpRequest) request).getBodyAsBytes())
+                        .isEmpty())
+                .andRespond(withStatus(HttpStatus.OK)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"id\":\"1\",\"token\":\"test\"}"));
+
+        assertThatCode(() -> sender().checkConnection()).doesNotThrowAnyException();
+        server.verify(); // GET 1번, POST 0번
+    }
+
+    @Test
+    void checkConnection이_404_500_429면_예외이고_메시지에_웹훅_주소와_토큰이_없고_다시_요청하지_않는다(CapturedOutput output) {
+        for (HttpStatus status :
+                new HttpStatus[] {HttpStatus.NOT_FOUND, HttpStatus.INTERNAL_SERVER_ERROR, HttpStatus.TOO_MANY_REQUESTS
+                }) {
+            server.reset();
+            server.expect(once(), requestTo(WEBHOOK))
+                    .andExpect(method(HttpMethod.GET))
+                    .andRespond(withStatus(status));
+
+            Throwable thrown = catchThrowable(() -> sender().checkConnection());
+            callerLog.error("디스코드 연결 확인 실패", thrown);
+
+            server.verify();
+            assertThat(thrown)
+                    .as(status.toString())
+                    .isInstanceOf(OperatorAlertException.class)
+                    .hasNoCause()
+                    .hasMessageContaining("HTTP " + status.value());
+            assertThat(((OperatorAlertException) thrown).reason()).isEqualTo("HTTP " + status.value());
+            assertThat(thrown.getMessage()).doesNotContain(SECRET_HOST).doesNotContain("/test");
+        }
+        assertThat(output.getAll()).doesNotContain(SECRET_HOST).doesNotContain("webhooks/1/test");
+    }
+
+    @Test
+    void checkConnection이_연결_오류나_타임아웃이면_예외이고_메시지에_웹훅_주소와_토큰이_없다(CapturedOutput output) {
+        server.expect(once(), requestTo(WEBHOOK))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withException(new ConnectException("Connection refused: " + WEBHOOK)));
+
+        Throwable thrown = catchThrowable(() -> sender().checkConnection());
+        callerLog.error("디스코드 연결 확인 실패", thrown);
+
+        server.verify();
+        assertThat(thrown)
+                .isInstanceOf(OperatorAlertException.class)
+                .hasNoCause()
+                .hasMessageContaining("ResourceAccessException ← ConnectException");
+        assertThat(((OperatorAlertException) thrown).reason()).isEqualTo("ResourceAccessException ← ConnectException");
+        assertThat(thrown.getMessage()).doesNotContain(SECRET_HOST).doesNotContain("webhooks/1/test");
+        assertThat(output.getAll()).doesNotContain(SECRET_HOST);
+
+        server.reset();
+        server.expect(once(), requestTo(WEBHOOK))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withException(new SocketTimeoutException("Read timed out")));
+        assertThatThrownBy(() -> sender().checkConnection())
+                .isInstanceOf(OperatorAlertException.class)
+                .hasMessageContaining("SocketTimeoutException")
+                .hasMessageNotContaining(SECRET_HOST);
+        server.verify();
+    }
 }

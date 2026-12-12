@@ -128,6 +128,9 @@ class LlmAnalyzeStepTest {
             }
             sent.add(new Sent(type, date, message));
         }
+
+        @Override
+        public void checkConnection() {}
     }
 
     @Autowired

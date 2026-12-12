@@ -7,7 +7,10 @@ public enum AlertType {
     SEND_INTERRUPTED("발송 중단"),
     AI_COST_LIMIT("AI 비용 한도 도달"),
     ALL_SHORT("전체 소개 0개"),
-    STEP_FAILED("단계 실패");
+    STEP_FAILED("단계 실패"),
+    DEPLOY_DONE("운영 배포 완료"),
+    RESEND_CHECK_FAILED("Resend 연결 확인 실패"),
+    DISCORD_CHECK_FAILED("디스코드 연결 확인 실패");
 
     private final String label;
 

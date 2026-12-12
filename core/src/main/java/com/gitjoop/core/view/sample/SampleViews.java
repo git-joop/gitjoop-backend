@@ -494,6 +494,14 @@ public final class SampleViews {
             case STEP_FAILED ->
                 "FETCHING_DETAIL 단계가 실패했습니다 (IllegalStateException)."
                         + " 상태를 그대로 두고 다음 tick에서 다시 시도합니다. 08:05까지 발송을 시작하지 못하면 발송 놓침 알림이 갑니다.";
+            case DEPLOY_DONE -> "Resend: 정상 (메시지 ID 4ef9a417-02e9-4d39-ad75-9611e0fcc33c)\n디스코드: 정상";
+            case RESEND_CHECK_FAILED ->
+                "05:00 배치 시작 때 Resend 연결 확인이 실패했습니다: Resend 발송 요청이 실패했습니다: HTTP 403 validation_error"
+                        + "\n\n수집·분석은 그대로 하고 08:00 발송도 그대로 시도합니다. RESEND_API_KEY와 보내는 도메인 인증을 확인해 주세요.";
+            case DISCORD_CHECK_FAILED ->
+                "05:00 배치 시작 때 디스코드 웹훅 확인이 실패했습니다: HTTP 404"
+                        + "\n\n이 문제가 풀릴 때까지 운영자 알림이 디스코드로 오지 않습니다."
+                        + " 웹훅이 지워졌으면 새 웹훅 주소를 DISCORD_WEBHOOK_URL에 넣고 운영 앱을 다시 띄워 주세요.";
         };
         return new OperatorAlertView(type, type.label(), DATE, message);
     }

@@ -70,6 +70,8 @@ class OperatorAlertConfigurationTest {
                 assertThat(Files.readString(file, StandardCharsets.UTF_8))
                         .isEqualTo("[깃줍 운영] 수집 실패 12/2\n\nTrending 수집에 실패했습니다.");
             });
+            context.getBean(OperatorAlertPort.class).checkConnection(); // BE-061: 파일 구현은 아무것도 하지 않는다
+            assertThat(files()).isEqualTo(files);
             discord.verify(); // 외부 요청 없음
         });
     }

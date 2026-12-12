@@ -191,6 +191,9 @@ final class AdminFakes {
             types.add(type);
         }
 
+        @Override
+        public void checkConnection() {}
+
         void reset() {
             types.clear();
         }
