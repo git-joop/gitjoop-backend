@@ -35,8 +35,8 @@ final class TemplateRules {
             "[FS-5] 웹에서는 style 속성·id 선택자·!important를 쓰지 않습니다. site.css의 클래스로 옮기세요." + " (design/06-code-rules.md FS-5)";
     static final String FS5_SPLIT =
             "[FS-5] 요소 선택자만 쓰는 규칙과 :root는 base.css, 클래스가 든 규칙은 site.css에 둡니다." + " (design/06-code-rules.md FS-5)";
-    static final String FS7 = "[FS-7] 스크립트는 static/의 .js 파일로 두고 src로 부르세요. 인라인 script·on… 속성은 쓰지 않습니다."
-            + " (design/06-code-rules.md FS-7)";
+    static final String FS7 = "[FS-7] 스크립트는 static/js/의 .js 파일로 두고 th:src=\"@{/js/…}\"와 defer로 부르세요."
+            + " 인라인 script·on… 속성은 쓰지 않습니다. (design/06-code-rules.md FS-7)";
     static final String W1 = "[W-1] 바깥 주소에서 script·CSS·글꼴·그림을 불러오지 않습니다. 파일을 web의 static/에 두고 @{/…}로 부르세요."
             + " (design/06-code-rules.md W-1)";
     static final String W2 =
@@ -234,6 +234,13 @@ final class TemplateRules {
             if (!script.data().isBlank()) {
                 out.add(at(FS7, path + " (인라인 <script>)"));
             }
+            String src = scriptSource(script);
+            if (!src.startsWith("/js/")) {
+                out.add(at(FS7, path + " (<script> src=\"" + src + "\"는 /js/ 아래가 아님)"));
+            }
+            if (!script.hasAttr("defer") && !script.attr("type").equalsIgnoreCase("module")) {
+                out.add(at(FS7, path + " (<script>에 defer·type=\"module\" 없음)"));
+            }
         }
         for (Element e : doc.getAllElements()) {
             for (Attribute a : e.attributes()) {
@@ -247,6 +254,16 @@ final class TemplateRules {
             out.add(at(FS7, path + " (javascript:)"));
         }
         return out;
+    }
+
+    /** {@code src}·{@code th:src}의 값에서 {@code @{…}}를 벗긴 주소, 없으면 빈 글자. */
+    static String scriptSource(Element script) {
+        for (Attribute a : script.attributes()) {
+            if (a.getKey().replaceFirst("^(data-)?th[:-]", "").equals("src")) {
+                return a.getValue().trim().replaceFirst("^@\\{\\s*(.*?)\\s*}$", "$1");
+            }
+        }
+        return "";
     }
 
     static List<String> w1Template(String path, String content) {

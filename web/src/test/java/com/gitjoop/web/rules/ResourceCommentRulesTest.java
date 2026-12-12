@@ -38,7 +38,8 @@ class ResourceCommentRulesTest {
     static final Pattern APPLICATION = Pattern.compile("application[^/]*\\.(yml|yaml|properties)");
 
     static final Set<String> MARKUP = Set.of("html", "htm", "xml", "svg");
-    static final Set<String> BLOCK = Set.of("css", "js", "txt");
+    static final Set<String> BLOCK = Set.of("css", "txt");
+    static final Set<String> SCRIPT = Set.of("js");
     static final Set<String> HASH = Set.of("yml", "yaml", "properties");
     static final Set<String> NO_COMMENT = Set.of("json", "webmanifest");
     static final Set<String> BINARY = Set.of("woff2", "woff", "png", "jpg", "jpeg", "gif", "webp", "ico");
@@ -47,6 +48,8 @@ class ResourceCommentRulesTest {
     static final Pattern TODO = Pattern.compile("\\bTODO\\b(?!\\(#\\d+\\))|\\bFIXME\\b|\\bXXX\\b");
     static final Pattern MARKUP_COMMENT = Pattern.compile("<!--(.*?)-->", Pattern.DOTALL);
     static final Pattern BLOCK_COMMENT = Pattern.compile("/\\*(.*?)\\*/", Pattern.DOTALL);
+    static final Pattern CODE_LINE =
+            Pattern.compile("^[\\s*/]*(import |return |if \\()|[;{]\\s*$|(^[\\s*/]*|[;{}]\\s*)\\}\\s*$");
 
     record Comment(int line, String text, boolean multiLine, boolean parserComment) {}
 
@@ -106,7 +109,32 @@ class ResourceCommentRulesTest {
         if (HASH.contains(ext)) {
             return hashComments(content);
         }
+        if (SCRIPT.contains(ext)) {
+            return scriptComments(content);
+        }
         return List.of();
+    }
+
+    /** 자바스크립트의 {@code /* *}{@code /}와 {@code //}. 줄 전체가 {@code //} 주석인 줄이 연달아 붙으면 주석 하나로 본다. */
+    static List<Comment> scriptComments(String content) {
+        List<Comment> out = new ArrayList<>();
+        List<ScriptSource.Comment> found = ScriptSource.parse(content).comments();
+        int i = 0;
+        while (i < found.size()) {
+            ScriptSource.Comment first = found.get(i);
+            StringBuilder text = new StringBuilder(first.text());
+            int end = i + 1;
+            while (first.wholeLine()
+                    && end < found.size()
+                    && found.get(end).wholeLine()
+                    && found.get(end).line() == first.line() + (end - i)) {
+                text.append('\n').append(found.get(end).text());
+                end++;
+            }
+            out.add(new Comment(first.line(), text.toString(), text.indexOf("\n") >= 0, true));
+            i = end;
+        }
+        return out;
     }
 
     /** {@code <!-- -->}와, 그 밖의 {@code <style>}·{@code <script>} 안 {@code /* *}{@code /}. */
@@ -198,11 +226,17 @@ class ResourceCommentRulesTest {
             if (NUMBER.matcher(c.text()).find()) {
                 out.add(C2 + where);
             }
-            if (!c.parserComment() || TODO.matcher(c.text()).find()) {
+            if (!c.parserComment() || TODO.matcher(c.text()).find() || commentedCode(path, c)) {
                 out.add(C3 + where);
             }
         }
         return out;
+    }
+
+    /** 자바스크립트 주석의 줄 하나라도 Java의 Checkstyle {@code C-3-code}와 같은 판별식에 걸리면 주석 처리한 코드로 본다. */
+    static boolean commentedCode(String path, Comment c) {
+        return SCRIPT.contains(extension(path))
+                && c.text().lines().anyMatch(l -> CODE_LINE.matcher(l).find());
     }
 
     private static String preview(String text) {
@@ -232,7 +266,7 @@ class ResourceCommentRulesTest {
     @Test
     void 대상_파일은_모두_주석을_읽는_형식_주석_없는_형식_글자가_아닌_파일_중_하나다() {
         Set<String> known = new java.util.HashSet<>();
-        Stream.of(MARKUP, BLOCK, HASH, NO_COMMENT, BINARY).forEach(known::addAll);
+        Stream.of(MARKUP, BLOCK, SCRIPT, HASH, NO_COMMENT, BINARY).forEach(known::addAll);
         assertThat(targets()).allSatisfy(p -> assertThat(known).as(p).contains(extension(p)));
         assertThat(targets()).contains("web/src/main/resources/static/site.webmanifest");
         assertThat(NO_COMMENT).contains(extension("web/src/main/resources/static/site.webmanifest"));
@@ -303,6 +337,74 @@ class ResourceCommentRulesTest {
         }
 
         @Test
+        void JS_연달은_슬래시_두_줄과_여러_줄_블록_주석은_C_1() {
+            failsWith(violations("web/x/static/js/a.js", "// 첫째 줄\n// 둘째 줄\ngo();\n"), C1);
+            failsWith(violations("web/x/static/js/a.js", "function f() {\n  // 첫째 줄\n  // 둘째 줄\n}\n"), C1);
+            failsWith(violations("web/x/static/js/a.js", "/*\n * 설명\n */\ngo();"), C1);
+        }
+
+        @Test
+        void JS_번호_주석은_C_2() {
+            failsWith(violations("web/x/static/js/a.js", "go(); // FE-017"), C2);
+            failsWith(violations("web/x/static/js/a.js", "/* DEC-38 */ go();"), C2);
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"// list.innerHTML = html;", "// go();", "// if (x) {", "// }", "/* return x; */"})
+        void JS_주석_처리한_코드는_C_3(String comment) {
+            failsWith(violations("web/x/static/js/a.js", "go();\n" + comment + "\n"), C3);
+        }
+
+        @Test
+        void JS_번호_없는_TODO는_C_3() {
+            failsWith(violations("web/x/static/js/a.js", "go(); // TODO 나중에"), C3);
+        }
+
+        @Test
+        void JS_따옴표_안의_슬래시는_주석이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "fetch('/a//b');\nconst u = \"/* x */\";\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void JS_정규식_글자_안의_따옴표_뒤_연달은_슬래시_두_줄도_C_1() {
+            failsWith(violations("web/x/static/js/a.js", "const ok = /'/.test(s);\n// 첫째 줄\n// 둘째 줄\ngo();\n"), C1);
+            failsWith(violations("web/x/static/js/a.js", "s = s.replace(/[\"`]/g, '');\n// 첫째 줄\n// 둘째 줄\n"), C1);
+        }
+
+        @Test
+        void JS_CRLF_줄바꿈의_연달은_슬래시_두_줄도_C_1() {
+            failsWith(violations("web/x/static/js/a.js", "// 첫째 줄\r\n// 둘째 줄\r\ngo();\r\n"), C1);
+        }
+
+        @Test
+        void JS_템플릿_글자_중괄호_안의_주석도_C_3() {
+            failsWith(violations("web/x/static/js/a.js", "const s = `${a /* return x; */}`;\n"), C3);
+        }
+
+        @Test
+        void JS_정규식_글자_안의_슬래시는_주석이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "const ok = /^https?:\\/\\//.test(u);\n"))
+                    .isEmpty();
+            assertThat(violations("web/x/static/js/a.js", "if (!/\\/\\/|[/*]/.test(u)) go();\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void JS_템플릿_글자_안_템플릿의_슬래시는_주석이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "const u = `x ${y ? `https://e.com` : ''} z`;\n"))
+                    .isEmpty();
+            assertThat(violations("web/x/static/js/a.js", "const u = `${a}//${b}`;\nconst v = `${'/*'}`;\n"))
+                    .isEmpty();
+        }
+
+        @Test
+        void JS_나눗셈은_정규식이_아니다() {
+            assertThat(violations("web/x/static/js/a.js", "const r = a / b / c; // 한 줄 이유\n"))
+                    .isEmpty();
+        }
+
+        @Test
         void 지키는_예시는_통과한다() {
             assertThat(violations("web/x/pages/a.html", "<!--/* 한 줄 이유 */--><p>a</p>"))
                     .isEmpty();
@@ -311,6 +413,8 @@ class ResourceCommentRulesTest {
             assertThat(violations("app/x/application.yml", "a: \"#faf8f4\"\nb: '#fff' # 한 줄\n# 따로 한 줄\n\nc: 1 # 한 줄\n"))
                     .isEmpty();
             assertThat(violations("core/x/theme/theme.yml", "bg: \"#faf8f4\"\nurl: http://a/#frag\n"))
+                    .isEmpty();
+            assertThat(violations("web/x/static/js/a.js", "// 한 줄 이유\ngo();\n\n// 따로 한 줄\nstop(); // 한 줄\n"))
                     .isEmpty();
         }
     }

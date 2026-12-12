@@ -235,6 +235,17 @@ class TemplateRulesTest {
             failsWith(TemplateRules.fs7("pages/x.html", "<script>alert(1)</script>"), TemplateRules.FS7);
             failsWith(TemplateRules.fs7("pages/x.html", "<button onclick=\"go()\">x</button>"), TemplateRules.FS7);
             failsWith(TemplateRules.fs7("pages/x.html", "<a href=\"javascript:go()\">x</a>"), TemplateRules.FS7);
+            failsWith(TemplateRules.fs7("pages/x.html", "<script src=\"/js/a.js\"></script>"), TemplateRules.FS7);
+            failsWith(TemplateRules.fs7("pages/x.html", "<script th:src=\"@{/js/a.js}\"></script>"), TemplateRules.FS7);
+            failsWith(TemplateRules.fs7("pages/x.html", "<script src=\"/a.js\" defer></script>"), TemplateRules.FS7);
+            failsWith(
+                    TemplateRules.fs7("pages/x.html", "<script th:src=\"@{/static/a.js}\" defer></script>"),
+                    TemplateRules.FS7);
+            failsWith(TemplateRules.fs7("pages/x.html", "<script defer></script>"), TemplateRules.FS7);
+            assertThat(TemplateRules.fs7("pages/x.html", "<script th:src=\"@{/js/archive.js}\" defer></script>"))
+                    .isEmpty();
+            assertThat(TemplateRules.fs7("pages/x.html", "<script src=\"/js/archive.js\" type=\"module\"></script>"))
+                    .isEmpty();
         }
 
         @Test
