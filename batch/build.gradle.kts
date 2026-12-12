@@ -12,7 +12,8 @@ dependencies {
     // detail: README 바뀐 부분·CHANGELOG 추가분 계산 (F-022)
     implementation("io.github.java-diff-utils:java-diff-utils:4.15")
     // analyze: Claude 호출은 Anthropic 공식 Java SDK (01-backend-setup.md §5.1). batch에만 넣는다.
-    implementation("com.anthropic:anthropic-java:3.8.0")
+    api("com.anthropic:anthropic-java-core:3.8.0")
+    implementation("com.anthropic:anthropic-java-client-okhttp:3.8.0")
 
     testImplementation(testFixtures(project(":core")))
 }

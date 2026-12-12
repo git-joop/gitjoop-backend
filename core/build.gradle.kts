@@ -22,7 +22,6 @@ dependencies {
     testFixturesApi(platform(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES))
     testFixturesApi("org.springframework.boot:spring-boot-testcontainers")
     testFixturesApi("org.testcontainers:testcontainers-postgresql")
-    testFixturesApi("org.testcontainers:testcontainers-junit-jupiter")
     testFixturesApi("org.springframework.boot:spring-boot-starter-data-jpa-test")
 
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

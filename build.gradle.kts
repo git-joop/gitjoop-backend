@@ -7,6 +7,32 @@ plugins {
     id("com.diffplug.spotless") version "8.12.0" apply false
     id("net.ltgt.errorprone") version "5.2.0" apply false
     id("net.ltgt.nullaway") version "3.3.0" apply false
+    id("com.autonomousapps.dependency-analysis") version "3.21.0"
+    base
+}
+
+dependencyAnalysis {
+    reporting {
+        printBuildHealth(true)
+    }
+    issues {
+        all {
+            onAny {
+                severity("fail")
+            }
+            onUnusedDependencies {
+                severity("fail")
+                excludeRegex("org\\.springframework\\.boot:spring-boot-starter-.*")
+            }
+            onUsedTransitiveDependencies {
+                severity("ignore")
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("buildHealth"))
 }
 
 subprojects {
@@ -15,6 +41,7 @@ subprojects {
     apply(plugin = "checkstyle")
     apply(plugin = "net.ltgt.errorprone")
     apply(plugin = "net.ltgt.nullaway")
+    apply(plugin = "com.autonomousapps.dependency-analysis")
 
     group = "com.gitjoop"
     version = "0.0.1-SNAPSHOT"
