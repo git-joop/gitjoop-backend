@@ -69,6 +69,18 @@ public class FakeRepoInfoClient implements RepoInfoClient {
                     imageUrl);
         }
 
+        public Response withLanguage(String language) {
+            return new Response(
+                    new RepoInfo(
+                            info.stars(),
+                            info.licenseSpdx(),
+                            info.licenseName(),
+                            info.topics(),
+                            language,
+                            info.description()),
+                    imageUrl);
+        }
+
         public Response withImage(String imageUrl) {
             return new Response(info, imageUrl);
         }

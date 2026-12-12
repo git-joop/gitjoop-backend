@@ -153,15 +153,32 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .isEmpty();
         assertThat(stars(open("/repos/" + REPO))).isEqualTo("500 2026년 11월 25일 기준");
 
+        assertThat(pauser.pauses()).as("일부만 못 받은 날 갱신은 다시 보내지 않아 대기 기록이 없다").isEmpty();
+
         repoInfo.failAll();
+        int callsBefore = repoInfo.calls().size();
+        int pausesBefore = pauser.pauses().size();
         refreshOn(LocalDate.of(2026, 11, 26));
+        List<FakeRepoInfoClient.Call> failedDayCalls =
+                repoInfo.calls().subList(callsBefore, repoInfo.calls().size());
+        List<Duration> failedDayPauses =
+                pauser.pauses().subList(pausesBefore, pauser.pauses().size());
 
         assertThat(operatorAlerts.ofType(AlertType.REPO_INFO_FAILED))
                 .as("모두 못 받음 → 알림 1통")
                 .hasSize(1);
         assertThat(operatorAlerts.ofType(AlertType.REPO_INFO_FAILED).getFirst().date())
                 .isEqualTo(LocalDate.of(2026, 11, 26));
-        assertThat(pauser.pauses()).as("묶음 실패는 30초 뒤 1번만 다시 보낸다").contains(Duration.ofSeconds(30));
+        assertThat(failedDayCalls)
+                .as("묶음 실패는 같은 묶음을 1번만 다시 보낸다: 묶음마다 처음 1번 + 다시 1번 (2번보다 적으면 다시 보내지 않음, 많으면 2번 이상 다시 보냄)")
+                .containsExactlyInAnyOrder(
+                        new FakeRepoInfoClient.Call("fetchByIds", List.of(FakeRepoInfoClient.nodeIdOf(REPO))),
+                        new FakeRepoInfoClient.Call("fetchByIds", List.of(FakeRepoInfoClient.nodeIdOf(REPO))),
+                        new FakeRepoInfoClient.Call("fetchByNames", List.of("gone/repo")),
+                        new FakeRepoInfoClient.Call("fetchByNames", List.of("gone/repo")));
+        assertThat(failedDayPauses)
+                .as("묶음 실패는 30초 뒤 1번만 다시 보낸다: 그 갱신의 대기는 실패한 묶음 수만큼 30초뿐")
+                .containsExactly(Duration.ofSeconds(30), Duration.ofSeconds(30));
         assertThat(stars(open("/repos/" + REPO))).as("받지 못한 날은 값·기준일을 그대로 둔다").isEqualTo("500 2026년 11월 25일 기준");
     }
 }

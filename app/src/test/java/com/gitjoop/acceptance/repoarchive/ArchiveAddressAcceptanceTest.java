@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 /**
  * 레포 아카이브 주소 인수 테스트 (TE-017, F-048): {@code /archive/dates}(W8) → {@code /archive/{date}}(W9), 정기 메일 "자세히 보기"
  * 주소와 이미 보낸 주소({@code /archive}, {@code /repos/{owner}/{name}})가 그대로 열린다. 모든 공개 화면 머리에 레포 아카이브·날짜별
- * 소개 두 링크가 있고, 지금 보는 갈래에 {@code aria-current="page"}가 붙는다.
+ * 소개 두 링크가 있고, 지금 보는 갈래에 {@code aria-current="page"}가 붙는다. 꼬리말에도 두 링크가 있다(TE-021, 04 §7.0).
  */
 class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
@@ -130,6 +130,26 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(currentNav("/archive/dates")).isEqualTo("날짜별 소개");
         assertThat(currentNav("/archive/2026-11-20")).isEqualTo("날짜별 소개");
         assertThat(currentNav("/")).as("다른 화면은 표시 없음").isEmpty();
+    }
+
+    @Test
+    void F048_모든_공개_화면_꼬리말에_레포_아카이브와_날짜별_소개_링크가_있다() throws Exception {
+        publishDay(LocalDate.of(2026, 11, 20), "foot/check");
+
+        for (String path : List.of(
+                "/",
+                "/archive",
+                "/archive/dates",
+                "/archive/2026-11-20",
+                "/repos/foot/check",
+                "/privacy",
+                "/subscribe")) {
+            Page page = open(path);
+            assertThat(page.status()).as("%s 열림", path).isEqualTo(200);
+            assertThat(page.footerLinks())
+                    .as("%s 꼬리말 링크", path)
+                    .contains("레포 아카이브 → /archive", "날짜별 소개 → /archive/dates");
+        }
     }
 
     private String currentNav(String path) throws Exception {

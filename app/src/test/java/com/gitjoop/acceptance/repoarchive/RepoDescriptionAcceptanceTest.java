@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * 레포 설명 인수 테스트 (TE-017, F-049): {@code since} 이후 소개된 레포에 레포 설명이 생기고 W10에 보인다. README가 일부 바뀌면
- * 판단(JUDGE) → 고쳐 쓰기(REWRITE) → W10 설명 변경 내역에 한 줄. 하루 AI 비용 한도를 넘기면 남은 레포는 미뤄졌다가 다음 날 다시.
+ * 판단(JUDGE) → 고쳐 쓰기(REWRITE) → W10 설명 변경 내역에 한 줄. 공백·줄바꿈만 다르면 판단하지 않는다(TE-021). 하루 AI 비용 한도를 넘기면 남은 레포는 미뤄졌다가 다음 날 다시.
  * {@code since}가 비면 레포 설명을 만들지 않는다. AI는 가짜({@code FakeLlmClient}) 응답이다.
  */
 class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
@@ -111,6 +111,41 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(summary.judged()).isEqualTo(1);
         assertThat(summary.rewritten()).isZero();
         assertThat(changes(open("/repos/" + repo))).containsExactly("2026년 11월 20일 깃줍이 이 레포 설명을 처음 썼어요.");
+    }
+
+    @Test
+    void F049_README가_공백_줄바꿈만_다르면_판단하지_않고_설명도_그대로다() throws Exception {
+        String repo = "space/only";
+        publishDay(DAY_1, repo);
+        givenDescription(repo, Description.of("공백 레포", DescriptionCategory.OTHER));
+        assertThat(runOn(DAY_1, DAY_1).created()).isEqualTo(1);
+        Page before = open("/repos/" + repo);
+        String summaryBefore = before.doc().selectFirst(".repo-head__summary").text();
+        List<String> changesBefore = changes(before);
+
+        long day2 = publishDay(DAY_2, repo).runId();
+        String spacedOnly = readme(repo)
+                .replace("README line 2 of " + repo, "README line 2 of " + repo + "   ")
+                .replace("README line 4 of " + repo, "README line 4 of " + repo + "\n\n")
+                .replace("README line 6 of", "README  line 6 of");
+        assertThat(spacedOnly).as("README 글자는 공백·줄바꿈만 다르다").isNotEqualTo(readme(repo));
+        changeReadme(day2, repo, spacedOnly);
+        givenJudgement(repo, true);
+        givenDescription(repo, Description.of("바뀌면 안 되는 설명", DescriptionCategory.OTHER));
+
+        DescribeJob.Summary summary = runOn(DAY_2, DAY_1);
+
+        assertThat(summary.judged()).as("공백·줄바꿈만 다름 → 판단 안 함").isZero();
+        assertThat(summary.rewritten()).as("공백·줄바꿈만 다름 → 고쳐 쓰지 않음").isZero();
+        assertThat(llm.requestsContaining(judgePromptOf(repo)))
+                .as("판단 프롬프트 AI 요청이 없다")
+                .isZero();
+        Page after = open("/repos/" + repo);
+        assertThat(after.doc().selectFirst(".repo-head__summary").text())
+                .as("한 문장 설명 그대로")
+                .isEqualTo(summaryBefore)
+                .isEqualTo("공백 레포");
+        assertThat(changes(after)).as("설명 변경 내역 그대로").isEqualTo(changesBefore);
     }
 
     @Test
