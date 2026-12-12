@@ -40,6 +40,7 @@ class ResourceCommentRulesTest {
     static final Set<String> MARKUP = Set.of("html", "htm", "xml", "svg");
     static final Set<String> BLOCK = Set.of("css", "js", "txt");
     static final Set<String> HASH = Set.of("yml", "yaml", "properties");
+    static final Set<String> NO_COMMENT = Set.of("json", "webmanifest");
     static final Set<String> BINARY = Set.of("woff2", "woff", "png", "jpg", "jpeg", "gif", "webp", "ico");
 
     static final Pattern NUMBER = Pattern.compile("\\b(BE|FE|TE)-\\d+|\\bF-\\d{3}|\\bDEC-\\d+|§");
@@ -229,17 +230,19 @@ class ResourceCommentRulesTest {
     }
 
     @Test
-    void 대상_파일은_모두_주석을_읽는_형식이거나_글자가_아닌_파일이다() {
+    void 대상_파일은_모두_주석을_읽는_형식_주석_없는_형식_글자가_아닌_파일_중_하나다() {
         Set<String> known = new java.util.HashSet<>();
-        Stream.of(MARKUP, BLOCK, HASH, BINARY).forEach(known::addAll);
+        Stream.of(MARKUP, BLOCK, HASH, NO_COMMENT, BINARY).forEach(known::addAll);
         assertThat(targets()).allSatisfy(p -> assertThat(known).as(p).contains(extension(p)));
+        assertThat(targets()).contains("web/src/main/resources/static/site.webmanifest");
+        assertThat(NO_COMMENT).contains(extension("web/src/main/resources/static/site.webmanifest"));
     }
 
     @Test
     void C_1_C_2_C_3_대상_파일에_위반이_없다() {
         List<String> out = new ArrayList<>();
         for (String path : targets()) {
-            if (!BINARY.contains(extension(path))) {
+            if (!BINARY.contains(extension(path)) && !NO_COMMENT.contains(extension(path))) {
                 out.addAll(violations(path, read(path)));
             }
         }
