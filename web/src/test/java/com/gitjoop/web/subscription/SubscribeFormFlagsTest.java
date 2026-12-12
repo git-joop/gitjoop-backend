@@ -6,11 +6,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.subscription.SubscribeResult;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.view.SubscribeError;
 import com.gitjoop.core.view.SubscribeForm;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
 import com.gitjoop.web.WebSliceTest;
 import java.util.Optional;
 import java.util.Set;

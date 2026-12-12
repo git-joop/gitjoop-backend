@@ -1,10 +1,10 @@
 package com.gitjoop.batch.send;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.digest.DigestAssembler;
+import com.gitjoop.core.digest.DigestLoader;
+import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.view.SiteView;
-import com.gitjoop.core.view.digest.DigestAssembler;
-import com.gitjoop.core.view.digest.DigestLoader;
-import com.gitjoop.core.view.digest.DigestService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;

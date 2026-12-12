@@ -1,4 +1,4 @@
-package com.gitjoop.core.view.digest;
+package com.gitjoop.core.digest;
 
 import com.gitjoop.core.intro.IntroVolume;
 import java.time.Instant;

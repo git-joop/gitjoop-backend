@@ -1,6 +1,7 @@
-package com.gitjoop.core.view.digest;
+package com.gitjoop.core.digest;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -10,7 +11,6 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
-import com.gitjoop.core.view.format.DisplayText;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;

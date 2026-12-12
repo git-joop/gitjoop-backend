@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.charset.StandardCharsets;
@@ -56,7 +56,7 @@ class HomePageTest {
     @Autowired
     MockMvc mvc;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
 
     Document render(String scenario) throws Exception {
         return Jsoup.parse(

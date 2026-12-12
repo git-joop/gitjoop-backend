@@ -1,9 +1,9 @@
 package com.gitjoop.web.pages;
 
+import com.gitjoop.core.sample.FormSamples;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.util.Set;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * unsubscribe·unsubscribe-done·privacy, error/404·500)을 05-tickets.md §3.1 가짜 데이터와 테스트용 {@code meta}로
  * 렌더링한다. 실제 컨트롤러(BE-010·BE-011)와 상관없이 템플릿만 본다. 경로는 {@code /_test/…} (gitjoop-docs#63).
  *
- * <p>SampleViews에 없는 시나리오: subscribe {@code no-errors}(GET처럼 errors 없음 = null),
+ * <p>FormSamples에 없는 시나리오: subscribe {@code no-errors}(GET처럼 errors 없음 = null),
  * privacy {@code no-contact}(site.contact 빈 값, OPEN-10), {@code with-contact}.
  */
 @Controller
@@ -36,11 +36,11 @@ class SubscribePageProbeController {
             "pages/unsubscribe-done");
 
     private final SiteView site;
-    private final SampleViews samples;
+    private final FormSamples samples;
 
     SubscribePageProbeController(SiteView site) {
         this.site = site;
-        this.samples = new SampleViews(site.baseUrl());
+        this.samples = new FormSamples();
     }
 
     @GetMapping(PATH + "{dir}/{page}")

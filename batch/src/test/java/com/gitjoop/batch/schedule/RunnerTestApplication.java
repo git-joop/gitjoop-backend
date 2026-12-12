@@ -1,11 +1,11 @@
 package com.gitjoop.batch.schedule;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.digest.DigestAssembler;
+import com.gitjoop.core.digest.DigestLoader;
+import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.view.SiteView;
-import com.gitjoop.core.view.digest.DigestAssembler;
-import com.gitjoop.core.view.digest.DigestLoader;
-import com.gitjoop.core.view.digest.DigestService;
 import java.time.Instant;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;

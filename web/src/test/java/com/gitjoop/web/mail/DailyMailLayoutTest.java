@@ -2,12 +2,12 @@ package com.gitjoop.web.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -42,7 +42,7 @@ class DailyMailLayoutTest {
     @Autowired
     ThemeView theme;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
 
     RenderedMail daily(DigestView digest) {
         return new MailContentRenderer(templateRenderer, site, theme).daily(digest, "https://gitjoop.test/u");

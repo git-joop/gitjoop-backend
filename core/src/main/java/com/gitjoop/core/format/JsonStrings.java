@@ -1,4 +1,4 @@
-package com.gitjoop.core.view.format;
+package com.gitjoop.core.format;
 
 import java.util.ArrayList;
 import java.util.List;

@@ -17,9 +17,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import com.gitjoop.mail.support.MailTestSupport;
@@ -50,7 +50,7 @@ class ResendMailSenderTest {
     private static final String OK = "{\"id\":\"msg-1\"}";
 
     private final MailContentRenderer contents = MailTestSupport.contents();
-    private final DigestView digest = new SampleViews(BASE_URL).digestFull();
+    private final DigestView digest = new DigestSamples(BASE_URL).digestFull();
     private MockRestServiceServer server;
     private ResendMailSender sender;
     private DailyMailService daily;
@@ -92,7 +92,7 @@ class ResendMailSenderTest {
 
     @Test
     void 미리보기_메일은_운영자_주소로_가고_미리보기_토큰을_쓴다() {
-        DigestView preview = new SampleViews(BASE_URL).digestPreview();
+        DigestView preview = new DigestSamples(BASE_URL).digestPreview();
         server.expect(requestTo(RESEND + "/emails"))
                 .andExpect(jsonPath("$.to[0]").value(OPERATOR))
                 .andExpect(jsonPath("$.subject").value(preview.subject()))
@@ -207,7 +207,7 @@ class ResendMailSenderTest {
                 .isInstanceOfSatisfying(
                         MailRateLimitedException.class,
                         e -> assertThat(e.retryAfter()).contains(Duration.ofSeconds(2)));
-        assertThatThrownBy(() -> daily.sendPreview(new SampleViews(BASE_URL).digestPreview()))
+        assertThatThrownBy(() -> daily.sendPreview(new DigestSamples(BASE_URL).digestPreview()))
                 .isInstanceOf(MailRateLimitedException.class);
     }
 

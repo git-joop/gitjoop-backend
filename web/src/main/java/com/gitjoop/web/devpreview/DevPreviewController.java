@@ -1,12 +1,16 @@
 package com.gitjoop.web.devpreview;
 
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.sample.AdminSamples;
+import com.gitjoop.core.sample.AlertSamples;
+import com.gitjoop.core.sample.ArchiveSamples;
+import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.FormSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -39,13 +43,21 @@ public class DevPreviewController {
     static final String PREFIX = "/_dev/preview";
     private static final String DEFAULT = "default";
 
-    private final SampleViews samples;
+    private final DigestSamples samples;
+    private final ArchiveSamples archives;
+    private final FormSamples forms;
+    private final AlertSamples alerts;
+    private final AdminSamples admins;
     private final SiteView site;
     private final MailContentRenderer mailRenderer;
     private final Map<String, Entry> entries = new LinkedHashMap<>();
 
     public DevPreviewController(SiteView site, ThemeView theme, MailTemplateRenderer mailRenderer) {
-        this.samples = new SampleViews(site.baseUrl());
+        this.samples = new DigestSamples(site.baseUrl());
+        this.archives = new ArchiveSamples(site.baseUrl());
+        this.forms = new FormSamples();
+        this.alerts = new AlertSamples();
+        this.admins = new AdminSamples(site.baseUrl());
         this.site = site;
         this.mailRenderer = new MailContentRenderer(mailRenderer, site, theme);
         registerPages();
@@ -69,8 +81,8 @@ public class DevPreviewController {
             m.put("latest", digest == null ? null : HomePreviewView.from(digest));
         });
         add("pages/subscribe", List.of("blank", "invalid-email", "consent-required"), (s, m) -> {
-            m.put("form", samples.form(s));
-            m.put("errors", samples.formErrors(s));
+            m.put("form", forms.form(s));
+            m.put("errors", forms.formErrors(s));
         });
         add("pages/subscribe-sent", List.of(DEFAULT), (s, m) -> {});
         add("pages/verify", List.of(DEFAULT), (s, m) -> m.put("token", "sample-verify-token"));
@@ -81,29 +93,29 @@ public class DevPreviewController {
         add("pages/verify-expired", List.of(DEFAULT), (s, m) -> {});
         add("pages/unsubscribe", List.of(DEFAULT), (s, m) -> m.put("token", "sample-unsubscribe-token"));
         add("pages/unsubscribe-done", List.of(DEFAULT), (s, m) -> {});
-        add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", samples.archive(s)));
+        add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", archives.archive(s)));
         add("pages/archive-detail", List.of("full", "preview", "small"), (s, m) -> m.put("digest", samples.digest(s)));
-        add("pages/repo", List.of("with-intro", "no-intro"), (s, m) -> m.put("repo", samples.repo(s)));
+        add("pages/repo", List.of("with-intro", "no-intro"), (s, m) -> m.put("repo", archives.repo(s)));
         add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
         add("error/404", List.of(DEFAULT), (s, m) -> {});
         add("error/500", List.of(DEFAULT), (s, m) -> {});
     }
 
     private void registerAdminPages() {
-        addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), samples::adminRuns);
-        addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), samples::adminRun);
-        addAdmin("admin/input", "input", List.of(DEFAULT, "none"), samples::adminInput);
-        addAdmin("admin/settings", "settings", List.of("production", "development"), samples::adminSettings);
-        addAdmin("admin/confirm", "confirm", List.of(DEFAULT), samples::adminConfirm);
+        addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), admins::adminRuns);
+        addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), admins::adminRun);
+        addAdmin("admin/input", "input", List.of(DEFAULT, "none"), admins::adminInput);
+        addAdmin("admin/settings", "settings", List.of("production", "development"), admins::adminSettings);
+        addAdmin("admin/confirm", "confirm", List.of(DEFAULT), admins::adminConfirm);
     }
 
     private void addAdmin(
             String template,
             String modelName,
             List<String> scenarios,
-            Function<String, SampleViews.AdminScreen<?>> screen) {
+            Function<String, AdminSamples.AdminScreen<?>> screen) {
         add(template, scenarios, (s, m) -> {
-            SampleViews.AdminScreen<?> x = screen.apply(s);
+            AdminSamples.AdminScreen<?> x = screen.apply(s);
             m.put("admin", x.admin());
             m.put("notice", x.notice());
             m.put(modelName, x.model());
@@ -133,8 +145,10 @@ public class DevPreviewController {
         addMail("mail/welcome.txt", welcomeScenarios, s -> welcome(s).text());
         addMail(
                 "mail/operator-alert.txt",
-                Arrays.stream(AlertType.values()).map(SampleViews::scenarioName).toList(),
-                s -> mailRenderer.operatorAlert(samples.alert(s)).text());
+                Arrays.stream(AlertType.values())
+                        .map(AlertSamples::scenarioName)
+                        .toList(),
+                s -> mailRenderer.operatorAlert(alerts.alert(s)).text());
     }
 
     private RenderedMail welcome(String scenario) {

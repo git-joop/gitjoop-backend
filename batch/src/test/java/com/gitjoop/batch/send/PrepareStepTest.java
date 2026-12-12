@@ -2,6 +2,7 @@ package com.gitjoop.batch.send;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
@@ -19,7 +20,6 @@ import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
-import com.gitjoop.core.view.format.DisplayText;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;

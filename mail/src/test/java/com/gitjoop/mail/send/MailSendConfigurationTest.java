@@ -7,11 +7,11 @@ import static org.mockito.Mockito.when;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeConfiguration;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import java.io.IOException;
@@ -69,7 +69,7 @@ class MailSendConfigurationTest {
             assertThat(context.getBean(MailSender.class)).isInstanceOf(FileMailSender.class);
             assertThat(context).doesNotHaveBean(ResendMailSender.class);
 
-            SampleViews samples = new SampleViews("https://gitjoop.test");
+            DigestSamples samples = new DigestSamples("https://gitjoop.test");
             context.getBean(DailyMailService.class).sendPreview(samples.digestPreview());
             context.getBean(DailyMailService.class).sendToSubscriber(samples.digestFull(), "r@example.com", "t");
             context.getBean(VerificationMailPort.class)
@@ -112,7 +112,7 @@ class MailSendConfigurationTest {
                     assertThat(context).doesNotHaveBean(ResendMailSender.class);
 
                     context.getBean(DailyMailService.class)
-                            .sendPreview(new SampleViews("https://gitjoop.test").digestPreview());
+                            .sendPreview(new DigestSamples("https://gitjoop.test").digestPreview());
                     assertThat(files("*.meta.txt")).hasSize(1);
                     resend.verify(); // Resend 요청 없음
                 });

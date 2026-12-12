@@ -1,4 +1,4 @@
-package com.gitjoop.core.view.sample;
+package com.gitjoop.core.sample;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +15,10 @@ import org.junit.jupiter.api.Test;
 /** 05-tickets.md §3.1 가짜 데이터 시나리오가 표의 조건을 지키는지. */
 class SampleViewsTest {
 
-    private final SampleViews samples = new SampleViews("https://gitjoop.test");
+    private final DigestSamples samples = new DigestSamples("https://gitjoop.test");
+    private final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
+    private final FormSamples forms = new FormSamples();
+    private final AlertSamples alerts = new AlertSamples();
 
     @Test
     void full은_1위부터_10위까지_전체_소개_9개와_짧은_소개_한_줄_1개다() {
@@ -130,28 +133,28 @@ class SampleViewsTest {
     void 나머지_시나리오() {
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         assertThat(samples.home("none")).isNull();
-        assertThat(samples.archive("list").items()).hasSize(5);
-        assertThat(samples.repo("with-intro").history())
+        assertThat(archives.archive("list").items()).hasSize(5);
+        assertThat(archives.repo("with-intro").history())
                 .extracting(h -> h.volumeLabel())
                 .containsOnly("전체 소개", "짧은 소개");
-        assertThat(samples.archive("empty").items()).isEmpty();
-        assertThat(samples.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);
-        assertThat(samples.repo("with-intro").latestIntro().face()).isEqualTo(MoleFace.BASIC);
-        assertThat(samples.repo("no-intro").latestIntro()).isNull();
-        assertThat(samples.repo("no-intro").history()).isNotEmpty();
-        assertThat(samples.formErrors("blank")).isEmpty();
-        assertThat(samples.formErrors("invalid-email")).containsExactly(SubscribeError.INVALID_EMAIL);
-        assertThat(samples.formErrors("consent-required")).containsExactly(SubscribeError.CONSENT_REQUIRED);
+        assertThat(archives.archive("empty").items()).isEmpty();
+        assertThat(archives.repo("with-intro").latestIntro().kind()).isEqualTo(CardKind.FULL);
+        assertThat(archives.repo("with-intro").latestIntro().face()).isEqualTo(MoleFace.BASIC);
+        assertThat(archives.repo("no-intro").latestIntro()).isNull();
+        assertThat(archives.repo("no-intro").history()).isNotEmpty();
+        assertThat(forms.formErrors("blank")).isEmpty();
+        assertThat(forms.formErrors("invalid-email")).containsExactly(SubscribeError.INVALID_EMAIL);
+        assertThat(forms.formErrors("consent-required")).containsExactly(SubscribeError.CONSENT_REQUIRED);
         for (String s : List.of("blank", "invalid-email", "consent-required")) { // FE-013, gitjoop-docs#138
-            assertThat(samples.form(s).errors()).as(s).isEqualTo(samples.formErrors(s));
+            assertThat(forms.form(s).errors()).as(s).isEqualTo(forms.formErrors(s));
         }
         for (AlertType type : AlertType.values()) {
-            assertThat(samples.alert(SampleViews.scenarioName(type)).type()).isEqualTo(type);
+            assertThat(alerts.alert(AlertSamples.scenarioName(type)).type()).isEqualTo(type);
         }
     }
 
     @Test
     void 없는_시나리오는_예외() {
-        assertThatThrownBy(() -> samples.digest("nope")).isInstanceOf(SampleViews.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.digest("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
 }

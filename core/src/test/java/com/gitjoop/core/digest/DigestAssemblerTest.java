@@ -1,4 +1,4 @@
-package com.gitjoop.core.view.digest;
+package com.gitjoop.core.digest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

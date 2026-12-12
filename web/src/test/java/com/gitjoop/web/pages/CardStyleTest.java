@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.util.regex.Matcher;
@@ -26,7 +26,7 @@ class CardStyleTest {
     @Autowired
     MockMvc mvc;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
 
     @Test
     void FE_008_왜_주목받나요_상자는_surface_면이고_라벨은_star_text다() throws Exception {

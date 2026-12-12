@@ -2,10 +2,11 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.sample.AlertSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class MailTemplateRendererTest {
 
     private final MailTemplateRenderer renderer = new MailTemplateRenderer();
-    private final DigestView digest = new SampleViews("https://gitjoop.test").digestFull();
+    private final DigestView digest = new DigestSamples("https://gitjoop.test").digestFull();
     private final ThemeView theme =
             new ThemeView(Map.of("accent", "#2f6fed"), Map.of(), "sans", "sans", "mono", "sans", "mono", "깃줍");
 
@@ -47,8 +48,7 @@ class MailTemplateRendererTest {
                 theme);
         Map<String, Object> verify =
                 Map.of("verifyUrl", "https://gitjoop.test/subscribe/verify?token=v", "site", site, "theme", theme);
-        Map<String, Object> alert =
-                Map.of("alert", new SampleViews("https://gitjoop.test").alert("collect-failed"), "site", site);
+        Map<String, Object> alert = Map.of("alert", new AlertSamples().alert("collect-failed"), "site", site);
         assertThat(renderer.render("mail/daily.html", daily)).contains(digest.preheader());
         assertThat(renderer.render("mail/daily.txt", daily)).contains(digest.dateLabel());
         assertThat(renderer.render("mail/verify.html", verify)).contains("구독 인증");

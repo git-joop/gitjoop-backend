@@ -8,10 +8,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.support.MailTestSupport;
 import java.time.Instant;
 import java.util.Iterator;
@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 /** 수용 기준: 미리보기 메일의 수신 거부 토큰은 어떤 구독자 토큰과도 같지 않다. */
 class DailyMailServiceTest {
 
-    private final DigestView preview = new SampleViews(BASE_URL).digestPreview();
+    private final DigestView preview = new DigestSamples(BASE_URL).digestPreview();
     private final SubscriberRepository subscribers = mock(SubscriberRepository.class);
     private final MailSender unused = mail -> {
         throw new AssertionError("compose만 확인한다");

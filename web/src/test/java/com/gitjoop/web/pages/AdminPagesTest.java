@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
 import com.gitjoop.core.view.admin.AdminNotice;
@@ -15,7 +16,6 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.io.IOException;
@@ -45,7 +45,7 @@ class AdminPagesTest {
     @Autowired
     MockMvc mvc;
 
-    final SampleViews samples = new SampleViews("https://gitjoop.test");
+    final AdminSamples samples = new AdminSamples("https://gitjoop.test");
 
     String render(String page, String scenario, String... params) throws Exception {
         var request = get(AdminPageProbeController.PATH + page).param("scenario", scenario);

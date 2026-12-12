@@ -1,13 +1,13 @@
 package com.gitjoop.web.admin;
 
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
-import com.gitjoop.core.view.format.DisplayText;
 import com.gitjoop.mail.send.DailyMailService;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;

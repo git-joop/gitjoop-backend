@@ -3,10 +3,10 @@ package com.gitjoop.core.view;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
-import com.gitjoop.core.view.digest.DigestAssembler;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Method;
@@ -29,13 +29,16 @@ import org.junit.jupiter.api.Test;
  */
 class QueryPlacementTest {
 
-    private static final Path VIEW_MAIN = Path.of("src", "main", "java", "com", "gitjoop", "core", "view");
+    private static final Path CORE_MAIN = Path.of("src", "main", "java", "com", "gitjoop", "core");
+    private static final List<Path> VIEW_MAIN = Stream.of("view", "digest", "archive", "format", "sample")
+            .map(CORE_MAIN::resolve)
+            .toList();
     private static final Path REPO_ROOT = Path.of("..");
     private static final List<String> MODULES = List.of("core", "mail", "batch", "web", "app");
 
     @Test
     void core_view에는_createQuery가_없다() {
-        assertThat(javaFiles(VIEW_MAIN))
+        assertThat(VIEW_MAIN.stream().flatMap(dir -> javaFiles(dir).stream()).toList())
                 .isNotEmpty()
                 .allSatisfy(file -> assertThat(read(file)).as(file.toString()).doesNotContain("createQuery"));
     }

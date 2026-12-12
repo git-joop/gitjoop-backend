@@ -9,12 +9,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.sample.AdminSamples;
+import com.gitjoop.core.sample.AlertSamples;
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -178,11 +180,11 @@ class DevPreviewControllerTest {
     void 관리_화면은_뷰로_렌더링되고_admin_notice와_화면_모델이_들어간다(String template, String scenario) throws Exception {
         String modelName = template.substring("admin/".length());
         var screen = switch (modelName) {
-            case "runs" -> samples().adminRuns(scenario);
-            case "run" -> samples().adminRun(scenario);
-            case "input" -> samples().adminInput(scenario);
-            case "settings" -> samples().adminSettings(scenario);
-            case "confirm" -> samples().adminConfirm(scenario);
+            case "runs" -> admins().adminRuns(scenario);
+            case "run" -> admins().adminRun(scenario);
+            case "input" -> admins().adminInput(scenario);
+            case "settings" -> admins().adminSettings(scenario);
+            case "confirm" -> admins().adminConfirm(scenario);
             default -> throw new IllegalArgumentException(modelName);
         };
         mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
@@ -229,8 +231,12 @@ class DevPreviewControllerTest {
                 .andExpect(content().string(containsString("/_dev/preview/admin/confirm?scenario=default")));
     }
 
-    SampleViews samples() {
-        return new SampleViews(site.baseUrl());
+    DigestSamples samples() {
+        return new DigestSamples(site.baseUrl());
+    }
+
+    AdminSamples admins() {
+        return new AdminSamples(site.baseUrl());
     }
 
     @Test
@@ -264,7 +270,7 @@ class DevPreviewControllerTest {
     void 정기_메일_미리_보기는_같은_digest로_MailContentRenderer가_만든_HTML_텍스트와_같다(String scenario) throws Exception {
         RenderedMail expected = realRenderer()
                 .daily(
-                        new SampleViews(site.baseUrl()).digest(scenario),
+                        new DigestSamples(site.baseUrl()).digest(scenario),
                         "https://gitjoop.test/unsubscribe?token=sample-unsubscribe-token");
 
         assertThat(body("mail/daily.html", scenario)).isEqualTo(expected.html()).isNotBlank();
@@ -287,9 +293,9 @@ class DevPreviewControllerTest {
     @ParameterizedTest
     @EnumSource(AlertType.class)
     void 운영자_알림_미리_보기는_MailContentRenderer가_만든_텍스트와_같다(AlertType type) throws Exception {
-        RenderedMail expected = realRenderer().operatorAlert(new SampleViews(site.baseUrl()).alert(type));
+        RenderedMail expected = realRenderer().operatorAlert(new AlertSamples().alert(type));
 
-        assertThat(body("mail/operator-alert.txt", SampleViews.scenarioName(type)))
+        assertThat(body("mail/operator-alert.txt", AlertSamples.scenarioName(type)))
                 .isEqualTo(expected.text())
                 .isNotBlank();
     }

@@ -1,7 +1,10 @@
-package com.gitjoop.core.view.archive;
+package com.gitjoop.core.archive;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.digest.DigestAssembler;
+import com.gitjoop.core.digest.DigestLoader;
+import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
@@ -20,9 +23,6 @@ import com.gitjoop.core.view.IntroHistoryView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
-import com.gitjoop.core.view.digest.DigestAssembler;
-import com.gitjoop.core.view.digest.DigestLoader;
-import com.gitjoop.core.view.digest.DigestService;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;

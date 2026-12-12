@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -60,7 +60,7 @@ class DevPreviewWelcomeMailTest {
     @CsvSource({"latest, full, false", "empty, , false", "preview-mode, preview, true"})
     void 환영_메일_미리_보기는_MailContentRenderer가_만든_HTML_텍스트와_같다(String scenario, String digestScenario, boolean previewMode)
             throws Exception {
-        DigestView digest = digestScenario == null ? null : new SampleViews(site.baseUrl()).digest(digestScenario);
+        DigestView digest = digestScenario == null ? null : new DigestSamples(site.baseUrl()).digest(digestScenario);
         RenderedMail expected =
                 new MailContentRenderer(templateRenderer, site, theme).welcome(digest, UNSUBSCRIBE_URL, previewMode);
 

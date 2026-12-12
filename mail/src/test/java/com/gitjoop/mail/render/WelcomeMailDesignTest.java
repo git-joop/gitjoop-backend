@@ -2,11 +2,11 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.ThemeView;
-import com.gitjoop.core.view.sample.SampleViews;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,7 +41,7 @@ class WelcomeMailDesignTest {
     static final String PREVIEW_STRIP = "미리보기 메일이에요";
 
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
-    final SampleViews samples = new SampleViews(BASE);
+    final DigestSamples samples = new DigestSamples(BASE);
 
     String welcome(String template, DigestView digest, boolean previewMode, ThemeView theme) {
         Map<String, Object> model = new HashMap<>();

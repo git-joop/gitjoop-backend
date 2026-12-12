@@ -6,11 +6,11 @@ import static com.gitjoop.web.archive.ArchivePages.HOME;
 import static com.gitjoop.web.archive.ArchivePages.PRIVACY;
 import static com.gitjoop.web.archive.ArchivePages.REPO;
 
+import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
-import com.gitjoop.core.view.archive.ArchiveQueryService;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
