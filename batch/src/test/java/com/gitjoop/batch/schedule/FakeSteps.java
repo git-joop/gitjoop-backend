@@ -139,12 +139,18 @@ class FakeSteps {
 
     @Bean
     OperatorAlertPort operatorAlertPort(StepLog log) {
-        return (AlertType type, LocalDate date, String message) -> {
-            log.alertTypes.add(type);
-            log.alerts.add(type + " " + date + " " + message);
-            if (log.alertFailure != null) {
-                throw log.alertFailure;
+        return new OperatorAlertPort() {
+            @Override
+            public void sendAlert(AlertType type, LocalDate date, String message) {
+                log.alertTypes.add(type);
+                log.alerts.add(type + " " + date + " " + message);
+                if (log.alertFailure != null) {
+                    throw log.alertFailure;
+                }
             }
+
+            @Override
+            public void checkConnection() {}
         };
     }
 }
