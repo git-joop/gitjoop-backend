@@ -29,6 +29,11 @@ final class ExpressionRule {
     static final Pattern PARAMETER_NAME = Pattern.compile("^\\s*[\\w-]+\\s*=(?!=)");
     static final Pattern EACH_PREFIX = Pattern.compile("^\\s*\\w+(?:\\s*,\\s*\\w+)?\\s*:");
     static final Pattern BOOLEAN_LITERAL = Pattern.compile("\\b(?:true|false)\\b");
+    static final Pattern BOOLEAN_ONLY = Pattern.compile("[(\\s]*(true|false)[)\\s]*");
+    static final Pattern EMPTY_CONCAT = Pattern.compile("(?s).*\\x03\\s*\\+.*|.*\\+\\s*\\x03.*");
+    static final String VALUE = " \u0001 ";
+    static final String TEXT = " \u0002 ";
+    static final String EMPTY_TEXT = " \u0003 ";
     static final List<String> FORBIDDEN_ATTRIBUTES = List.of("with", "switch", "case");
     static final List<String> NO_EXPRESSION = List.of("fragment", "remove", "inline", "block");
 
@@ -156,12 +161,12 @@ final class ExpressionRule {
         if (hasArithmeticPlus(code)) {
             reasons.add("글자 잇기가 아닌 +");
         }
-        if (code.matches("(?s)(?:.*\\s)?E\\s*\\+.*|.*\\+\\s*E(?:\\s.*)?")) {
+        if (EMPTY_CONCAT.matcher(code).matches()) {
             reasons.add("빈 글자 잇기 + ''");
         }
     }
 
-    /** 글자 잇기({@code 'a' + x}, 한쪽이 글자 S 또는 빈 글자 E)가 아니거나 {@code [ ]} 안에 있는 {@code +}가 있는지. */
+    /** 글자 잇기({@code 'a' + x}, 한쪽이 {@link #TEXT} 또는 {@link #EMPTY_TEXT})가 아니거나 {@code [ ]} 안에 있는 {@code +}가 있는지. */
     static boolean hasArithmeticPlus(String code) {
         int bracket = 0;
         for (int j = 0; j < code.length(); j++) {
@@ -173,7 +178,7 @@ final class ExpressionRule {
             } else if (c == '+') {
                 String before = code.substring(0, j).stripTrailing();
                 String after = code.substring(j + 1).stripLeading();
-                boolean literal = before.matches("(?s)(?:.*\\s)?[SE]") || after.matches("(?s)[SE](?:\\s.*)?");
+                boolean literal = before.matches("(?s).*[\\x02\\x03]") || after.matches("(?s)[\\x02\\x03].*");
                 if (bracket > 0 || !literal) {
                     return true;
                 }
@@ -209,8 +214,9 @@ final class ExpressionRule {
     }
 
     /**
-     * 식의 바깥 모양: {@code ${…}}·{@code *{…}}는 X로 바꾸고 안쪽을 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
-     * #{…}}와 글자({@code '…'}, {@code |…|})는 S(빈 글자 {@code ''}는 E)로 바꾸되 그 안의 {@code ${…}}도 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
+     * 식의 바깥 모양: {@code ${…}}·{@code *{…}}는 {@link #VALUE}(안쪽이 {@code true}·{@code false}뿐이면 그 글자)로 바꾸고 안쪽을
+     * {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code #{…}}와 글자({@code '…'}, {@code |…|})는 {@link #TEXT}(빈 글자
+     * {@code ''}는 {@link #EMPTY_TEXT})로 바꾸되 그 안의 {@code ${…}}도 {@code inner}에 모은다. {@code @{…}}·{@code ~{…}}·{@code
      * #{…}}의 괄호 인자({@code ~{f :: x(인자)}}, {@code @{/p(이름=인자)}})는 {@code ${…}} 밖 모양도 {@code reasons}에 검사한다. {@code |…|}의
      * {@code ${…}} 밖은 글자라 검사하지 않고, 그 글자가 비었으면({@code |${x}|}) {@code reasons}에 넣는다.
      */
@@ -222,8 +228,10 @@ final class ExpressionRule {
             char next = i + 1 < expr.length() ? expr.charAt(i + 1) : ' ';
             if ((c == '$' || c == '*') && next == '{') {
                 int end = closing(expr, i + 1);
-                inner.add(expr.substring(i + 2, end));
-                out.append(" X ");
+                String body = expr.substring(i + 2, end);
+                inner.add(body);
+                Matcher bool = BOOLEAN_ONLY.matcher(body);
+                out.append(bool.matches() ? " " + bool.group(1) + " " : VALUE);
                 i = end + 1;
             } else if ((c == '@' || c == '~' || c == '#') && next == '{') {
                 int end = closing(expr, i + 1);
@@ -231,20 +239,20 @@ final class ExpressionRule {
                 for (String argument : arguments(shape)) {
                     check(argument, reasons);
                 }
-                out.append(" S ");
+                out.append(TEXT);
                 i = end + 1;
             } else if (c == '\'') {
                 int end = endOfLiteral(expr, i);
-                out.append(end == i + 1 ? " E " : " S ");
+                out.append(end == i + 1 ? EMPTY_TEXT : TEXT);
                 i = end + 1;
             } else if (c == '|') {
                 int end = expr.indexOf('|', i + 1);
                 end = end < 0 ? expr.length() : end;
                 String text = mask(expr.substring(i + 1, end), inner, reasons);
-                if (text.replace(" X ", "").isBlank()) {
+                if (text.replace(VALUE, "").isEmpty()) {
                     reasons.add("빈 글자 치환 |${…}|");
                 }
-                out.append(" S ");
+                out.append(TEXT);
                 i = end + 1;
             } else {
                 out.append(c);
@@ -272,14 +280,14 @@ final class ExpressionRule {
         return out;
     }
 
-    /** {@code ${…}} 안쪽의 글자 {@code '…'}를 S(빈 글자 {@code ''}는 E)로 바꾼 것. */
+    /** {@code ${…}} 안쪽의 글자 {@code '…'}를 {@link #TEXT}(빈 글자 {@code ''}는 {@link #EMPTY_TEXT})로 바꾼 것. */
     static String maskLiterals(String code) {
         StringBuilder out = new StringBuilder();
         int i = 0;
         while (i < code.length()) {
             if (code.charAt(i) == '\'') {
                 int end = endOfLiteral(code, i);
-                out.append(end == i + 1 ? " E " : " S ");
+                out.append(end == i + 1 ? EMPTY_TEXT : TEXT);
                 i = end + 1;
             } else {
                 out.append(code.charAt(i++));

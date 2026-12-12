@@ -120,6 +120,9 @@ class MailTemplateRulesTest {
                     "<td th:if=\"${a ? false : true}\">",
                     "<td th:text=\"${a} + ''\">",
                     "<td th:if=\"${a} ? true : ${b}\">",
+                    "<td th:if=\"${a} ? ${true} : ${b}\">",
+                    "<td th:if=\"${a} ? ${b} : *{(false)}\">",
+                    "<td th:text=\"${S + 1}\">",
                     "[[${#strings.toUpperCase(site.name)}]]"
                 })
         void FS_1(String template) {
@@ -156,7 +159,8 @@ class MailTemplateRulesTest {
                     + "[# th:if=\"${digest.empty}\"]x[/][# th:each=\"card : ${digest.top10}\"][[${card.rankLabel}]][/]"
                     + "<td th:if='${card.full}'></td><a th:href=\"@{${card.url}(utm=${site.name})}\"></a>"
                     + "<td th:text=\"${' · ' + s.title}\"><a th:href=\"|#${s.anchorId}|\"></a>"
-                    + "<td th:text=\"|${s.number}.|\"></td><td th:text=\"${x != null ? '보기' : '없음'}\">";
+                    + "<td th:text=\"|${s.number}.|\"></td><td th:text=\"${x != null ? '보기' : '없음'}\">"
+                    + "<td th:text=\"|${x} ${y}|\"></td><td th:text=\"${E + 'x'}\"></td>";
             assertThat(MailTemplateRules.fs1("mail/example.html", ok)).isEmpty();
         }
 

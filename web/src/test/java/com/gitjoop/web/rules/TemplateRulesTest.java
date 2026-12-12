@@ -152,6 +152,9 @@ class TemplateRulesTest {
                     "<p th:if=\"${a ? false : true}\">",
                     "<p th:text=\"${a} + ''\">",
                     "<p th:if=\"${a} ? true : ${b}\">",
+                    "<p th:if=\"${a} ? ${true} : ${b}\">",
+                    "<p th:if=\"${a} ? ${b} : *{(false)}\">",
+                    "<p th:text=\"${S + 1}\">",
                     "<style th:inline=\"css\">a { b: [(${#strings.trim(theme.fontWeb)})]; }</style>"
                 })
         void FS_1(String template) {
@@ -192,7 +195,8 @@ class TemplateRulesTest {
                     + "<div th:replace=\"~{fragments/card :: full-card(${card})}\"></div>[[${site.name}]]"
                     + "<p th:if='${card.full}'></p><a th:href=\"@{/archive/{date}(date=${digest.date})}\"></a>"
                     + "<p th:text=\"${' · ' + s.title}\" th:href=\"|#${s.anchorId}|\">"
-                    + "<span th:text=\"|${s.number}.|\"></span><p th:text=\"${x != null ? '보기' : '없음'}\">";
+                    + "<span th:text=\"|${s.number}.|\"></span><p th:text=\"${x != null ? '보기' : '없음'}\">"
+                    + "<p th:text=\"|${x} ${y}|\"></p><p th:text=\"${E + 'x'}\"></p>";
             assertThat(TemplateRules.fs1("pages/example.html", ok)).isEmpty();
         }
 
