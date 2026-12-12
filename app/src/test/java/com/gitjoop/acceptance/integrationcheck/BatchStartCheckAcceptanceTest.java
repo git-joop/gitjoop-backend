@@ -1,19 +1,16 @@
 package com.gitjoop.acceptance.integrationcheck;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
 import com.gitjoop.core.port.AlertType;
-import com.gitjoop.web.admin.access.AdminProperties;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
 
 /**
  * TE-016 F-045: 고정 시계의 05:00 tick(하루 배치 시작) 때 외부 연동 확인. tick은 앱의 {@link DailyBatchRunner}를 직접 부른다
@@ -26,9 +23,6 @@ class BatchStartCheckAcceptanceTest extends IntegrationCheckAcceptanceTest {
 
     @Autowired
     private DailyBatchRunner runner;
-
-    @Autowired
-    private AdminProperties adminProperties;
 
     private void tickAt(LocalTime time) {
         clock.set(clock.today(), time);
@@ -122,19 +116,7 @@ class BatchStartCheckAcceptanceTest extends IntegrationCheckAcceptanceTest {
         givenNormalDay();
         data.activeSubscriber(SUBSCRIBER);
         LocalDate yesterday = clock.today().minusDays(1);
-        String host = "localhost:" + adminProperties.port();
-
-        int status = mvc.perform(post("/admin/batch")
-                        .with(request -> {
-                            request.setLocalPort(adminProperties.port());
-                            request.setServerPort(adminProperties.port());
-                            request.setServerName("localhost");
-                            return request;
-                        })
-                        .header(HttpHeaders.HOST, host)
-                        .header(HttpHeaders.ORIGIN, "http://" + host)
-                        .param("date", yesterday.toString()))
-                .andReturn()
+        int status = postOnAdminPort("/admin/batch", "date", yesterday.toString())
                 .getResponse()
                 .getStatus();
 
