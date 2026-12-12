@@ -4,6 +4,9 @@ import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.VerificationMailPort;
+import com.gitjoop.core.port.WelcomeMailPort;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.view.SubscribeError;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +32,8 @@ public class SubscriptionService {
 
     private final SubscriberRepository subscribers;
     private final VerificationMailPort verificationMail;
+    private final WelcomeMailPort welcomeMail;
+    private final DailyRunRepository runs;
     private final VerificationMailExecutor mailExecutor;
     private final TransactionTemplate tx;
     private final TransactionTemplate subscribeTx;
@@ -41,12 +46,16 @@ public class SubscriptionService {
     public SubscriptionService(
             SubscriberRepository subscribers,
             VerificationMailPort verificationMail,
+            WelcomeMailPort welcomeMail,
+            DailyRunRepository runs,
             VerificationMailExecutor mailExecutor,
             PlatformTransactionManager transactionManager,
             Clock clock,
             GitjoopProperties properties) {
         this.subscribers = subscribers;
         this.verificationMail = verificationMail;
+        this.welcomeMail = welcomeMail;
+        this.runs = runs;
         this.mailExecutor = mailExecutor;
         this.tx = new TransactionTemplate(transactionManager);
         this.subscribeTx = new TransactionTemplate(transactionManager);
@@ -186,11 +195,42 @@ public class SubscriptionService {
             if (subscriber.getStatus() != SubscriberStatus.ACTIVE) {
                 subscriber.setStatus(SubscriberStatus.ACTIVE);
                 subscriber.setActivatedAt(now);
+                Optional<DailyRun> latest = runs.findLatestPublic();
+                subscriber.setWelcomeRunId(latest.map(DailyRun::getId).orElse(null));
                 log.info("구독 활성화: subscriberId={}", subscriber.getId());
+                WelcomeMail welcome = new WelcomeMail(
+                        subscriber.getId(),
+                        subscriber.getEmail(),
+                        subscriber.getUnsubscribeToken(),
+                        latest.map(DailyRun::getRunDate).orElse(null));
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        dispatchWelcome(welcome);
+                    }
+                });
             }
             return ActivationResult.ACTIVATED;
         });
     }
+
+    private void dispatchWelcome(WelcomeMail mail) {
+        try {
+            mailExecutor.execute(() -> sendWelcome(mail));
+        } catch (RuntimeException e) {
+            log.warn("환영 메일 발송 작업을 맡기지 못함: subscriberId={}, error={}", mail.subscriberId(), LogSafe.describe(e));
+        }
+    }
+
+    private void sendWelcome(WelcomeMail mail) {
+        try {
+            welcomeMail.sendWelcomeMail(mail.email(), mail.unsubscribeToken(), mail.digestDate());
+        } catch (RuntimeException e) {
+            log.warn("환영 메일 발송 실패: subscriberId={}, error={}", mail.subscriberId(), LogSafe.describe(e));
+        }
+    }
+
+    private record WelcomeMail(Long subscriberId, String email, String unsubscribeToken, LocalDate digestDate) {}
 
     private static boolean isUnexpired(Subscriber subscriber, Instant now) {
         Instant expiresAt = subscriber.getVerificationExpiresAt();

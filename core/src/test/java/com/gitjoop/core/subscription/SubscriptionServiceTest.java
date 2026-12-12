@@ -70,6 +70,11 @@ class SubscriptionServiceTest {
         RecordingVerificationMail recordingVerificationMail() {
             return new RecordingVerificationMail();
         }
+
+        @Bean
+        RecordingWelcomeMail recordingWelcomeMail() {
+            return new RecordingWelcomeMail();
+        }
     }
 
     static class RecordingVerificationMail implements VerificationMailPort {

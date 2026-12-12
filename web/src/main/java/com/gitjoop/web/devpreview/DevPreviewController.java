@@ -9,6 +9,7 @@ import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.core.view.sample.SampleViews;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
+import com.gitjoop.mail.render.RenderedMail;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -124,10 +125,22 @@ public class DevPreviewController {
                 "mail/verify.txt",
                 List.of(DEFAULT),
                 s -> mailRenderer.verification(verifyUrl()).text());
+        List<String> welcomeScenarios = List.of("latest", "empty", "preview-mode");
+        addMail("mail/welcome.html", welcomeScenarios, s -> welcome(s).html());
+        addMail("mail/welcome.txt", welcomeScenarios, s -> welcome(s).text());
         addMail(
                 "mail/operator-alert.txt",
                 Arrays.stream(AlertType.values()).map(SampleViews::scenarioName).toList(),
                 s -> mailRenderer.operatorAlert(samples.alert(s)).text());
+    }
+
+    private RenderedMail welcome(String scenario) {
+        DigestView digest = switch (scenario) {
+            case "latest" -> samples.digestFull();
+            case "preview-mode" -> samples.digestPreview();
+            default -> null;
+        };
+        return mailRenderer.welcome(digest, unsubscribeUrl(), scenario.equals("preview-mode"));
     }
 
     private void addMail(String template, List<String> scenarios, Function<String, String> body) {

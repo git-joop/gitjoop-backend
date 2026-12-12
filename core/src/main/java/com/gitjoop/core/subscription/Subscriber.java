@@ -49,6 +49,9 @@ public class Subscriber {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "welcome_run_id")
+    private Long welcomeRunId;
+
     protected Subscriber() {}
 
     public Subscriber(String email, String unsubscribeToken, Instant consentedAt) {
@@ -157,5 +160,13 @@ public class Subscriber {
 
     public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Long getWelcomeRunId() {
+        return welcomeRunId;
+    }
+
+    public void setWelcomeRunId(Long welcomeRunId) {
+        this.welcomeRunId = welcomeRunId;
     }
 }

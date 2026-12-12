@@ -42,6 +42,11 @@ class SubscriptionAsyncMailTest {
         BlockingVerificationMail blockingVerificationMail() {
             return new BlockingVerificationMail();
         }
+
+        @Bean
+        RecordingWelcomeMail recordingWelcomeMail() {
+            return new RecordingWelcomeMail();
+        }
     }
 
     static class BlockingVerificationMail implements VerificationMailPort {

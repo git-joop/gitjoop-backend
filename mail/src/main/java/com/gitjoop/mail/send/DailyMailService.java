@@ -5,12 +5,8 @@ import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.RenderedMail;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -82,14 +78,15 @@ public class DailyMailService {
     }
 
     private OutgoingMail compose(DigestView digest, String to, String unsubscribeToken) {
-        String token = URLEncoder.encode(unsubscribeToken, StandardCharsets.UTF_8);
-        String base = properties.publicBaseUrl();
-        RenderedMail rendered = contents.daily(digest, base + "/unsubscribe?token=" + token);
-        Map<String, String> headers = new LinkedHashMap<>();
-        headers.put(LIST_UNSUBSCRIBE, "<" + base + "/unsubscribe/one-click?token=" + token + ">");
-        headers.put(LIST_UNSUBSCRIBE_POST, ONE_CLICK);
+        UnsubscribeLinks links = UnsubscribeLinks.of(properties.publicBaseUrl(), unsubscribeToken);
+        RenderedMail rendered = contents.daily(digest, links.pageUrl());
         return new OutgoingMail(
-                properties.mail().fromAddress(), to, rendered.subject(), rendered.html(), rendered.text(), headers);
+                properties.mail().fromAddress(),
+                to,
+                rendered.subject(),
+                rendered.html(),
+                rendered.text(),
+                links.headers());
     }
 
     String previewUnsubscribeToken() {

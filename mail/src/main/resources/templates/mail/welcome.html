@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title th:text="|[${site.name}] 구독을 환영해요|">[깃줍] 구독을 환영해요</title>
+</head>
+<body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['bg']};color:${theme.light['text']};font-family:${theme.fontMail};|"><div
+      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['bg']};|"
+      ><th:block th:if="${digest != null}" th:text="|${digest.dateLabel} 메일의 탑10을 담았어요. 매일 아침 8시에 이런 메일이 와요.|">숨은 미리보기 문구</th:block><th:block
+      th:if="${digest == null}">매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.</th:block></div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+       th:style="|width:100%;background-color:${theme.light['bg']};|" th:attr="bgcolor=${theme.light['bg']}">
+  <tr>
+    <td align="center" style="padding:16px 8px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+             th:style="|width:100%;max-width:600px;background-color:${theme.light['bg']};font-family:${theme.fontMail};color:${theme.light['text']};|">
+
+        <tr>
+          <td style="padding:20px 4px 16px 4px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr>
+                <td align="left" valign="middle"
+                    th:style="|font-family:${theme.fontMail};font-size:20px;line-height:1.4;font-weight:bold;color:${theme.light['text']};|"><span
+                    th:text="${theme.logoText}">깃줍</span><span th:style="|color:${theme.light['accent']};|">•</span></td>
+              </tr>
+              <tr>
+                <td th:style="|padding-top:12px;font-family:${theme.fontMail};font-size:22px;line-height:1.5;font-weight:bold;color:${theme.light['text']};|">구독을 환영해요</td>
+              </tr>
+              <tr>
+                <td align="right"
+                    th:style="|padding-top:4px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:right;|"><a
+                    th:href="${unsubscribeUrl}" th:style="|color:${theme.light['text-muted']};text-decoration:underline;|">수신 거부</a></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <tr>
+          <td th:style="|padding:8px 4px 16px 4px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};|">
+            <p style="margin:0;">구독해 주셔서 고마워요.</p>
+            <p style="margin:0;" th:if="${digest != null}">매일 아침 8시(KST)에 아래와 같은 메일이 와요.</p>
+            <p style="margin:0;" th:if="${digest != null}" th:text="|아래는 ${digest.dateLabel} 메일의 탑10이에요.|">아래는 12월 7일 (월) 메일의 탑10이에요.</p>
+            <p style="margin:0;" th:if="${digest == null}">매일 아침 8시(KST)에 GitHub Trending 탑10을 한국어로 보내 드려요.</p>
+            <p style="margin:0;" th:if="${digest == null}">첫 메일이 나가면 아침 8시에 보내 드릴게요.</p>
+            <p style="margin:0;" th:if="${previewMode}">지금은 준비 기간이라, 정기 메일은 정식 발송이 시작되면 보내드려요.</p>
+          </td>
+        </tr>
+
+        <tr th:if="${digest != null}">
+          <td style="padding:8px 0 0 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+              <tr th:each="card : ${digest.top10}">
+                <td th:replace="~{mail/fragments/cards.html :: card(${card})}">카드</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <tr>
+          <td th:style="|padding:28px 4px 8px 4px;border-top:1px solid ${theme.light['border']};font-family:${theme.fontMail};font-size:13px;line-height:1.7;color:${theme.light['text-muted']};|">
+            <p style="margin:0 0 8px 0;"><a th:href="|${site.baseUrl}/archive|"
+                th:style="|color:${theme.light['accent']};text-decoration:none;font-weight:bold;|">지난 메일 모아 보기 →</a></p>
+            <p style="margin:0 0 8px 0;" th:text="|이 메일은 ${site.name}을 구독한 분께 보내요.|">이 메일은 깃줍을 구독한 분께 보내요.</p>
+            <p style="margin:0;"><a th:href="${unsubscribeUrl}"
+                th:style="|color:${theme.light['text-muted']};text-decoration:underline;|">수신 거부</a></p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

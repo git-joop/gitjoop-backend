@@ -272,8 +272,11 @@ public class DefaultSendStep implements SendStep {
             rows.add(Delivery.forOperator(run, now));
         } else {
             List<Subscriber> active = em.createQuery(
-                            "select s from Subscriber s where s.status = :active order by s.id", Subscriber.class)
+                            "select s from Subscriber s where s.status = :active"
+                                    + " and (s.welcomeRunId is null or s.welcomeRunId <> :runId) order by s.id",
+                            Subscriber.class)
                     .setParameter("active", SubscriberStatus.ACTIVE)
+                    .setParameter("runId", runId)
                     .getResultList();
             for (Subscriber s : active) {
                 rows.add(Delivery.forSubscriber(run, s, now));

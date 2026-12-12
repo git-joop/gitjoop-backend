@@ -73,6 +73,9 @@ class RenderedMailsTest {
         }
         out.add(new Mail("정기 메일(레포 없음)", contents.daily(empty(samples.digestFull()), unsubscribe)));
         out.add(new Mail("인증 메일", contents.verification(site.baseUrl() + "/subscribe/verify?token=sample")));
+        out.add(new Mail("환영 메일(최근 날)", contents.welcome(samples.digestFull(), unsubscribe, false)));
+        out.add(new Mail("환영 메일(공개된 날 없음)", contents.welcome(null, unsubscribe, false)));
+        out.add(new Mail("환영 메일(미리보기 모드)", contents.welcome(samples.digestPreview(), unsubscribe, true)));
         for (AlertType type : AlertType.values()) {
             out.add(new Mail("운영자 알림(" + type + ")", contents.operatorAlert(samples.alert(type))));
         }
