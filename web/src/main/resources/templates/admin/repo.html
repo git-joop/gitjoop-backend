@@ -40,7 +40,7 @@
                 <tr><th scope="row">주요 기능</th><td><ul><li th:each="line : ${repo.description.features}" th:text="${line}">자동 고침</li></ul></td></tr>
                 <tr><th scope="row">무엇</th><td><ul><li th:each="line : ${repo.description.what}" th:text="${line}">무엇</li></ul></td></tr>
                 <tr><th scope="row">어떻게</th><td><ul><li th:each="line : ${repo.description.how}" th:text="${line}">어떻게</li></ul></td></tr>
-                <tr><th scope="row">흐름</th><td><ol><li th:each="line : ${repo.description.flow}" th:text="${line}">1. 읽기 — 파일을 읽어요</li></ol></td></tr>
+                <tr><th scope="row">흐름</th><td><ol><li th:each="line : ${repo.description.flow}" th:text="${line}">읽기 — 파일을 읽어요</li></ol></td></tr>
                 <tr><th scope="row">누구</th><td><ul><li th:each="line : ${repo.description.who}" th:text="${line}">누구</li></ul></td></tr>
                 </tbody>
             </table>
@@ -62,7 +62,7 @@
                 <tbody>
                 <tr th:each="version : ${repo.versions}" th:classappend="${version.current} ? 'is-current'">
                     <td class="num" th:text="${version.dateLabel}">12/2</td>
-                    <td th:text="${version.kindLabel}">ADMIN</td>
+                    <td th:text="${version.kindLabel}">관리자 다시 만들기</td>
                     <td th:text="${version.changeNote}">설치 방법이 추가됐어요</td>
                 </tr>
                 </tbody>
@@ -88,8 +88,8 @@
                 <tbody th:each="call : ${repo.calls}">
                 <tr class="call">
                     <td class="num" th:text="${call.dateLabel}">12/2</td>
-                    <td th:text="${call.kindLabel}">ADMIN</td>
-                    <td th:text="${call.statusLabel}">OK</td>
+                    <td th:text="${call.kindLabel}">관리자 다시 만들기</td>
+                    <td th:text="${call.statusLabel}">성공</td>
                     <td th:text="${call.judgement}">영향 없음</td>
                     <td class="num" th:text="${call.cost}">$0.08</td>
                     <td th:text="${call.failureReason}">호출 실패</td>
