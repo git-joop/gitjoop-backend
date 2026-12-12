@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.FakeRepoInfoClient;
 import com.gitjoop.core.describe.DescriptionCategory;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,11 +23,12 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
     /**
      * photo/keeper(주요 기능에 "사진 자동 백업"), snap/gallery(한 문장 설명에 "사진"), text/ninja(레포 설명 문단에 "마크다운"),
      * tool/box(토픽 "rustlang-cli"), fast/lane(소개 기록 한 줄에 "번개처럼"), zoo/render(GitHub 설명에 "zebra").
+     * 검색어+거르기용: mix/alpha(AI·LLM, Go)·mix/beta(문서·글, Go)·mix/gamma(문서·글, Python) 모두 주요 기능에 "번역".
      */
     @BeforeEach
     void searchableRepos() throws Exception {
         publishDay(SINCE, "photo/keeper", "snap/gallery", "text/ninja");
-        publishDay(SINCE.plusDays(1), "tool/box", "fast/lane", "zoo/render");
+        publishDay(SINCE.plusDays(1), "tool/box", "fast/lane", "zoo/render", "mix/alpha", "mix/beta", "mix/gamma");
         jdbc.update("update introduction set reason = ? where repo_id = ?", "번개처럼 빠르게 별이 늘었어요", repoId("fast/lane"));
 
         givenDescription(
@@ -39,6 +41,21 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
         givenDescription("tool/box", Description.of("도구 상자", DescriptionCategory.DEV_TOOLS));
         givenDescription("fast/lane", Description.of("빠른 길", DescriptionCategory.OTHER));
         givenDescription("zoo/render", Description.of("그림 그리기", DescriptionCategory.MEDIA));
+        givenDescription(
+                "mix/alpha",
+                Description.of("말을 옮기는 도우미", DescriptionCategory.AI_LLM)
+                        .withFeatures(List.of("대화 자동 번역", "요약", "질문 답하기")));
+        givenDescription(
+                "mix/beta",
+                Description.of("문서를 옮기는 도구", DescriptionCategory.DOCS)
+                        .withFeatures(List.of("문서 번역", "목차 만들기", "표 정리")));
+        givenDescription(
+                "mix/gamma",
+                Description.of("용어집 도구", DescriptionCategory.DOCS).withFeatures(List.of("번역 메모리", "용어 찾기", "내보내기")));
+        repoInfo.givenRepo("mix/alpha");
+        repoInfo.givenRepo("mix/beta");
+        repoInfo.givenRepo(
+                "mix/gamma", FakeRepoInfoClient.Response.of("mix/gamma").withLanguage("Python"));
         for (String name : List.of("photo/keeper", "snap/gallery", "text/ninja", "fast/lane")) {
             repoInfo.givenRepo(name);
         }
@@ -47,7 +64,7 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
         repoInfo.givenRepo(
                 "zoo/render",
                 FakeRepoInfoClient.Response.of("zoo/render").withDescription("A tiny zebra-striped canvas renderer"));
-        clock.set(SINCE.plusDays(1), java.time.LocalTime.of(8, 30));
+        clock.set(SINCE.plusDays(1), LocalTime.of(8, 30));
         assertThat(describeJob(SINCE).run()).isPresent();
     }
 
@@ -57,13 +74,22 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .andReturn());
     }
 
-    /** 걸린 곳 한 줄(칸 이름, 글 전체). 없으면 null. */
-    private static String[] hit(Element row) {
+    /** 걸린 곳 한 줄(칸 이름, 글 전체). 없으면 null. "없어야 한다"를 볼 때만 쓴다. */
+    private static String[] hitOrNull(Element row) {
         Element hit = row.selectFirst(".repo-row__hit");
         if (hit == null) {
             return null;
         }
         return new String[] {hit.selectFirst(".repo-row__hit-label").text(), hit.text()};
+    }
+
+    /** 걸린 곳 한 줄(칸 이름, 글 전체). 없으면 {@code {레포} 걸린 곳 한 줄} 메시지로 실패한다. */
+    private static String[] hit(Element row) {
+        String[] hit = hitOrNull(row);
+        assertThat(hit)
+                .as("%s 걸린 곳 한 줄", row.attr("href").substring("/repos/".length()))
+                .isNotNull();
+        return hit;
     }
 
     @Test
@@ -72,7 +98,6 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.rowNames()).containsExactly("photo/keeper");
         Element row = page.row("photo/keeper");
-        assertThat(hit(row)).as("걸린 곳 한 줄").isNotNull();
         assertThat(hit(row)[0]).isEqualTo("주요 기능");
         assertThat(hit(row)[1]).contains("휴대폰 사진 자동 백업");
         assertThat(Page.marks(row.selectFirst(".repo-row__hit"))).containsExactly("백업");
@@ -127,7 +152,7 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.rowNames()).containsExactly("photo/keeper");
         Element row = page.row("photo/keeper");
-        assertThat(hit(row)).as("이름·한 문장 설명 안에서 모두 걸리면 걸린 곳 한 줄이 없다").isNull();
+        assertThat(hitOrNull(row)).as("이름·한 문장 설명 안에서 모두 걸리면 걸린 곳 한 줄이 없다").isNull();
         assertThat(Page.marks(row)).containsExactly("keeper", "추억");
     }
 
@@ -151,5 +176,65 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(empty).as("결과 없음 상자").isNotNull();
         assertThat(empty.text()).contains("맞는 레포가 없어요", "다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
         assertThat(page.doc().selectFirst("input[name=q]").attr("value")).isEqualTo("없는말xyz");
+    }
+
+    @Test
+    void F047_검색어와_분류_거르기를_함께_쓰면_검색어가_든_레포_중_그_분류만_나오고_걸린_곳_한_줄은_검색만_할_때와_같다() throws Exception {
+        Page searchOnly = search("번역");
+        assertThat(searchOnly.rowNames())
+                .as("검색만: 분류·언어가 다른 세 레포 모두")
+                .containsExactlyInAnyOrder("mix/alpha", "mix/beta", "mix/gamma");
+
+        Page aiOnly = open("/archive?q=번역&cat=ai-llm");
+        assertThat(aiOnly.rowNames()).as("검색어 + 분류 AI·LLM").containsExactly("mix/alpha");
+        assertThat(open("/archive?q=번역&cat=docs").rowNames())
+                .as("검색어 + 분류 문서·글")
+                .containsExactlyInAnyOrder("mix/beta", "mix/gamma");
+
+        Element filteredRow = aiOnly.row("mix/alpha");
+        Element searchRow = searchOnly.row("mix/alpha");
+        assertThat(hit(filteredRow)).as("걸린 곳 한 줄은 검색만 할 때와 같다").containsExactly(hit(searchRow));
+        assertThat(hit(filteredRow)[0]).isEqualTo("주요 기능");
+        assertThat(hit(filteredRow)[1]).contains("대화 자동 번역");
+        assertThat(Page.marks(filteredRow.selectFirst(".repo-row__hit")))
+                .as("<mark>는 검색만 할 때와 같다")
+                .containsExactlyElementsOf(Page.marks(searchRow.selectFirst(".repo-row__hit")))
+                .containsExactly("번역");
+    }
+
+    @Test
+    void F047_검색어와_언어_거르기를_함께_쓰면_검색어가_든_레포_중_그_언어만_나온다() throws Exception {
+        assertThat(open("/archive?q=번역&lang=Python").rowNames())
+                .as("검색어 + 언어 Python")
+                .containsExactly("mix/gamma");
+        assertThat(open("/archive?q=번역&lang=Go").rowNames())
+                .as("검색어 + 언어 Go")
+                .containsExactlyInAnyOrder("mix/alpha", "mix/beta");
+    }
+
+    @Test
+    void DEC38_JS_없이_폼이_보내는_주소로도_검색어와_거르기가_함께_된다() throws Exception {
+        assertThat(open("/archive?cat=docs&q=번역&lang=&sort=recent").rowNames())
+                .as("폼 제출 모양: 검색어 + 분류")
+                .containsExactlyInAnyOrder("mix/beta", "mix/gamma");
+        assertThat(open("/archive?cat=&q=번역&lang=Python&sort=recent").rowNames())
+                .as("폼 제출 모양: 검색어 + 언어")
+                .containsExactly("mix/gamma");
+        assertThat(open("/archive?cat=docs&q=번역&lang=Go&sort=recent").rowNames())
+                .as("폼 제출 모양: 검색어 + 분류 + 언어")
+                .containsExactly("mix/beta");
+    }
+
+    @Test
+    void F047_검색어는_맞지만_거르기에서_모두_빠지면_결과_없음_문구가_나온다() throws Exception {
+        Page page = open("/archive?cat=security&q=번역&lang=&sort=recent");
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.rowNames()).as("번역이 든 레포 중 보안 분류는 없다").isEmpty();
+        assertThat(page.doc().selectFirst("[data-archive-count]").text()).isEqualTo("레포 0개");
+        Element empty = page.doc().selectFirst(".archive-results .empty-state");
+        assertThat(empty).as("결과 없음 상자").isNotNull();
+        assertThat(empty.text()).contains("맞는 레포가 없어요");
+        assertThat(page.doc().selectFirst("input[name=q]").attr("value")).isEqualTo("번역");
     }
 }

@@ -121,6 +121,15 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
                     .map(a -> a.text() + " → " + a.attr("href"))
                     .collect(Collectors.toList());
         }
+
+        /** 공통 꼬리 안 링크 {@code (글자 → 주소)}. */
+        List<String> footerLinks() {
+            Element footer = doc.selectFirst("footer");
+            assertThat(footer).as("공통 꼬리가 있다").isNotNull();
+            return footer.select("a").stream()
+                    .map(a -> a.text() + " → " + a.attr("href"))
+                    .collect(Collectors.toList());
+        }
     }
 
     Page open(String path) throws Exception {
