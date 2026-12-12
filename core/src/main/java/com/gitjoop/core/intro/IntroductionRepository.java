@@ -4,7 +4,6 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,9 +18,6 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     @Query("select i from Introduction i join fetch i.repo"
             + " where i.run = :run and i.analysisStatus = :status order by i.rank")
     List<Introduction> findOfRunByAnalysisStatus(@Param("run") DailyRun run, @Param("status") AnalysisStatus status);
-
-    @Query("select sum(i.costUsd) from Introduction i where i.run.id = :runId")
-    BigDecimal sumCostUsdOfRun(@Param("runId") long runId);
 
     @Query("select new com.gitjoop.core.intro.IntroCount(i.run.id, i.finalVolume, i.volume, i.shortReason,"
             + " count(i), sum(i.costUsd)) from Introduction i where i.run.id in :runIds"

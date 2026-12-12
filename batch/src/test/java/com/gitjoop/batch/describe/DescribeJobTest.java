@@ -52,6 +52,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.data.domain.Limit;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -285,7 +286,7 @@ class DescribeJobTest {
         assertThat(after.getChangeNote()).isEqualTo("설치 방법이 바뀌었어요");
         assertThat(descriptions.findById(before.getId()).orElseThrow().isCurrent())
                 .isFalse();
-        assertThat(calls.findByRepoIdOrderByIdDesc(id(cat)))
+        assertThat(calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited()))
                 .extracting(RepoDescriptionCall::getKind, RepoDescriptionCall::getStatus)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.OK),
@@ -675,13 +676,14 @@ class DescribeJobTest {
     }
 
     RepoDescriptionCall onlyCall(Repo repo) {
-        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(repo));
+        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(repo), Limit.unlimited());
         assertThat(rows).hasSize(1);
         return rows.getFirst();
     }
 
     RepoDescriptionCall latestCall(Repo repo) {
-        Optional<RepoDescriptionCall> row = calls.findFirstByRepoIdOrderByIdDesc(id(repo));
+        Optional<RepoDescriptionCall> row =
+                calls.findByRepoIdOrderByIdDesc(id(repo), Limit.of(1)).stream().findFirst();
         return row.orElseThrow();
     }
 

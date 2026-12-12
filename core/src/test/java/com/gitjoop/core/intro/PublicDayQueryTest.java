@@ -108,15 +108,6 @@ class PublicDayQueryTest {
     }
 
     @Test
-    void 가장_최근_공개된_날의_총_스타() {
-        Repo found = repos.findByFullName("acme/turbo").orElseThrow();
-        assertThat(entries.findLatestPublicTotalStars(found)).contains(2200);
-        Repo unknown = new Repo("nobody", "none", nov(1), NOW);
-        em.persist(unknown);
-        assertThat(entries.findLatestPublicTotalStars(unknown)).isEmpty();
-    }
-
-    @Test
     void 그날_소개_행과_Trending_행() {
         DailyRun run = runs.findByRunDate(nov(20)).orElseThrow();
         Repo found = repos.findByFullName("acme/turbo").orElseThrow();

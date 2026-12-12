@@ -16,11 +16,7 @@ public interface RepoDescriptionCallRepository extends JpaRepository<RepoDescrip
 
     boolean existsByRepoIdAndCallDate(long repoId, LocalDate callDate);
 
-    Optional<RepoDescriptionCall> findFirstByRepoIdOrderByIdDesc(long repoId);
-
     Optional<RepoDescriptionCall> findFirstByRepoIdAndKindNotOrderByIdDesc(long repoId, DescriptionCallKind kind);
-
-    List<RepoDescriptionCall> findByRepoIdOrderByIdDesc(long repoId);
 
     List<RepoDescriptionCall> findByRepoIdOrderByIdDesc(long repoId, Limit limit);
 
