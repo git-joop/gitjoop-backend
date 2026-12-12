@@ -36,6 +36,7 @@ public class RepoInfoRefresher {
     static final Duration RETRY_DELAY = Duration.ofSeconds(30);
 
     private final RepoInfoClient client;
+    private final RepoImageFetcher images;
     private final RepoRepository repos;
     private final OperatorAlertPort alerts;
     private final TransactionTemplate tx;
@@ -47,17 +48,27 @@ public class RepoInfoRefresher {
     @Autowired
     public RepoInfoRefresher(
             RepoInfoClient client,
+            RepoImageFetcher images,
             RepoRepository repos,
             OperatorAlertPort alerts,
             PlatformTransactionManager transactionManager,
             Clock clock,
             ObjectProvider<Pauser> pauser,
             @Value("${gitjoop.repo-info.batch-size:" + DEFAULT_BATCH_SIZE + "}") int batchSize) {
-        this(client, repos, alerts, transactionManager, clock, pauser.getIfAvailable(Pauser::system), batchSize);
+        this(
+                client,
+                images,
+                repos,
+                alerts,
+                transactionManager,
+                clock,
+                pauser.getIfAvailable(Pauser::system),
+                batchSize);
     }
 
     public RepoInfoRefresher(
             RepoInfoClient client,
+            RepoImageFetcher images,
             RepoRepository repos,
             OperatorAlertPort alerts,
             PlatformTransactionManager transactionManager,
@@ -68,6 +79,7 @@ public class RepoInfoRefresher {
             throw new IllegalArgumentException("gitjoop.repo-info.batch-size는 1 이상이어야 합니다: " + batchSize);
         }
         this.client = client;
+        this.images = images;
         this.repos = repos;
         this.alerts = alerts;
         this.tx = new TransactionTemplate(transactionManager);
@@ -168,6 +180,7 @@ public class RepoInfoRefresher {
             tally.failure("묶음 응답 개수가 요청과 다름");
             return;
         }
+        List<Long> saved = new ArrayList<>();
         tx.executeWithoutResult(status -> {
             for (int i = 0; i < chunk.size(); i++) {
                 Target target = chunk.get(i);
@@ -186,9 +199,20 @@ public class RepoInfoRefresher {
                         repo.setGithubNodeId(info.nodeId());
                     }
                     tally.received++;
+                    saved.add(target.repoId());
                 }
             }
         });
+        for (int i = 0; i < chunk.size(); i++) {
+            FetchedRepoInfo info = fetched.get(i);
+            long repoId = chunk.get(i).repoId();
+            if (info != null && saved.contains(repoId)) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw cancelled(null);
+                }
+                images.sync(repoId, info);
+            }
+        }
     }
 
     private @Nullable List<@Nullable FetchedRepoInfo> fetchWithRetry(List<Target> chunk, boolean byId, Tally tally) {

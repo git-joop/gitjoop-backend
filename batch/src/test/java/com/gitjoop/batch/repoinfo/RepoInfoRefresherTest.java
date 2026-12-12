@@ -66,8 +66,13 @@ class RepoInfoRefresherTest {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     @AutoConfigurationPackage(basePackages = "com.gitjoop.core")
-    @Import({CoreConfiguration.class, RepoInfoRefresher.class})
+    @Import({CoreConfiguration.class, RepoInfoRefresher.class, RepoImageFetcher.class})
     static class App {
+
+        @Bean
+        FakeRepoImageClient fakeRepoImageClient() {
+            return new FakeRepoImageClient();
+        }
 
         @Bean
         FakeRepoInfoClient fakeRepoInfoClient() {

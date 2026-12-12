@@ -4,6 +4,7 @@ import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
@@ -51,6 +52,7 @@ public @interface WebSliceTest {
     @Retention(RetentionPolicy.RUNTIME)
     @MockitoBean(types = SubscriptionService.class)
     @MockitoBean(types = ArchiveQueryService.class)
+    @MockitoBean(types = RepoImageQuery.class)
     @MockitoBean(types = {BounceService.class, ResendWebhookVerifier.class})
     @MockitoBean(types = {AdminQueryService.class, AdminBatchPort.class, DailyMailService.class})
     @interface ControllerServiceMocks {}

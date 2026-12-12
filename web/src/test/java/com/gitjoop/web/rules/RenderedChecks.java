@@ -32,6 +32,42 @@ final class RenderedChecks {
         return "[" + id + "] " + name + ": " + what + ". " + how + ". (design/06-code-rules.md " + id + ")";
     }
 
+    /** 그림 경로의 규칙 자리: 06 §4 R-1~R-8 표 아래 그림 경로 줄(gitjoop-docs#182). */
+    static final String IMAGE_RULE = "R-1~R-8";
+
+    static final Set<String> IMAGE_TYPES = Set.of("image/png", "image/jpeg");
+
+    /** 그림을 주는 웹 경로: HTML 검사 대신 상태 200, Content-Type이 image/png·image/jpeg 중 하나, 본문이 비지 않음. */
+    static List<String> image(String name, int status, String contentType, String body) {
+        List<String> out = new ArrayList<>();
+        if (status != 200) {
+            out.add(message(IMAGE_RULE, name, "그림 경로의 상태가 " + status + "입니다", "샘플 데이터로 200을 주세요"));
+        }
+        String type = contentType == null
+                ? ""
+                : contentType.toLowerCase(Locale.ROOT).replaceFirst(";.*", "").trim();
+        if (!IMAGE_TYPES.contains(type)) {
+            out.add(message(
+                    IMAGE_RULE, name, "그림 경로의 Content-Type이 " + contentType + "입니다", "image/png나 image/jpeg로 주세요"));
+        }
+        if (body == null || body.isEmpty()) {
+            out.add(message(IMAGE_RULE, name, "그림 경로의 본문이 비었습니다", "그림 바이트를 주세요"));
+        }
+        return out;
+    }
+
+    /** HTML 경로(PAGE)로 적은 경로가 그림을 주면 실패한다. 그림 경로는 ROUTES에 IMAGE로 적는다. */
+    static List<String> notImage(String name, String contentType) {
+        if (contentType != null && contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
+            return List.of(message(
+                    IMAGE_RULE,
+                    name,
+                    "HTML 경로로 적었는데 그림(" + contentType + ")을 줍니다",
+                    "그림을 주는 경로는 RenderedPagesTest.ROUTES에 Kind.IMAGE로 적으세요"));
+        }
+        return List.of();
+    }
+
     /** 웹 페이지 HTML: R-1~R-7(R-4는 W-4). */
     static List<String> page(String name, String html) {
         Document doc = Jsoup.parse(html);
