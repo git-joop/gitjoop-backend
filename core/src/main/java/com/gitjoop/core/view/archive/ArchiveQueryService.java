@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -138,7 +139,7 @@ public class ArchiveQueryService {
                 history));
     }
 
-    private DigestRow rowOf(Introduction intro, Repo repo) {
+    private @Nullable DigestRow rowOf(Introduction intro, Repo repo) {
         return loader.load(intro.getRun(), repo).stream().findFirst().orElse(null);
     }
 }

@@ -5,6 +5,7 @@ import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.web.common.CommonModelAttributes;
+import org.jspecify.annotations.Nullable;
 
 class ArchivePages {
 
@@ -60,7 +61,7 @@ class ArchivePages {
         return new PageMeta(screenTitle + " · " + site.name(), defaults.description(), false);
     }
 
-    private String orDefault(String description) {
+    private String orDefault(@Nullable String description) {
         return description == null || description.isBlank() ? defaults.description() : description;
     }
 }

@@ -1,10 +1,12 @@
 import net.ltgt.gradle.errorprone.errorprone
+import net.ltgt.gradle.nullaway.nullaway
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {
     id("org.springframework.boot") version "4.2.0" apply false
     id("com.diffplug.spotless") version "8.12.0" apply false
     id("net.ltgt.errorprone") version "5.2.0" apply false
+    id("net.ltgt.nullaway") version "3.3.0" apply false
 }
 
 subprojects {
@@ -12,6 +14,7 @@ subprojects {
     apply(plugin = "com.diffplug.spotless")
     apply(plugin = "checkstyle")
     apply(plugin = "net.ltgt.errorprone")
+    apply(plugin = "net.ltgt.nullaway")
 
     group = "com.gitjoop"
     version = "0.0.1-SNAPSHOT"
@@ -37,6 +40,7 @@ subprojects {
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
 
         "errorprone"("com.google.errorprone:error_prone_core:2.53.0")
+        "errorprone"("com.uber.nullaway:nullaway:0.14.4")
     }
 
     extensions.configure<com.diffplug.gradle.spotless.SpotlessExtension> {
@@ -45,6 +49,10 @@ subprojects {
             removeUnusedImports()
             formatAnnotations()
         }
+    }
+
+    extensions.configure<net.ltgt.gradle.nullaway.NullAwayExtension> {
+        annotatedPackages.add("com.gitjoop")
     }
 
     extensions.configure<CheckstyleExtension> {
@@ -67,6 +75,9 @@ subprojects {
         options.errorprone {
             disableWarningsInGeneratedCode = true
             disable("UnicodeInCode")
+            nullaway {
+                if (name == "compileJava") error() else disable()
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.gitjoop.core.intro;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record DetailDoc(List<Section> sections) {
 
@@ -8,7 +9,8 @@ public record DetailDoc(List<Section> sections) {
         sections = List.copyOf(sections);
     }
 
-    public record Section(String title, List<String> paragraphs, List<FlowStep> flow) {
+    public record Section(
+            String title, List<String> paragraphs, @Nullable List<FlowStep> flow) {
 
         public Section {
             paragraphs = List.copyOf(paragraphs);

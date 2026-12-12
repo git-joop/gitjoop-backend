@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -142,7 +143,7 @@ class AdminController {
         return new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
 
-    private static ModelAndView redirect(LocalDate date, AdminNotice notice, String anchor) {
+    private static ModelAndView redirect(LocalDate date, AdminNotice notice, @Nullable String anchor) {
         String url =
                 "/admin/runs/" + date.format(DATE) + "?notice=" + notice.name() + (anchor == null ? "" : "#" + anchor);
         RedirectView view = new RedirectView(url, true);

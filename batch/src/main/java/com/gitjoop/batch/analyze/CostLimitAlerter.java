@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -60,14 +61,15 @@ class CostLimitAlerter {
             return;
         }
         DailyRun run = tx.execute(status -> {
-            DailyRun locked = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
-            if (locked.getAiCostLimitAlertedAt() != null) {
-                return null;
-            }
-            locked.setAiCostLimitAlertedAt(clock.instant());
-            locked.setUpdatedAt(clock.instant());
-            return locked;
-        });
+                    DailyRun locked = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
+                    if (locked.getAiCostLimitAlertedAt() != null) {
+                        return Optional.<DailyRun>empty();
+                    }
+                    locked.setAiCostLimitAlertedAt(clock.instant());
+                    locked.setUpdatedAt(clock.instant());
+                    return Optional.of(locked);
+                })
+                .orElse(null);
         if (run == null) {
             return;
         }

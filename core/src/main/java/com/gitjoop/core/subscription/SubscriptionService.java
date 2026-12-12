@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -165,7 +166,7 @@ public class SubscriptionService {
         }
     }
 
-    private record OutgoingMail(Long subscriberId, String email, String token) {}
+    private record OutgoingMail(@Nullable Long subscriberId, String email, String token) {}
 
     public VerificationCheck checkVerification(String token) {
         if (isBlank(token)) {
@@ -230,7 +231,11 @@ public class SubscriptionService {
         }
     }
 
-    private record WelcomeMail(Long subscriberId, String email, String unsubscribeToken, LocalDate digestDate) {}
+    private record WelcomeMail(
+            @Nullable Long subscriberId,
+            String email,
+            String unsubscribeToken,
+            @Nullable LocalDate digestDate) {}
 
     private static boolean isUnexpired(Subscriber subscriber, Instant now) {
         Instant expiresAt = subscriber.getVerificationExpiresAt();

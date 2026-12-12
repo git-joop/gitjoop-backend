@@ -5,6 +5,7 @@ import com.gitjoop.core.run.DailyRun;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "introduction")
@@ -12,7 +13,7 @@ public class Introduction {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "run_id")
@@ -26,7 +27,7 @@ public class Introduction {
     private int rank;
 
     @Column(name = "previous_rank")
-    private Integer previousRank;
+    private @Nullable Integer previousRank;
 
     @Column(name = "is_top10", nullable = false)
     private boolean top10;
@@ -41,57 +42,57 @@ public class Introduction {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "final_volume")
-    private IntroVolume finalVolume;
+    private @Nullable IntroVolume finalVolume;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "short_reason")
-    private ShortReason shortReason;
+    private @Nullable ShortReason shortReason;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "analysis_status", nullable = false)
     private AnalysisStatus analysisStatus;
 
     @Column(name = "hook")
-    private String hook;
+    private @Nullable String hook;
 
     @Column(name = "one_liner")
-    private String oneLiner;
+    private @Nullable String oneLiner;
 
     @Column(name = "easy_explanation")
-    private String easyExplanation;
+    private @Nullable String easyExplanation;
 
     @Column(name = "reason")
-    private String reason;
+    private @Nullable String reason;
 
     @Column(name = "evidence_ids")
-    private String evidenceIds;
+    private @Nullable String evidenceIds;
 
     @Column(name = "evidence_text")
-    private String evidenceText;
+    private @Nullable String evidenceText;
 
     @Column(name = "detail")
-    private String detail;
+    private @Nullable String detail;
 
     @Column(name = "detail_doc")
-    private String detailDoc;
+    private @Nullable String detailDoc;
 
     @Column(name = "input_tokens")
-    private Integer inputTokens;
+    private @Nullable Integer inputTokens;
 
     @Column(name = "output_tokens")
-    private Integer outputTokens;
+    private @Nullable Integer outputTokens;
 
     @Column(name = "cost_usd")
-    private BigDecimal costUsd;
+    private @Nullable BigDecimal costUsd;
 
     @Column(name = "analyzed_at")
-    private Instant analyzedAt;
+    private @Nullable Instant analyzedAt;
 
     @Column(name = "ai_raw_output")
-    private String aiRawOutput;
+    private @Nullable String aiRawOutput;
 
     @Column(name = "ai_failure_reason")
-    private String aiFailureReason;
+    private @Nullable String aiFailureReason;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -128,7 +129,7 @@ public class Introduction {
             String hook,
             String oneLiner,
             String easyExplanation,
-            String reason,
+            @Nullable String reason,
             String evidenceIds,
             String detailDoc,
             Instant now) {
@@ -157,7 +158,7 @@ public class Introduction {
             String hook,
             String oneLiner,
             String easyExplanation,
-            String reason,
+            @Nullable String reason,
             String evidenceIds,
             String detailDoc,
             Instant now) {
@@ -196,11 +197,11 @@ public class Introduction {
         return effectiveVolume(finalVolume, volume);
     }
 
-    public static IntroVolume effectiveVolume(IntroVolume finalVolume, IntroVolume volume) {
+    public static IntroVolume effectiveVolume(@Nullable IntroVolume finalVolume, IntroVolume volume) {
         return finalVolume != null ? finalVolume : volume;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -216,11 +217,11 @@ public class Introduction {
         return rank;
     }
 
-    public Integer getPreviousRank() {
+    public @Nullable Integer getPreviousRank() {
         return previousRank;
     }
 
-    public void setPreviousRank(Integer previousRank) {
+    public void setPreviousRank(@Nullable Integer previousRank) {
         this.previousRank = previousRank;
     }
 
@@ -244,19 +245,19 @@ public class Introduction {
         this.volume = volume;
     }
 
-    public IntroVolume getFinalVolume() {
+    public @Nullable IntroVolume getFinalVolume() {
         return finalVolume;
     }
 
-    public void setFinalVolume(IntroVolume finalVolume) {
+    public void setFinalVolume(@Nullable IntroVolume finalVolume) {
         this.finalVolume = finalVolume;
     }
 
-    public ShortReason getShortReason() {
+    public @Nullable ShortReason getShortReason() {
         return shortReason;
     }
 
-    public void setShortReason(ShortReason shortReason) {
+    public void setShortReason(@Nullable ShortReason shortReason) {
         this.shortReason = shortReason;
     }
 
@@ -268,103 +269,103 @@ public class Introduction {
         this.analysisStatus = analysisStatus;
     }
 
-    public String getHook() {
+    public @Nullable String getHook() {
         return hook;
     }
 
-    public void setHook(String hook) {
+    public void setHook(@Nullable String hook) {
         this.hook = hook;
     }
 
-    public String getOneLiner() {
+    public @Nullable String getOneLiner() {
         return oneLiner;
     }
 
-    public void setOneLiner(String oneLiner) {
+    public void setOneLiner(@Nullable String oneLiner) {
         this.oneLiner = oneLiner;
     }
 
-    public String getEasyExplanation() {
+    public @Nullable String getEasyExplanation() {
         return easyExplanation;
     }
 
-    public void setEasyExplanation(String easyExplanation) {
+    public void setEasyExplanation(@Nullable String easyExplanation) {
         this.easyExplanation = easyExplanation;
     }
 
-    public String getReason() {
+    public @Nullable String getReason() {
         return reason;
     }
 
-    public void setReason(String reason) {
+    public void setReason(@Nullable String reason) {
         this.reason = reason;
     }
 
-    public String getEvidenceIds() {
+    public @Nullable String getEvidenceIds() {
         return evidenceIds;
     }
 
-    public void setEvidenceIds(String evidenceIds) {
+    public void setEvidenceIds(@Nullable String evidenceIds) {
         this.evidenceIds = evidenceIds;
     }
 
-    public String getEvidenceText() {
+    public @Nullable String getEvidenceText() {
         return evidenceText;
     }
 
-    public void setEvidenceText(String evidenceText) {
+    public void setEvidenceText(@Nullable String evidenceText) {
         this.evidenceText = evidenceText;
     }
 
-    public String getDetail() {
+    public @Nullable String getDetail() {
         return detail;
     }
 
-    public void setDetail(String detail) {
+    public void setDetail(@Nullable String detail) {
         this.detail = detail;
     }
 
-    public String getDetailDoc() {
+    public @Nullable String getDetailDoc() {
         return detailDoc;
     }
 
-    public Integer getInputTokens() {
+    public @Nullable Integer getInputTokens() {
         return inputTokens;
     }
 
-    public void setInputTokens(Integer inputTokens) {
+    public void setInputTokens(@Nullable Integer inputTokens) {
         this.inputTokens = inputTokens;
     }
 
-    public Integer getOutputTokens() {
+    public @Nullable Integer getOutputTokens() {
         return outputTokens;
     }
 
-    public void setOutputTokens(Integer outputTokens) {
+    public void setOutputTokens(@Nullable Integer outputTokens) {
         this.outputTokens = outputTokens;
     }
 
-    public BigDecimal getCostUsd() {
+    public @Nullable BigDecimal getCostUsd() {
         return costUsd;
     }
 
-    public void setCostUsd(BigDecimal costUsd) {
+    public void setCostUsd(@Nullable BigDecimal costUsd) {
         this.costUsd = costUsd;
     }
 
-    public Instant getAnalyzedAt() {
+    public @Nullable Instant getAnalyzedAt() {
         return analyzedAt;
     }
 
-    public void setAnalyzedAt(Instant analyzedAt) {
+    public void setAnalyzedAt(@Nullable Instant analyzedAt) {
         this.analyzedAt = analyzedAt;
     }
 
-    public String getAiRawOutput() {
+    public @Nullable String getAiRawOutput() {
         return aiRawOutput;
     }
 
-    public String getAiFailureReason() {
+    public @Nullable String getAiFailureReason() {
         return aiFailureReason;
     }
 

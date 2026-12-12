@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -98,7 +99,7 @@ public class GitHubDetailStep implements DetailStep {
         }
     }
 
-    private static CancellationException cancelled(Target target, Throwable cause) {
+    private static CancellationException cancelled(Target target, @Nullable Throwable cause) {
         CancellationException e = new CancellationException(
                 "상세 수집 단계가 인터럽트되어 중단됨: " + target.runDate() + " (" + target.owner() + "/" + target.name() + "부터 남음)");
         if (cause != null) {
@@ -123,10 +124,10 @@ public class GitHubDetailStep implements DetailStep {
         return introductions.findByRunOrderByRankAsc(run).stream()
                 .filter(intro -> history.of(intro.getRepo(), run).isEmpty())
                 .map(intro -> new Target(
-                        run.getId(),
+                        Objects.requireNonNull(run.getId()),
                         run.getRunDate(),
-                        intro.getId(),
-                        intro.getRepo().getId(),
+                        Objects.requireNonNull(intro.getId()),
+                        Objects.requireNonNull(intro.getRepo().getId()),
                         intro.getRepo().getOwner(),
                         intro.getRepo().getName()))
                 .toList();
@@ -234,19 +235,23 @@ public class GitHubDetailStep implements DetailStep {
 
     private record Target(long runId, LocalDate runDate, long introId, long repoId, String owner, String name) {}
 
-    private record Texts(String readme, String changelog) {}
+    private record Texts(@Nullable String readme, @Nullable String changelog) {}
 
     private record Fetched(
-            String failureReason,
+            @Nullable String failureReason,
             List<GitHubRelease> formal,
             List<GitHubRelease> toKeep,
-            GitHubRepoInfo info,
-            String readme,
-            String changelog,
+            @Nullable GitHubRepoInfo info,
+            @Nullable String readme,
+            @Nullable String changelog,
             Instant fetchedAt) {
 
         static Fetched failed(
-                String reason, List<GitHubRelease> formal, GitHubRepoInfo info, String changelog, Instant at) {
+                @Nullable String reason,
+                List<GitHubRelease> formal,
+                @Nullable GitHubRepoInfo info,
+                @Nullable String changelog,
+                Instant at) {
             return new Fetched(
                     reason == null || reason.isBlank() ? "상세 수집 실패" : reason,
                     formal,

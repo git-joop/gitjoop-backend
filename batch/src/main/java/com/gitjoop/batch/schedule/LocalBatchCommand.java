@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -39,14 +40,14 @@ public class LocalBatchCommand implements ApplicationRunner {
         }
     }
 
-    public DailyRunStatus run(LocalDate date) {
+    public @Nullable DailyRunStatus run(LocalDate date) {
         log.info("관리용 명령: {} 하루 배치 실행", date);
         DailyRunStatus status = runner.runDay(date);
         log.info("관리용 명령: {} 끝, 상태 {}", date, status);
         return status;
     }
 
-    List<LocalDate> dates(List<String> values) {
+    List<LocalDate> dates(@Nullable List<String> values) {
         List<LocalDate> dates = new ArrayList<>();
         for (String value : values == null ? List.<String>of() : values) {
             for (String part : value.split(",", -1)) {

@@ -8,7 +8,9 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public final class AnalysisPrompt {
 
@@ -220,21 +222,21 @@ public final class AnalysisPrompt {
         }
 
         sb.append("\n## README\n");
-        sb.append(notBlank(in.readme()) ? wrap(TAG_README, null, in.readme(), maxInputChars) : "(README 없음)")
+        sb.append(nonBlank(in.readme())
+                        .map(readme -> wrap(TAG_README, null, readme, maxInputChars))
+                        .orElse("(README 없음)"))
                 .append('\n');
 
         if (in.hasPreviousDetail()) {
             sb.append("\n## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)\n");
-            sb.append(
-                            notBlank(in.readmeDiff())
-                                    ? wrap(TAG_README_DIFF, null, in.readmeDiff(), maxInputChars)
-                                    : "(바뀐 부분 없음)")
+            sb.append(nonBlank(in.readmeDiff())
+                            .map(diff -> wrap(TAG_README_DIFF, null, diff, maxInputChars))
+                            .orElse("(바뀐 부분 없음)"))
                     .append('\n');
             sb.append("\n## CHANGELOG 추가분 (직전 상세 수집 이후)\n");
-            sb.append(
-                            notBlank(in.changelogAdded())
-                                    ? wrap(TAG_CHANGELOG_ADDED, null, in.changelogAdded(), maxInputChars)
-                                    : "(추가분 없음)")
+            sb.append(nonBlank(in.changelogAdded())
+                            .map(added -> wrap(TAG_CHANGELOG_ADDED, null, added, maxInputChars))
+                            .orElse("(추가분 없음)"))
                     .append('\n');
         }
 
@@ -298,7 +300,7 @@ public final class AnalysisPrompt {
         return "\n(글이 길어 앞 " + max + "자만 넣었어요. 전체 " + total + "자)";
     }
 
-    static String wrap(String tag, String releaseTag, String text, int max) {
+    static String wrap(String tag, @Nullable String releaseTag, String text, int max) {
         boolean clipped = text.length() > max;
         String body = clipped ? text.substring(0, max) : text;
         StringBuilder sb = new StringBuilder().append('<').append(tag);
@@ -327,15 +329,19 @@ public final class AnalysisPrompt {
                 .replace(">", "&gt;");
     }
 
-    private static String number(Integer n) {
+    private static String number(@Nullable Integer n) {
         return n == null ? "알 수 없음" : NumberFormat.getIntegerInstance(Locale.US).format(n);
     }
 
-    private static String orNone(String s) {
-        return notBlank(s) ? s : "(없음)";
+    private static String orNone(@Nullable String s) {
+        return nonBlank(s).orElse("(없음)");
     }
 
-    private static boolean notBlank(String s) {
+    private static boolean notBlank(@Nullable String s) {
         return s != null && !s.isBlank();
+    }
+
+    private static Optional<String> nonBlank(@Nullable String s) {
+        return s == null || s.isBlank() ? Optional.empty() : Optional.of(s);
     }
 }

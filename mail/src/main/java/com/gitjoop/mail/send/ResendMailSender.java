@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -108,7 +109,7 @@ public class ResendMailSender implements MailSender {
         }
     }
 
-    static Optional<Duration> retryAfter(HttpHeaders headers) {
+    static Optional<Duration> retryAfter(@Nullable HttpHeaders headers) {
         String value = headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER);
         if (value == null) {
             return Optional.empty();

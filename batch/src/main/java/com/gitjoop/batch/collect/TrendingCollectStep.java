@@ -11,8 +11,10 @@ import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -89,7 +91,7 @@ public class TrendingCollectStep implements CollectStep {
         return result;
     }
 
-    private Result save(long runId, List<TrendingItem> items, String failure) {
+    private Result save(long runId, List<TrendingItem> items, @Nullable String failure) {
         return tx.execute(status -> {
             DailyRun run = runs.findById(runId).orElseThrow();
             Instant now = clock.instant();
@@ -101,15 +103,15 @@ public class TrendingCollectStep implements CollectStep {
             }
             snapshots.save(snapshot);
             for (TrendingItem item : items) {
-                Repo repo = findOrCreate(item.fullName(), run, now);
+                Repo repo = findOrCreate(Objects.requireNonNull(item.fullName()), run, now);
                 entries.save(new TrendingEntry(
                         snapshot,
                         repo,
                         item.rank(),
                         item.description(),
                         item.language(),
-                        item.totalStars(),
-                        item.todayStars()));
+                        Objects.requireNonNull(item.totalStars()),
+                        Objects.requireNonNull(item.todayStars())));
             }
             previousCollection.findBefore(run.getRunDate()).ifPresent(previous -> {
                 run.setPreviousSuccessRunDate(previous.getRun().getRunDate());

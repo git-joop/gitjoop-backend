@@ -2,12 +2,13 @@ package com.gitjoop.mail.send;
 
 import java.time.Duration;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public class MailRateLimitedException extends MailSendException {
 
-    private final Duration retryAfter;
+    private final @Nullable Duration retryAfter;
 
-    public MailRateLimitedException(String message, Duration retryAfter, Throwable cause) {
+    public MailRateLimitedException(String message, @Nullable Duration retryAfter, Throwable cause) {
         super(message, cause);
         this.retryAfter = retryAfter;
     }

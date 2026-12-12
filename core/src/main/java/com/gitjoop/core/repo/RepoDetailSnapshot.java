@@ -3,6 +3,7 @@ package com.gitjoop.core.repo;
 import com.gitjoop.core.run.DailyRun;
 import jakarta.persistence.*;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "repo_detail_snapshot")
@@ -10,7 +11,7 @@ public class RepoDetailSnapshot {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "repo_id")
@@ -28,22 +29,22 @@ public class RepoDetailSnapshot {
     private boolean success;
 
     @Column(name = "failure_reason")
-    private String failureReason;
+    private @Nullable String failureReason;
 
     @Column(name = "readme")
-    private String readme;
+    private @Nullable String readme;
 
     @Column(name = "changelog")
-    private String changelog;
+    private @Nullable String changelog;
 
     @Column(name = "latest_release_tag")
-    private String latestReleaseTag;
+    private @Nullable String latestReleaseTag;
 
     @Column(name = "readme_diff")
-    private String readmeDiff;
+    private @Nullable String readmeDiff;
 
     @Column(name = "changelog_added")
-    private String changelogAdded;
+    private @Nullable String changelogAdded;
 
     @Column(name = "fetched_at", nullable = false)
     private Instant fetchedAt;
@@ -58,7 +59,7 @@ public class RepoDetailSnapshot {
         this.fetchedAt = fetchedAt;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -94,51 +95,51 @@ public class RepoDetailSnapshot {
         this.success = success;
     }
 
-    public String getFailureReason() {
+    public @Nullable String getFailureReason() {
         return failureReason;
     }
 
-    public void setFailureReason(String failureReason) {
+    public void setFailureReason(@Nullable String failureReason) {
         this.failureReason = failureReason;
     }
 
-    public String getReadme() {
+    public @Nullable String getReadme() {
         return readme;
     }
 
-    public void setReadme(String readme) {
+    public void setReadme(@Nullable String readme) {
         this.readme = readme;
     }
 
-    public String getChangelog() {
+    public @Nullable String getChangelog() {
         return changelog;
     }
 
-    public void setChangelog(String changelog) {
+    public void setChangelog(@Nullable String changelog) {
         this.changelog = changelog;
     }
 
-    public String getLatestReleaseTag() {
+    public @Nullable String getLatestReleaseTag() {
         return latestReleaseTag;
     }
 
-    public void setLatestReleaseTag(String latestReleaseTag) {
+    public void setLatestReleaseTag(@Nullable String latestReleaseTag) {
         this.latestReleaseTag = latestReleaseTag;
     }
 
-    public String getReadmeDiff() {
+    public @Nullable String getReadmeDiff() {
         return readmeDiff;
     }
 
-    public void setReadmeDiff(String readmeDiff) {
+    public void setReadmeDiff(@Nullable String readmeDiff) {
         this.readmeDiff = readmeDiff;
     }
 
-    public String getChangelogAdded() {
+    public @Nullable String getChangelogAdded() {
         return changelogAdded;
     }
 
-    public void setChangelogAdded(String changelogAdded) {
+    public void setChangelogAdded(@Nullable String changelogAdded) {
         this.changelogAdded = changelogAdded;
     }
 

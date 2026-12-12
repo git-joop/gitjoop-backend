@@ -3,21 +3,22 @@ package com.gitjoop.batch.analyze;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 public record AnalysisInput(
         String fullName,
         LocalDate runDate,
         int rank,
-        Integer previousRank,
-        String description,
-        String language,
-        Integer todayStars,
-        Integer totalStars,
-        Instant githubCreatedAt,
-        String readme,
+        @Nullable Integer previousRank,
+        @Nullable String description,
+        @Nullable String language,
+        @Nullable Integer todayStars,
+        @Nullable Integer totalStars,
+        @Nullable Instant githubCreatedAt,
+        @Nullable String readme,
         boolean hasPreviousDetail,
-        String readmeDiff,
-        String changelogAdded,
+        @Nullable String readmeDiff,
+        @Nullable String changelogAdded,
         List<ReleaseNote> releases) {
 
     public AnalysisInput {

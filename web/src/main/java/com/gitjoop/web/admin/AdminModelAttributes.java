@@ -3,6 +3,7 @@ package com.gitjoop.web.admin;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,7 +23,7 @@ class AdminModelAttributes {
     }
 
     @ModelAttribute("notice")
-    AdminNotice notice(@RequestParam(name = "notice", required = false) String notice) {
+    @Nullable AdminNotice notice(@RequestParam(name = "notice", required = false) @Nullable String notice) {
         return AdminNotice.fromParam(notice);
     }
 }

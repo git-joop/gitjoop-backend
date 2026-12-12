@@ -1,5 +1,7 @@
 package com.gitjoop.core.view.admin;
 
+import org.jspecify.annotations.Nullable;
+
 public record AdminRepoView(
         int rank,
         String rankLabel,
@@ -7,13 +9,13 @@ public record AdminRepoView(
         String githubUrl,
         String anchorId,
         String volumeLabel,
-        String shortReasonLabel,
-        String shortReasonDetail,
+        @Nullable String shortReasonLabel,
+        @Nullable String shortReasonDetail,
         String analysisStatus,
-        String aiRawOutput,
-        String aiFailureReason,
-        String cost,
-        String analyzedAtLabel,
+        @Nullable String aiRawOutput,
+        @Nullable String aiFailureReason,
+        @Nullable String cost,
+        @Nullable String analyzedAtLabel,
         String inputUrl,
         String reanalyzeUrl,
         boolean reanalyzable) {}

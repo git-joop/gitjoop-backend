@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jspecify.annotations.Nullable;
 
 public final class TrendingHtmlParser {
 
@@ -36,7 +37,7 @@ public final class TrendingHtmlParser {
         return items;
     }
 
-    private static String fullName(Element row) {
+    private static @Nullable String fullName(Element row) {
         Element link = row.selectFirst("h2 a[href]");
         if (link == null) {
             return null;
@@ -45,7 +46,7 @@ public final class TrendingHtmlParser {
         return m.matches() ? m.group(1) + "/" + m.group(2) : null;
     }
 
-    private static String textOrNull(Element element) {
+    private static @Nullable String textOrNull(@Nullable Element element) {
         if (element == null) {
             return null;
         }
@@ -53,7 +54,7 @@ public final class TrendingHtmlParser {
         return text.isEmpty() ? null : text;
     }
 
-    private static Integer number(Element element) {
+    private static @Nullable Integer number(@Nullable Element element) {
         String text = textOrNull(element);
         if (text == null || !NUMBER.matcher(text).matches()) {
             return null;
@@ -61,7 +62,7 @@ public final class TrendingHtmlParser {
         return toInt(text);
     }
 
-    private static Integer todayStars(Element element) {
+    private static @Nullable Integer todayStars(@Nullable Element element) {
         String text = textOrNull(element);
         if (text == null) {
             return null;
@@ -70,7 +71,7 @@ public final class TrendingHtmlParser {
         return m.find() ? toInt(m.group(1)) : null;
     }
 
-    private static Integer toInt(String digits) {
+    private static @Nullable Integer toInt(String digits) {
         try {
             return Integer.parseInt(digits.replace(",", ""));
         } catch (NumberFormatException e) {

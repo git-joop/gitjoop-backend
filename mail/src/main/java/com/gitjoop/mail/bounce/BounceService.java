@@ -18,6 +18,7 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -196,11 +197,11 @@ public class BounceService {
         return findDelivery(event).flatMap(this::sentTo);
     }
 
-    private Optional<Subscriber> lock(Long subscriberId) {
+    private Optional<Subscriber> lock(@Nullable Long subscriberId) {
         return Optional.ofNullable(entityManager.find(Subscriber.class, subscriberId, LockModeType.PESSIMISTIC_WRITE));
     }
 
-    private record SentTo(Long subscriberId, LocalDate day) {}
+    private record SentTo(@Nullable Long subscriberId, LocalDate day) {}
 
     enum Kind {
         HARD,

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.Resource;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -38,20 +39,20 @@ public final class ThemeLoader {
         }
     }
 
-    private static Map<?, ?> asMap(Object value, String key) {
+    private static Map<?, ?> asMap(@Nullable Object value, String key) {
         if (value instanceof Map<?, ?> map) {
             return map;
         }
         throw new IllegalStateException("theme.yml의 '" + key + "' 항목이 없거나 형식이 맞지 않습니다");
     }
 
-    private static Map<String, String> stringMap(Object value, String key) {
+    private static Map<String, String> stringMap(@Nullable Object value, String key) {
         Map<String, String> result = new LinkedHashMap<>();
         asMap(value, key).forEach((k, v) -> result.put(String.valueOf(k), requiredString(v, key + "." + k)));
         return Map.copyOf(result);
     }
 
-    private static String requiredString(Object value, String key) {
+    private static String requiredString(@Nullable Object value, String key) {
         if (value == null) {
             throw new IllegalStateException("theme.yml의 '" + key + "' 값이 없습니다");
         }

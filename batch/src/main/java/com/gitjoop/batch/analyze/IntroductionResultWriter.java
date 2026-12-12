@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -46,7 +47,7 @@ class IntroductionResultWriter {
         });
     }
 
-    void toShort(AnalysisJob job, AnalysisStatus status, ShortReason reason, AnalysisUsage usage) {
+    void toShort(AnalysisJob job, AnalysisStatus status, ShortReason reason, @Nullable AnalysisUsage usage) {
         tx.executeWithoutResult(s -> {
             Introduction intro = pendingIntro(job.introId(), usage);
             if (intro == null) {
@@ -59,7 +60,7 @@ class IntroductionResultWriter {
         });
     }
 
-    void toAiFailed(AnalysisJob job, String failureReason, AnalysisUsage usage) {
+    void toAiFailed(AnalysisJob job, String failureReason, @Nullable AnalysisUsage usage) {
         tx.executeWithoutResult(s -> {
             Introduction intro = pendingIntro(job.introId(), usage);
             if (intro == null) {
@@ -88,7 +89,7 @@ class IntroductionResultWriter {
         });
     }
 
-    void saveReanalysisFailure(AnalysisJob job, String failureReason, AnalysisUsage usage) {
+    void saveReanalysisFailure(AnalysisJob job, String failureReason, @Nullable AnalysisUsage usage) {
         tx.executeWithoutResult(status -> {
             Introduction intro = lockedIntro(job.introId());
             intro.recordReanalysisFailure(failureReason, clock.instant());
@@ -138,7 +139,7 @@ class IntroductionResultWriter {
         }));
     }
 
-    private Introduction pendingIntro(long introId, AnalysisUsage usage) {
+    private @Nullable Introduction pendingIntro(long introId, @Nullable AnalysisUsage usage) {
         Introduction intro = em.find(Introduction.class, introId, LockModeType.PESSIMISTIC_WRITE);
         if (intro == null) {
             return null;

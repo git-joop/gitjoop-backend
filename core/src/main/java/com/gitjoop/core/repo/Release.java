@@ -2,6 +2,7 @@ package com.gitjoop.core.repo;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "release")
@@ -9,7 +10,7 @@ public class Release {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "repo_id")
@@ -45,7 +46,7 @@ public class Release {
         this.createdAt = now;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import org.jspecify.annotations.Nullable;
 
 final class AdminText {
 
@@ -45,7 +46,7 @@ final class AdminText {
         };
     }
 
-    static String collectSummary(TrendingSnapshot snapshot) {
+    static String collectSummary(@Nullable TrendingSnapshot snapshot) {
         if (snapshot == null) {
             return NOT_COLLECTED;
         }
@@ -65,7 +66,7 @@ final class AdminText {
         };
     }
 
-    static String shortReasons(Map<ShortReason, Long> counts) {
+    static @Nullable String shortReasons(Map<ShortReason, Long> counts) {
         StringJoiner joiner = new StringJoiner(SEPARATOR);
         for (ShortReason reason : ShortReason.values()) {
             long count = counts.getOrDefault(reason, 0L);
@@ -76,12 +77,16 @@ final class AdminText {
         return joiner.length() == 0 ? null : joiner.toString();
     }
 
-    static String cost(BigDecimal usd) {
-        return usd == null ? null : "$" + usd.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    static @Nullable String cost(@Nullable BigDecimal usd) {
+        return usd == null ? null : usdText(usd);
     }
 
-    static String dayCost(BigDecimal usd) {
-        return usd == null ? ZERO_COST : cost(usd);
+    static String dayCost(@Nullable BigDecimal usd) {
+        return usd == null ? ZERO_COST : usdText(usd);
+    }
+
+    private static String usdText(BigDecimal usd) {
+        return "$" + usd.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     static String sendSummary(List<DeliveryCount> counts, DailyRunStatus status, boolean sendInterrupted) {
@@ -139,7 +144,7 @@ final class AdminText {
         return key + " " + HOUR_MINUTE.format(alertedAt.atZone(CoreConfiguration.ZONE));
     }
 
-    static String analyzedAt(Instant at) {
+    static @Nullable String analyzedAt(@Nullable Instant at) {
         return at == null ? null : ANALYZED_AT.format(at.atZone(CoreConfiguration.ZONE));
     }
 }

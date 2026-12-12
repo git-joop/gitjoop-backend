@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -72,7 +73,7 @@ public class DefaultSelectStep implements SelectStep {
                 .map(TrendingEntry::getRepo)
                 .collect(Collectors.toMap(Repo::getId, Function.identity()));
         List<TodayEntry> todayList = todayEntries.stream()
-                .map(e -> new TodayEntry(e.getRepo().getId(), e.getRank()))
+                .map(e -> new TodayEntry(Objects.requireNonNull(e.getRepo().getId()), e.getRank()))
                 .toList();
         LocalDate previousDate = run.getPreviousSuccessRunDate();
 
@@ -83,7 +84,8 @@ public class DefaultSelectStep implements SelectStep {
         Instant now = clock.instant();
         List<Introduction> rows = new ArrayList<>(picks.size());
         for (Pick pick : picks) {
-            rows.add(toIntroduction(run, repoById.get(pick.facts().repoId()), pick, now));
+            rows.add(toIntroduction(
+                    run, Objects.requireNonNull(repoById.get(pick.facts().repoId())), pick, now));
         }
         introductions.saveAll(rows);
         log.info(

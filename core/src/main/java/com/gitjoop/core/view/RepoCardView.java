@@ -1,5 +1,7 @@
 package com.gitjoop.core.view;
 
+import org.jspecify.annotations.Nullable;
+
 public record RepoCardView(
         CardKind kind,
         String fullName,
@@ -9,18 +11,18 @@ public record RepoCardView(
         String repoPageUrl,
         int rank,
         String rankLabel,
-        String rankChange,
-        RankTrend trend,
+        @Nullable String rankChange,
+        @Nullable RankTrend trend,
         MoleFace face,
-        String todayStars,
-        String totalStars,
-        String ageLabel,
-        String hook,
-        String oneLiner,
-        String easyExplanation,
-        String reason,
-        String evidenceText,
-        String detail) {
+        @Nullable String todayStars,
+        @Nullable String totalStars,
+        @Nullable String ageLabel,
+        @Nullable String hook,
+        @Nullable String oneLiner,
+        @Nullable String easyExplanation,
+        @Nullable String reason,
+        @Nullable String evidenceText,
+        @Nullable String detail) {
 
     public boolean full() {
         return kind == CardKind.FULL;
@@ -30,7 +32,7 @@ public record RepoCardView(
         return rank == 1;
     }
 
-    public String trendClass() {
+    public @Nullable String trendClass() {
         if (trend == null) {
             return null;
         }

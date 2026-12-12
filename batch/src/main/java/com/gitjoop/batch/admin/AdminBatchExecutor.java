@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,11 +16,11 @@ public final class AdminBatchExecutor implements AutoCloseable {
 
     public static final Duration TERMINATION_TIMEOUT = Duration.ofSeconds(30);
 
-    private final ExecutorService executor;
+    private final @Nullable ExecutorService executor;
 
     private final Duration terminationTimeout;
 
-    private AdminBatchExecutor(ExecutorService executor, Duration terminationTimeout) {
+    private AdminBatchExecutor(@Nullable ExecutorService executor, Duration terminationTimeout) {
         this.executor = executor;
         this.terminationTimeout = terminationTimeout;
     }

@@ -3,6 +3,7 @@ package com.gitjoop.core.repo;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "repository")
@@ -10,7 +11,7 @@ public class Repo {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private @Nullable Long id;
 
     @Column(name = "full_name", nullable = false)
     private String fullName;
@@ -25,7 +26,7 @@ public class Repo {
     private LocalDate firstSeenDate;
 
     @Column(name = "github_created_at")
-    private Instant githubCreatedAt;
+    private @Nullable Instant githubCreatedAt;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -40,7 +41,7 @@ public class Repo {
         this.createdAt = now;
     }
 
-    public Long getId() {
+    public @Nullable Long getId() {
         return id;
     }
 
@@ -76,11 +77,11 @@ public class Repo {
         this.firstSeenDate = firstSeenDate;
     }
 
-    public Instant getGithubCreatedAt() {
+    public @Nullable Instant getGithubCreatedAt() {
         return githubCreatedAt;
     }
 
-    public void setGithubCreatedAt(Instant githubCreatedAt) {
+    public void setGithubCreatedAt(@Nullable Instant githubCreatedAt) {
         this.githubCreatedAt = githubCreatedAt;
     }
 
