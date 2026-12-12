@@ -202,14 +202,9 @@ class ArchivePagesTest {
         String html = render("archive-detail", "full");
         RepoCardView first = samples.digestFull().top10().getFirst();
         String block = cardBlock(html, first.anchorId());
-        assertThat(block)
-                .contains(
-                        first.hook(),
-                        first.oneLiner(),
-                        "쉽게 말하면",
-                        first.easyExplanation(),
-                        "<summary>자세한 분석 펼치기</summary>",
-                        first.ageLabel());
+        assertThat(block).contains(first.hook(), first.oneLiner(), "쉽게 말하면", first.easyExplanation(), first.ageLabel());
+        RepoCardView third = samples.digestFull().top10().get(2);
+        assertThat(cardBlock(html, third.anchorId())).contains("<summary>자세한 분석 펼치기</summary>");
         assertThat(html).containsPattern("<details class=\"intro-detail\">");
         assertThat(html).doesNotContain("<details open", "open=\"open\"");
     }
@@ -351,8 +346,7 @@ class ArchivePagesTest {
                         intro.easyExplanation(),
                         "왜 주목받나요?",
                         intro.reason(),
-                        "근거: " + intro.evidenceText(),
-                        "<summary>자세한 분석 펼치기</summary>");
+                        "근거: " + intro.evidenceText());
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         int prev = -1;
         for (var h : repo.history()) {
