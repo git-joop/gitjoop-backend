@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 
-@ControllerAdvice(assignableTypes = AdminController.class)
+@ControllerAdvice(assignableTypes = {AdminController.class, AdminRepoController.class})
 class AdminModelAttributes {
 
     private final AdminQueryService admin;

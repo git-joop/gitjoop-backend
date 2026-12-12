@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head(false)}"></head>
+<body class="admin">
+<header th:replace="~{admin/fragments :: top}"></header>
+<main class="admin-main">
+    <h1>레포</h1>
+    <p th:text="|오늘 레포 설명 비용 ${repos.todayDescriptionCost}|">오늘 레포 설명 비용 $0.00</p>
+    <ul>
+        <li th:each="row : ${repos.rows}">
+            <a th:href="@{${row.url}}" th:text="${row.fullName}">owner/name</a>
+            <span th:text="${row.descriptionLabel}">없음</span>
+            <span th:text="${row.imageLabel}">없음</span>
+        </li>
+    </ul>
+</main>
+</body>
+</html>

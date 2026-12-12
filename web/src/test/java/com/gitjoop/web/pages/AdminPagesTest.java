@@ -561,7 +561,7 @@ class AdminPagesTest {
         try (Stream<Path> files = Files.list(ADMIN_TEMPLATES)) {
             List<Path> templates =
                     files.filter(p -> p.toString().endsWith(".html")).toList();
-            assertThat(templates).hasSize(6);
+            assertThat(templates).hasSize(8);
             for (Path t : templates) {
                 assertThat(Files.readString(t).replaceAll("(?s)<!--.*?-->", ""))
                         .as(t.toString())

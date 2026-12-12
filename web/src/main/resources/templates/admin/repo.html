@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head(false)}"></head>
+<body class="admin">
+<header th:replace="~{admin/fragments :: top}"></header>
+<main class="admin-main">
+    <h1 th:text="${repo.fullName}">owner/name</h1>
+    <p><a th:href="@{${repo.publicUrl}}">레포 상세</a></p>
+    <p th:text="${repo.imageLabel}">없음</p>
+    <p th:if="${repo.description != null}" th:text="${repo.description.summary}">한 문장 설명</p>
+</main>
+</body>
+</html>

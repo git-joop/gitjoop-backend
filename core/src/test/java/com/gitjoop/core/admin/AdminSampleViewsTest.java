@@ -7,6 +7,8 @@ import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoCallView;
+import com.gitjoop.core.view.admin.AdminRepoListRowView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import org.junit.jupiter.api.Test;
@@ -119,5 +121,45 @@ class AdminSampleViewsTest {
                 .isInstanceOf(SampleCommon.UnknownScenarioException.class);
         assertThatThrownBy(() -> samples.adminConfirm("nope"))
                 .isInstanceOf(SampleCommon.UnknownScenarioException.class);
+    }
+
+    /** BE-070: A6·A7 샘플이 04-ui-design.md §10.2·§10.3 값(설명 상태 4가지, 이미지 3가지, 못 받은 날)을 모두 보인다. */
+    @Test
+    void A6_A7_시나리오() {
+        var list = samples.adminRepos("list");
+        assertThat(list.notice()).isEqualTo(AdminNotice.REPO_INFO_STARTED);
+        assertThat(list.model().rows())
+                .extracting(AdminRepoListRowView::descriptionLabel)
+                .anyMatch(l -> l.startsWith("있음 "))
+                .anyMatch(l -> l.equals("없음"))
+                .anyMatch(l -> l.startsWith("한도로 미룸 "))
+                .anyMatch(l -> l.startsWith("실패 "));
+        assertThat(list.model().rows())
+                .extracting(AdminRepoListRowView::imageLabel)
+                .contains("있음", "숨김", "없음");
+        assertThat(list.model().rows()).anyMatch(r -> r.infoFailLabel() != null && r.infoDateLabel() != null);
+        assertThat(list.model().rows()).anyMatch(r -> r.infoDateLabel() == null);
+        assertThat(list.model().rows())
+                .extracting(AdminRepoListRowView::lastIntroDate)
+                .isSortedAccordingTo((a, b) -> b.compareTo(a));
+        assertThat(samples.adminRepos("search").model().query()).isEqualTo("turbo");
+        assertThat(samples.adminRepos("empty").model().rows()).isEmpty();
+
+        var described = samples.adminRepo("described").model();
+        assertThat(described.description()).isNotNull();
+        assertThat(described.hasImage()).isTrue();
+        assertThat(described.imageHidden()).isFalse();
+        assertThat(described.calls()).extracting(AdminRepoCallView::status).contains("OK", "FAILED", "SKIPPED_COST");
+        var hidden = samples.adminRepo("hidden").model();
+        assertThat(hidden.imageHidden()).isTrue();
+        assertThat(hidden.imageUrl()).isEqualTo("/admin/repos/byte/dance-ui/image");
+        var none = samples.adminRepo("none").model();
+        assertThat(none.description()).isNull();
+        assertThat(none.hasImage()).isFalse();
+        assertThat(none.imageUrl()).isNull();
+        assertThat(none.versions()).isEmpty();
+
+        assertThatThrownBy(() -> samples.adminRepos("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
+        assertThatThrownBy(() -> samples.adminRepo("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
 }

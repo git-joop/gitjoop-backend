@@ -17,6 +17,8 @@
     <nav class="menu">
         <a th:href="@{/admin}">날짜별 상태</a>
         <span class="menu__sep" aria-hidden="true">·</span>
+        <a th:href="@{/admin/repos}">레포</a>
+        <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/settings}">설정 확인</a>
     </nav>
     <p class="notice" th:if="${notice != null}"

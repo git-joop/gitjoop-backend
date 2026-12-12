@@ -107,6 +107,8 @@ public class DevPreviewController {
         addAdmin("admin/input", "input", List.of(DEFAULT, "none"), admins::adminInput);
         addAdmin("admin/settings", "settings", List.of("production", "development"), admins::adminSettings);
         addAdmin("admin/confirm", "confirm", List.of(DEFAULT), admins::adminConfirm);
+        addAdmin("admin/repos", "repos", List.of("list", "search", "empty"), admins::adminRepos);
+        addAdmin("admin/repo", "repo", List.of("described", "hidden", "none"), admins::adminRepo);
     }
 
     private void addAdmin(

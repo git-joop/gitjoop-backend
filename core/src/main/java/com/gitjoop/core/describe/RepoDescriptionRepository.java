@@ -1,6 +1,7 @@
 package com.gitjoop.core.describe;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +18,9 @@ public interface RepoDescriptionRepository extends JpaRepository<RepoDescription
     Optional<RepoDescription> findCurrent(@Param("repoId") long repoId);
 
     List<RepoDescription> findByRepoIdOrderByIdDesc(long repoId);
+
+    @Query("select d from RepoDescription d where d.repoId in :repoIds and d.current = true")
+    List<RepoDescription> findCurrentIn(@Param("repoIds") Collection<Long> repoIds);
 
     @Query(
             value = LAST_PUBLIC_INTRO + "select l.repo_id from last_intro l where l.run_date >= :since"

@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.admin.AdminRepoImageService;
+import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.BatchStartResult;
@@ -112,6 +114,9 @@ class RenderedPagesTest {
             Map.entry("/admin/runs/{date}/mail", Kind.PAGE),
             Map.entry("/admin/runs/{date}/repos/{owner}/{name}/input", Kind.PAGE),
             Map.entry("/admin/settings", Kind.PAGE),
+            Map.entry("/admin/repos", Kind.PAGE),
+            Map.entry("/admin/repos/{owner}/{name}", Kind.PAGE),
+            Map.entry("/admin/repos/{owner}/{name}/image", Kind.IMAGE),
             Map.entry("/_dev/preview", Kind.PAGE),
             Map.entry("/_dev/preview/**", Kind.PAGE),
             Map.entry("/error", Kind.PAGE));
@@ -145,6 +150,12 @@ class RenderedPagesTest {
 
     @Autowired
     AdminBatchPort batch;
+
+    @Autowired
+    AdminRepoQuery repoQuery;
+
+    @Autowired
+    AdminRepoImageService repoImageAdmin;
 
     @Autowired
     DailyMailService mail;
@@ -202,6 +213,10 @@ class RenderedPagesTest {
         given(batch.reanalyze(any(), any())).willReturn(ReanalyzeResult.DONE);
         given(batch.resendPreview(any())).willReturn(PreviewResendResult.SENT);
         willAnswer(call -> previewMail(call.getArgument(0))).given(mail).composePreview(any());
+        given(repoQuery.repoList(any())).willReturn(admins.adminRepos("list").model());
+        given(repoQuery.repoPage(anyString(), anyString()))
+                .willReturn(Optional.of(admins.adminRepo("described").model()));
+        given(repoImageAdmin.image(anyString())).willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
     }
 
     OutgoingMail previewMail(DigestView digest) {
@@ -353,6 +368,23 @@ class RenderedPagesTest {
         var confirm = admins.adminConfirm("default");
         adminScreen(confirm);
         out.add(render("A 실행 확인", "POST /admin/batch", adminPost("/admin/batch").param("date", day)));
+        for (String s : List.of("list", "search", "empty")) {
+            var screen = admins.adminRepos(s);
+            adminScreen(screen);
+            given(repoQuery.repoList(any())).willReturn(screen.model());
+            out.add(render("A6 레포(" + s + ")", "/admin/repos", noticed(adminGet("/admin/repos"), screen)));
+        }
+        for (String s : List.of("described", "hidden", "none")) {
+            var screen = admins.adminRepo(s);
+            adminScreen(screen);
+            given(repoQuery.repoPage(anyString(), anyString())).willReturn(Optional.of(screen.model()));
+            out.add(render(
+                    "A7 레포 상세(" + s + ")",
+                    "/admin/repos/{owner}/{name}",
+                    noticed(adminGet("/admin/repos/acme/turbo-lint"), screen)));
+        }
+        out.add(render(
+                "관리용 레포 이미지", "/admin/repos/{owner}/{name}/image", adminGet("/admin/repos/acme/turbo-lint/image")));
 
         Rendered index = render("미리 보기 목록", "/_dev/preview", get("/_dev/preview"));
         out.add(index);

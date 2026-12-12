@@ -10,11 +10,20 @@ import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
+import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
+import com.gitjoop.core.port.RepoDescriptionRunResult;
+import com.gitjoop.core.port.RepoInfoRefreshResult;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminRepoCallView;
+import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
+import com.gitjoop.core.view.admin.AdminRepoListRowView;
+import com.gitjoop.core.view.admin.AdminRepoListView;
+import com.gitjoop.core.view.admin.AdminRepoPageView;
+import com.gitjoop.core.view.admin.AdminRepoVersionView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
@@ -180,6 +189,31 @@ class ViewContractTest {
                                 + "String publicBaseUrl, String operatorAddress, List<AdminSecretView> secrets"),
                 Arguments.of(AdminSecretView.class, "String name, boolean present"),
                 Arguments.of(
+                        AdminRepoListView.class,
+                        "List<AdminRepoListRowView> rows, String query, String todayDescriptionCost"),
+                Arguments.of(
+                        AdminRepoListRowView.class,
+                        "String fullName, String url, LocalDate lastIntroDate, String lastIntroDateLabel, "
+                                + "String descriptionLabel, String imageLabel, String infoDateLabel, String infoFailLabel"),
+                Arguments.of(
+                        AdminRepoPageView.class,
+                        "String fullName, String githubUrl, String publicUrl, String remakeUrl, String imageLabel, "
+                                + "boolean hasImage, boolean imageHidden, String imageUrl, String imageActionUrl, "
+                                + "AdminRepoDescriptionView description, List<AdminRepoVersionView> versions, "
+                                + "List<AdminRepoCallView> calls"),
+                Arguments.of(
+                        AdminRepoDescriptionView.class,
+                        "String dateLabel, String kind, String categoryLabel, String summary, List<String> features, "
+                                + "List<String> what, List<String> how, List<String> flow, List<String> who, "
+                                + "String changeNote"),
+                Arguments.of(
+                        AdminRepoVersionView.class,
+                        "String dateLabel, String kind, String changeNote, boolean current"),
+                Arguments.of(
+                        AdminRepoCallView.class,
+                        "String dateLabel, String kind, String status, String judgement, String cost, "
+                                + "String failureReason, String aiRawOutput"),
+                Arguments.of(
                         AdminConfirmView.class,
                         "LocalDate date, String dateLabel, String dateValue, " + "String actionUrl, String cancelUrl"));
     }
@@ -209,7 +243,19 @@ class ViewContractTest {
                         "REANALYZE_NO_DETAIL",
                         "PREVIEW_SENT",
                         "PREVIEW_NOT_PREPARED",
-                        "PREVIEW_FAILED");
+                        "PREVIEW_FAILED",
+                        "REPO_INFO_STARTED",
+                        "REPO_INFO_ALREADY_RUNNING",
+                        "DESCRIBE_STARTED",
+                        "DESCRIBE_ALREADY_RUNNING",
+                        "DESCRIBE_DISABLED",
+                        "DESCRIPTION_REMADE",
+                        "DESCRIPTION_AI_FAILED",
+                        "DESCRIPTION_COST_LIMIT",
+                        "DESCRIPTION_NO_DETAIL",
+                        "IMAGE_HIDDEN",
+                        "IMAGE_SHOWN",
+                        "IMAGE_NONE");
         assertThat(names(BatchStartResult.values()))
                 .containsExactly("STARTED", "ALREADY_RUNNING", "OTHER_DATE_RUNNING", "ALREADY_SENT", "FUTURE_DATE");
         assertThat(names(ReanalyzeResult.values()))
@@ -263,12 +309,34 @@ class ViewContractTest {
                 Map.entry(AdminNotice.REANALYZE_NO_DETAIL, "그날 상세 수집이 실패해 다시 분석할 수 없어요."),
                 Map.entry(AdminNotice.PREVIEW_SENT, "운영자 주소로 미리보기 메일을 보냈어요."),
                 Map.entry(AdminNotice.PREVIEW_NOT_PREPARED, "메일 준비가 끝나지 않은 날이에요."),
-                Map.entry(AdminNotice.PREVIEW_FAILED, "미리보기 메일을 보내지 못했어요."));
+                Map.entry(AdminNotice.PREVIEW_FAILED, "미리보기 메일을 보내지 못했어요."),
+                Map.entry(
+                        AdminNotice.REPO_INFO_STARTED,
+                        "레포 정보 갱신을 맡겼어요. 다른 관리 실행(배치 실행)이 돌고 있으면 그게 끝난 뒤 시작해요. 끝나면 기준일이 바뀝니다."),
+                Map.entry(AdminNotice.REPO_INFO_ALREADY_RUNNING, "레포 정보 갱신이 이미 돌고 있거나 시작을 기다리고 있어요."),
+                Map.entry(AdminNotice.DESCRIBE_STARTED, "레포 설명 작업을 시작했어요."),
+                Map.entry(AdminNotice.DESCRIBE_ALREADY_RUNNING, "레포 설명 작업이 이미 돌고 있어요."),
+                Map.entry(AdminNotice.DESCRIBE_DISABLED, "레포 설명 시작 날짜(gitjoop.describe.since)가 비어 있어 실행하지 않았어요."),
+                Map.entry(AdminNotice.DESCRIPTION_REMADE, "레포 설명을 다시 만들었어요."),
+                Map.entry(AdminNotice.DESCRIPTION_AI_FAILED, "AI 호출이 실패해 레포 설명을 바꾸지 않았어요. 호출 기록을 확인해 주세요."),
+                Map.entry(AdminNotice.DESCRIPTION_COST_LIMIT, "오늘 AI 비용이 한도를 넘어 실행하지 않았어요."),
+                Map.entry(AdminNotice.DESCRIPTION_NO_DETAIL, "성공한 상세 수집(README)이 없어 만들 수 없어요."),
+                Map.entry(AdminNotice.IMAGE_HIDDEN, "레포 이미지를 숨겼어요."),
+                Map.entry(AdminNotice.IMAGE_SHOWN, "레포 이미지를 다시 보이게 했어요."),
+                Map.entry(AdminNotice.IMAGE_NONE, "저장된 레포 이미지가 없어요."));
         for (AdminNotice notice : AdminNotice.values()) {
             assertThat(notice.label()).as(notice.name()).isEqualTo(labels.get(notice));
         }
         assertThat(Arrays.stream(AdminNotice.values()).filter(AdminNotice::success))
-                .containsExactly(AdminNotice.BATCH_STARTED, AdminNotice.REANALYZED, AdminNotice.PREVIEW_SENT);
+                .containsExactly(
+                        AdminNotice.BATCH_STARTED,
+                        AdminNotice.REANALYZED,
+                        AdminNotice.PREVIEW_SENT,
+                        AdminNotice.REPO_INFO_STARTED,
+                        AdminNotice.DESCRIBE_STARTED,
+                        AdminNotice.DESCRIPTION_REMADE,
+                        AdminNotice.IMAGE_HIDDEN,
+                        AdminNotice.IMAGE_SHOWN);
     }
 
     /** 05-tickets.md §10.2: 결과 enum → AdminNotice. NOT_FOUND는 404라 바꾸지 않는다. */
@@ -290,6 +358,30 @@ class ViewContractTest {
         assertThatThrownBy(() -> AdminNotice.from(ReanalyzeResult.NOT_FOUND))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> AdminNotice.from(PreviewResendResult.NOT_FOUND))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** BE-070: 레포 정보 갱신·레포 설명 작업·다시 만들기 결과 → AdminNotice (04-ui-design.md §10.3). NOT_FOUND는 404. */
+    @Test
+    void 레포_실행_결과를_안내로_바꾼다() {
+        assertThat(AdminNotice.from(RepoInfoRefreshResult.STARTED)).isEqualTo(AdminNotice.REPO_INFO_STARTED);
+        assertThat(AdminNotice.from(RepoInfoRefreshResult.ALREADY_RUNNING))
+                .isEqualTo(AdminNotice.REPO_INFO_ALREADY_RUNNING);
+        assertThat(AdminNotice.from(RepoDescriptionRunResult.STARTED)).isEqualTo(AdminNotice.DESCRIBE_STARTED);
+        assertThat(AdminNotice.from(RepoDescriptionRunResult.ALREADY_RUNNING))
+                .isEqualTo(AdminNotice.DESCRIBE_ALREADY_RUNNING);
+        assertThat(AdminNotice.from(RepoDescriptionRunResult.DISABLED)).isEqualTo(AdminNotice.DESCRIBE_DISABLED);
+        assertThat(AdminNotice.from(RepoDescriptionRegenerateResult.DONE)).isEqualTo(AdminNotice.DESCRIPTION_REMADE);
+        assertThat(AdminNotice.from(RepoDescriptionRegenerateResult.AI_FAILED))
+                .isEqualTo(AdminNotice.DESCRIPTION_AI_FAILED);
+        assertThat(AdminNotice.from(RepoDescriptionRegenerateResult.COST_LIMIT))
+                .isEqualTo(AdminNotice.DESCRIPTION_COST_LIMIT);
+        assertThat(AdminNotice.from(RepoDescriptionRegenerateResult.NO_DETAIL))
+                .isEqualTo(AdminNotice.DESCRIPTION_NO_DETAIL);
+        assertThat(AdminNotice.from(RepoDescriptionRegenerateResult.ALREADY_RUNNING))
+                .isEqualTo(AdminNotice.DESCRIBE_ALREADY_RUNNING);
+        assertThat(AdminNotice.from(RepoDescriptionRegenerateResult.DISABLED)).isEqualTo(AdminNotice.DESCRIBE_DISABLED);
+        assertThatThrownBy(() -> AdminNotice.from(RepoDescriptionRegenerateResult.NOT_FOUND))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
