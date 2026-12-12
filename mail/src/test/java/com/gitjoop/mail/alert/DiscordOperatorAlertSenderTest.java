@@ -14,8 +14,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
-import com.gitjoop.core.view.AlertType;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;

@@ -2,8 +2,8 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.theme.ThemeLoader;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.OperatorAlertView;

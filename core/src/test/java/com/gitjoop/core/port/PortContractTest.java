@@ -2,7 +2,6 @@ package com.gitjoop.core.port;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.view.AlertType;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 

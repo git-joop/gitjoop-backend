@@ -1,4 +1,4 @@
-package com.gitjoop.core.view;
+package com.gitjoop.core.port;
 
 public enum AlertType {
     COLLECT_FAILED("수집 실패"),

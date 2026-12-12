@@ -1,7 +1,7 @@
 package com.gitjoop.acceptance.support;
 
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
-import com.gitjoop.core.view.AlertType;
 import com.gitjoop.mail.alert.OperatorAlertContent;
 import com.gitjoop.mail.alert.OperatorAlertException;
 import java.time.LocalDate;

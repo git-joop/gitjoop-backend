@@ -71,7 +71,7 @@ public class ArchiveQueryService {
 
     @Transactional(readOnly = true)
     public ArchiveListView archive() {
-        List<ArchiveItemView> items = runs.findPublicDaySummaries().stream()
+        List<ArchiveItemView> items = introductions.findPublicDaySummaries().stream()
                 .map(s -> new ArchiveItemView(
                         s.runDate(),
                         DisplayText.dateLabel(s.runDate()),

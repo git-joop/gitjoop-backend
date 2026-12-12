@@ -2,6 +2,7 @@ package com.gitjoop.core.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.SiteView;
 import java.math.BigDecimal;
@@ -28,7 +29,7 @@ class GitjoopPropertiesTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                     ConfigurationPropertiesAutoConfiguration.class, ValidationAutoConfiguration.class))
-            .withUserConfiguration(CoreConfiguration.class);
+            .withUserConfiguration(CoreConfiguration.class, SiteViewConfiguration.class);
 
     @Test
     void 필수_값이_모두_있으면_시작되고_기본값이_채워진다() {

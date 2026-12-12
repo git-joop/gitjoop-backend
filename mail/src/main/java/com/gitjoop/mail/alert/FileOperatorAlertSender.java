@@ -2,8 +2,8 @@ package com.gitjoop.mail.alert;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.log.LogSafe;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
-import com.gitjoop.core.view.AlertType;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;

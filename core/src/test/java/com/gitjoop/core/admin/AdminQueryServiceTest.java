@@ -15,6 +15,7 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
@@ -67,6 +68,7 @@ import org.springframework.test.context.TestPropertySource;
 @Import({
     PostgresContainerConfiguration.class,
     CoreConfiguration.class,
+    SiteViewConfiguration.class,
     AdminQueryServiceTest.Beans.class,
     DigestLoader.class,
     DigestAssembler.class,

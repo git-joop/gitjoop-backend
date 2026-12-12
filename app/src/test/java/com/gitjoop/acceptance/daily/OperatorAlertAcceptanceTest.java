@@ -6,7 +6,7 @@ import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

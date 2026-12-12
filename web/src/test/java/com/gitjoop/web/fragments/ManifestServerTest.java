@@ -3,6 +3,7 @@ package com.gitjoop.web.fragments;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.theme.ThemeConfiguration;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.web.WebSliceTest;
@@ -32,7 +33,7 @@ import org.springframework.http.MediaType;
             "gitjoop.mail.from-address=hello@gitjoop.test",
             "gitjoop.admin.port=0"
         })
-@Import({CoreConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
+@Import({CoreConfiguration.class, SiteViewConfiguration.class, ThemeConfiguration.class, MailTemplateRenderer.class})
 @WebSliceTest.ControllerServiceMocks
 class ManifestServerTest {
 

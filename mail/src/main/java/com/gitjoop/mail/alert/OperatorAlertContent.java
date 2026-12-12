@@ -1,6 +1,6 @@
 package com.gitjoop.mail.alert;
 
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 

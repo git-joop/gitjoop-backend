@@ -1,12 +1,12 @@
-package com.gitjoop.core.run;
+package com.gitjoop.core.intro;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.intro.Introduction;
-import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
@@ -94,7 +94,7 @@ class PublicDayQueryTest {
         assertThat(runs.findPublicByRunDate(nov(20))).isPresent();
         assertThat(runs.findPublicByRunDate(nov(21))).isEmpty();
         assertThat(runs.findPublicByRunDate(nov(23))).isEmpty();
-        assertThat(runs.findPublicDaySummaries())
+        assertThat(introductions.findPublicDaySummaries())
                 .extracting(PublicDaySummary::runDate)
                 .containsExactly(nov(22), nov(20));
     }
@@ -166,7 +166,7 @@ class PublicDayQueryTest {
         em.clear();
 
         assertThat(earlier.getId()).isLessThan(later.getId());
-        assertThat(runs.findPublicDaySummaries())
+        assertThat(introductions.findPublicDaySummaries())
                 .filteredOn(summary -> summary.runDate().equals(nov(25)))
                 .singleElement()
                 .satisfies(summary -> {

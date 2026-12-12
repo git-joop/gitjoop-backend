@@ -1,6 +1,5 @@
 package com.gitjoop.core.config;
 
-import com.gitjoop.core.view.SiteView;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -22,11 +21,5 @@ public class CoreConfiguration {
     @Bean
     public RunEnvironment runEnvironment(Environment environment) {
         return RunEnvironment.of(environment);
-    }
-
-    @Bean
-    public SiteView siteView(GitjoopProperties properties) {
-        GitjoopProperties.Site site = properties.site();
-        return new SiteView(site.name(), properties.publicBaseUrl(), site.contact(), site.mailProcessor());
     }
 }

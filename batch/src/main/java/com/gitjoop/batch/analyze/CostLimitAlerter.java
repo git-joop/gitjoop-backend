@@ -2,9 +2,9 @@ package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRun;
-import com.gitjoop.core.view.AlertType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;

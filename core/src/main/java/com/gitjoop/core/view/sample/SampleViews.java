@@ -1,7 +1,7 @@
 package com.gitjoop.core.view.sample;
 
 import com.gitjoop.core.config.RunEnvironment;
-import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.CardKind;
