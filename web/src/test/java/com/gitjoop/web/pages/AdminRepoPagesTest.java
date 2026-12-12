@@ -17,10 +17,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-015 수용 기준: 관리 레포 화면 A6·A7 템플릿(04-ui-design.md §10.2, 02-architecture.md §6.5). */
+/** FE-015·BE-075 수용 기준: 관리 레포 화면 A6·A7 템플릿(04-ui-design.md §10.2·§10.3, 02-architecture.md §6.5). */
 @WebSliceTest
 class AdminRepoPagesTest {
 
@@ -217,8 +218,9 @@ class AdminRepoPagesTest {
         assertThat(cells.get(0).text()).isEqualTo("개발 도구");
         assertThat(cells.get(1).text()).isEqualTo("코드를 빠르게 검사하는 린터예요.");
         assertThat(cells.get(2).select("li").eachText()).containsExactly("여러 언어 검사", "자동 고침", "플러그인");
-        assertThat(cells.get(5).select("li").eachText())
-                .containsExactly("1. 읽기 — 파일을 읽어요", "2. 검사 — 규칙을 적용해요", "3. 고치기 — 결과를 써요");
+        assertThat(cells.get(5).select("ol > li").eachText())
+                .containsExactly("읽기 — 파일을 읽어요", "검사 — 규칙을 적용해요", "고치기 — 결과를 써요");
+        assertThat(cells.get(5).select("ul")).isEmpty();
         assertThat(cells.get(6).select("li").eachText()).containsExactly("큰 코드베이스를 빠르게 검사하고 싶은 개발자에게 맞아요.");
     }
 
@@ -228,7 +230,7 @@ class AdminRepoPagesTest {
         assertThat(texts(doc, "table.versions thead th")).containsExactly("날짜", "종류", "변경 한 줄");
         List<Element> rows = doc.select("table.versions tbody tr");
         assertThat(rows.stream().map(r -> cellsJoined(r)))
-                .containsExactly("12/2|ADMIN|설치 방법이 추가됐어요", "11/20|REWRITE|플러그인 기능이 추가됐어요", "11/3|NEW|");
+                .containsExactly("12/2|관리자 다시 만들기|설치 방법이 추가됐어요", "11/20|고쳐 쓰기|플러그인 기능이 추가됐어요", "11/3|새로 만들기|");
         assertThat(rows.stream().map(r -> r.hasClass("is-current"))).containsExactly(true, false, false);
     }
 
@@ -239,10 +241,10 @@ class AdminRepoPagesTest {
         List<Element> calls = doc.select("table.calls tbody tr.call");
         assertThat(calls.stream().map(r -> cellsJoined(r)))
                 .containsExactly(
-                        "12/2|ADMIN|OK||$0.08|",
-                        "11/28|JUDGE|OK|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
-                        "11/25|REWRITE|FAILED|||호출 실패: Read timed out",
-                        "11/24|REWRITE|SKIPPED_COST|||");
+                        "12/2|관리자 다시 만들기|성공||$0.08|",
+                        "11/28|고쳐 쓸지 판단|성공|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
+                        "11/25|고쳐 쓰기|실패|||호출 실패: Read timed out",
+                        "11/24|고쳐 쓰기|한도로 미룸|||");
         List<Element> details = doc.select("table.calls tbody tr.repo-detail td[colspan=6] > details");
         assertThat(details).hasSize(4);
         assertThat(details)
@@ -250,6 +252,21 @@ class AdminRepoPagesTest {
         assertThat(details.get(0).selectFirst("pre").wholeText())
                 .isEqualTo("{\n  \"summary\": \"코드를 빠르게 검사하는 린터예요.\"\n}");
         assertThat(details.get(2).selectFirst("pre").text()).isEqualTo("(기록 없음)");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"described", "hidden", "none"})
+    void A7_칸_값에_종류_상태_enum_이름이_나오지_않고_흐름은_번호로_시작하지_않는다(String scenario) throws Exception {
+        Document doc = render("repo", scenario);
+        List<String> values = doc.select("main td, main li").stream()
+                .map(Element::ownText)
+                .map(String::strip)
+                .toList();
+        assertThat(values)
+                .doesNotContainAnyElementsOf(
+                        List.of("NEW", "JUDGE", "REWRITE", "ADMIN", "OK", "FAILED", "SKIPPED_COST"));
+        assertThat(doc.select("table.description ol > li").eachText())
+                .allSatisfy(line -> assertThat(line).doesNotContainPattern("^\\d+\\. "));
     }
 
     @Test

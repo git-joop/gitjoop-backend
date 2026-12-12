@@ -361,25 +361,25 @@ class AdminRepoQueryTest {
         AdminRepoDescriptionView d = page.description();
         assertThat(d).isNotNull();
         assertThat(d.dateLabel()).isEqualTo("12/2");
-        assertThat(d.kind()).isEqualTo("ADMIN");
+        assertThat(d.kindLabel()).isEqualTo("관리자 다시 만들기");
         assertThat(d.categoryLabel()).isEqualTo("개발 도구");
         assertThat(d.summary()).isEqualTo("한 문장 2026-12-02");
         assertThat(d.features()).containsExactly("기능 하나", "기능 둘", "기능 셋");
         assertThat(d.what()).containsExactly("무엇 문단");
         assertThat(d.how()).containsExactly("어떻게 문단");
-        assertThat(d.flow()).containsExactly("1. 읽기 — 파일을 읽어요", "2. 검사 — 규칙을 봐요");
+        assertThat(d.flow()).containsExactly("읽기 — 파일을 읽어요", "검사 — 규칙을 봐요");
         assertThat(d.who()).containsExactly("누구 문단");
         assertThat(d.changeNote()).isEqualTo("변경 2026-12-02");
 
         assertThat(page.versions())
                 .containsExactly(
-                        new AdminRepoVersionView("12/2", "ADMIN", "변경 2026-12-02", true),
-                        new AdminRepoVersionView("11/20", "NEW", "변경 2026-11-20", false));
+                        new AdminRepoVersionView("12/2", "관리자 다시 만들기", "변경 2026-12-02", true),
+                        new AdminRepoVersionView("11/20", "새로 만들기", "변경 2026-11-20", false));
         assertThat(page.calls())
                 .containsExactly(
-                        new AdminRepoCallView("12/2", "ADMIN", "FAILED", null, null, "호출 실패: Read timed out", null),
+                        new AdminRepoCallView("12/2", "관리자 다시 만들기", "실패", null, null, "호출 실패: Read timed out", null),
                         new AdminRepoCallView(
-                                "12/1", "JUDGE", "OK", "영향 없음: 배지만 바뀜", "$0.01", null, "{\"raw\": true}"));
+                                "12/1", "고쳐 쓸지 판단", "성공", "영향 없음: 배지만 바뀜", "$0.01", null, "{\"raw\": true}"));
         assertThat(query.archivedFullName("ACME", "turbo")).contains("Acme/Turbo");
     }
 

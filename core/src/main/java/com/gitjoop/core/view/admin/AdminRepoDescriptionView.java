@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 public record AdminRepoDescriptionView(
         String dateLabel,
-        String kind,
+        String kindLabel,
         String categoryLabel,
         String summary,
         List<String> features,

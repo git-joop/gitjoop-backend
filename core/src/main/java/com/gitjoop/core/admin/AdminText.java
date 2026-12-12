@@ -4,8 +4,10 @@ import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.delivery.DeliveryCount;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
+import com.gitjoop.core.describe.DescriptionCallKind;
 import com.gitjoop.core.describe.DescriptionCallStatus;
 import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.describe.DescriptionKind;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.run.DailyRunStatus;
@@ -194,6 +196,31 @@ final class AdminText {
             case SECURITY -> "보안·암호";
             case COLLAB -> "협업";
             case OTHER -> "기타";
+        };
+    }
+
+    static String kindLabel(DescriptionKind kind) {
+        return switch (kind) {
+            case NEW -> "새로 만들기";
+            case REWRITE -> "고쳐 쓰기";
+            case ADMIN -> "관리자 다시 만들기";
+        };
+    }
+
+    static String kindLabel(DescriptionCallKind kind) {
+        return switch (kind) {
+            case NEW -> "새로 만들기";
+            case JUDGE -> "고쳐 쓸지 판단";
+            case REWRITE -> "고쳐 쓰기";
+            case ADMIN -> "관리자 다시 만들기";
+        };
+    }
+
+    static String statusLabel(DescriptionCallStatus status) {
+        return switch (status) {
+            case OK -> "성공";
+            case FAILED -> "실패";
+            case SKIPPED_COST -> "한도로 미룸";
         };
     }
 

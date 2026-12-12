@@ -121,15 +121,15 @@ public class AdminRepoQuery {
         List<AdminRepoVersionView> versions = descriptions.findByRepoIdOrderByIdDesc(repoId).stream()
                 .map(d -> new AdminRepoVersionView(
                         DisplayText.shortDateLabel(d.getDescriptionDate()),
-                        d.getKind().name(),
+                        AdminText.kindLabel(d.getKind()),
                         d.getChangeNote(),
                         d.isCurrent()))
                 .toList();
         List<AdminRepoCallView> callViews = calls.findByRepoIdOrderByIdDesc(repoId, Limit.of(CALL_LIMIT)).stream()
                 .map(c -> new AdminRepoCallView(
                         DisplayText.shortDateLabel(c.getCallDate()),
-                        c.getKind().name(),
-                        c.getStatus().name(),
+                        AdminText.kindLabel(c.getKind()),
+                        AdminText.statusLabel(c.getStatus()),
                         AdminText.judgement(c.getAffects(), c.getJudgeReason()),
                         AdminText.cost(c.getCostUsd()),
                         c.getFailureReason(),
@@ -157,14 +157,13 @@ public class AdminRepoQuery {
         List<DetailDoc.FlowStep> steps = d.getHow().flow();
         List<String> flow = new ArrayList<>();
         if (steps != null) {
-            for (int i = 0; i < steps.size(); i++) {
-                flow.add((i + 1) + ". " + steps.get(i).name() + " — "
-                        + steps.get(i).description());
+            for (DetailDoc.FlowStep step : steps) {
+                flow.add(step.name() + " — " + step.description());
             }
         }
         return new AdminRepoDescriptionView(
                 DisplayText.shortDateLabel(d.getDescriptionDate()),
-                d.getKind().name(),
+                AdminText.kindLabel(d.getKind()),
                 AdminText.categoryLabel(d.getCategory()),
                 d.getSummary(),
                 d.getFeatures(),
