@@ -17,7 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -128,6 +130,17 @@ class RenderedMailsTest {
     }
 
     @Test
+    void R_10_src_없는_script와_on_속성이_없다() {
+        List<String> violations = new ArrayList<>();
+        for (Mail mail : renderAll(new RecordingRenderer())) {
+            if (mail.rendered().html() != null) {
+                violations.addAll(escaped(mail.name() + " HTML", mail.rendered().html()));
+            }
+        }
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
     void 메일_템플릿을_빠짐없이_그린다() throws IOException {
         RecordingRenderer renderer = new RecordingRenderer();
         renderAll(renderer);
@@ -217,6 +230,25 @@ class RenderedMailsTest {
                     "값이 없으면 감추고 서버 화면 데이터에 빈 값 대신 표시용 글자를 넣으세요"));
         });
         return out;
+    }
+
+    /** R-10: 그린 HTML에 {@code src} 없는 {@code <script>}와 이름이 {@code on}으로 시작하는 속성이 없다(바깥 글자가 이스케이프되지 않은 흔적). */
+    static List<String> escaped(String name, String html) {
+        List<String> out = new ArrayList<>();
+        Document doc = Jsoup.parse(html);
+        out.addAll(Collections.nCopies(doc.select("script:not([src])").size(), escapeMessage(name, "<script>")));
+        for (Element e : doc.getAllElements()) {
+            for (Attribute a : e.attributes()) {
+                if (a.getKey().toLowerCase(Locale.ROOT).startsWith("on")) {
+                    out.add(escapeMessage(name, "<" + e.tagName() + " " + a.getKey() + ">"));
+                }
+            }
+        }
+        return out;
+    }
+
+    static String escapeMessage(String name, String element) {
+        return message("R-10", name, "바깥 글자가 이스케이프되지 않아 " + element + "가 생겼습니다", "th:text로 내세요");
     }
 
     static final Pattern URL_IN_TEXT = Pattern.compile("https?://\\S+");
@@ -393,6 +425,19 @@ class RenderedMailsTest {
                     .containsExactly("[R-9] mail/example: 링크 '지난 메일 모아 보기 → " + BASE + "/archive'가 /archive로 갑니다."
                             + " '지난 메일'·'날짜별 소개'는 /archive/dates, '아카이브'는 /archive로 보내세요."
                             + " (design/06-code-rules.md R-9)");
+        }
+
+        @Test
+        void R_10() {
+            failsWith(
+                    escaped("mail/example", "<html lang=\"ko\"><body><p><script>alert(1)</script></p></body></html>"),
+                    "R-10");
+            failsWith(escaped("mail/example", "<p><img src=x onerror=gitjoopR10()></p>"), "R-10");
+            assertThat(escaped("mail/example", "<p><script>alert(1)</script></p>"))
+                    .containsExactly("[R-10] mail/example: 바깥 글자가 이스케이프되지 않아 <script>가 생겼습니다. th:text로 내세요."
+                            + " (design/06-code-rules.md R-10)");
+            assertThat(escaped("mail/example", "<p>&lt;script&gt;gitjoop-r10&lt;/script&gt;</p>"))
+                    .isEmpty();
         }
 
         @Test

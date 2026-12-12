@@ -2,6 +2,7 @@ package com.gitjoop.web.rules;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -211,6 +212,25 @@ final class RenderedChecks {
                 name,
                 "링크 '" + label + "'가 " + path + "로 갑니다",
                 "'지난 메일'·'날짜별 소개'는 /archive/dates, '아카이브'는 /archive로 보내세요");
+    }
+
+    /** R-10: 그린 HTML에 {@code src} 없는 {@code <script>}와 이름이 {@code on}으로 시작하는 속성이 없다(바깥 글자가 이스케이프되지 않은 흔적). */
+    static List<String> escaped(String name, String html) {
+        List<String> out = new ArrayList<>();
+        Document doc = Jsoup.parse(html);
+        out.addAll(Collections.nCopies(doc.select("script:not([src])").size(), escapeMessage(name, "<script>")));
+        for (Element e : doc.getAllElements()) {
+            for (Attribute a : e.attributes()) {
+                if (a.getKey().toLowerCase(Locale.ROOT).startsWith("on")) {
+                    out.add(escapeMessage(name, "<" + e.tagName() + " " + a.getKey() + ">"));
+                }
+            }
+        }
+        return out;
+    }
+
+    static String escapeMessage(String name, String element) {
+        return message("R-10", name, "바깥 글자가 이스케이프되지 않아 " + element + "가 생겼습니다", "th:text로 내세요");
     }
 
     private static List<String> langAndTitle(String name, Document doc) {
