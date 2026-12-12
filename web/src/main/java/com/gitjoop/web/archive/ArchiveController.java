@@ -6,6 +6,8 @@ import static com.gitjoop.web.archive.ArchivePages.HOME;
 import static com.gitjoop.web.archive.ArchivePages.PRIVACY;
 import static com.gitjoop.web.archive.ArchivePages.REPO;
 
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import com.gitjoop.core.view.archive.ArchiveQueryService;
@@ -35,9 +37,11 @@ class ArchiveController {
 
     @GetMapping("/")
     ModelAndView home() {
+        Optional<DigestView> latest = archive.latestDigest();
         return new ModelAndView(HOME)
                 .addObject("form", SubscribeForm.blank())
-                .addObject("digest", archive.latestDigest().orElse(null))
+                .addObject("digest", latest.orElse(null))
+                .addObject("latest", latest.map(HomePreviewView::from).orElse(null))
                 .addObject("meta", pages.home());
     }
 

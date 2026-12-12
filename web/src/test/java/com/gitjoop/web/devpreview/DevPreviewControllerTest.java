@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.view.AlertType;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
@@ -235,7 +236,17 @@ class DevPreviewControllerTest {
         mvc.perform(get("/_dev/preview/pages/home").param("scenario", "none"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("digest", (Object) null))
+                .andExpect(model().attribute("latest", (Object) null))
                 .andExpect(model().attributeExists("form"));
+    }
+
+    @Test
+    void W1_latest는_샘플_digest의_1_2_3위로_만든_latest가_있다() throws Exception {
+        DigestView digest = samples().home("latest");
+        mvc.perform(get("/_dev/preview/pages/home").param("scenario", "latest"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("digest", digest))
+                .andExpect(model().attribute("latest", HomePreviewView.from(digest)));
     }
 
     @Test

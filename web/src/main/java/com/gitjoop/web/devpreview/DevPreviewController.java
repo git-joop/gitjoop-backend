@@ -1,6 +1,8 @@
 package com.gitjoop.web.devpreview;
 
 import com.gitjoop.core.view.AlertType;
+import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import com.gitjoop.core.view.ThemeView;
@@ -58,7 +60,9 @@ public class DevPreviewController {
     private void registerPages() {
         add("pages/home", List.of("latest", "none"), (s, m) -> {
             m.put("form", SubscribeForm.blank());
-            m.put("digest", samples.home(s));
+            DigestView digest = samples.home(s);
+            m.put("digest", digest);
+            m.put("latest", digest == null ? null : HomePreviewView.from(digest));
         });
         add("pages/subscribe", List.of("blank", "invalid-email", "consent-required"), (s, m) -> {
             m.put("form", samples.form(s));
