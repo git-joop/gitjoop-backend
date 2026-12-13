@@ -33,9 +33,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.assertj.core.groups.Tuple;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.jspecify.annotations.Nullable;
@@ -747,13 +749,13 @@ class RepoArchiveQueryTest {
                 .extracting(ChipView::label, ChipView::countLabel)
                 .as("개수는 거르기·검색과 상관없이 전체 기준")
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple("전체", "5"),
-                        org.assertj.core.groups.Tuple.tuple("AI·LLM", "2"),
-                        org.assertj.core.groups.Tuple.tuple("문서·글", "1"),
-                        org.assertj.core.groups.Tuple.tuple("기타", "1"));
+                        Tuple.tuple("전체", "5"),
+                        Tuple.tuple("AI·LLM", "2"),
+                        Tuple.tuple("문서·글", "1"),
+                        Tuple.tuple("기타", "1"));
 
         for (DescriptionCategory c : DescriptionCategory.values()) {
-            String code = c.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+            String code = c.name().toLowerCase(Locale.ROOT).replace('_', '-');
             assertThat(names(view(null, code, null, null, null))).as(code).doesNotContain("o/none");
         }
         assertThat(view(null, "media", null, null, null).empty()).isTrue();

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * 레포 정보 갱신 인수 테스트 (TE-017, F-050): 관리 실행 {@code POST /admin/repo-info/refresh}(BE-070)로 갱신하면 W10 별 수·기준일이
@@ -105,9 +106,8 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .as("이미지가 있으면 글자 타일이 없다")
                 .isEmpty();
 
-        MvcResult image = mvc.perform(
-                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(img.attr("src")))
-                .andReturn();
+        MvcResult image =
+                mvc.perform(MockMvcRequestBuilders.get(img.attr("src"))).andReturn();
         assertThat(image.getResponse().getStatus()).isEqualTo(200);
         assertThat(image.getResponse().getContentType()).isEqualTo("image/jpeg");
         assertThat(image.getResponse().getContentAsByteArray()).isNotEmpty();

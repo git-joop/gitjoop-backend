@@ -9,6 +9,7 @@ import com.gitjoop.batch.analyze.LlmRequest;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.DetailDocJson;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -220,7 +221,7 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("input_tokens", 2_000)
                 .containsEntry("output_tokens", 1_000);
         // 단가 입력 $4·출력 $20 / 100만 토큰 (application.yml)
-        assertThat(((java.math.BigDecimal) intro.get("cost_usd"))).isEqualByComparingTo("0.028");
+        assertThat(((BigDecimal) intro.get("cost_usd"))).isEqualByComparingTo("0.028");
         assertThat(intro.get("analyzed_at")).isNotNull();
         assertThat(DetailDocJson.read((String) intro.get("detail_doc")))
                 .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));

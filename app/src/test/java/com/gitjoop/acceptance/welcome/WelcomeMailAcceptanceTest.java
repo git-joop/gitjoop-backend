@@ -16,6 +16,7 @@ import com.gitjoop.mail.send.WelcomeMailSender;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -77,7 +78,7 @@ class WelcomeMailAcceptanceTest extends WelcomeAcceptanceSupport {
         assertThat(mail.text()).as("텍스트 본문의 1위 hook").contains(hookOf("latest", 1));
         assertThat(githubLinks(doc))
                 .as("가장 최근 공개된 날의 탑10이 순위대로")
-                .containsExactlyElementsOf(java.util.stream.IntStream.rangeClosed(1, 10)
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, 10)
                         .mapToObj(rank -> "https://github.com/" + repo("latest", rank))
                         .toList());
         for (String body : List.of(mail.html(), mail.text())) {

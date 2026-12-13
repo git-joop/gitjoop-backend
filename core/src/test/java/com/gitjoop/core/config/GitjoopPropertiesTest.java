@@ -12,6 +12,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -116,7 +117,7 @@ class GitjoopPropertiesTest {
 
     /** {@code key}는 설정 키(예: {@code gitjoop.mail.from-address}). 실패 메시지가 그 칸을 가리키는지도 본다. */
     private void 시작되지_않는다(String key, String... values) {
-        String field = java.util.regex.Pattern.compile("-([a-z])")
+        String field = Pattern.compile("-([a-z])")
                 .matcher(key.substring("gitjoop.".length()))
                 .replaceAll(m -> m.group(1).toUpperCase(Locale.ROOT));
         runner.withPropertyValues(TestGitjoopProperties.required())

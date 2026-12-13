@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import com.gitjoop.batch.admin.AdminBatchExecutor;
 import com.gitjoop.batch.admin.AdminBatchService;
 import com.gitjoop.batch.analyze.Reanalyzer;
+import com.gitjoop.batch.collect.CollectStep.Result;
 import com.gitjoop.batch.schedule.DailyBatchRunner.LockOwner;
 import com.gitjoop.batch.schedule.FakeSteps.StepLog;
 import com.gitjoop.core.digest.DigestService;
@@ -461,7 +462,7 @@ class AdminBatchLockTest {
     void 수집_실패한_날을_관리_실행하면_다시_수집해_SENT까지_가고_다시_실패하면_COLLECT_FAILED_알림이_1통_더_간다() {
         AdminBatchService admin = admin(AdminBatchExecutor.sync());
         at(TODAY, "15:00");
-        steps.collectResult = com.gitjoop.batch.collect.CollectStep.Result.FAILED;
+        steps.collectResult = Result.FAILED;
 
         assertThat(admin.startDailyBatch(TODAY)).isEqualTo(BatchStartResult.STARTED);
         assertThat(status(TODAY)).isEqualTo(DailyRunStatus.COLLECT_FAILED);
@@ -469,7 +470,7 @@ class AdminBatchLockTest {
         assertThat(status(TODAY)).isEqualTo(DailyRunStatus.COLLECT_FAILED);
         assertThat(steps.alertTypes).containsExactly(AlertType.COLLECT_FAILED, AlertType.COLLECT_FAILED);
 
-        steps.collectResult = com.gitjoop.batch.collect.CollectStep.Result.SUCCESS;
+        steps.collectResult = Result.SUCCESS;
         assertThat(admin.startDailyBatch(TODAY)).isEqualTo(BatchStartResult.STARTED);
         assertThat(status(TODAY)).isEqualTo(DailyRunStatus.SENT);
         assertThat(steps.steps())

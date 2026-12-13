@@ -8,6 +8,7 @@ import com.gitjoop.batch.select.SelectStep;
 import com.gitjoop.core.run.DailyRunStatus;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,7 +55,7 @@ abstract class CollectSelectAcceptanceTest extends AcceptanceTest {
 
     /** 그날 소개 행: {@code owner/name} → 행 값(rank, previous_rank, is_top10, planned_volume, volume, run_date). 순위순. */
     protected Map<String, Map<String, Object>> introductions(long runId) {
-        Map<String, Map<String, Object>> byName = new java.util.LinkedHashMap<>();
+        Map<String, Map<String, Object>> byName = new LinkedHashMap<>();
         for (Map<String, Object> row : jdbc.queryForList("""
                 select r.full_name, i.rank, i.previous_rank, i.is_top10, i.planned_volume, i.volume,
                        i.analysis_status, d.run_date

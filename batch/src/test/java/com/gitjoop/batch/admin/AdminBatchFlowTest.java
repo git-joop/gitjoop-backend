@@ -18,6 +18,7 @@ import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.view.RepoCardView;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -372,6 +373,6 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         return llmProps.inputPricePerMtok()
                 .multiply(BigDecimal.valueOf(inputTokens))
                 .add(llmProps.outputPricePerMtok().multiply(BigDecimal.valueOf(outputTokens)))
-                .divide(BigDecimal.valueOf(1_000_000), 6, java.math.RoundingMode.HALF_UP);
+                .divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
     }
 }

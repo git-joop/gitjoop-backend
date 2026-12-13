@@ -27,6 +27,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.net.URI;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -122,17 +123,17 @@ class UnusedRepositoryMethodRulesTest {
     void testFixtures_위치는_클래스_폴더와_jar_모두_빠진다() {
         DoNotIncludeTestFixtures option = new DoNotIncludeTestFixtures();
 
-        assertThat(option.includes(Location.of(java.net.URI.create(
+        assertThat(option.includes(Location.of(URI.create(
                         "file:/repo/core/build/classes/java/testFixtures/com/gitjoop/core/testsupport/X.class"))))
                 .isFalse();
         assertThat(
                         option.includes(
                                 Location.of(
-                                        java.net.URI.create(
+                                        URI.create(
                                                 "jar:file:/repo/core/build/libs/core-test-fixtures.jar!/com/gitjoop/core/testsupport/X.class"))))
                 .isFalse();
-        assertThat(option.includes(Location.of(java.net.URI.create(
-                        "file:/repo/core/build/classes/java/main/com/gitjoop/core/trending/X.class"))))
+        assertThat(option.includes(Location.of(
+                        URI.create("file:/repo/core/build/classes/java/main/com/gitjoop/core/trending/X.class"))))
                 .isTrue();
     }
 

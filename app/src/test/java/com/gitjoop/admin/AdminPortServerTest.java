@@ -20,6 +20,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Optional;
 import org.apache.catalina.connector.Connector;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.BeanFactory;
@@ -105,7 +106,7 @@ class AdminPortServerTest {
         @Test
         void 루프백이_아닌_주소로는_관리_포트에_닿지_않는다() {
             Optional<InetAddress> outside = nonLoopbackAddress();
-            org.junit.jupiter.api.Assumptions.assumeTrue(outside.isPresent(), "루프백이 아닌 IPv4 주소가 없는 환경");
+            Assumptions.assumeTrue(outside.isPresent(), "루프백이 아닌 IPv4 주소가 없는 환경");
 
             assertThatThrownBy(() -> {
                         try (Socket socket = new Socket()) {

@@ -14,6 +14,7 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.mail.send.MailSender;
+import java.sql.Date;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -70,7 +71,7 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
                 .containsEntry("today_stars", expected.todayStars())
                 .containsEntry("language", expected.language())
                 .containsEntry("success", true)
-                .containsEntry("run_date", java.sql.Date.valueOf(today));
+                .containsEntry("run_date", Date.valueOf(today));
         assertThat(NetworkGuard.install().externalRequests()).isEmpty();
     }
 

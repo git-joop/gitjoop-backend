@@ -12,6 +12,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.springframework.validation.BindingResult;
 
 /**
  * 렌더링 결과 검사 (06-code-rules.md §4 R-1~R-7, W-4, FS-2). 그린 HTML·텍스트를 받아 위반 메시지 목록을 돌려준다. 메시지는
@@ -366,7 +367,7 @@ final class RenderedChecks {
     static List<String> modelTypes(String name, Map<String, Object> model) {
         List<String> out = new ArrayList<>();
         model.forEach((key, value) -> {
-            if (key.startsWith(org.springframework.validation.BindingResult.MODEL_KEY_PREFIX)) {
+            if (key.startsWith(BindingResult.MODEL_KEY_PREFIX)) {
                 return;
             }
             String bad = badType(value);

@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -97,17 +98,9 @@ class NoHardcodedThemeValuesTest {
     @Test
     void site_css에_색_코드가_없다() throws Exception {
         String css = siteCssWithoutComments();
-        assertThat(HEX_COLOR
-                        .matcher(css)
-                        .results()
-                        .map(java.util.regex.MatchResult::group)
-                        .toList())
+        assertThat(HEX_COLOR.matcher(css).results().map(MatchResult::group).toList())
                 .isEmpty();
-        assertThat(COLOR_FUNCTION
-                        .matcher(css)
-                        .results()
-                        .map(java.util.regex.MatchResult::group)
-                        .toList())
+        assertThat(COLOR_FUNCTION.matcher(css).results().map(MatchResult::group).toList())
                 .isEmpty();
     }
 
@@ -193,16 +186,12 @@ class NoHardcodedThemeValuesTest {
     @MethodSource("templates")
     void 템플릿에_색_코드와_글꼴_이름이_없다(Path template) {
         String html = WebAssets.templateWithoutComments(template);
-        assertThat(HEX_COLOR
-                        .matcher(html)
-                        .results()
-                        .map(java.util.regex.MatchResult::group)
-                        .toList())
+        assertThat(HEX_COLOR.matcher(html).results().map(MatchResult::group).toList())
                 .isEmpty();
         assertThat(COLOR_FUNCTION
                         .matcher(html)
                         .results()
-                        .map(java.util.regex.MatchResult::group)
+                        .map(MatchResult::group)
                         .toList())
                 .isEmpty();
         String lower = html.toLowerCase(Locale.ROOT);

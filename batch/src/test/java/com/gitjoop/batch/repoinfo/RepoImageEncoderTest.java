@@ -9,6 +9,9 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -108,8 +111,7 @@ class RepoImageEncoderTest {
 
     @Test
     void 그림이_아니거나_허용하지_않는_형식이면_실패한다() {
-        assertThatThrownBy(
-                        () -> RepoImageEncoder.encode("not an image".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+        assertThatThrownBy(() -> RepoImageEncoder.encode("not an image".getBytes(StandardCharsets.UTF_8)))
                 .isInstanceOf(RepoImageException.class);
         byte[] bmp = TestImages.write(TestImages.solid(40, 20, Color.BLACK, BufferedImage.TYPE_INT_RGB), "bmp");
         assertThatThrownBy(() -> RepoImageEncoder.encode(bmp))
@@ -121,16 +123,16 @@ class RepoImageEncoderTest {
         try {
             return ImageIO.read(new ByteArrayInputStream(bytes));
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            throw new UncheckedIOException(e);
         }
     }
 
     static String formatOf(byte[] bytes) {
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
             ImageReader reader = ImageIO.getImageReaders(in).next();
-            return reader.getFormatName().toLowerCase(java.util.Locale.ROOT);
+            return reader.getFormatName().toLowerCase(Locale.ROOT);
         } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
+            throw new UncheckedIOException(e);
         }
     }
 

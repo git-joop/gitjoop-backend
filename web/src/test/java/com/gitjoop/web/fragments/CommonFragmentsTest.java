@@ -13,6 +13,8 @@ import com.gitjoop.web.rules.RenderedCss;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -205,8 +207,8 @@ class CommonFragmentsTest {
                         CARDS.stream().map(RepoCardView::rankLabel).toList());
     }
 
-    static List<org.jsoup.nodes.Element> rankChips(String html) {
-        return org.jsoup.Jsoup.parse(html).select("span.rank-chip");
+    static List<Element> rankChips(String html) {
+        return Jsoup.parse(html).select("span.rank-chip");
     }
 
     @Test

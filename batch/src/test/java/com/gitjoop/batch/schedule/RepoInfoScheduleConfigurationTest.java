@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
 import java.util.concurrent.CancellationException;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTask;
@@ -68,6 +69,6 @@ class RepoInfoScheduleConfigurationTest {
         scheduler.refresh();
         scheduler.refresh();
 
-        verify(refresher, org.mockito.Mockito.times(2)).refresh();
+        verify(refresher, Mockito.times(2)).refresh();
     }
 }

@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,7 +109,7 @@ class RestGitHubClientTest {
 
     @Test
     void 응답에_charset이_없어도_README와_CHANGELOG를_UTF_8로_읽는다() {
-        byte[] korean = "# 고양이\n- 한글".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] korean = "# 고양이\n- 한글".getBytes(StandardCharsets.UTF_8);
         server.expect(requestTo(BASE + "/repos/octo/cat/readme"))
                 .andRespond(withSuccess(korean, MediaType.APPLICATION_OCTET_STREAM));
         server.expect(requestTo(BASE + "/repos/octo/cat/contents/"))

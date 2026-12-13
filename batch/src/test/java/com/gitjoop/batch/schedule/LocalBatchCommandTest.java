@@ -26,6 +26,7 @@ import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -37,6 +38,7 @@ import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -70,7 +72,7 @@ class LocalBatchCommandTest {
     LocalBatchCommand command;
 
     @Autowired
-    org.springframework.context.ApplicationContext context;
+    ApplicationContext context;
 
     @Autowired
     DailyRunRepository runs;
@@ -110,9 +112,8 @@ class LocalBatchCommandTest {
     void local_프로필에서는_Scheduled_작업이_등록되지_않는다() {
         assertThat(context.getBeansOfType(DailyBatchScheduler.class)).isEmpty();
         assertThat(context.getBeansOfType(PendingSubscriptionCleanup.class)).isEmpty();
-        assertThat(context.getBeansOfType(org.springframework.scheduling.config.ScheduledTaskHolder.class)
-                        .values())
-                .flatMap(org.springframework.scheduling.config.ScheduledTaskHolder::getScheduledTasks)
+        assertThat(context.getBeansOfType(ScheduledTaskHolder.class).values())
+                .flatMap(ScheduledTaskHolder::getScheduledTasks)
                 .isEmpty();
     }
 

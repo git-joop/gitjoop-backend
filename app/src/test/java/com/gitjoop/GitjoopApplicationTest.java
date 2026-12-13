@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.gitjoop.batch.analyze.AnthropicLlmClient;
+import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -40,7 +43,7 @@ class GitjoopApplicationTest {
     MockMvc mvc;
 
     @Autowired
-    org.springframework.core.env.Environment env;
+    Environment env;
 
     @Test
     void Flyway_V1을_적용하고_validate를_통과해_뜬다() {
@@ -60,11 +63,11 @@ class GitjoopApplicationTest {
     }
 
     @Autowired
-    com.gitjoop.batch.analyze.LlmClient llmClient;
+    LlmClient llmClient;
 
     @Test
     void 기본_프로필에서는_실제_Claude_클라이언트가_쓰인다() {
-        assertThat(llmClient).isInstanceOf(com.gitjoop.batch.analyze.AnthropicLlmClient.class);
+        assertThat(llmClient).isInstanceOf(AnthropicLlmClient.class);
     }
 
     @Test

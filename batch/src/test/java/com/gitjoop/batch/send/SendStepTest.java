@@ -22,6 +22,8 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
 import jakarta.persistence.EntityManager;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -396,8 +398,8 @@ class SendStepTest {
                                     "a@example.com",
                                     new UnsupportedOperationException(
                                             "a@example.com",
-                                            new java.io.UncheckedIOException(
-                                                    "a@example.com", new java.io.IOException("a@example.com"))))));
+                                            new UncheckedIOException(
+                                                    "a@example.com", new IOException("a@example.com"))))));
         });
 
         sendStep.run(run.getId());

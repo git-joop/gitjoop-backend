@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 
 /** 메일 3종의 제목·모델·본문. 본문은 실제 템플릿(FE-004) 문구로 확인한다. */
 class MailContentRendererTest {
@@ -112,8 +113,7 @@ class MailContentRendererTest {
     @SuppressWarnings("unchecked")
     void 템플릿에_02_architecture_6_4의_모델을_넘긴다() {
         MailTemplateRenderer renderer = mock(MailTemplateRenderer.class);
-        when(renderer.render(org.mockito.ArgumentMatchers.anyString(), anyMap()))
-                .thenReturn("x");
+        when(renderer.render(ArgumentMatchers.anyString(), anyMap())).thenReturn("x");
         MailContentRenderer c = new MailContentRenderer(renderer, MailTestSupport.site(), MailTestSupport.theme());
         DigestView digest = samples.digestPreview();
         ArgumentCaptor<Map<String, Object>> model = ArgumentCaptor.forClass(Map.class);

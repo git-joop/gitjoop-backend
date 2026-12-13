@@ -10,6 +10,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -82,7 +83,7 @@ class AnthropicLlmClientTest {
         return new AnalysisPrompt(20_000)
                 .request(new AnalysisInput(
                         "octo/cat",
-                        java.time.LocalDate.of(2026, 11, 25),
+                        LocalDate.of(2026, 11, 25),
                         1,
                         null,
                         null,

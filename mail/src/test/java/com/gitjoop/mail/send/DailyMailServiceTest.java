@@ -18,6 +18,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 /** 수용 기준: 미리보기 메일의 수신 거부 토큰은 어떤 구독자 토큰과도 같지 않다. */
@@ -29,7 +30,7 @@ class DailyMailServiceTest {
         throw new AssertionError("compose만 확인한다");
     };
 
-    private DailyMailService service(java.util.function.Supplier<String> generator) {
+    private DailyMailService service(Supplier<String> generator) {
         return new DailyMailService(
                 MailTestSupport.contents(), unused, MailTestSupport.properties(), subscribers, generator);
     }

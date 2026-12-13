@@ -9,6 +9,7 @@ import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,7 +71,7 @@ class AccentChangeTest {
                     .andReturn()
                     .getResponse()
                     .getContentAsString();
-            var picture = org.jsoup.Jsoup.parse(html).select("header.site-header a.logo > picture");
+            var picture = Jsoup.parse(html).select("header.site-header a.logo > picture");
             assertThat(picture).hasSize(1);
             assertThat(picture.select("source").attr("media")).isEqualTo("(prefers-color-scheme: dark)");
             assertThat(picture.select("source").attr("srcset")).isEqualTo("/brand/svg/logo-horizontal-on-dark.svg");

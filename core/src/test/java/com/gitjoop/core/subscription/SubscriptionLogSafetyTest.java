@@ -19,6 +19,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -275,7 +276,7 @@ class SubscriptionLogSafetyTest {
     @Test
     void 미인증_정리가_있으면_info_로그로_건수를_남긴다() {
         assertThat(service.subscribe(EMAIL, true).isAccepted()).isTrue();
-        clock.advance(java.time.Duration.ofHours(25));
+        clock.advance(Duration.ofHours(25));
 
         assertThat(service.deleteExpiredPending()).isEqualTo(1);
 

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.TestData.SnapshotRef;
 import com.gitjoop.acceptance.support.TrendingFixtures;
+import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.core.run.DailyRunStatus;
 import java.time.LocalDate;
 import java.util.List;
@@ -47,7 +48,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
     }
 
     /** Trending 25개 중 {@code rank}위를 acme/linter로 바꾼 목록. 총 스타는 날마다 다르다(순위에서 나옴). */
-    private static List<com.gitjoop.batch.collect.TrendingItem> items(int rank) {
+    private static List<TrendingItem> items(int rank) {
         return TrendingFixtures.normal().stream()
                 .map(i -> i.rank() == rank ? TrendingFixtures.item(rank, REPO) : i)
                 .toList();

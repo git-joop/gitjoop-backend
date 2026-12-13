@@ -8,6 +8,7 @@ import com.gitjoop.mail.send.MailSendResult;
 import com.gitjoop.mail.send.MailSender;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,7 +51,7 @@ class FakeExternalConfigurationTest {
         }
 
         @Bean
-        static org.springframework.beans.factory.config.BeanFactoryPostProcessor removeRealExternalClients() {
+        static BeanFactoryPostProcessor removeRealExternalClients() {
             return FakeExternalConfiguration.removeRealExternalClients();
         }
     }

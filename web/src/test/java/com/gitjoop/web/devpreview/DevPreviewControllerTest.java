@@ -22,6 +22,7 @@ import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import com.gitjoop.web.WebSliceTest;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -213,7 +214,7 @@ class DevPreviewControllerTest {
                 // FE-006: 실제 관리 템플릿의 실행 환경 띠와 화면 문구
                 .andExpect(content()
                         .string(containsString("<div class=\"env-band env-band--"
-                                + screen.admin().environment().name().toLowerCase(java.util.Locale.ROOT) + "\">"
+                                + screen.admin().environment().name().toLowerCase(Locale.ROOT) + "\">"
                                 + screen.admin().environmentLabel() + " · " + site.name() + " 관리</div>")))
                 .andExpect(content().string(containsString(관리_화면_문구(template, scenario))));
     }

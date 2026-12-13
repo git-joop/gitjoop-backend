@@ -18,6 +18,7 @@ import com.gitjoop.core.view.SiteView;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,7 @@ class DigestAssemblerTest {
         List<DigestRow> rows = new ArrayList<>(IntStream.rangeClosed(1, 10)
                 .mapToObj(r -> row("r" + r, r, r + 1, r == 3 || r == 7 ? IntroVolume.SHORT : IntroVolume.FULL))
                 .toList());
-        java.util.Collections.reverse(rows);
+        Collections.reverse(rows);
         return rows;
     }
 

@@ -13,11 +13,13 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.support.MailTestSupport;
 import java.net.SocketTimeoutException;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
@@ -162,8 +164,7 @@ class MailFailureContractTest {
 
         SubscriberRepository allTaken = mock(SubscriberRepository.class);
         when(allTaken.findByUnsubscribeToken(anyString()))
-                .thenReturn(Optional.of(new com.gitjoop.core.subscription.Subscriber(
-                        "a@example.com", "same", java.time.Instant.EPOCH)));
+                .thenReturn(Optional.of(new Subscriber("a@example.com", "same", Instant.EPOCH)));
         assertThatThrownBy(() -> new DailyMailService(
                                 MailTestSupport.contents(),
                                 ILLEGAL_ARGUMENT,

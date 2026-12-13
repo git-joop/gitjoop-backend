@@ -9,6 +9,7 @@ import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
+import java.lang.reflect.RecordComponent;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -68,7 +69,7 @@ class AdminSettingsTest {
         }
     }
 
-    private static Object invoke(java.lang.reflect.RecordComponent component, Object target) {
+    private static Object invoke(RecordComponent component, Object target) {
         try {
             return component.getAccessor().invoke(target);
         } catch (ReflectiveOperationException e) {

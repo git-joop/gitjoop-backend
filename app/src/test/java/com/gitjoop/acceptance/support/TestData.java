@@ -2,6 +2,7 @@ package com.gitjoop.acceptance.support;
 
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -120,7 +122,7 @@ public class TestData {
      */
     public List<SnapshotRef> successfulSnapshotsUntilYesterday(int daysAgo, List<TrendingItem> items) {
         LocalDate today = clock.today();
-        return java.util.stream.IntStream.rangeClosed(1, daysAgo)
+        return IntStream.rangeClosed(1, daysAgo)
                 .map(i -> daysAgo - i + 1)
                 .mapToObj(d -> successfulSnapshot(today.minusDays(d), items))
                 .toList();
@@ -156,7 +158,7 @@ public class TestData {
     public Introduction fullIntroduction(long runId, String fullName, int rank) {
         return introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
             i.setFinalVolume(IntroVolume.FULL);
-            i.setAnalysisStatus(com.gitjoop.core.intro.AnalysisStatus.DONE);
+            i.setAnalysisStatus(AnalysisStatus.DONE);
             i.setHook(fullName + " hook");
             i.setOneLiner(fullName + " 한 줄 소개");
             i.setEasyExplanation(fullName + " 쉬운 설명");

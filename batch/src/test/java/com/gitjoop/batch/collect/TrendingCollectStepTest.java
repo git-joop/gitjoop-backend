@@ -16,6 +16,7 @@ import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
+import java.io.InterruptedIOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -127,7 +128,7 @@ class TrendingCollectStepTest {
         // 앱 종료로 인터럽트되면 HTTP 클라이언트가 연결 오류처럼 바꿔 던지고 표시는 켜진 채다
         client.response = () -> {
             Thread.currentThread().interrupt();
-            throw new TrendingFetchException("Trending 요청 실패", new java.io.InterruptedIOException("interrupted"));
+            throw new TrendingFetchException("Trending 요청 실패", new InterruptedIOException("interrupted"));
         };
         DailyRun run = run("2026-11-29");
 
