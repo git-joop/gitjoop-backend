@@ -190,7 +190,8 @@ class ViewContractTest {
                 .doesNotContain("top10StreakDays");
         assertThat(Arrays.stream(DisplayText.class.getDeclaredMethods()).map(Method::getName))
                 .doesNotContain("streakLabel");
-        assertThat(Arrays.stream(IntroVolume.values()).map(Enum::name)).containsExactly("FULL", "SHORT");
+        assertThat(Arrays.stream(IntroVolume.values()).map(Enum::name))
+                .containsExactly("FULL", "RETURN", "LINE", "SHORT");
     }
 
     // ── 관리 화면 (05-tickets.md §10.2, BE-039) ───────────────────

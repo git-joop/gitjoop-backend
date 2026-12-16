@@ -73,8 +73,8 @@ public class DigestAssembler {
 
     private static CardKind kindOf(IntroVolume volume) {
         return switch (volume) {
-            case FULL -> CardKind.FULL;
-            case SHORT -> CardKind.SHORT;
+            case FULL, RETURN -> CardKind.FULL;
+            case LINE, SHORT -> CardKind.SHORT;
         };
     }
 

@@ -9,7 +9,15 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.schedule.FakeSteps.StepLog;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
@@ -60,6 +68,12 @@ class DailyBatchRunnerTest {
 
     @Autowired
     StepLog steps;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    RepoRepository repos;
 
     @Autowired
     MutableClock clock;
@@ -602,5 +616,89 @@ class DailyBatchRunnerTest {
         assertThat(status()).isEqualTo(DailyRunStatus.READY);
         assertThat(steps.alerts).isEmpty();
         assertThat(runAlertKeys()).isEmpty();
+    }
+
+    // ── BE-079: ALL_SHORT는 새로 들어온 레포만 본다 (02 §2.4) ─────────────
+
+    /** 선별 단계에서 "구분:최종 분량" 목록대로 소개 행을 만든다. 순위는 목록 순서. */
+    private void introsOnSelect(String... rows) {
+        steps.onNext("select", () -> {
+            DailyRun run = today();
+            for (int i = 0; i < rows.length; i++) {
+                String[] parts = rows[i].split(":", -1);
+                EntryKind kind = EntryKind.valueOf(parts[0]);
+                IntroVolume volume = IntroVolume.valueOf(parts[1]);
+                Repo repo = repos.save(new Repo("owner", "repo" + i, TODAY, clock.instant()));
+                IntroVolume planned = kind == EntryKind.STAYING ? IntroVolume.LINE : IntroVolume.FULL;
+                Introduction intro = new Introduction(run, repo, i + 1, planned, clock.instant());
+                intro.recordEntry(kind, TODAY, null, null);
+                if (volume == IntroVolume.SHORT) {
+                    intro.downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, clock.instant());
+                } else {
+                    intro.setVolume(volume);
+                }
+                introductions.save(intro);
+            }
+        });
+    }
+
+    private static String[] rows(int count, String row) {
+        String[] rows = new String[count];
+        Arrays.fill(rows, row);
+        return rows;
+    }
+
+    private static String[] concat(String[] a, String[] b) {
+        String[] all = Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, all, a.length, b.length);
+        return all;
+    }
+
+    @Test
+    void 탑10이_모두_계속_있는_레포인_날은_ALL_SHORT_알림이_없다() {
+        introsOnSelect(rows(10, "STAYING:LINE"));
+        at("05:00");
+        runner.tick();
+
+        assertThat(status()).isEqualTo(DailyRunStatus.READY);
+        assertThat(steps.alertTypes).doesNotContain(AlertType.ALL_SHORT);
+        assertThat(runAlertKeys()).doesNotContain(DailyBatchRunner.ALL_SHORT_KEY);
+    }
+
+    @Test
+    void 새로_들어온_레포_2개가_모두_짧은_소개면_계속_있는_레포_8개와_상관없이_알림_1통이다() {
+        introsOnSelect(concat(new String[] {"FIRST:SHORT", "RETURNED:SHORT"}, rows(8, "STAYING:LINE")));
+        at("05:00");
+        runner.tick();
+
+        assertThat(steps.alertTypes).containsExactly(AlertType.ALL_SHORT);
+        assertThat(steps.alerts.getFirst()).contains("오늘 새로 들어온 레포 2개가 모두 짧은 소개입니다.");
+        assertThat(runAlertKeys()).containsExactly(DailyBatchRunner.ALL_SHORT_KEY);
+    }
+
+    @Test
+    void 새로_들어온_레포_중_하나라도_전체_소개나_다시_돌아온_소개면_ALL_SHORT_알림이_없다() {
+        introsOnSelect(concat(new String[] {"FIRST:SHORT", "RETURNED:RETURN"}, rows(8, "STAYING:LINE")));
+        at("05:00");
+        runner.tick();
+        assertThat(steps.alertTypes).doesNotContain(AlertType.ALL_SHORT);
+
+        steps.reset();
+        new DatabaseCleaner(jdbc).clean();
+        introsOnSelect(concat(new String[] {"FIRST:FULL", "RETURNED:SHORT"}, rows(8, "STAYING:LINE")));
+        runner.tick();
+        assertThat(steps.alertTypes).doesNotContain(AlertType.ALL_SHORT);
+    }
+
+    @Test
+    void 첫날_처음_들어온_레포_10개가_모두_짧은_소개면_알림_1통이다() {
+        introsOnSelect(rows(10, "FIRST:SHORT"));
+        at("05:00");
+        runner.tick();
+
+        assertThat(steps.alertTypes).containsExactly(AlertType.ALL_SHORT);
+        assertThat(steps.alerts.getFirst())
+                .endsWith("오늘 새로 들어온 레포 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다."
+                        + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
     }
 }

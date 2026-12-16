@@ -39,13 +39,13 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     private static final String OLD_DETAIL = "이전 줄글 자세한 분석 표식";
 
     /**
-     * D1·D2 이틀을 실제 단계로 돌리고(D2에 {@link #RICH}위만 새 릴리스) D2 정기 메일을 보낸 뒤 공개한다.
-     * 구독자에게 간 D2 정기 메일을 돌려준다.
+     * D1·D2 이틀을 실제 단계로 돌리고(D2에 {@link #RICH}위만 새 릴리스) D2 정기 메일을 보낸 뒤 공개한다. D1 탑10은 D2와 겹치지
+     * 않아 D2 탑10은 모두 처음 들어온 레포(전체 소개)다. 구독자에게 간 D2 정기 메일을 돌려준다.
      */
     private OutgoingMail publishedNewFormatDay() {
         givenDefaultRepos();
         llm.defaultBehavior(Behavior.success(RICH_RESPONSE));
-        collectToAnalyze(D1);
+        collectEarlierDayToAnalyze(D1);
         github.givenRepo(
                 repo(RICH),
                 RepoResponse.of(repo(RICH))

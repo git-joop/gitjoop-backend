@@ -5,8 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.gitjoop.acceptance.design.DesignAcceptanceSupport;
 import com.gitjoop.acceptance.support.MailLinks;
+import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.collect.TrendingItem;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
@@ -193,12 +195,25 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
 
     // ── 도우미 ──────────────────────────────────────────────────
 
-    /** 첫날(전체 기본 목록)과 둘째 날(3위만 직전 수집에 없던 새 레포)을 실제 하루 배치로 공개한다. 둘째 날 목록을 돌려준다. */
+    /**
+     * 첫날과 둘째 날(3위만 직전 수집에 없던 새 레포)을 실제 하루 배치로 공개한다. 둘째 날 목록을 돌려준다. 첫날 탑10은 둘째 날과 겹치지
+     * 않는 레포이고 둘째 날 레포는 첫날 11위 아래에 있어, 둘째 날 탑10은 직전 순위가 있어도 모두 처음 들어온 레포(전체 소개)다(BE-079).
+     */
     private List<TrendingItem> publishTwoDays() {
         data.activeSubscriber(SUBSCRIBER);
-        runDay(DAY1, normalDay());
+        runDay(DAY1, dayBelowTop10());
         List<TrendingItem> day2 = dayWithNewRepos(3);
         runDay(DAY2, day2);
         return day2;
+    }
+
+    /** 1~10위는 {@code earlier{n}/repo{n}}, 11~25위는 기본 목록의 1~15위 레포({@code owner{n}/repo{n}})인 목록. */
+    private static List<TrendingItem> dayBelowTop10() {
+        List<TrendingItem> items = new ArrayList<>(TrendingFixtures.items(10, "earlier"));
+        for (int rank = 11; rank <= TrendingFixtures.NORMAL_SIZE; rank++) {
+            items.add(
+                    TrendingFixtures.item(rank, TrendingFixtures.item(rank - 10).fullName()));
+        }
+        return List.copyOf(items);
     }
 }

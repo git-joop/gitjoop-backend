@@ -164,7 +164,11 @@ public class GitHubDetailStep implements DetailStep {
             if (readme.isEmpty()) {
                 return Fetched.failed(README_MISSING, formal, info, changelog.orElse(null), clock.instant());
             }
-            return new Fetched(null, formal, toKeep, info, readme.get(), changelog.orElse(null), clock.instant());
+            String newReleaseTag = previousFetchedAt.isPresent() && !toKeep.isEmpty()
+                    ? toKeep.getFirst().tag()
+                    : null;
+            return new Fetched(
+                    null, formal, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), clock.instant());
         } catch (GitHubClientException e) {
             // 앱 종료 때 HTTP 클라이언트가 인터럽트를 GitHubClientException으로 바꿔 던진다.
             if (Thread.currentThread().isInterrupted()) {
@@ -216,13 +220,18 @@ public class GitHubDetailStep implements DetailStep {
             }
         }
 
-        if (!snapshot.isSuccess()) {
+        if (snapshot.isSuccess()) {
+            intro.setNewReleaseTag(fetched.newReleaseTag());
+        } else {
             markDetailFailed(intro);
         }
     }
 
     private void markDetailFailed(Introduction intro) {
-        if (intro.getVolume() != IntroVolume.SHORT) {
+        boolean keepsVolume = intro.getVolume() == IntroVolume.SHORT
+                || intro.getVolume() == IntroVolume.LINE
+                || intro.getPlannedVolume() == IntroVolume.LINE;
+        if (!keepsVolume) {
             intro.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, clock.instant());
         }
     }
@@ -245,6 +254,7 @@ public class GitHubDetailStep implements DetailStep {
             @Nullable String failureReason,
             List<GitHubRelease> formal,
             List<GitHubRelease> toKeep,
+            @Nullable String newReleaseTag,
             @Nullable GitHubRepoInfo info,
             @Nullable String readme,
             @Nullable String changelog,
@@ -260,6 +270,7 @@ public class GitHubDetailStep implements DetailStep {
                     reason == null || reason.isBlank() ? "상세 수집 실패" : reason,
                     formal,
                     List.of(),
+                    null,
                     info,
                     null,
                     changelog,

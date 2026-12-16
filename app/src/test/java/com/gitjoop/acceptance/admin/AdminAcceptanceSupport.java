@@ -93,7 +93,11 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
      * 그래서 탑10 10개가 모두 전체 소개가 된다.
      */
     void givenNormalDay() {
-        List<TrendingItem> items = TrendingFixtures.normal();
+        givenDay(TrendingFixtures.normal());
+    }
+
+    /** {@link #givenNormalDay()}와 같되 Trending 목록을 정한다. AI 응답의 {@link #FIRST_HOOK}은 {@link #repoOf}(1)에만 간다. */
+    void givenDay(List<TrendingItem> items) {
         trending.respondWith(items);
         items.stream().filter(i -> i.rank() <= 10).forEach(i -> github.givenRepo(i.fullName()));
         llm.forPrompt(promptKey(repoOf(1)), Behavior.success(analysis(FIRST_HOOK)));

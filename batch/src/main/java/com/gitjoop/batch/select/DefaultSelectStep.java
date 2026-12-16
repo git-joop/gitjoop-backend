@@ -1,8 +1,10 @@
 package com.gitjoop.batch.select;
 
+import com.gitjoop.batch.select.SelectionFacts.History;
 import com.gitjoop.batch.select.SelectionFacts.RepoFacts;
 import com.gitjoop.batch.select.SelectionFacts.TodayEntry;
 import com.gitjoop.batch.select.SelectionRule.Pick;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Repo;
@@ -16,6 +18,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,9 +80,15 @@ public class DefaultSelectStep implements SelectStep {
                 .toList();
         LocalDate previousDate = run.getPreviousSuccessRunDate();
 
+        List<Long> top10Ids = todayList.stream()
+                .filter(e -> SelectionRule.isTop10(e.rank()))
+                .map(TodayEntry::repoId)
+                .toList();
         List<RepoFacts> facts = SelectionFacts.compute(
-                todayList, previousDate == null ? Map.of() : ranksOn(previousDate, repoById.keySet()));
-        List<Pick> picks = rule.apply(facts);
+                todayList,
+                previousDate == null ? Map.of() : ranksOn(previousDate, repoById.keySet()),
+                History.load(entries, introductions, top10Ids, today));
+        List<Pick> picks = rule.apply(today, facts);
 
         Instant now = clock.instant();
         List<Introduction> rows = new ArrayList<>(picks.size());
@@ -88,11 +97,17 @@ public class DefaultSelectStep implements SelectStep {
                     run, Objects.requireNonNull(repoById.get(pick.facts().repoId())), pick, now));
         }
         introductions.saveAll(rows);
+        Map<EntryKind, Long> kinds = picks.stream()
+                .collect(Collectors.groupingBy(
+                        Pick::entryKind, () -> new EnumMap<>(EntryKind.class), Collectors.counting()));
         log.info(
-                "{} 선별 완료: 오늘 목록 {}개 중 소개 {}개 (직전 성공 수집 {})",
+                "{} 선별 완료: 오늘 목록 {}개 중 소개 {}개 (처음 {}, 다시 돌아옴 {}, 계속 있음 {}, 직전 성공 수집 {})",
                 today,
                 facts.size(),
                 rows.size(),
+                kinds.getOrDefault(EntryKind.FIRST, 0L),
+                kinds.getOrDefault(EntryKind.RETURNED, 0L),
+                kinds.getOrDefault(EntryKind.STAYING, 0L),
                 previousDate == null ? "없음" : previousDate);
         return Result.SELECTED;
     }
@@ -116,6 +131,7 @@ public class DefaultSelectStep implements SelectStep {
         Introduction intro = new Introduction(run, repo, f.rank(), pick.plannedVolume(), now);
         intro.setPreviousRank(f.previousRank());
         intro.setTop10(SelectionRule.isTop10(f.rank()));
+        intro.recordEntry(pick.entryKind(), pick.streakStartDate(), pick.returnCount(), pick.lastIntroDate());
         return intro;
     }
 }

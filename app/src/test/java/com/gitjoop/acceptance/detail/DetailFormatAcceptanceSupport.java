@@ -21,9 +21,11 @@ import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.mail.send.OutgoingMail;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -152,7 +154,35 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
 
     /** 그날 05:00 수집·선별 → 상세 수집 → AI 분석. GitHub 응답은 부르기 전에 정해 둔다. */
     long collectToAnalyze(LocalDate date) {
-        List<TrendingItem> items = TrendingFixtures.normal();
+        return collectToAnalyze(date, TrendingFixtures.normal());
+    }
+
+    /**
+     * 앞선 날을 {@link #repo}와 겹치지 않는 탑10({@code earlier{n}/repo{n}})으로 돌린다. 겹치면 다음 날 그 레포가 계속 있는 레포
+     * 한 줄(AI 분석 없음)이 되므로, 다음 날 탑10이 모두 처음 들어온 레포로 전체 소개되게 한다(BE-079).
+     */
+    long collectEarlierDayToAnalyze(LocalDate date) {
+        List<TrendingItem> items = TrendingFixtures.items(TrendingFixtures.NORMAL_SIZE, "earlier");
+        items.stream().filter(i -> i.rank() <= 10).forEach(i -> github.givenRepo(i.fullName()));
+        return collectToAnalyze(date, items);
+    }
+
+    /**
+     * 그날 실행에 {@link #repo}(rank)의 성공한 상세 수집 기록(가짜 GitHub 기본 README)을 직접 넣는다. 그 레포가 그날 탑10이 아니어도
+     * 다음 날 "직전 상세 수집"이 있게 하려고 쓴다.
+     */
+    void previousDetail(long runId, int rank) {
+        long repoId = Objects.requireNonNull(data.repo(repo(rank), D1).getId());
+        jdbc.update(
+                "insert into repo_detail_snapshot (repo_id, run_id, scope, success, readme, fetched_at)"
+                        + " values (?, ?, 'FULL', true, ?, ?)",
+                repoId,
+                runId,
+                RepoResponse.of(repo(rank)).readme(),
+                Timestamp.from(clock.instant()));
+    }
+
+    long collectToAnalyze(LocalDate date, List<TrendingItem> items) {
         trending.respondWith(items);
         clock.set(date, TestData.COLLECT_TIME);
         long runId = data.run(date, DailyRunStatus.COLLECTING).getId();

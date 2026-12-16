@@ -81,7 +81,7 @@ class DisplayTextTest {
         assertThat(DisplayText.volumeLabel(IntroVolume.SHORT)).isEqualTo("짧은 소개");
         assertThat(Arrays.stream(IntroVolume.values()).map(DisplayText::volumeLabel))
                 .as("W10 소개 이력의 volumeLabel은 둘뿐")
-                .containsExactly("전체 소개", "짧은 소개");
+                .containsExactly("전체 소개", "전체 소개", "짧은 소개", "짧은 소개");
         assertThat(DisplayText.anchorId("owner", "repo-name")).isEqualTo("owner--repo-name");
     }
 

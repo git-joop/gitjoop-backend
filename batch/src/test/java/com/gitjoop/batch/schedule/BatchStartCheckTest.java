@@ -136,7 +136,7 @@ class BatchStartCheckTest {
                 runTransitions,
                 context.getBean(OperatorAlertPort.class),
                 context.getBean(RunAlertRepository.class),
-                context.getBean(DigestService.class),
+                context.getBean(IntroductionRepository.class),
                 clock,
                 context.getBean(GitjoopProperties.class),
                 integrationCheck,

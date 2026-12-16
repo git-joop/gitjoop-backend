@@ -2,6 +2,8 @@ package com.gitjoop.core.trending;
 
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
@@ -18,6 +20,14 @@ public interface TrendingEntryRepository extends JpaRepository<TrendingEntry, Lo
 
     @Query("select e from TrendingEntry e where e.snapshot.run = :run and e.repo = :repo")
     List<TrendingEntry> findOfRunForRepo(@Param("run") DailyRun run, @Param("repo") Repo repo);
+
+    @Query("select distinct new com.gitjoop.core.trending.RankedDay(e.repo.id, e.snapshot.run.runDate)"
+            + " from TrendingEntry e where e.repo.id in :repoIds and e.snapshot.success = true"
+            + " and e.snapshot.run.runDate < :before and e.rank <= :maxRank")
+    List<RankedDay> findRankedDaysBefore(
+            @Param("repoIds") Collection<Long> repoIds,
+            @Param("before") LocalDate before,
+            @Param("maxRank") int maxRank);
 
     default Optional<String> findFirstRankFullName(DailyRun run) {
         return findFullNamesOfRank1(run, Limit.of(1)).stream().findFirst();

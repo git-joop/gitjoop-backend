@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -28,6 +29,8 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +41,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 
 /** BE-003·BE-015 수용 기준을 실제 DB(postgres:18, Flyway)로 확인한다. */
-@DataJpaTest
+@DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({PostgresContainerConfiguration.class, DefaultSelectStep.class})
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=validate")
@@ -85,7 +88,7 @@ class DefaultSelectStepTest {
     final TreeSet<LocalDate> successDates = new TreeSet<>();
 
     @Test
-    void 오늘_목록이_25개면_1위부터_10위까지_10개가_FULL이고_trending_entry는_25개다() {
+    void 오늘_목록이_25개면_1위부터_10위까지_10개가_계속_있는_레포_한_줄이고_trending_entry는_25개다() {
         collect(D3, true, names("r", 25));
         DailyRun today = collect(TODAY, true, names("r", 25));
 
@@ -94,9 +97,9 @@ class DefaultSelectStepTest {
         Map<String, Introduction> intros = introductionsOf(today);
         assertThat(intros).containsOnlyKeys(names("r", 10));
         assertThat(intros.values()).allSatisfy(i -> {
-            assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
-            assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
-            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+            assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.LINE);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.LINE);
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
             assertThat(i.getShortReason()).isNull();
             assertThat(i.isTop10()).isTrue();
         });
@@ -109,7 +112,7 @@ class DefaultSelectStepTest {
     }
 
     @Test
-    void 어제_전체_소개한_레포가_오늘도_탑10이면_다시_FULL이다() {
+    void 어제_전체_소개한_레포가_오늘도_탑10이면_계속_있는_레포_한_줄이다() {
         DailyRun yesterday = collect(D3, true, names("r", 12));
         step.run(yesterday.getId());
         em.flush();
@@ -119,8 +122,8 @@ class DefaultSelectStepTest {
         step.run(today.getId());
 
         Introduction r1 = introductionsOf(today).get("r1");
-        assertThat(r1.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
-        assertThat(r1.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(r1.getPlannedVolume()).isEqualTo(IntroVolume.LINE);
+        assertThat(r1.getVolume()).isEqualTo(IntroVolume.LINE);
         assertThat(r1.getPreviousRank()).isEqualTo(1);
     }
 
@@ -149,6 +152,10 @@ class DefaultSelectStepTest {
         assertThat(intros.values()).allSatisfy(i -> {
             assertThat(i.getPreviousRank()).isNull();
             assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+            assertThat(i.getEntryKind()).isEqualTo(EntryKind.FIRST);
+            assertThat(i.getStreakStartDate()).isEqualTo(TODAY);
+            assertThat(i.getReturnCount()).isNull();
+            assertThat(i.getLastIntroDate()).isNull();
         });
     }
 
@@ -269,6 +276,219 @@ class DefaultSelectStepTest {
         DailyRun today = collect(TODAY, false, "a");
 
         assertThatThrownBy(() -> step.run(today.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    // ── 새로 들어온 레포와 계속 있는 레포 (BE-079, §2.5) ─────────────
+
+    static LocalDate dec(int day) {
+        return LocalDate.of(2026, 12, day);
+    }
+
+    static LocalDate nov(int day) {
+        return LocalDate.of(2026, 11, day);
+    }
+
+    /** 이름 하나를 1위에 두고 나머지 9칸을 그날만의 레포로 채운 탑10을 수집한다. */
+    private DailyRun collectWith(LocalDate date, String top) {
+        String[] names = new String[10];
+        names[0] = top;
+        for (int i = 1; i < names.length; i++) {
+            names[i] = "f" + date + "-" + i;
+        }
+        return collect(date, true, names);
+    }
+
+    /** 그날 선별하고 공개된 날(SENT)로 만든다. */
+    private DailyRun selectAndPublish(DailyRun run) {
+        step.run(run.getId());
+        run.setStatus(DailyRunStatus.SENT);
+        em.flush();
+        return run;
+    }
+
+    private Introduction selectedTop(DailyRun run, String name) {
+        step.run(run.getId());
+        return introductionsOf(run).get(name);
+    }
+
+    @Test
+    void 마지막_탑10이_12월_1일이면_12월_7일은_계속_있는_레포고_사이에_수집_실패한_날이_있어도_같다() {
+        selectAndPublish(collectWith(dec(1), "a"));
+        collect(dec(3), false, "a");
+        collect(dec(5), false, "a");
+
+        Introduction a = selectedTop(collectWith(dec(7), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.STAYING);
+        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.LINE);
+        assertThat(a.getVolume()).isEqualTo(IntroVolume.LINE);
+        assertThat(a.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
+        assertThat(a.getStreakStartDate()).isEqualTo(dec(1));
+        assertThat(a.getReturnCount()).isNull();
+        assertThat(a.getLastIntroDate()).isNull();
+    }
+
+    @Test
+    void 마지막_탑10이_12월_1일이면_12월_8일은_다시_돌아온_레포고_사이에_수집_실패한_날이_있어도_같다() {
+        selectAndPublish(collectWith(dec(1), "a"));
+        collect(dec(3), false, "a");
+        collect(dec(7), false, "a");
+
+        Introduction a = selectedTop(collectWith(dec(8), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.RETURNED);
+        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(a.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+        assertThat(a.getStreakStartDate()).isEqualTo(dec(8));
+        assertThat(a.getReturnCount()).isEqualTo(1);
+        assertThat(a.getLastIntroDate()).isEqualTo(dec(1));
+    }
+
+    @Test
+    void 마지막_탑10이_12월_1일이면_12월_9일도_다시_돌아온_레포다() {
+        selectAndPublish(collectWith(dec(1), "a"));
+
+        Introduction a = selectedTop(collectWith(dec(9), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.RETURNED);
+        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.RETURN);
+    }
+
+    @Test
+    void 빠졌다가_7일_안에_다시_들어오면_연속_구간이_처음_들어온_날부터_이어진다() {
+        DailyRun d3 = selectAndPublish(collectWith(dec(3), "a"));
+        assertThat(introductionsOf(d3).get("a").getEntryKind()).isEqualTo(EntryKind.FIRST);
+        selectAndPublish(collectWith(dec(4), "a"));
+        selectAndPublish(collectWith(dec(5), "x"));
+        selectAndPublish(collectWith(dec(6), "y"));
+
+        Introduction a = selectedTop(collectWith(dec(7), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.STAYING);
+        assertThat(a.getStreakStartDate()).isEqualTo(dec(3));
+    }
+
+    @Test
+    void 연속_구간이_7일_이상_끊겼다가_이어지면_다시_돌아온_날부터_센다() {
+        selectAndPublish(collectWith(nov(20), "a"));
+        selectAndPublish(collectWith(nov(27), "a"));
+        DailyRun back = selectAndPublish(collectWith(nov(28), "a"));
+        assertThat(introductionsOf(back).get("a").getStreakStartDate()).isEqualTo(nov(27));
+
+        Introduction a = selectedTop(collectWith(dec(2), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.STAYING);
+        assertThat(a.getStreakStartDate()).isEqualTo(nov(27));
+    }
+
+    @Test
+    void 두_번째로_돌아오면_다시_돌아온_횟수는_2이고_마지막_소개일은_가장_최근_공개된_새_소개일이다() {
+        selectAndPublish(collectWith(nov(1), "a"));
+        DailyRun nov20 = selectAndPublish(collectWith(nov(20), "a"));
+        Introduction first = introductionsOf(nov20).get("a");
+        assertThat(first.getEntryKind()).isEqualTo(EntryKind.RETURNED);
+        assertThat(first.getReturnCount()).isEqualTo(1);
+        assertThat(first.getLastIntroDate()).isEqualTo(nov(1));
+
+        Introduction a = selectedTop(collectWith(dec(8), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.RETURNED);
+        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(a.getReturnCount()).isEqualTo(2);
+        assertThat(a.getLastIntroDate()).isEqualTo(nov(20));
+    }
+
+    @Test
+    void 마지막_소개일은_공개된_날의_처음_다시_돌아온_소개만_보고_계속_있는_레포_행과_공개되지_않은_날은_보지_않는다() {
+        selectAndPublish(collectWith(nov(10), "a"));
+        selectAndPublish(collectWith(nov(11), "a"));
+        DailyRun unpublished = collectWith(nov(25), "a");
+        step.run(unpublished.getId());
+        unpublished.setStatus(DailyRunStatus.SEND_MISSED);
+        em.flush();
+        assertThat(introductionsOf(unpublished).get("a").getEntryKind()).isEqualTo(EntryKind.RETURNED);
+
+        Introduction a = selectedTop(collectWith(dec(8), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.RETURNED);
+        assertThat(a.getLastIntroDate()).as("11/11은 계속 있는 레포 행, 11/25는 공개되지 않음").isEqualTo(nov(10));
+    }
+
+    @Test
+    void 마지막_소개일이_없는_다시_돌아온_레포는_전체_소개다() {
+        DailyRun missed = collectWith(dec(1), "a");
+        step.run(missed.getId());
+        missed.setStatus(DailyRunStatus.SEND_MISSED);
+        em.flush();
+
+        Introduction a = selectedTop(collectWith(dec(8), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.RETURNED);
+        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(a.getAnalysisStatus()).isEqualTo(AnalysisStatus.PENDING);
+        assertThat(a.getLastIntroDate()).isNull();
+        assertThat(a.getReturnCount()).isEqualTo(1);
+    }
+
+    @Test
+    void 순위가_11위_아래였던_날과_수집_실패한_날은_탑10에_있었던_날로_세지_않는다() {
+        String[] eleventh = names("z", 11);
+        eleventh[10] = "a";
+        collect(dec(5), true, eleventh);
+        collect(dec(6), false, "a");
+
+        Introduction a = selectedTop(collectWith(dec(7), "a"), "a");
+
+        assertThat(a.getEntryKind()).isEqualTo(EntryKind.FIRST);
+        assertThat(a.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(a.getStreakStartDate()).isEqualTo(dec(7));
+    }
+
+    @Test
+    void 같은_날_다시_실행하면_구분을_다시_계산하지_않고_행도_늘지_않는다() {
+        selectAndPublish(collectWith(dec(1), "a"));
+        DailyRun today = collectWith(dec(2), "a");
+        step.run(today.getId());
+        em.flush();
+        Introduction before = introductionsOf(today).get("a");
+
+        step.run(today.getId());
+        em.flush();
+
+        assertThat(countIntroductions(today)).isEqualTo(10);
+        Introduction after = introductionsOf(today).get("a");
+        assertThat(after.getId()).isEqualTo(before.getId());
+        assertThat(after.getEntryKind()).isEqualTo(EntryKind.STAYING);
+        assertThat(after.getStreakStartDate()).isEqualTo(dec(1));
+    }
+
+    @Test
+    void 선별_조회_수는_탑10_레포_수와_이력_길이에_따라_늘지_않는다() {
+        for (int d = 1; d <= 6; d++) {
+            selectAndPublish(collect(nov(d), true, names("m", 10)));
+        }
+        DailyRun few = collect(dec(1), true, "m1", "m2");
+        DailyRun many = collect(dec(2), true, names("m", 10));
+
+        long fewQueries = queriesOf(few);
+        long manyQueries = queriesOf(many);
+
+        assertThat(countIntroductions(few)).isEqualTo(2);
+        assertThat(countIntroductions(many)).isEqualTo(10);
+        assertThat(manyQueries)
+                .as("탑10 10개(%d) = 탑10 2개(%d)", manyQueries, fewQueries)
+                .isEqualTo(fewQueries);
+    }
+
+    private long queriesOf(DailyRun run) {
+        em.flush();
+        em.clear();
+        Statistics stats =
+                em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+        step.run(run.getId());
+        em.flush();
+        return stats.getQueryExecutionCount();
     }
 
     /** prefix1, prefix2, … prefixN */
