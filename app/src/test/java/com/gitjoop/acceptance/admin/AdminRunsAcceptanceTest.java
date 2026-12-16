@@ -89,7 +89,8 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
                     .contains(
                             row.dateLabel(),
                             "발송 끝",
-                            expected.full() + " / " + expected.shortCount(),
+                            "전체 " + expected.full() + " · ",
+                            "짧은 " + expected.shortCount() + ")",
                             expected.cost(),
                             expected.send());
         }
