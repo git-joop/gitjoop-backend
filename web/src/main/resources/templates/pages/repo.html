@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments/header :: header(reposCurrent=true)}"></header>
 <main class="page">
-    <div class="container">
+    <div class="wrap">
         <section class="section repo-head">
             <p class="repo-head__back small"><a th:href="@{/archive}">← 레포 아카이브</a></p>
             <img class="repo-image" th:if="${repo.image != null}" th:src="@{${repo.image.url}}" th:width="${repo.image.width}" th:height="${repo.image.height}" th:alt="${repo.image.alt}" alt="owner/name 레포 이미지">
@@ -45,7 +45,7 @@
                 <dl class="info-list">
                     <div class="info-list__row">
                         <dt>별</dt>
-                        <dd><span class="num" th:text="${repo.info.starsLabel ?: '—'}">45,299</span> <span class="info-list__note" th:if="${repo.info.starsAsOfLabel != null}" th:text="${repo.info.starsAsOfLabel}">2026년 11월 25일 기준</span></dd>
+                        <dd><span class="tnum" th:text="${repo.info.starsLabel ?: '—'}">45,299</span> <span class="info-list__note" th:if="${repo.info.starsAsOfLabel != null}" th:text="${repo.info.starsAsOfLabel}">2026년 11월 25일 기준</span></dd>
                     </div>
                     <div class="info-list__row">
                         <dt>언어</dt>
@@ -57,11 +57,11 @@
                     </div>
                     <div class="info-list__row">
                         <dt>처음 소개</dt>
-                        <dd class="num" th:text="${repo.info.firstIntroLabel}">2026년 11월 20일</dd>
+                        <dd class="tnum" th:text="${repo.info.firstIntroLabel}">2026년 11월 20일</dd>
                     </div>
                     <div class="info-list__row" th:if="${repo.info.descriptionDateLabel != null}">
                         <dt>설명 고친 날</dt>
-                        <dd class="num" th:text="${repo.info.descriptionDateLabel}">2026년 11월 20일</dd>
+                        <dd class="tnum" th:text="${repo.info.descriptionDateLabel}">2026년 11월 20일</dd>
                     </div>
                 </dl>
             </section>
