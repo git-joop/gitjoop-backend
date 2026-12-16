@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="page page--home">
     <section class="hero">
-        <div class="container hero__inner">
+        <div class="wrap hero__inner">
             <span th:replace="~{fragments/mascot :: hero}"></span>
             <h1 class="hero__title">매일 아침 8시, GitHub 탑10을<br><em class="hero__em" th:text="${site.name}">깃줍</em>이 주워 드려요</h1>
             <p class="hero__lead">무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요.</p>
@@ -16,8 +16,8 @@
         </div>
     </section>
 
-    <div class="container home-sections">
-        <section class="section">
+    <section class="home-steps">
+        <div class="wrap">
             <h2>이렇게 받아요</h2>
             <ol class="steps">
                 <li class="steps__item">
@@ -42,8 +42,10 @@
                     </div>
                 </li>
             </ol>
-        </section>
+        </div>
+    </section>
 
+    <div class="wrap home-sections">
         <section class="section home-preview" id="latest-mail" th:if="${latest != null}">
             <h2 class="home-preview__title">최근 메일 미리보기 <small class="home-preview__date tnum" th:text="${latest.dateLabel}">12월 7일 (월)</small></h2>
             <div class="mail-frame">
@@ -58,9 +60,11 @@
                 <ol class="mail-frame__list">
                     <li class="mail-frame__item" th:each="card : ${latest.top3}">
                         <span th:replace="~{fragments/mascot :: face-small(${card.face.file}, ${card.face.alt})}"></span>
-                        <span th:replace="~{fragments/rank :: rank(${card})}"></span>
                         <div class="mail-frame__body">
-                            <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
+                            <p class="mail-frame__top">
+                                <span th:replace="~{fragments/rank :: rank(${card})}"></span>
+                                <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
+                            </p>
                             <a class="mail-frame__hook" th:href="${card.detailUrl}" th:text="${card.hook ?: card.fullName}">hook</a>
                             <p class="mail-frame__line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">oneLiner</p>
                         </div>
@@ -99,18 +103,18 @@
                 </div>
             </dl>
         </section>
-    </div>
 
-    <section class="home-cta">
-        <div class="container home-cta__inner">
-            <span th:replace="~{fragments/mascot :: face('mole-09-cheering')}"></span>
-            <div class="home-cta__body">
-                <h2>내일 아침 8시에 만나요</h2>
-                <p class="home-cta__lead">구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.</p>
-                <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-bottom', false)}"></form>
+        <section class="home-cta">
+            <div class="home-cta__inner">
+                <span th:replace="~{fragments/mascot :: face('mole-09-cheering')}"></span>
+                <div class="home-cta__body">
+                    <h2>내일 아침 8시에 만나요</h2>
+                    <p class="home-cta__lead">구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.</p>
+                    <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-bottom', false)}"></form>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
