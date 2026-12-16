@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,6 +22,7 @@ import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
@@ -126,16 +128,65 @@ class BrandAssetsTest {
         return SLOTS.stream();
     }
 
-    /** FE-029: 웹 SVG에 스크립트·바깥 그림·바깥 주소가 없다(xmlns 이름 공간 글자만 있음). */
+    static final Path STATIC = WebAssets.RESOURCES.resolve("static");
+    static final String W1 = "[W-1] 바깥 주소에서 script·CSS·글꼴·그림을 불러오지 않습니다. 파일을 web의 static/에 두고 @{/…}로 부르세요."
+            + " (design/06-code-rules.md W-1)";
+    static final Pattern SVG_FORBIDDEN =
+            Pattern.compile("<script|<image|<foreignObject|\\son[a-zA-Z]+\\s*=|href|https?:", Pattern.CASE_INSENSITIVE);
+
+    /** 06 W-1 웹 SVG 파일: 스크립트·바깥 그림·이벤트 속성·링크·바깥 주소(맨 바깥 xmlns 이름 공간 글자 빼고). */
+    static List<String> svgViolations(String file, String svg) {
+        String body = svg.replaceFirst("xmlns=\"http://www\\.w3\\.org/2000/svg\"", "");
+        return SVG_FORBIDDEN
+                .matcher(body)
+                .results()
+                .map(r -> W1 + " 위치: " + file + "(" + r.group().trim() + ")")
+                .toList();
+    }
+
+    static List<Path> staticSvgs() throws IOException {
+        try (Stream<Path> files = Files.walk(STATIC)) {
+            return files.filter(p -> p.toString().endsWith(".svg")).sorted().toList();
+        }
+    }
+
+    /** FE-029: static/ 아래 모든 SVG에 스크립트·바깥 그림·바깥 주소가 없다(06 W-1, gitjoop-docs#240). */
+    @Test
+    void W_1_static의_모든_SVG에_script_image_바깥_주소가_없다() throws IOException {
+        List<Path> svgs = staticSvgs();
+        assertThat(svgs).hasSizeGreaterThanOrEqualTo(SVG_FILES.size());
+        List<String> out = new ArrayList<>();
+        for (Path svg : svgs) {
+            out.addAll(svgViolations(STATIC.relativize(svg).toString(), Files.readString(svg)));
+        }
+        assertThat(out).isEmpty();
+    }
+
+    /** 일부러 어긴 SVG는 [W-1]로 실패하고, 생성기 주석만 있는 SVG는 통과한다(06 §6-3). */
     @ParameterizedTest(name = "{0}")
-    @MethodSource("svgUrls")
-    void SVG에_script_image_바깥_주소가_없다(String url) throws IOException {
-        String svg = Files.readString(BRAND.resolve(url.substring("/brand/".length())));
-        assertThat(svg).doesNotContainIgnoringCase("<script").doesNotContainIgnoringCase("<image");
-        assertThat(svg.replace("xmlns=\"http://www.w3.org/2000/svg\"", ""))
-                .doesNotContain("http:")
-                .doesNotContain("https:")
-                .doesNotContain("href");
+    @ValueSource(
+            strings = {
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><script/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"x()\"></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"a.png\"/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><foreignObject></foreignObject></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><use xlink:href=\"#a\"/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\" fill=\"url(https://x/a)\"/></svg>"
+            })
+    void W_1_어긴_SVG(String svg) {
+        assertThat(svgViolations("x.svg", svg))
+                .isNotEmpty()
+                .allSatisfy(v -> assertThat(v).startsWith(W1));
+    }
+
+    @Test
+    void W_1_생성기_주석만_있는_SVG는_통과한다() {
+        assertThat(svgViolations(
+                        "x.svg",
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Generator: x -->\n"
+                                + "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\">"
+                                + "<path d=\"M0 0\" fill=\"rgb(1,2,3)\"/></svg>"))
+                .isEmpty();
     }
 
     /** FE-029: 두더지 PNG는 정사각형, -160은 160×160, -80은 80×80, 로고는 210×80이다(DESIGN.md §5.1). */
