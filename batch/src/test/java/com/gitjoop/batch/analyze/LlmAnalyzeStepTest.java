@@ -1151,12 +1151,19 @@ class LlmAnalyzeStepTest {
      */
     class SlowSaveWriter extends IntroductionResultWriter {
         final String slowRepo;
+        final boolean evenWithoutUsage;
         final CountDownLatch saving = new CountDownLatch(1);
         final AtomicReference<Boolean> interruptedAfterPause = new AtomicReference<>();
 
         SlowSaveWriter(String slowRepo) {
+            this(slowRepo, false);
+        }
+
+        /** {@code evenWithoutUsage}면 호출 없이 하는 저장(마감·비용 한도 짧은 소개)에서도 멈춘다. */
+        SlowSaveWriter(String slowRepo, boolean evenWithoutUsage) {
             super(em, introductions, transactionManager, clock);
             this.slowRepo = slowRepo;
+            this.evenWithoutUsage = evenWithoutUsage;
         }
 
         @Override
@@ -1178,7 +1185,7 @@ class LlmAnalyzeStepTest {
         }
 
         private void pauseIfSlow(AnalysisJob job, AnalysisUsage usage) {
-            if (usage == null || !job.fullName().equals(slowRepo)) {
+            if ((usage == null && !evenWithoutUsage) || !job.fullName().equals(slowRepo)) {
                 return;
             }
             saving.countDown();
@@ -1227,6 +1234,54 @@ class LlmAnalyzeStepTest {
             assertThat(reload(rest).getCostUsd()).isNull();
         }
         assertThat(llm.requests).as("새 호출 없음").hasSize(1);
+    }
+
+    // ── 사용량 계산 예외 뒤의 호출 끝 표시 (gitjoop-docs#260) ──
+
+    @Test
+    @Timeout(30)
+    void 사용량_계산이_예외를_던진_작업자는_호출_중이_아니게_되어_다음_행_저장_중의_마감_취소에_인터럽트되지_않는다() {
+        DailyRun run = run(DAY1);
+        Introduction r1 = pending(run, "octo/r1", 1);
+        Introduction r2 = pending(run, "octo/r2", 2);
+        // r1 응답 직전에 07:50이 지나고, 빈 응답이라 사용량 계산이 예외를 던진다 → 같은 작업자가 r2를 호출 없이 마감 저장(300ms)
+        llm.on("octo/r1", r -> {
+            clock.set(DAY1, LocalTime.of(7, 50));
+            return null;
+        });
+        SlowSaveWriter slow = new SlowSaveWriter("octo/r2", true);
+
+        stepWith(slow).run(run.getId());
+
+        assertThat(slow.saving.getCount()).as("r2 마감 저장이 불림").isZero();
+        assertThat(slow.interruptedAfterPause.get())
+                .as("저장 중인 작업자는 마감 취소에 인터럽트되지 않음")
+                .isFalse();
+        assertThat(llm.requests).hasSize(1);
+        for (Introduction intro : List.of(r1, r2)) {
+            Introduction saved = reload(intro);
+            assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+            assertThat(saved.getCostUsd()).isNull();
+        }
+    }
+
+    @Test
+    void 사용량_계산이_예외를_던진_행은_단계_끝에_AI_실패_짧은_소개가_되고_비용을_남기지_않는다() {
+        DailyRun run = run(DAY1);
+        Introduction broken = pending(run, "octo/broken", 1);
+        Introduction ok = pending(run, "octo/ok", 2);
+        llm.on("octo/broken", r -> null);
+
+        stepWith(writer).run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        Introduction saved = reload(broken);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getAiFailureReason()).isEqualTo("처리 중 오류로 결과를 저장하지 못함");
+        assertThat(saved.getCostUsd()).isNull();
+        assertThat(reload(ok).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
     }
 
     @Test

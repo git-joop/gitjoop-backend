@@ -382,7 +382,7 @@ class ReturnAnalyzeStepTest {
 
     /** 변화 없는 RETURN 행 저장({@code saveNoChange})에서 예외를 던지는 저장기로 만든 단계. */
     LlmAnalyzeStep stepFailingNoChange() {
-        IntroductionResultWriter failing = new IntroductionResultWriter(em, transactionManager, clock) {
+        IntroductionResultWriter failing = new IntroductionResultWriter(em, introductions, transactionManager, clock) {
             @Override
             boolean saveNoChange(AnalysisInputLoader.Unchanged unchanged) {
                 throw new IllegalStateException("저장 오류");

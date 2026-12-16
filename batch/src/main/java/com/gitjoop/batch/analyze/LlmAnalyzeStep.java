@@ -239,8 +239,9 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 saveFailure(job, e);
                 return;
             }
-            AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
-            if (responded(usage.cost())) {
+            Responded answered = responded(response);
+            AnalysisUsage usage = answered.usage();
+            if (answered.late()) {
                 writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
                 return;
             }
@@ -280,10 +281,11 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             return Gate.CALL;
         }
 
-        private synchronized boolean responded(BigDecimal cost) {
+        private synchronized Responded responded(LlmResponse response) {
             callEnded();
-            spent = spent.add(cost);
-            return passed(deadline);
+            AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
+            spent = spent.add(usage.cost());
+            return new Responded(usage, passed(deadline));
         }
 
         private synchronized CallFailure failed() {
@@ -312,6 +314,8 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private boolean passed(@Nullable Instant deadline) {
         return deadline != null && !clock.instant().isBefore(deadline);
     }
+
+    private record Responded(AnalysisUsage usage, boolean late) {}
 
     private enum Gate {
         CALL,
