@@ -19,17 +19,17 @@
              th:style="|width:100%;max-width:600px;background-color:${theme.light['bg']};font-family:${theme.fontMail};color:${theme.light['text']};|">
 
         <tr th:if="${digest.preview}">
-          <td th:style="|padding:10px 16px;background-color:${theme.light['preview-bg'] ?: theme.light['surface']};color:${theme.light['preview-text'] ?: theme.light['text']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:center;border-radius:8px;|"
+          <td th:style="|padding:10px 16px;background-color:${theme.light['preview-bg'] ?: theme.light['surface']};color:${theme.light['preview-text'] ?: theme.light['text']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:center;border-radius:12px;|"
               th:attr="bgcolor=${theme.light['preview-bg'] ?: theme.light['surface']}">미리보기 메일이에요 · 구독자에게는 발송되지 않았어요</td>
         </tr>
 
         <tr>
           <td th:style="|padding:${digest.preview ? '12px' : '0'} 0 0 0;|">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['paper']};border:1px solid ${theme.light['border']};border-radius:12px;border-collapse:separate;|"
+                   th:style="|width:100%;background-color:${theme.light['paper']};border:2px solid ${theme.light['border']};border-radius:18px;border-collapse:separate;|"
                    th:attr="bgcolor=${theme.light['paper']}">
               <tr>
-                <td th:style="|padding:20px 24px;background-color:${theme.light['surface']};border-radius:12px 12px 0 0;color:${theme.light['text']};|"
+                <td th:style="|padding:20px 24px;background-color:${theme.light['surface']};border-radius:16px 16px 0 0;color:${theme.light['text']};|"
                     th:attr="bgcolor=${theme.light['surface']}">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>

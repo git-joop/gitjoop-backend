@@ -7,6 +7,8 @@ import com.gitjoop.core.view.ThemeView;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.assertj.core.api.SoftAssertions;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -32,11 +34,83 @@ class ThemeContrastTest {
             Map.entry("error", SURFACES),
             Map.entry("on-accent", List.of("accent")),
             Map.entry("on-star", List.of("star")),
+            Map.entry("on-tag", List.of("tag")),
             Map.entry("preview-text", List.of("preview-bg")),
             Map.entry("on-tile-1", List.of("tile-1")),
             Map.entry("on-tile-2", List.of("tile-2")),
             Map.entry("on-tile-3", List.of("tile-3")),
             Map.entry("on-tile-4", List.of("tile-4")));
+
+    /**
+     * DESIGN.md §2.2 표 값(소수 첫째 자리에서 버림). 글자 / 배경 → {밝은, 어두운}. FE-030 흙과 별 테마(DEC-31) 값.
+     */
+    static final Map<String, double[]> TABLE = Map.ofEntries(
+            Map.entry("text/bg", new double[] {16.3, 15.4}),
+            Map.entry("text/surface", new double[] {14.3, 13.8}),
+            Map.entry("text/paper", new double[] {17.5, 14.5}),
+            Map.entry("text-muted/bg", new double[] {6.2, 8.8}),
+            Map.entry("text-muted/surface", new double[] {5.4, 7.9}),
+            Map.entry("text-muted/paper", new double[] {6.7, 8.3}),
+            Map.entry("star-text/bg", new double[] {5.8, 11.5}),
+            Map.entry("star-text/surface", new double[] {5.0, 10.2}),
+            Map.entry("star-text/paper", new double[] {6.2, 10.8}),
+            Map.entry("link/bg", new double[] {6.7, 11.5}),
+            Map.entry("link/surface", new double[] {5.9, 10.2}),
+            Map.entry("link/paper", new double[] {7.2, 10.8}),
+            Map.entry("up/bg", new double[] {5.3, 7.1}),
+            Map.entry("up/surface", new double[] {4.6, 6.3}),
+            Map.entry("up/paper", new double[] {5.7, 6.7}),
+            Map.entry("down/bg", new double[] {6.1, 7.9}),
+            Map.entry("down/surface", new double[] {5.4, 7.1}),
+            Map.entry("down/paper", new double[] {6.6, 7.4}),
+            Map.entry("error/bg", new double[] {6.0, 8.0}),
+            Map.entry("error/surface", new double[] {5.2, 7.1}),
+            Map.entry("error/paper", new double[] {6.4, 7.5}),
+            Map.entry("on-accent/accent", new double[] {7.2, 9.1}),
+            Map.entry("on-star/star", new double[] {9.1, 9.1}),
+            Map.entry("on-tag/tag", new double[] {6.1, 8.2}),
+            Map.entry("preview-text/preview-bg", new double[] {7.6, 10.6}),
+            Map.entry("on-tile-1/tile-1", new double[] {4.9, 4.9}),
+            Map.entry("on-tile-2/tile-2", new double[] {9.1, 9.1}),
+            Map.entry("on-tile-3/tile-3", new double[] {7.5, 7.5}),
+            Map.entry("on-tile-4/tile-4", new double[] {16.3, 15.4}),
+            Map.entry("text/mark", new double[] {14.1, 8.1}));
+
+    @Test
+    void 재는_쌍은_DESIGN_2_2_표의_쌍과_같다() {
+        List<String> measured = PAIRS.entrySet().stream()
+                .flatMap(e -> e.getValue().stream().map(bg -> e.getKey() + "/" + bg))
+                .toList();
+        assertThat(measured).containsExactlyInAnyOrderElementsOf(TABLE.keySet());
+    }
+
+    @Test
+    void 대비_값은_DESIGN_2_2_표와_같다() {
+        ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
+        SoftAssertions soft = new SoftAssertions();
+        TABLE.forEach((pair, expected) -> {
+            String fg = pair.substring(0, pair.indexOf('/'));
+            String bg = pair.substring(pair.indexOf('/') + 1);
+            soft.assertThat(floor1(contrast(theme.light().get(fg), theme.light().get(bg))))
+                    .as("light %s", pair)
+                    .isEqualTo(expected[0]);
+            soft.assertThat(floor1(contrast(theme.dark().get(fg), theme.dark().get(bg))))
+                    .as("dark %s", pair)
+                    .isEqualTo(expected[1]);
+        });
+        soft.assertAll();
+    }
+
+    @Test
+    void 별색은_밝은_바탕_위_글자_기준에_못_미쳐_재는_쌍에_없다() {
+        ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
+        assertThat(contrast(theme.light().get("star"), theme.light().get("bg"))).isLessThan(MIN_RATIO);
+        assertThat(PAIRS).doesNotContainKey("star");
+    }
+
+    static double floor1(double value) {
+        return Math.floor(value * 10) / 10;
+    }
 
     static Stream<Arguments> pairs() {
         ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));

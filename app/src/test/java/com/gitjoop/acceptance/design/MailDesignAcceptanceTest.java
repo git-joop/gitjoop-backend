@@ -200,6 +200,33 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
 
     // ── 도우미 ──────────────────────────────────────────────────
 
+    /**
+     * FE-030 흙과 별 (DEC-31, DESIGN.md §8): 정기 메일 본문 판은 2px 짙은 테두리에 18px 모서리, 순위 칩은 2px 알약. 버튼은 인증 메일에만 있어
+     * (정기 메일에는 버튼이 없음, TE-014 기준5) 인증 메일의 버튼 칸으로 본다. {@code 다시 왔어요} 태그는 mail 모듈 {@code MailDesignTest}가 본다.
+     */
+    @Test
+    void FE_030_메일_본문_판_순위_칩_버튼은_흙과_별_값이다() throws Exception {
+        List<Mail> mails = dailyAndVerify();
+        Document daily = Jsoup.parse(mails.get(0).html());
+        Element frame = daily.selectFirst("table[style*=border-radius:18px]");
+        assertThat(frame).as("정기 메일 본문 판").isNotNull();
+        assertThat(frame.attr("style")).contains("border:2px solid #1e1611;", "background-color:#fffdf9;");
+        Elements chips = daily.select("span:matchesOwn(^위$)");
+        assertThat(chips).as("순위 칩").isNotEmpty();
+        for (Element chip : chips) {
+            assertThat(chip.attr("style"))
+                    .as("%s 칩", chip.text())
+                    .contains("border:2px solid #1e1611;", "border-radius:999px;");
+        }
+
+        Element button = Jsoup.parse(mails.get(1).html()).selectFirst("a:matchesOwn(^구독 확인하러 가기$)");
+        assertThat(button).as("인증 메일 버튼").isNotNull();
+        assertThat(button.attr("style")).contains("color:#fffdf9;");
+        Element cell = button.parent();
+        assertThat(cell.attr("bgcolor")).isEqualTo("#7a4a2e");
+        assertThat(cell.attr("style")).contains("border-radius:999px;", "background-color:#7a4a2e;");
+    }
+
     private record Mail(String name, String html) {}
 
     /** 정기 메일(직전 수집이 있는 날)과 인증 메일 한 통씩. */

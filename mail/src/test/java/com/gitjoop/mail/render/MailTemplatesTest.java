@@ -92,7 +92,9 @@ class MailTemplatesTest {
             "down",
             "error",
             "preview-text",
-            "preview-bg"
+            "preview-bg",
+            "tag",
+            "on-tag"
         };
         Map<String, String> light = new LinkedHashMap<>();
         for (int i = 0; i < tokens.length; i++) {
