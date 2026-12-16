@@ -80,32 +80,16 @@ public class Repo {
         return fullName;
     }
 
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
     public String getOwner() {
         return owner;
-    }
-
-    public void setOwner(String owner) {
-        this.owner = owner;
     }
 
     public String getName() {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
     public LocalDate getFirstSeenDate() {
         return firstSeenDate;
-    }
-
-    public void setFirstSeenDate(LocalDate firstSeenDate) {
-        this.firstSeenDate = firstSeenDate;
     }
 
     public @Nullable Instant getGithubCreatedAt() {
@@ -118,10 +102,6 @@ public class Repo {
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public @Nullable String getGithubNodeId() {

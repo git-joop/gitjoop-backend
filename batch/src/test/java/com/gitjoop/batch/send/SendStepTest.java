@@ -16,6 +16,7 @@ import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.DeliveryBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.DigestView;
@@ -232,8 +233,12 @@ class SendStepTest {
         // 앞선 실행이 a를 "보내는 중"에서 멈췄고(서버 중단), b는 실패했고, c는 아직 대기인 상황
         tx.executeWithoutResult(s -> {
             DailyRun managed = runs.findById(run.getId()).orElseThrow();
-            deliveries.save(withStatus(Delivery.forSubscriber(managed, a, NOW), DeliveryStatus.SENDING));
-            deliveries.save(withStatus(Delivery.forSubscriber(managed, b, NOW), DeliveryStatus.FAILED));
+            DeliveryBuilder.forSubscriber(managed, a, NOW)
+                    .status(DeliveryStatus.SENDING)
+                    .save(em);
+            DeliveryBuilder.forSubscriber(managed, b, NOW)
+                    .status(DeliveryStatus.FAILED)
+                    .save(em);
             deliveries.save(Delivery.forSubscriber(managed, c, NOW));
         });
 
@@ -648,11 +653,6 @@ class SendStepTest {
 
     private Subscriber pending(String email) {
         return subscribers.save(new Subscriber(email, "unsub-" + email, NOW));
-    }
-
-    private static Delivery withStatus(Delivery d, DeliveryStatus status) {
-        d.setStatus(status);
-        return d;
     }
 
     private List<Delivery> deliveriesOf(DailyRun run) {

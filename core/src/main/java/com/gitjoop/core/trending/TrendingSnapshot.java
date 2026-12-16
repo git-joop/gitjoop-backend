@@ -46,16 +46,8 @@ public class TrendingSnapshot {
         return run;
     }
 
-    public void setRun(DailyRun run) {
-        this.run = run;
-    }
-
     public boolean isSuccess() {
         return success;
-    }
-
-    public void setSuccess(boolean success) {
-        this.success = success;
     }
 
     public @Nullable String getFailureReason() {
@@ -70,15 +62,7 @@ public class TrendingSnapshot {
         return entryCount;
     }
 
-    public void setEntryCount(int entryCount) {
-        this.entryCount = entryCount;
-    }
-
     public Instant getCollectedAt() {
         return collectedAt;
-    }
-
-    public void setCollectedAt(Instant collectedAt) {
-        this.collectedAt = collectedAt;
     }
 }

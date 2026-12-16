@@ -67,32 +67,16 @@ public class RepoDetailSnapshot {
         return repo;
     }
 
-    public void setRepo(Repo repo) {
-        this.repo = repo;
-    }
-
     public DailyRun getRun() {
         return run;
-    }
-
-    public void setRun(DailyRun run) {
-        this.run = run;
     }
 
     public DetailScope getScope() {
         return scope;
     }
 
-    public void setScope(DetailScope scope) {
-        this.scope = scope;
-    }
-
     public boolean isSuccess() {
         return success;
-    }
-
-    public void setSuccess(boolean success) {
-        this.success = success;
     }
 
     public @Nullable String getFailureReason() {
@@ -145,9 +129,5 @@ public class RepoDetailSnapshot {
 
     public Instant getFetchedAt() {
         return fetchedAt;
-    }
-
-    public void setFetchedAt(Instant fetchedAt) {
-        this.fetchedAt = fetchedAt;
     }
 }
