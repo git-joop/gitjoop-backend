@@ -3,6 +3,7 @@ package com.gitjoop.batch.repoinfo;
 import com.gitjoop.batch.send.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
@@ -36,6 +37,7 @@ public class RepoInfoRefresher {
     private final RepoInfoClient client;
     private final RepoImageFetcher images;
     private final RepoRepository repos;
+    private final IntroductionRepository introductions;
     private final OperatorAlertPort alerts;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -47,6 +49,7 @@ public class RepoInfoRefresher {
             RepoInfoClient client,
             RepoImageFetcher images,
             RepoRepository repos,
+            IntroductionRepository introductions,
             OperatorAlertPort alerts,
             PlatformTransactionManager transactionManager,
             Clock clock,
@@ -55,6 +58,7 @@ public class RepoInfoRefresher {
         this.client = client;
         this.images = images;
         this.repos = repos;
+        this.introductions = introductions;
         this.alerts = alerts;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
@@ -115,7 +119,7 @@ public class RepoInfoRefresher {
 
     private Summary runLocked(boolean onlyUnfetched) {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
-        List<Target> targets = Objects.requireNonNull(tx.execute(status -> repos.findArchived().stream()
+        List<Target> targets = Objects.requireNonNull(tx.execute(status -> introductions.findArchivedRepos().stream()
                 .filter(r -> !onlyUnfetched || r.getInfoDate() == null)
                 .map(r -> new Target(Objects.requireNonNull(r.getId()), r.getGithubNodeId(), r.getOwner(), r.getName()))
                 .toList()));

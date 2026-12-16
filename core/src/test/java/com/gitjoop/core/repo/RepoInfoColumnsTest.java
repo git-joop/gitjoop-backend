@@ -2,6 +2,7 @@ package com.gitjoop.core.repo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -105,6 +106,29 @@ class RepoInfoColumnsTest {
         introductions.save(new Introduction(missed, missedOnly, 2, IntroVolume.FULL, NOW));
         em.flush();
 
-        assertThat(repos.findArchived()).extracting(Repo::getFullName).containsExactly("octo/both", "octo/sent");
+        assertThat(introductions.findArchivedRepos())
+                .extracting(Repo::getFullName)
+                .containsExactly("octo/both", "octo/sent");
+    }
+
+    /** BE-096: 아카이브 레포는 공개된 날의 새로 들어온 레포 행(FIRST·RETURNED)이 있는 레포다(02 §2.7). */
+    @Test
+    void 아카이브_레포는_공개된_날_STAYING_행만_있으면_들지_않고_FIRST나_RETURNED_행이_있으면_든다() {
+        DailyRun sent = runs.save(new DailyRun(DAY.minusDays(2), DailyRunStatus.SENT, NOW));
+        Repo first = repos.save(new Repo("octo", "first", DAY, NOW));
+        Repo returned = repos.save(new Repo("octo", "returned", DAY, NOW));
+        Repo staying = repos.save(new Repo("octo", "staying", DAY, NOW));
+        introductions.save(new Introduction(sent, first, 1, IntroVolume.FULL, NOW));
+        Introduction back = new Introduction(sent, returned, 2, IntroVolume.RETURN, NOW);
+        back.recordEntry(EntryKind.RETURNED, DAY.minusDays(2), 1, DAY.minusDays(10));
+        introductions.save(back);
+        Introduction stay = new Introduction(sent, staying, 3, IntroVolume.LINE, NOW);
+        stay.recordEntry(EntryKind.STAYING, DAY.minusDays(5), null, null);
+        introductions.save(stay);
+        em.flush();
+
+        assertThat(introductions.findArchivedRepos())
+                .extracting(Repo::getFullName)
+                .containsExactly("octo/first", "octo/returned");
     }
 }

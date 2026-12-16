@@ -1,7 +1,5 @@
 package com.gitjoop.core.repo;
 
-import com.gitjoop.core.run.DailyRunRepository;
-import com.gitjoop.core.run.DailyRunStatus;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
@@ -20,12 +18,4 @@ public interface RepoRepository extends JpaRepository<Repo, Long> {
     @Query("select r from Repo r where lower(r.fullName) = lower(:fullName)"
             + " order by case when r.fullName = :fullName then 0 else 1 end, r.id desc")
     List<Repo> findAllByFullNameIgnoreCase(@Param("fullName") String fullName, Limit limit);
-
-    default List<Repo> findArchived() {
-        return findIntroducedOnStatus(DailyRunRepository.PUBLIC_STATUS);
-    }
-
-    @Query("select r from Repo r where exists (select 1 from Introduction i"
-            + " where i.repo = r and i.run.status = :status) order by r.id")
-    List<Repo> findIntroducedOnStatus(@Param("status") DailyRunStatus status);
 }

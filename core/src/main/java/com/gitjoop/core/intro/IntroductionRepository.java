@@ -67,6 +67,15 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             @Param("part") String nameContains,
             Limit limit);
 
+    default List<Repo> findArchivedRepos() {
+        return findReposByStatusAndKinds(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
+    }
+
+    @Query("select r from Repo r where exists (select 1 from Introduction i"
+            + " where i.repo = r and i.run.status = :status and i.entryKind in :kinds) order by r.id")
+    List<Repo> findReposByStatusAndKinds(
+            @Param("status") DailyRunStatus status, @Param("kinds") Collection<EntryKind> kinds);
+
     @Query("select i from Introduction i join fetch i.repo where i.run = :run and i.repo = :repo order by i.rank")
     List<Introduction> findOfRunForRepo(@Param("run") DailyRun run, @Param("repo") Repo repo);
 

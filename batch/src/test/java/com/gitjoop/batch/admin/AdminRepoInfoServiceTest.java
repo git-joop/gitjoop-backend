@@ -9,6 +9,7 @@ import com.gitjoop.batch.repoinfo.RepoImageFetcher;
 import com.gitjoop.batch.repoinfo.RepoInfoClient;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
 import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.port.RepoInfoRefreshResult;
 import com.gitjoop.core.repo.RepoRepository;
@@ -31,8 +32,8 @@ class AdminRepoInfoServiceTest {
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         AtomicReference<String> thread = new AtomicReference<>();
-        RepoRepository repos = mock(RepoRepository.class);
-        when(repos.findArchived()).thenAnswer(inv -> {
+        IntroductionRepository introductions = mock(IntroductionRepository.class);
+        when(introductions.findArchivedRepos()).thenAnswer(inv -> {
             thread.set(Thread.currentThread().getName());
             entered.countDown();
             release.await(10, TimeUnit.SECONDS);
@@ -43,7 +44,8 @@ class AdminRepoInfoServiceTest {
         RepoInfoRefresher refresher = new RepoInfoRefresher(
                 mock(RepoInfoClient.class),
                 mock(RepoImageFetcher.class),
-                repos,
+                mock(RepoRepository.class),
+                introductions,
                 mock(OperatorAlertPort.class),
                 tm,
                 Clock.systemUTC(),
