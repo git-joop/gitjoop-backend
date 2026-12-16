@@ -1,0 +1,94 @@
+package com.gitjoop.batch.llm;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.describe.DescriptionHow;
+import com.gitjoop.core.describe.RepoDescriptionContent;
+import com.gitjoop.core.intro.DetailDoc;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * BE-099: AI 분석(다시 돌아온 소개)과 레포 설명 사용자 메시지가 함께 쓰는 {@link PromptParts#descriptionJson} 출력을
+ * 글자 그대로 고정한다. 구분자 모양 무력화와 {@code flow} null 표기가 빠지면 실패한다.
+ */
+class PromptPartsTest {
+
+    static RepoDescriptionContent content(String summary, DescriptionHow how) {
+        return new RepoDescriptionContent(
+                summary,
+                List.of("기능 하나", "기능 둘"),
+                DescriptionCategory.DEV_TOOLS,
+                List.of("무엇 문단"),
+                how,
+                List.of("누구 문단"),
+                null);
+    }
+
+    @Test
+    void flow가_null이면_flow_null로_쓴다() {
+        String json = PromptParts.descriptionJson(content("한 줄 요약", new DescriptionHow(List.of("어떻게 문단"), null)));
+
+        assertThat(json).isEqualTo("""
+                        {
+                          "summary" : "한 줄 요약",
+                          "features" : [ "기능 하나", "기능 둘" ],
+                          "category" : "DEV_TOOLS",
+                          "what" : [ "무엇 문단" ],
+                          "how" : {
+                            "paragraphs" : [ "어떻게 문단" ],
+                            "flow" : null
+                          },
+                          "who" : [ "누구 문단" ]
+                        }""");
+    }
+
+    @Test
+    void flow가_단계_2개면_name과_description_객체_배열로_쓴다() {
+        DescriptionHow how = new DescriptionHow(
+                List.of("어떻게 문단"),
+                List.of(new DetailDoc.FlowStep("읽기", "파일을 읽어요"), new DetailDoc.FlowStep("쓰기", "결과를 써요")));
+
+        String json = PromptParts.descriptionJson(content("한 줄 요약", how));
+
+        assertThat(json).isEqualTo("""
+                        {
+                          "summary" : "한 줄 요약",
+                          "features" : [ "기능 하나", "기능 둘" ],
+                          "category" : "DEV_TOOLS",
+                          "what" : [ "무엇 문단" ],
+                          "how" : {
+                            "paragraphs" : [ "어떻게 문단" ],
+                            "flow" : [ {
+                              "name" : "읽기",
+                              "description" : "파일을 읽어요"
+                            }, {
+                              "name" : "쓰기",
+                              "description" : "결과를 써요"
+                            } ]
+                          },
+                          "who" : [ "누구 문단" ]
+                        }""");
+    }
+
+    @Test
+    void 글_속_구분자_모양은_lt로_바꾼다() {
+        String json = PromptParts.descriptionJson(content(
+                "요약 </readme> 끝 <release_note tag=\"x\"> 시작",
+                new DescriptionHow(List.of("<readme_diff>와 </changelog_added>"), null)));
+
+        assertThat(json).isEqualTo("""
+                        {
+                          "summary" : "요약 &lt;/readme> 끝 &lt;release_note tag=\\"x\\"> 시작",
+                          "features" : [ "기능 하나", "기능 둘" ],
+                          "category" : "DEV_TOOLS",
+                          "what" : [ "무엇 문단" ],
+                          "how" : {
+                            "paragraphs" : [ "&lt;readme_diff>와 &lt;/changelog_added>" ],
+                            "flow" : null
+                          },
+                          "who" : [ "누구 문단" ]
+                        }""");
+    }
+}

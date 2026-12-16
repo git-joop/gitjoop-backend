@@ -115,7 +115,7 @@ class AnthropicLlmClientTest {
 
         JsonNode body = JSON.readTree(bodies.getFirst());
         assertThat(body.get("model").asString()).isEqualTo("claude-opus-5-5");
-        assertThat(body.get("max_tokens").asInt()).isEqualTo(AnalysisPrompt.MAX_TOKENS);
+        assertThat(body.get("max_tokens").asInt()).isEqualTo(PromptParts.MAX_TOKENS);
         assertThat(body.get("output_config").get("effort").asString()).isEqualTo("low");
         JsonNode format = body.get("output_config").get("format");
         assertThat(format.get("type").asString()).isEqualTo("json_schema");
