@@ -110,7 +110,7 @@ public class AdminRepoQuery {
 
     private Optional<Repo> archived(String owner, String name) {
         return repos.findBestByFullNameIgnoreCase(owner + "/" + name)
-                .filter(repo -> !introductions.findPublicByRepo(repo).isEmpty());
+                .filter(repo -> !introductions.findPublicNewEntriesByRepo(repo).isEmpty());
     }
 
     private AdminRepoPageView page(Repo repo) {

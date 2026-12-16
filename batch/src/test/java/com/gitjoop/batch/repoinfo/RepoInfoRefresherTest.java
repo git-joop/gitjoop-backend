@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.batch.send.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -198,6 +199,22 @@ class RepoInfoRefresherTest {
             assertThat(reload(other).getStars()).isNull();
         }
         assertThat(alerts.sent).isEmpty();
+    }
+
+    /** BE-096: 공개된 날 계속 있는 레포(STAYING) 행만 있는 레포는 아카이브 레포가 아니라 정보를 받지 않는다(02 §2.7). */
+    @Test
+    void 계속_있는_레포_행만_있는_레포는_정보를_받지_않는다() {
+        archived("octo/cat", true);
+        Repo staying = repo("octo/staying", true);
+        Introduction stay = new Introduction(sentRun, staying, 2, IntroVolume.LINE, clock.instant());
+        stay.recordEntry(EntryKind.STAYING, SENT_DAY.minusDays(3), null, null);
+        introductions.save(stay);
+
+        Optional<RepoInfoRefresher.Summary> summary = refresher.refresh();
+
+        assertThat(summary).contains(new RepoInfoRefresher.Summary(1, 1, 0, 0));
+        assertThat(client.calls).containsExactly(List.of("ids", "octo/cat"));
+        assertThat(reload("octo/staying").getInfoDate()).isNull();
     }
 
     @Test
