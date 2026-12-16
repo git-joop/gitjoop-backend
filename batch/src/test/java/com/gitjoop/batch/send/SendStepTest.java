@@ -4,6 +4,7 @@ import static com.gitjoop.batch.send.FakeDailyMailService.OPERATOR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;

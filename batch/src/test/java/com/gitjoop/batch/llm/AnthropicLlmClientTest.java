@@ -1,9 +1,13 @@
-package com.gitjoop.batch.analyze;
+package com.gitjoop.batch.llm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.gitjoop.batch.analyze.AnalysisInput;
+import com.gitjoop.batch.analyze.AnalysisOutput;
+import com.gitjoop.batch.analyze.AnalysisPrompt;
+import com.gitjoop.batch.analyze.ScriptedLlmClient;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;

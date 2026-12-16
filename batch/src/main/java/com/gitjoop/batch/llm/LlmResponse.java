@@ -1,4 +1,4 @@
-package com.gitjoop.batch.analyze;
+package com.gitjoop.batch.llm;
 
 public record LlmResponse(String text, StopReason stopReason, long inputTokens, long outputTokens) {
 

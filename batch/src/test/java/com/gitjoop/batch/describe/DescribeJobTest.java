@@ -6,8 +6,8 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import com.gitjoop.batch.analyze.LlmClientException;
-import com.gitjoop.batch.analyze.LlmResponse;
+import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;

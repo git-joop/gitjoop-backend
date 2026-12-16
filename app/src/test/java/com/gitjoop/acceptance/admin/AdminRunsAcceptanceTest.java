@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.TrendingFixtures;
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LlmResponse.StopReason;
 import com.gitjoop.batch.collect.TrendingItem;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse.StopReason;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;

@@ -3,7 +3,7 @@ package com.gitjoop.batch.repoinfo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;

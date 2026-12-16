@@ -1,6 +1,6 @@
 package com.gitjoop.batch.repoinfo;
 
-import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.IntroductionRepository;

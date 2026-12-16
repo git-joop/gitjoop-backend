@@ -3,8 +3,8 @@ package com.gitjoop.mail.alert;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
+import com.gitjoop.mail.send.HttpRequestFactories;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -13,7 +13,6 @@ import java.util.Map;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -86,10 +85,6 @@ public class DiscordOperatorAlertSender implements OperatorAlertPort {
     }
 
     public static ClientHttpRequestFactory requestFactory() {
-        HttpClient httpClient =
-                HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(READ_TIMEOUT);
-        return factory;
+        return HttpRequestFactories.create(CONNECT_TIMEOUT, READ_TIMEOUT);
     }
 }

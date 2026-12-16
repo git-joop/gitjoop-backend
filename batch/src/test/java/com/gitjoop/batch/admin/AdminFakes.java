@@ -1,8 +1,5 @@
 package com.gitjoop.batch.admin;
 
-import com.gitjoop.batch.analyze.LlmClient;
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LlmResponse;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.collect.TrendingFetchException;
 import com.gitjoop.batch.collect.TrendingItem;
@@ -10,7 +7,10 @@ import com.gitjoop.batch.detail.GitHubClient;
 import com.gitjoop.batch.detail.GitHubClientException;
 import com.gitjoop.batch.detail.GitHubRelease;
 import com.gitjoop.batch.detail.GitHubRepoInfo;
-import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.mail.send.MailSendResult;

@@ -1,5 +1,6 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.llm.LlmResponse;
 import org.jspecify.annotations.Nullable;
 
 sealed interface AnalysisVerdict {

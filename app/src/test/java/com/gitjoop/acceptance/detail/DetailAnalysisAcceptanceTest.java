@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
-import com.gitjoop.batch.analyze.LlmRequest;
+import com.gitjoop.batch.llm.LlmRequest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

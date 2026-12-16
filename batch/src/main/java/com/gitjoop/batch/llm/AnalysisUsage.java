@@ -1,4 +1,4 @@
-package com.gitjoop.batch.analyze;
+package com.gitjoop.batch.llm;
 
 import com.gitjoop.core.config.GitjoopProperties;
 import java.math.BigDecimal;

@@ -1,5 +1,7 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.core.intro.IntroVolume;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;

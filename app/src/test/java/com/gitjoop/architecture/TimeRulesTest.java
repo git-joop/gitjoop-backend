@@ -12,7 +12,7 @@ import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.Wi
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.gitjoop.architecture.examples.ClockReadingExamples;
-import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;

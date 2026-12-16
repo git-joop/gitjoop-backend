@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
-import com.gitjoop.batch.analyze.LlmResponse.StopReason;
+import com.gitjoop.batch.llm.LlmResponse.StopReason;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
