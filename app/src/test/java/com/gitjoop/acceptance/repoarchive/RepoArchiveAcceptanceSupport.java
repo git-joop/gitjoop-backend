@@ -169,16 +169,16 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
     /** 전체 소개 행. 소개 기록 한 줄({@code reason})은 {@code {이름} 주목받는 이유 {날짜}}. */
     void fullIntro(long runId, String fullName, int rank, LocalDate date) {
         data.introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
-            i.setTop10(rank <= 10);
-            i.setFinalVolume(IntroVolume.FULL);
-            i.setAnalysisStatus(AnalysisStatus.DONE);
-            i.setHook(fullName + " hook " + date);
-            i.setOneLiner(fullName + " 한 줄 소개 " + date);
-            i.setEasyExplanation(fullName + " 쉬운 설명 " + date);
-            i.setReason(fullName + " 주목받는 이유 " + date);
-            i.setEvidenceIds("[\"readme\"]");
-            i.setDetail(fullName + " 자세한 분석 " + date);
-            i.setAnalyzedAt(clock.instant());
+            i.top10(rank <= 10);
+            i.finalVolume(IntroVolume.FULL);
+            i.analysisStatus(AnalysisStatus.DONE);
+            i.hook(fullName + " hook " + date);
+            i.oneLiner(fullName + " 한 줄 소개 " + date);
+            i.easyExplanation(fullName + " 쉬운 설명 " + date);
+            i.reason(fullName + " 주목받는 이유 " + date);
+            i.evidenceIds("[\"readme\"]");
+            i.detail(fullName + " 자세한 분석 " + date);
+            i.analyzedAt(clock.instant());
         });
     }
 

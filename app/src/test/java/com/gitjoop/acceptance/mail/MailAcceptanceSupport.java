@@ -94,23 +94,23 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
             int r = rank;
             if (r == SHORT_RANK) {
                 data.introduction(runId, repoAt(r), r, IntroVolume.FULL, i -> {
-                    i.setPreviousRank(r + 1);
-                    i.setVolume(IntroVolume.SHORT);
-                    i.setShortReason(ShortReason.AI_FAILED);
-                    i.setAnalysisStatus(AnalysisStatus.FAILED);
+                    i.previousRank(r + 1);
+                    i.volume(IntroVolume.SHORT);
+                    i.shortReason(ShortReason.AI_FAILED);
+                    i.analysisStatus(AnalysisStatus.FAILED);
                 });
                 continue;
             }
             data.introduction(runId, repoAt(r), r, IntroVolume.FULL, i -> {
-                i.setPreviousRank(r + 1);
-                i.setAnalysisStatus(AnalysisStatus.DONE);
-                i.setHook(r == 1 && !firstHasHook ? null : HOOK + r);
-                i.setOneLiner(ONE_LINER + r);
-                i.setEasyExplanation(EASY + r);
-                i.setReason(REASON + r);
-                i.setEvidenceText(EVIDENCE + r);
-                i.setDetail(DETAIL + r);
-                i.setAnalyzedAt(clock.instant());
+                i.previousRank(r + 1);
+                i.analysisStatus(AnalysisStatus.DONE);
+                i.hook(r == 1 && !firstHasHook ? null : HOOK + r);
+                i.oneLiner(ONE_LINER + r);
+                i.easyExplanation(EASY + r);
+                i.reason(REASON + r);
+                i.evidenceText(EVIDENCE + r);
+                i.detail(DETAIL + r);
+                i.analyzedAt(clock.instant());
             });
         }
         subscriber = data.activeSubscriber(SUBSCRIBER);

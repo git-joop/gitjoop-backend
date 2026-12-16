@@ -148,15 +148,18 @@ class PrepareStepTest {
         entries.save(new TrendingEntry(snapshot, repo, rank, "설명", "Java", 1000 * rank, 100 * rank));
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, EARLIER);
         intro.setTop10(true);
-        intro.setAnalysisStatus(status);
         if (shortReason != null) {
-            intro.setVolume(IntroVolume.SHORT);
-            intro.setShortReason(shortReason);
-        } else {
-            intro.setHook(hook);
-            intro.setOneLiner("한 줄");
+            intro.downgradeToShort(shortReason, status, EARLIER);
         }
         introductions.save(intro);
+        if (shortReason == null) {
+            jdbc.update(
+                    "update introduction set analysis_status = ?, hook = ?, one_liner = ? where id = ?",
+                    status.name(),
+                    hook,
+                    "한 줄",
+                    intro.getId());
+        }
     }
 
     private Map<String, IntroVolume> finalVolumes(DailyRun run) {

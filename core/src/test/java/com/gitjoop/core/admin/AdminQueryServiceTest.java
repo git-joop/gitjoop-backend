@@ -337,7 +337,7 @@ class AdminQueryServiceTest {
         Introduction third = em.createQuery("select i from Introduction i where i.rank = 3", Introduction.class)
                 .getSingleResult();
         third.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, NOW);
-        third.setFinalVolume(IntroVolume.SHORT);
+        third.fixFinalVolume(NOW);
         flush();
 
         AdminRunDetailView detail = service.runDetail(DAY, Set.of());

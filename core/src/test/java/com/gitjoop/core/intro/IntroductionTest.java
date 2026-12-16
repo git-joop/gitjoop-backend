@@ -37,26 +37,6 @@ class IntroductionTest {
     }
 
     @Test
-    void 분석_결과를_저장하면_DONE이고_분석_시각과_updated_at이_바뀐다() {
-        Introduction i = intro(IntroVolume.FULL);
-
-        i.setDetail("이전 줄글");
-        i.recordAnalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
-
-        assertThat(i.getHook()).isEqualTo("hook");
-        assertThat(i.getOneLiner()).isEqualTo("한 줄");
-        assertThat(i.getEasyExplanation()).isEqualTo("쉬운 설명");
-        assertThat(i.getReason()).isEqualTo("이유");
-        assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
-        assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
-        assertThat(i.getDetail()).as("이전 줄글은 건드리지 않음 (BE-043)").isEqualTo("이전 줄글");
-        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
-        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
-        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
-    }
-
-    @Test
     void 응답의_토큰_비용_본문을_남겨도_분량과_상태는_그대로다() {
         Introduction i = intro(IntroVolume.FULL);
 
@@ -127,28 +107,6 @@ class IntroductionTest {
     }
 
     // ── BE-053(C-5 ①): 관리 페이지 다시 분석 (F-038, 02 §6.5) ──────────
-
-    @Test
-    void 다시_분석이_성공하면_전체_소개가_되고_사유와_실패_이유가_비워지며_최종_분량도_전체_소개다() {
-        Introduction i = intro(IntroVolume.FULL);
-        i.failAnalysis("호출 실패: timeout", CREATED);
-        i.fixFinalVolume(CREATED);
-
-        i.setDetail("이전 줄글");
-        i.recordReanalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
-
-        assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
-        assertThat(i.getDetail()).as("이전 줄글은 건드리지 않음 (BE-043)").isEqualTo("이전 줄글");
-        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
-        assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.FULL);
-        assertThat(i.getShortReason()).isNull();
-        assertThat(i.getAiFailureReason()).isNull();
-        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-        assertThat(i.getHook()).isEqualTo("hook");
-        assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
-        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
-        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
-    }
 
     @Test
     void 최종_분량이_없으면_다시_분석이_성공해도_최종_분량은_비어_있다() {

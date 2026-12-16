@@ -71,10 +71,6 @@ public class Subscriber {
         return email;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
     public SubscriberStatus getStatus() {
         return status;
     }
@@ -127,10 +123,6 @@ public class Subscriber {
         return unsubscribeToken;
     }
 
-    public void setUnsubscribeToken(String unsubscribeToken) {
-        this.unsubscribeToken = unsubscribeToken;
-    }
-
     public int getSoftBounceStreak() {
         return softBounceStreak;
     }
@@ -157,10 +149,6 @@ public class Subscriber {
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public @Nullable Long getWelcomeRunId() {

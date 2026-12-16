@@ -175,26 +175,26 @@ abstract class WebAcceptanceSupport extends AcceptanceTest {
     /** 전체 소개 행. 웹 전용 칸(쉬운 설명·근거·자세한 분석)이 모두 채워지고, 글에 날짜가 들어간다. */
     void fullIntro(long runId, String fullName, int rank, LocalDate date) {
         data.introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
-            i.setTop10(rank <= 10);
-            i.setFinalVolume(IntroVolume.FULL);
-            i.setAnalysisStatus(AnalysisStatus.DONE);
-            i.setHook(fullName + " hook " + date);
-            i.setOneLiner(fullName + " 한 줄 소개 " + date);
-            i.setEasyExplanation(fullName + " 쉬운 설명 " + date);
-            i.setReason(fullName + " 주목받는 이유 " + date);
-            i.setEvidenceIds("[\"readme\",\"changelog\"]");
-            i.setDetail(fullName + " 자세한 분석 " + date);
-            i.setAnalyzedAt(clock.instant());
+            i.top10(rank <= 10);
+            i.finalVolume(IntroVolume.FULL);
+            i.analysisStatus(AnalysisStatus.DONE);
+            i.hook(fullName + " hook " + date);
+            i.oneLiner(fullName + " 한 줄 소개 " + date);
+            i.easyExplanation(fullName + " 쉬운 설명 " + date);
+            i.reason(fullName + " 주목받는 이유 " + date);
+            i.evidenceIds("[\"readme\",\"changelog\"]");
+            i.detail(fullName + " 자세한 분석 " + date);
+            i.analyzedAt(clock.instant());
         });
     }
 
     /** 짧은 소개 행 (AI 실패). 글 칸은 비어 있다. */
     void shortIntro(long runId, String fullName, int rank) {
         data.introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
-            i.setTop10(rank <= 10);
-            i.setFinalVolume(IntroVolume.SHORT);
-            i.setShortReason(ShortReason.AI_FAILED);
-            i.setAnalysisStatus(AnalysisStatus.FAILED);
+            i.top10(rank <= 10);
+            i.finalVolume(IntroVolume.SHORT);
+            i.shortReason(ShortReason.AI_FAILED);
+            i.analysisStatus(AnalysisStatus.FAILED);
         });
     }
 

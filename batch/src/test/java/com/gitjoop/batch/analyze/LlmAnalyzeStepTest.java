@@ -872,9 +872,7 @@ class LlmAnalyzeStepTest {
         Introduction a = pending(run, "octo/a", 1);
         Introduction b = pending(run, "octo/b", 2);
         Introduction failedDetail = pending(run, "octo/c", 3);
-        failedDetail.setVolume(IntroVolume.SHORT);
-        failedDetail.setShortReason(ShortReason.DETAIL_FAILED);
-        failedDetail.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);
+        failedDetail.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, clock.instant());
         introductions.save(failedDetail);
         clock.set(DAY1, LocalTime.of(7, 55));
 

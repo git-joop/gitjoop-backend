@@ -14,6 +14,7 @@ import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
@@ -126,17 +127,14 @@ class ArchiveQueryServiceTest {
             int totalStars) {
         em.persist(
                 new TrendingEntry(snapshots.get(run.getRunDate()), repo, rank, "desc", "Java", totalStars, todayStars));
-        Introduction i = new Introduction(run, repo, rank, volume, NOW);
-        i.setTop10(top10);
-        i.setPreviousRank(noPreviousRank ? null : rank + 1);
-        i.setFinalVolume(volume);
+        IntroductionBuilder i = IntroductionBuilder.introduction(run, repo, rank, volume, NOW)
+                .top10(top10)
+                .previousRank(noPreviousRank ? null : rank + 1)
+                .with(x -> x.fixFinalVolume(NOW));
         if (volume == IntroVolume.FULL) {
-            i.setHook(repo.getName() + " hook " + run.getRunDate());
-            i.setOneLiner("한 줄");
-            i.setDetail("자세한 분석");
+            i.hook(repo.getName() + " hook " + run.getRunDate()).oneLiner("한 줄").detail("자세한 분석");
         }
-        em.persist(i);
-        return i;
+        return i.save(em);
     }
 
     @BeforeEach
@@ -162,8 +160,10 @@ class ArchiveQueryServiceTest {
         // 11/24 정식 발송: B 전체 소개(근거 있음), A 계속 머무는 레포
         DailyRun d24 = run(24, DailyRunStatus.SENT, false);
         Introduction b24 = intro(d24, b, 1, IntroVolume.FULL, true, false, 3020, 12_400);
-        b24.setReason("v2.0이 나왔어요");
-        b24.setEvidenceIds("[\"release:v2.0.0\",\"readme\"]");
+        IntroductionBuilder.saved(b24)
+                .reason("v2.0이 나왔어요")
+                .evidenceIds("[\"release:v2.0.0\",\"readme\"]")
+                .save(em);
         em.persist(new Release(b, "v2.0.0", "v2.0.0", "notes", null, Instant.parse("2026-11-23T16:00:00Z"), NOW));
         intro(d24, a, 3, IntroVolume.SHORT, true, false, 50, 950);
 
@@ -171,7 +171,7 @@ class ArchiveQueryServiceTest {
         DailyRun d25 = run(25, DailyRunStatus.SENT, false);
         intro(d25, b, 1, IntroVolume.SHORT, true, false, 2000, 13_000);
         Introduction a25 = intro(d25, a, 2, IntroVolume.FULL, true, false, 812, 45_200);
-        a25.setFinalVolume(null);
+        IntroductionBuilder.saved(a25).finalVolume(null).save(em);
         intro(d25, d, 9, IntroVolume.SHORT, true, false, 410, 5678);
 
         // 11/26 진행 중: 공개 안 됨

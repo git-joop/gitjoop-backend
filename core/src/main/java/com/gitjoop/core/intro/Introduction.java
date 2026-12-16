@@ -330,88 +330,44 @@ public class Introduction {
         return volume;
     }
 
-    public void setVolume(IntroVolume volume) {
-        this.volume = volume;
-    }
-
     public @Nullable IntroVolume getFinalVolume() {
         return finalVolume;
-    }
-
-    public void setFinalVolume(@Nullable IntroVolume finalVolume) {
-        this.finalVolume = finalVolume;
     }
 
     public @Nullable ShortReason getShortReason() {
         return shortReason;
     }
 
-    public void setShortReason(@Nullable ShortReason shortReason) {
-        this.shortReason = shortReason;
-    }
-
     public AnalysisStatus getAnalysisStatus() {
         return analysisStatus;
-    }
-
-    public void setAnalysisStatus(AnalysisStatus analysisStatus) {
-        this.analysisStatus = analysisStatus;
     }
 
     public @Nullable String getHook() {
         return hook;
     }
 
-    public void setHook(@Nullable String hook) {
-        this.hook = hook;
-    }
-
     public @Nullable String getOneLiner() {
         return oneLiner;
-    }
-
-    public void setOneLiner(@Nullable String oneLiner) {
-        this.oneLiner = oneLiner;
     }
 
     public @Nullable String getEasyExplanation() {
         return easyExplanation;
     }
 
-    public void setEasyExplanation(@Nullable String easyExplanation) {
-        this.easyExplanation = easyExplanation;
-    }
-
     public @Nullable String getReason() {
         return reason;
-    }
-
-    public void setReason(@Nullable String reason) {
-        this.reason = reason;
     }
 
     public @Nullable String getEvidenceIds() {
         return evidenceIds;
     }
 
-    public void setEvidenceIds(@Nullable String evidenceIds) {
-        this.evidenceIds = evidenceIds;
-    }
-
     public @Nullable String getEvidenceText() {
         return evidenceText;
     }
 
-    public void setEvidenceText(@Nullable String evidenceText) {
-        this.evidenceText = evidenceText;
-    }
-
     public @Nullable String getDetail() {
         return detail;
-    }
-
-    public void setDetail(@Nullable String detail) {
-        this.detail = detail;
     }
 
     public @Nullable String getDetailDoc() {
@@ -422,32 +378,16 @@ public class Introduction {
         return inputTokens;
     }
 
-    public void setInputTokens(@Nullable Integer inputTokens) {
-        this.inputTokens = inputTokens;
-    }
-
     public @Nullable Integer getOutputTokens() {
         return outputTokens;
-    }
-
-    public void setOutputTokens(@Nullable Integer outputTokens) {
-        this.outputTokens = outputTokens;
     }
 
     public @Nullable BigDecimal getCostUsd() {
         return costUsd;
     }
 
-    public void setCostUsd(@Nullable BigDecimal costUsd) {
-        this.costUsd = costUsd;
-    }
-
     public @Nullable Instant getAnalyzedAt() {
         return analyzedAt;
-    }
-
-    public void setAnalyzedAt(@Nullable Instant analyzedAt) {
-        this.analyzedAt = analyzedAt;
     }
 
     public @Nullable String getAiRawOutput() {

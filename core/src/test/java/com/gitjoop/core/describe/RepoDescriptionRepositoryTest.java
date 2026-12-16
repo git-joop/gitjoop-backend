@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -103,9 +103,9 @@ class RepoDescriptionRepositoryTest {
 
     @Test
     void 하루_AI_비용은_그날_소개_비용과_그날_레포_설명_호출_비용의_합이다() {
-        Introduction intro = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
-        intro.setCostUsd(new BigDecimal("1.5"));
-        em.persist(intro);
+        IntroductionBuilder.introduction(run, repo, 1, IntroVolume.FULL, NOW)
+                .costUsd(new BigDecimal("1.5"))
+                .save(em);
         call(DAY, "0.25");
         call(DAY, "0.25");
         call(DAY.minusDays(1), "9");

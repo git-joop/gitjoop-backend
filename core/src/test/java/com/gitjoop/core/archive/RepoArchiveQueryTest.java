@@ -18,6 +18,7 @@ import com.gitjoop.core.repo.RepoInfo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
@@ -132,10 +133,9 @@ class RepoArchiveQueryTest {
         DailyRun run = run(date, status);
         Repo repo = repo(fullName);
         em.persist(new TrendingEntry(snapshot(run), repo, rank, trendingDescription, language, totalStars, 10));
-        Introduction i = new Introduction(run, repo, rank, IntroVolume.FULL, NOW);
-        i.setFinalVolume(IntroVolume.FULL);
-        em.persist(i);
-        return i;
+        return IntroductionBuilder.introduction(run, repo, rank, IntroVolume.FULL, NOW)
+                .with(i -> i.fixFinalVolume(NOW))
+                .save(em);
     }
 
     private RepoDescription describe(
@@ -238,10 +238,10 @@ class RepoArchiveQueryTest {
 
     /** 공개된 날 계속 있는 레포 한 줄({@code STAYING}). */
     private Introduction staying(String fullName, LocalDate date, int rank) {
-        Introduction i = intro(fullName, date, rank);
-        i.setFinalVolume(IntroVolume.LINE);
-        i.recordEntry(EntryKind.STAYING, date.minusDays(1), null, null);
-        return i;
+        return IntroductionBuilder.saved(intro(fullName, date, rank))
+                .finalVolume(IntroVolume.LINE)
+                .with(i -> i.recordEntry(EntryKind.STAYING, date.minusDays(1), null, null))
+                .save(em);
     }
 
     @Test
@@ -277,10 +277,10 @@ class RepoArchiveQueryTest {
 
     @Test
     void 계속_있는_레포_한_줄의_글은_소개_기록으로_찾지_않는다() {
-        intro("o/kept", day(3), 1).setReason("처음이유");
+        IntroductionBuilder.saved(intro("o/kept", day(3), 1)).reason("처음이유").save(em);
         Introduction line = staying("o/kept", day(1), 1);
-        line.setReason("계속이유");
-        line.setHook("계속훅");
+        IntroductionBuilder.saved(line).reason("계속이유").save(em);
+        IntroductionBuilder.saved(line).hook("계속훅").save(em);
         flush();
 
         assertThat(names(search("처음이유"))).containsExactly("o/kept");
@@ -307,21 +307,23 @@ class RepoArchiveQueryTest {
     @Test
     void 목록_한_줄의_칸() {
         Introduction old = intro("Octo/described", day(5), 3);
-        old.setOneLiner("예전 한 줄");
+        IntroductionBuilder.saved(old).oneLiner("예전 한 줄").save(em);
         intro("Octo/described", DAY, 2);
         describe("Octo/described", DescriptionCategory.DOCS, "레포 설명 한 문장");
         info("Octo/described", 213_894, List.of(), "Rust", null);
 
         Introduction full = intro("x/plain", day(3), 4, DailyRunStatus.SENT, 45_299, "Go", null);
-        full.setOneLiner("오래된 전체 소개");
+        IntroductionBuilder.saved(full).oneLiner("오래된 전체 소개").save(em);
         Introduction newer = intro("x/plain", day(2), 5, DailyRunStatus.SENT, 45_299, "Go", null);
-        newer.setOneLiner("최근 전체 소개");
+        IntroductionBuilder.saved(newer).oneLiner("최근 전체 소개").save(em);
         Introduction shortOne = intro("x/plain", day(1), 6, DailyRunStatus.SENT, 46_000, null, null);
-        shortOne.setFinalVolume(IntroVolume.SHORT);
-        shortOne.setOneLiner("짧은 소개는 쓰지 않음");
+        IntroductionBuilder.saved(shortOne).finalVolume(IntroVolume.SHORT).save(em);
+        IntroductionBuilder.saved(shortOne).oneLiner("짧은 소개는 쓰지 않음").save(em);
         intro("x/plain", DAY.plusDays(1), 7, DailyRunStatus.ANALYZING, 99_999, "C", null);
 
-        intro("y/bare", day(4), 9, DailyRunStatus.SENT, 5678, null, null).setFinalVolume(IntroVolume.SHORT);
+        IntroductionBuilder.saved(intro("y/bare", day(4), 9, DailyRunStatus.SENT, 5678, null, null))
+                .finalVolume(IntroVolume.SHORT)
+                .save(em);
         flush();
 
         Map<String, RepoRowView> rows = view(null, null, null, null, null).rows().stream()
@@ -560,7 +562,9 @@ class RepoArchiveQueryTest {
     @Test
     void 찾는_곳은_이름_한_문장_주요_기능_레포_설명_토픽_소개_기록_GitHub_설명이고_꾸밈은_지운다() {
         intro("o/name-hit", day(1), 1);
-        intro("o/one-liner", day(1), 2).setOneLiner("한줄에만");
+        IntroductionBuilder.saved(intro("o/one-liner", day(1), 2))
+                .oneLiner("한줄에만")
+                .save(em);
         intro("o/feature", day(1), 3);
         describe("o/feature", DescriptionCategory.DOCS, "s", List.of("기능에만"), List.of("w"), how(), List.of("w"));
         intro("o/what", day(1), 4);
@@ -587,11 +591,11 @@ class RepoArchiveQueryTest {
         describe("o/who", DescriptionCategory.DOCS, "s", List.of("f"), List.of("w"), how(), List.of("누구에만"));
         intro("o/topic", day(1), 8);
         info("o/topic", 1, List.of("topic-only"), null, null);
-        intro("o/reason", day(1), 9).setReason("이유에만");
-        intro("o/hook", day(1), 10).setHook("훅에만");
+        IntroductionBuilder.saved(intro("o/reason", day(1), 9)).reason("이유에만").save(em);
+        IntroductionBuilder.saved(intro("o/hook", day(1), 10)).hook("훅에만").save(em);
         Introduction both = intro("o/reason-first", day(1), 11);
-        both.setReason("이유");
-        both.setHook("훅은무시");
+        IntroductionBuilder.saved(both).reason("이유").save(em);
+        IntroductionBuilder.saved(both).hook("훅은무시").save(em);
         intro("o/gh", day(1), 12);
         info("o/gh", 1, List.of(), null, "Only in GitHub");
         intro("o/trending-desc", day(1), 13, DailyRunStatus.SENT, 1, null, "trending description only");
@@ -659,7 +663,9 @@ class RepoArchiveQueryTest {
 
     @Test
     void 걸린_곳은_칸_순서의_첫_칸이고_여러_글은_가운데점으로_잇는다() {
-        intro("o/gallery", day(1), 1).setReason("사진 이야기");
+        IntroductionBuilder.saved(intro("o/gallery", day(1), 1))
+                .reason("사진 이야기")
+                .save(em);
         describe(
                 "o/gallery",
                 DescriptionCategory.MEDIA,
@@ -697,8 +703,8 @@ class RepoArchiveQueryTest {
         intro("o/topic", day(1), 2);
         info("o/topic", 1, List.of("cli", "pdf-tools"), null, null);
         Introduction older = intro("o/log", day(3), 3);
-        older.setReason("예전 pdf 이유");
-        intro("o/log", day(1), 4).setHook("최근 pdf 훅");
+        IntroductionBuilder.saved(older).reason("예전 pdf 이유").save(em);
+        IntroductionBuilder.saved(intro("o/log", day(1), 4)).hook("최근 pdf 훅").save(em);
         intro("o/gh", day(1), 5, DailyRunStatus.SENT, 1, null, "A PDF tool");
         flush();
 
@@ -876,7 +882,7 @@ class RepoArchiveQueryTest {
     private void seeded(int n) {
         String name = String.format("o%d/r%03d", n % 7, n);
         Introduction i = intro(name, day(n % 30), 1 + n / 30);
-        i.setReason("reason " + n);
+        IntroductionBuilder.saved(i).reason("reason " + n).save(em);
         if (n % 3 != 0) {
             describe(
                     name,

@@ -5,7 +5,6 @@ import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
-import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
@@ -14,11 +13,13 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
+import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -33,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 인수 테스트 데이터 준비 도우미: 지난 스냅샷·소개·구독자 만들기.
- * 엔티티 생성자와 리포지토리만 쓰고 배치 단계 로직은 부르지 않는다. 각 메서드는 트랜잭션 하나로 저장하고 커밋한다.
+ * 엔티티 생성자·리포지토리와 {@link IntroductionBuilder}만 쓰고 배치 단계 로직은 부르지 않는다. 각 메서드는 트랜잭션 하나로 저장하고 커밋한다.
  * 만든 시각(created_at 등)은 {@link MutableClock}의 지금 시각이다.
  */
 public class TestData {
@@ -63,7 +64,7 @@ public class TestData {
     private RepoRepository repos;
 
     @Autowired
-    private IntroductionRepository introductions;
+    private EntityManager em;
 
     @Autowired
     private SubscriberRepository subscribers;
@@ -140,13 +141,13 @@ public class TestData {
      * 분량은 계획·현재 모두 {@code volume}. 나머지 칸은 {@code customizer}로 채운다.
      */
     public Introduction introduction(
-            long runId, String fullName, int rank, IntroVolume volume, Consumer<Introduction> customizer) {
+            long runId, String fullName, int rank, IntroVolume volume, Consumer<IntroductionBuilder> customizer) {
         return tx.execute(s -> {
             DailyRun run = runs.findById(runId).orElseThrow();
             Repo repo = findOrCreateRepo(fullName, run.getRunDate());
-            Introduction intro = new Introduction(run, repo, rank, volume, clock.instant());
+            IntroductionBuilder intro = IntroductionBuilder.introduction(run, repo, rank, volume, clock.instant());
             customizer.accept(intro);
-            return introductions.save(intro);
+            return intro.save(em);
         });
     }
 
@@ -156,16 +157,19 @@ public class TestData {
 
     /** AI 분석까지 끝난 전체 소개 (최종 분량 FULL, 글 칸이 모두 채워짐). 이미 소개한 레포 이력을 만들 때 쓴다. */
     public Introduction fullIntroduction(long runId, String fullName, int rank) {
-        return introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
-            i.setFinalVolume(IntroVolume.FULL);
-            i.setAnalysisStatus(AnalysisStatus.DONE);
-            i.setHook(fullName + " hook");
-            i.setOneLiner(fullName + " 한 줄 소개");
-            i.setEasyExplanation(fullName + " 쉬운 설명");
-            i.setReason(fullName + " 지금 뜨는 이유");
-            i.setDetail(fullName + " 자세한 설명");
-            i.setAnalyzedAt(clock.instant());
-        });
+        return introduction(
+                runId,
+                fullName,
+                rank,
+                IntroVolume.FULL,
+                i -> i.finalVolume(IntroVolume.FULL)
+                        .analysisStatus(AnalysisStatus.DONE)
+                        .hook(fullName + " hook")
+                        .oneLiner(fullName + " 한 줄 소개")
+                        .easyExplanation(fullName + " 쉬운 설명")
+                        .reason(fullName + " 지금 뜨는 이유")
+                        .detail(fullName + " 자세한 설명")
+                        .analyzedAt(clock.instant()));
     }
 
     // ── 구독자 ────────────────────────────────────────────────
