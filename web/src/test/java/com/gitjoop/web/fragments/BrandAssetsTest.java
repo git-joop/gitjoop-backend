@@ -131,8 +131,8 @@ class BrandAssetsTest {
     static final Path STATIC = WebAssets.RESOURCES.resolve("static");
     static final String W1 = "[W-1] 바깥 주소에서 script·CSS·글꼴·그림을 불러오지 않습니다. 파일을 web의 static/에 두고 @{/…}로 부르세요."
             + " (design/06-code-rules.md W-1)";
-    static final Pattern SVG_FORBIDDEN =
-            Pattern.compile("<script|<image|<foreignObject|\\son[a-zA-Z]+\\s*=|href|https?:", Pattern.CASE_INSENSITIVE);
+    static final Pattern SVG_FORBIDDEN = Pattern.compile(
+            "<script|<image|<foreignObject|\\son[a-zA-Z]+\\s*=|href|https?:|//", Pattern.CASE_INSENSITIVE);
 
     /** 06 W-1 웹 SVG 파일: 스크립트·바깥 그림·이벤트 속성·링크·바깥 주소(맨 바깥 xmlns 이름 공간 글자 빼고). */
     static List<String> svgViolations(String file, String svg) {
@@ -171,12 +171,31 @@ class BrandAssetsTest {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"a.png\"/></svg>",
                 "<svg xmlns=\"http://www.w3.org/2000/svg\"><foreignObject></foreignObject></svg>",
                 "<svg xmlns=\"http://www.w3.org/2000/svg\"><use xlink:href=\"#a\"/></svg>",
-                "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\" fill=\"url(https://x/a)\"/></svg>"
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\" fill=\"url(https://x/a)\"/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect{fill:url(//x/a)}</style></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@import url(//x);</style></svg>"
             })
     void W_1_어긴_SVG(String svg) {
         assertThat(svgViolations("x.svg", svg))
                 .isNotEmpty()
                 .allSatisfy(v -> assertThat(v).startsWith(W1));
+    }
+
+    /** 프로토콜 없는 바깥 주소(//)는 파일 이름과 찾은 글자 // 를 적고 실패한다(06 W-1, FE-032). */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+            strings = {
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect{fill:url(//x/a)}</style></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@import url(//x);</style></svg>"
+            })
+    void W_1_SVG의_프로토콜_없는_바깥_주소는_파일과_글자를_적고_실패한다(String svg) {
+        assertThat(svgViolations("brand/svg/x.svg", svg)).containsExactly(W1 + " 위치: brand/svg/x.svg(//)");
+    }
+
+    @Test
+    void W_1_맨_바깥_xmlns만_있는_SVG는_통과한다() {
+        assertThat(svgViolations("x.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect/></svg>"))
+                .isEmpty();
     }
 
     @Test
