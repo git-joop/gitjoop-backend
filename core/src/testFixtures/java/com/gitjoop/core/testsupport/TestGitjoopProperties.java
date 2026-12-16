@@ -1,9 +1,12 @@
 package com.gitjoop.core.testsupport;
 
+import com.gitjoop.core.config.GitjoopProperties;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 
 /**
  * 테스트에서 쓰는 설정값. 테스트 코드는 이 값을 글자로 다시 적지 않고 여기의 상수와 도우미를 쓴다 (TE-011).
@@ -71,6 +74,18 @@ public final class TestGitjoopProperties {
     /** {@link #required()} 뒤에 {@link #secrets()}를 이은 새 배열. local이 아닌 프로필로 앱 전체를 띄울 때 넘기는 값. */
     public static String[] requiredAndSecrets() {
         return Stream.concat(Arrays.stream(REQUIRED), Arrays.stream(SECRETS)).toArray(String[]::new);
+    }
+
+    /**
+     * {@link #required()}에 {@code properties}를 더해 묶은 {@link GitjoopProperties}. 앱과 같은 규칙으로 묶으므로 적지 않은 값은
+     * 설정 기본값이다. 스프링 없이 단계를 만들거나 설정 하나만 바꾼 단계를 만들 때 쓴다 (BE-088). 값 검사는 하지 않는다.
+     */
+    public static GitjoopProperties bind(String... properties) {
+        Map<String, String> values = asMap(Stream.concat(Arrays.stream(REQUIRED), Arrays.stream(properties))
+                .toArray(String[]::new));
+        return new Binder(new MapConfigurationPropertySource(values))
+                .bind("gitjoop", GitjoopProperties.class)
+                .get();
     }
 
     /**

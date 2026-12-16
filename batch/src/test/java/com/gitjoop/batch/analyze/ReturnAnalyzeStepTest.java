@@ -390,8 +390,7 @@ class ReturnAnalyzeStepTest {
                 throw new IllegalStateException("저장 오류");
             }
         };
-        return new LlmAnalyzeStep(
-                llm, inputs, failing, costs, properties, clock, 1, true, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+        return new LlmAnalyzeStep(llm, inputs, failing, costs, properties, clock);
     }
 
     static void assertSweptAsFailed(Introduction saved) {

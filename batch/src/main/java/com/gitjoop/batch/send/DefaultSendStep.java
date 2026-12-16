@@ -1,5 +1,6 @@
 package com.gitjoop.batch.send;
 
+import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRecipient;
 import com.gitjoop.core.delivery.DeliveryRepository;
@@ -29,8 +30,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -41,9 +40,6 @@ public class DefaultSendStep implements SendStep {
 
     private static final Logger log = LoggerFactory.getLogger(DefaultSendStep.class);
     private static final int MAX_FAILURE_REASON = 1000;
-    static final int DEFAULT_MAX_PER_SECOND = 5;
-
-    static final int DEFAULT_RATE_LIMIT_RETRIES = 3;
     static final long DEFAULT_RETRY_AFTER_SECONDS = 1;
     static final long MAX_RETRY_AFTER_SECONDS = 10;
     private static final Duration DEFAULT_RETRY_AFTER = Duration.ofSeconds(DEFAULT_RETRY_AFTER_SECONDS);
@@ -62,7 +58,6 @@ public class DefaultSendStep implements SendStep {
 
     private final int rateLimitRetries;
 
-    @Autowired
     public DefaultSendStep(
             DailyRunRepository runs,
             DigestService digests,
@@ -73,63 +68,7 @@ public class DefaultSendStep implements SendStep {
             Clock clock,
             PlatformTransactionManager transactionManager,
             ObjectProvider<Pauser> pauser,
-            @Value("${gitjoop.send.max-per-second:" + DEFAULT_MAX_PER_SECOND + "}") int maxPerSecond,
-            @Value("${gitjoop.send.rate-limit-retries:" + DEFAULT_RATE_LIMIT_RETRIES + "}") int rateLimitRetries) {
-        this(
-                runs,
-                digests,
-                mail,
-                deliveries,
-                subscribers,
-                em,
-                clock,
-                transactionManager,
-                pauser.getIfAvailable(Pauser::system),
-                maxPerSecond,
-                rateLimitRetries);
-    }
-
-    public DefaultSendStep(
-            DailyRunRepository runs,
-            DigestService digests,
-            DailyMailService mail,
-            DeliveryRepository deliveries,
-            SubscriberRepository subscribers,
-            EntityManager em,
-            Clock clock,
-            PlatformTransactionManager transactionManager) {
-        this(
-                runs,
-                digests,
-                mail,
-                deliveries,
-                subscribers,
-                em,
-                clock,
-                transactionManager,
-                Pauser.system(),
-                DEFAULT_MAX_PER_SECOND,
-                DEFAULT_RATE_LIMIT_RETRIES);
-    }
-
-    public DefaultSendStep(
-            DailyRunRepository runs,
-            DigestService digests,
-            DailyMailService mail,
-            DeliveryRepository deliveries,
-            SubscriberRepository subscribers,
-            EntityManager em,
-            Clock clock,
-            PlatformTransactionManager transactionManager,
-            Pauser pauser,
-            int maxPerSecond,
-            int rateLimitRetries) {
-        if (maxPerSecond < 1) {
-            throw new IllegalStateException("gitjoop.send.max-per-second는 1 이상이어야 합니다: " + maxPerSecond);
-        }
-        if (rateLimitRetries < 0) {
-            throw new IllegalStateException("gitjoop.send.rate-limit-retries는 0 이상이어야 합니다: " + rateLimitRetries);
-        }
+            GitjoopProperties properties) {
         this.runs = runs;
         this.digests = digests;
         this.mail = mail;
@@ -139,9 +78,9 @@ public class DefaultSendStep implements SendStep {
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        this.pauser = pauser;
-        this.callInterval = Duration.ofNanos(1_000_000_000L / maxPerSecond);
-        this.rateLimitRetries = rateLimitRetries;
+        this.pauser = pauser.getIfAvailable(Pauser::system);
+        this.callInterval = Duration.ofNanos(1_000_000_000L / properties.send().maxPerSecond());
+        this.rateLimitRetries = properties.send().rateLimitRetries();
     }
 
     @Override

@@ -4,6 +4,7 @@ import static com.gitjoop.batch.send.FakeDailyMailService.OPERATOR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.delivery.DeliveryStatus;
@@ -37,6 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -76,6 +78,12 @@ class SendStepTest {
 
     @Autowired
     FakePauser pauser;
+
+    @Autowired
+    ObjectProvider<Pauser> pausers;
+
+    @Autowired
+    GitjoopProperties properties;
 
     @Autowired
     DailyRunRepository runs;
@@ -187,7 +195,7 @@ class SendStepTest {
             }
         };
         SendStep failing = new DefaultSendStep(
-                runs, broken, mail, deliveries, subscribers, em, clock, transactionManager, pauser, 5, 3);
+                runs, broken, mail, deliveries, subscribers, em, clock, transactionManager, pausers, properties);
 
         assertThatThrownBy(() -> failing.run(run.getId())).isInstanceOf(IllegalStateException.class);
         assertThat(deliveriesOf(run)).isEmpty();
@@ -589,7 +597,16 @@ class SendStepTest {
     @Test
     void 초당_2통이면_연속한_두_호출_사이에_500ms_이상_기다린다() {
         SendStep twoPerSecond = new DefaultSendStep(
-                runs, digests, mail, deliveries, subscribers, em, clock, transactionManager, pauser, 2, 3);
+                runs,
+                digests,
+                mail,
+                deliveries,
+                subscribers,
+                em,
+                clock,
+                transactionManager,
+                pausers,
+                TestGitjoopProperties.bind("gitjoop.send.max-per-second=2", "gitjoop.send.rate-limit-retries=3"));
         List<Long> callTimes = sendThreeWithOneRateLimit(twoPerSecond);
 
         assertGapsAtLeast(callTimes, Duration.ofMillis(500));

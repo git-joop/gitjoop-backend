@@ -223,7 +223,10 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
                 p.bounce(),
                 p.theme(),
                 p.secrets(),
-                new GitjoopProperties.Describe(since));
+                new GitjoopProperties.Describe(since),
+                p.analyze(),
+                p.send(),
+                p.repoInfo());
         return new DescribeJob(
                 llm,
                 repoInfoRefresher,

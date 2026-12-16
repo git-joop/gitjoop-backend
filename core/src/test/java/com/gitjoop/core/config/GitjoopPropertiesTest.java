@@ -107,6 +107,60 @@ class GitjoopPropertiesTest {
                         .isEqualTo("https://gitjoop.test"));
     }
 
+    // ── BE-088: @Value에서 옮긴 칸 (키·기본값은 옮기기 전과 같음) ─────────────
+
+    @Test
+    void 분석_발송_레포_정보_설정은_적지_않으면_옮기기_전_기본값이다() {
+        runner.withPropertyValues(TestGitjoopProperties.required()).run(context -> {
+            GitjoopProperties p = context.getBean(GitjoopProperties.class);
+            assertThat(p.analyze().concurrency()).isEqualTo(4);
+            assertThat(p.analyze().deadlineEnabled()).isTrue();
+            assertThat(p.analyze().cancelGrace()).isEqualTo(Duration.ofSeconds(10));
+            assertThat(p.send().maxPerSecond()).isEqualTo(5);
+            assertThat(p.send().rateLimitRetries()).isEqualTo(3);
+            assertThat(p.repoInfo().batchSize()).isEqualTo(50);
+        });
+    }
+
+    @Test
+    void 분석_발송_레포_정보_설정은_옮기기_전과_같은_키로_읽는다() {
+        runner.withPropertyValues(TestGitjoopProperties.required())
+                .withPropertyValues(
+                        "gitjoop.analyze.concurrency=2",
+                        "gitjoop.analyze.deadline-enabled=false",
+                        "gitjoop.analyze.cancel-grace=100ms",
+                        "gitjoop.send.max-per-second=2",
+                        "gitjoop.send.rate-limit-retries=0",
+                        "gitjoop.repo-info.batch-size=7")
+                .run(context -> {
+                    GitjoopProperties p = context.getBean(GitjoopProperties.class);
+                    assertThat(p.analyze()).isEqualTo(new GitjoopProperties.Analyze(2, false, Duration.ofMillis(100)));
+                    assertThat(p.send()).isEqualTo(new GitjoopProperties.Send(2, 0));
+                    assertThat(p.repoInfo()).isEqualTo(new GitjoopProperties.RepoInfo(7));
+                });
+    }
+
+    @ParameterizedTest(name = "concurrency={0}")
+    @ValueSource(ints = {0, -1})
+    void 분석_동시_호출_수는_0이나_음수여도_시작된다(int concurrency) {
+        시작된다("gitjoop.analyze.concurrency=" + concurrency);
+    }
+
+    @Test
+    void 초당_발송_수가_1보다_작으면_시작되지_않는다() {
+        시작되지_않는다("gitjoop.send.max-per-second", "gitjoop.send.max-per-second=0");
+    }
+
+    @Test
+    void 레이트_리밋_재시도_수가_음수면_시작되지_않는다() {
+        시작되지_않는다("gitjoop.send.rate-limit-retries", "gitjoop.send.rate-limit-retries=-1");
+    }
+
+    @Test
+    void 레포_정보_묶음_크기가_1보다_작으면_시작되지_않는다() {
+        시작되지_않는다("gitjoop.repo-info.batch-size", "gitjoop.repo-info.batch-size=0");
+    }
+
     // ── BE-022: 형식 검사 (01-backend-setup.md §6.1) ─────────────────────────
 
     private void 시작된다(String... values) {

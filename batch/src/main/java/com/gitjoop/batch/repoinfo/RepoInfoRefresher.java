@@ -2,6 +2,7 @@ package com.gitjoop.batch.repoinfo;
 
 import com.gitjoop.batch.send.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
@@ -21,8 +22,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -32,7 +31,6 @@ public class RepoInfoRefresher {
 
     private static final Logger log = LoggerFactory.getLogger(RepoInfoRefresher.class);
 
-    public static final int DEFAULT_BATCH_SIZE = 50;
     static final Duration RETRY_DELAY = Duration.ofSeconds(30);
 
     private final RepoInfoClient client;
@@ -45,7 +43,6 @@ public class RepoInfoRefresher {
     private final int batchSize;
     private final AtomicBoolean running = new AtomicBoolean();
 
-    @Autowired
     public RepoInfoRefresher(
             RepoInfoClient client,
             RepoImageFetcher images,
@@ -54,38 +51,15 @@ public class RepoInfoRefresher {
             PlatformTransactionManager transactionManager,
             Clock clock,
             ObjectProvider<Pauser> pauser,
-            @Value("${gitjoop.repo-info.batch-size:" + DEFAULT_BATCH_SIZE + "}") int batchSize) {
-        this(
-                client,
-                images,
-                repos,
-                alerts,
-                transactionManager,
-                clock,
-                pauser.getIfAvailable(Pauser::system),
-                batchSize);
-    }
-
-    public RepoInfoRefresher(
-            RepoInfoClient client,
-            RepoImageFetcher images,
-            RepoRepository repos,
-            OperatorAlertPort alerts,
-            PlatformTransactionManager transactionManager,
-            Clock clock,
-            Pauser pauser,
-            int batchSize) {
-        if (batchSize < 1) {
-            throw new IllegalArgumentException("gitjoop.repo-info.batch-size는 1 이상이어야 합니다: " + batchSize);
-        }
+            GitjoopProperties properties) {
         this.client = client;
         this.images = images;
         this.repos = repos;
         this.alerts = alerts;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
-        this.pauser = pauser;
-        this.batchSize = batchSize;
+        this.pauser = pauser.getIfAvailable(Pauser::system);
+        this.batchSize = properties.repoInfo().batchSize();
     }
 
     public Optional<Summary> refresh() {

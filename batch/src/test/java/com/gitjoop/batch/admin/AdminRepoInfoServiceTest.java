@@ -12,12 +12,14 @@ import com.gitjoop.batch.send.Pauser;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.port.RepoInfoRefreshResult;
 import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
@@ -45,8 +47,8 @@ class AdminRepoInfoServiceTest {
                 mock(OperatorAlertPort.class),
                 tm,
                 Clock.systemUTC(),
-                Pauser.system(),
-                50);
+                new DefaultListableBeanFactory().getBeanProvider(Pauser.class),
+                TestGitjoopProperties.bind("gitjoop.repo-info.batch-size=50"));
         AdminRepoInfoService service = new AdminRepoInfoService(refresher, AdminBatchExecutor.platformThread());
         try {
             assertThat(service.refreshRepoInfoNow()).isEqualTo(RepoInfoRefreshResult.STARTED);

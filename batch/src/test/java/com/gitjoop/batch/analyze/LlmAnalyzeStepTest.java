@@ -80,6 +80,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 class LlmAnalyzeStepTest {
 
     static final ZoneId KST = CoreConfiguration.ZONE;
+
+    /** {@code gitjoop.analyze.concurrency}의 설정 기본값. */
+    static final int DEFAULT_CONCURRENCY =
+            TestGitjoopProperties.bind().analyze().concurrency();
+
     static final LocalDate DAY1 = LocalDate.of(2026, 11, 24);
     static final LocalDate DAY2 = LocalDate.of(2026, 11, 25);
 
@@ -188,20 +193,28 @@ class LlmAnalyzeStepTest {
     @Autowired
     PlatformTransactionManager transactionManager;
 
-    /** 동시 호출 수를 정한 단계 (기본값 {@value LlmAnalyzeStep#DEFAULT_CONCURRENCY} 경로 확인용). */
+    /** 동시 호출 수를 정한 단계 (기본값 {@link #DEFAULT_CONCURRENCY} 경로 확인용). */
     LlmAnalyzeStep step(int concurrency) {
         return step(concurrency, true);
     }
 
     /** 마감 끄기 설정({@code gitjoop.analyze.deadline-enabled})을 정한 단계. */
     LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled) {
-        return step(concurrency, deadlineEnabled, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+        return step(concurrency, deadlineEnabled, properties.analyze().cancelGrace());
     }
 
     /** 취소 뒤 정리를 기다리는 시간({@code cancelGrace})까지 정한 단계. */
     LlmAnalyzeStep step(int concurrency, boolean deadlineEnabled, Duration cancelGrace) {
         return new LlmAnalyzeStep(
-                llm, inputs, writer, costs, properties, clock, concurrency, deadlineEnabled, cancelGrace);
+                llm, inputs, writer, costs, analyzeSettings(concurrency, deadlineEnabled, cancelGrace), clock);
+    }
+
+    /** 이 테스트의 설정에서 {@code gitjoop.analyze.*}만 바꾼 설정. */
+    static GitjoopProperties analyzeSettings(int concurrency, boolean deadlineEnabled, Duration cancelGrace) {
+        return TestGitjoopProperties.bind(
+                "gitjoop.analyze.concurrency=" + concurrency,
+                "gitjoop.analyze.deadline-enabled=" + deadlineEnabled,
+                "gitjoop.analyze.cancel-grace=" + cancelGrace.toMillis() + "ms");
     }
 
     @BeforeEach
@@ -644,8 +657,7 @@ class LlmAnalyzeStepTest {
     }
 
     LlmAnalyzeStep stepWith(IntroductionResultWriter w) {
-        return new LlmAnalyzeStep(
-                llm, inputs, w, costs, properties, clock, 1, true, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+        return new LlmAnalyzeStep(llm, inputs, w, costs, properties, clock);
     }
 
     @Test
@@ -897,7 +909,7 @@ class LlmAnalyzeStepTest {
         Introduction b = pending(run, "octo/b", 2);
         clock.set(DAY1, LocalTime.of(9, 0));
 
-        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, false).run(run.getId());
+        step(DEFAULT_CONCURRENCY, false).run(run.getId());
 
         assertThat(llm.requests).hasSize(2);
         assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
@@ -915,7 +927,7 @@ class LlmAnalyzeStepTest {
         Introduction b = pending(run, "octo/b", 2);
         clock.set(DAY1, LocalTime.of(7, 55));
 
-        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, true).run(run.getId(), false);
+        step(DEFAULT_CONCURRENCY, true).run(run.getId(), false);
 
         assertThat(llm.requests).hasSize(2);
         assertThat(List.of(reload(a), reload(b))).allSatisfy(i -> {
@@ -934,7 +946,7 @@ class LlmAnalyzeStepTest {
         Introduction a = pending(run, "octo/a", 1);
         clock.set(DAY1, LocalTime.of(7, 55));
 
-        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, true).run(run.getId(), true);
+        step(DEFAULT_CONCURRENCY, true).run(run.getId(), true);
 
         assertThat(llm.requests).isEmpty();
         assertThat(reload(a).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
@@ -943,7 +955,7 @@ class LlmAnalyzeStepTest {
         Introduction b = pending(day2, "octo/b", 1);
         clock.set(DAY2, LocalTime.of(7, 55));
 
-        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY, false).run(day2.getId(), true);
+        step(DEFAULT_CONCURRENCY, false).run(day2.getId(), true);
 
         assertThat(reload(b).getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(reload(b).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
@@ -1006,14 +1018,14 @@ class LlmAnalyzeStepTest {
             intros.add(pending(run, "octo/r" + rank, rank));
         }
         // 처음 4개 호출은 4개가 동시에 들어와야 통과하는 장벽에서 만난다 (동시 호출이 4보다 적으면 시간 초과 → 실패)
-        CyclicBarrier together = new CyclicBarrier(LlmAnalyzeStep.DEFAULT_CONCURRENCY);
+        CyclicBarrier together = new CyclicBarrier(DEFAULT_CONCURRENCY);
         AtomicInteger calls = new AtomicInteger();
         AtomicInteger inFlight = new AtomicInteger();
         AtomicInteger maxInFlight = new AtomicInteger();
         llm.defaultBehavior = r -> {
             maxInFlight.accumulateAndGet(inFlight.incrementAndGet(), Math::max);
             try {
-                if (calls.incrementAndGet() <= LlmAnalyzeStep.DEFAULT_CONCURRENCY) {
+                if (calls.incrementAndGet() <= DEFAULT_CONCURRENCY) {
                     together.await(10, TimeUnit.SECONDS);
                 }
                 return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
@@ -1024,10 +1036,10 @@ class LlmAnalyzeStepTest {
             }
         };
 
-        step(LlmAnalyzeStep.DEFAULT_CONCURRENCY).run(run.getId());
+        step(DEFAULT_CONCURRENCY).run(run.getId());
 
         assertThat(llm.requests).hasSize(8);
-        assertThat(maxInFlight.get()).isEqualTo(LlmAnalyzeStep.DEFAULT_CONCURRENCY);
+        assertThat(maxInFlight.get()).isEqualTo(DEFAULT_CONCURRENCY);
         assertThat(intros.stream().map(this::reload).toList()).allSatisfy(i -> {
             assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
             assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
@@ -1129,7 +1141,13 @@ class LlmAnalyzeStepTest {
             return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
         });
 
-        new LlmAnalyzeStep(llm, inputs, slowR1, costs, properties, clock, 2, true, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE)
+        new LlmAnalyzeStep(
+                        llm,
+                        inputs,
+                        slowR1,
+                        costs,
+                        analyzeSettings(2, true, properties.analyze().cancelGrace()),
+                        clock)
                 .run(run.getId());
 
         assertThat(r3CalledWhileSaving.get()).as("r1 저장이 멈춘 동안 r3 호출이 시작됨").isTrue();

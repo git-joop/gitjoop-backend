@@ -701,6 +701,9 @@ class DescribeJobTest {
                 p.bounce(),
                 p.theme(),
                 p.secrets(),
-                new GitjoopProperties.Describe(null));
+                new GitjoopProperties.Describe(null),
+                p.analyze(),
+                p.send(),
+                p.repoInfo());
     }
 }
