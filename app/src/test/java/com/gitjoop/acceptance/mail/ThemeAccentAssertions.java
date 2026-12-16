@@ -9,6 +9,7 @@ import com.gitjoop.mail.send.OutgoingMail;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
@@ -109,10 +110,13 @@ final class ThemeAccentAssertions {
         Elements links = doc.select("a");
         assertThat(links).as("글자 링크").isNotEmpty();
         for (Element a : links) {
-            assertThat(a.attr("style"))
-                    .as("글자 링크 " + a.text())
-                    .contains("color:" + link + ";")
-                    .doesNotContain("color:" + accent + ";", "color:" + notAccent + ";");
+            assertThat(a.attr("style")).as("글자 링크 " + a.text()).contains("color:" + link + ";");
+            for (String v : List.of(accent, notAccent)) {
+                // 토큰끼리 값이 같을 수 있어(라이트 link = accent) link와 다른 값만 본다 (gitjoop-docs#147·#266)
+                if (!v.equalsIgnoreCase(link)) {
+                    assertThat(a.attr("style")).as("글자 링크 " + a.text()).doesNotContain("color:" + v + ";");
+                }
+            }
         }
         Element lead = doc.select("span:matchesOwn(^위$)").stream()
                 .filter(s -> s.text().equals("1위"))
