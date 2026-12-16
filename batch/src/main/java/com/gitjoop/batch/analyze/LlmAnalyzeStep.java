@@ -100,12 +100,20 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         }
         List<AnalysisJob> jobs = inputs.jobs(runId);
         if (jobs.isEmpty()) {
+            sweepFailed(runId);
             costs.alertIfOverLimit(runId, costs.spentInDb(runId));
             return;
         }
         Execution execution = new Execution(runId, deadline, costs.spentInDb(runId));
         execution.run(jobs);
         costs.alertIfOverLimit(runId, execution.spent());
+    }
+
+    private void sweepFailed(long runId) {
+        int n = writer.sweepFailed(runId);
+        if (n > 0) {
+            log.warn("처리 중 오류로 남은 {}개를 AI 실패 짧은 소개로 바꿨습니다 (run {})", n, runId);
+        }
     }
 
     private void settleUnchangedReturns(long runId) {
@@ -169,10 +177,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             if (passed(deadline)) {
                 writer.sweepDeadlinePassed(runId);
             } else {
-                int n = writer.sweepFailed(runId);
-                if (n > 0) {
-                    log.warn("처리 중 오류로 남은 {}개를 AI 실패 짧은 소개로 바꿨습니다 (run {})", n, runId);
-                }
+                sweepFailed(runId);
             }
         }
 
