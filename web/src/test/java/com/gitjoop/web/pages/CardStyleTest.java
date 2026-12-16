@@ -57,7 +57,7 @@ class CardStyleTest {
                 .getResponse()
                 .getContentAsString();
         assertThat(html).doesNotContain("<blockquote");
-        RepoCardView withReason = samples.digestFull().top10().stream()
+        RepoCardView withReason = samples.digestFull().newRepos().stream()
                 .filter(c -> c.kind() == CardKind.FULL && c.reason() != null && c.evidenceText() != null)
                 .findFirst()
                 .orElseThrow();

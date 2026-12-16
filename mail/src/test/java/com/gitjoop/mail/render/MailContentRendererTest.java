@@ -91,9 +91,7 @@ class MailContentRendererTest {
                 List.of(),
                 null,
                 full.archiveUrl(),
-                full.pageUrl(),
-                0,
-                List.of());
+                full.pageUrl());
         assertThat(empty.empty()).isTrue();
         String unsubscribe = BASE_URL + "/unsubscribe?token=t";
 
@@ -105,12 +103,12 @@ class MailContentRendererTest {
             assertThat(fromEmpty.html())
                     .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
                     .contains("매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.")
-                    .doesNotContain(full.dateLabel() + " 메일의 탑10")
-                    .doesNotContain("오늘의 탑10");
+                    .doesNotContain(full.dateLabel() + " 메일")
+                    .doesNotContain("새로 들어온 레포");
             assertThat(fromEmpty.text())
                     .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
-                    .doesNotContain(full.dateLabel() + " 메일의 탑10")
-                    .doesNotContain("오늘의 탑10");
+                    .doesNotContain(full.dateLabel() + " 메일")
+                    .doesNotContain("새로 들어온 레포");
         }
     }
 

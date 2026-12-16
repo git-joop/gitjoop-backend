@@ -268,9 +268,7 @@ class ViewFlagsTest {
                 List.of(),
                 null,
                 "/archive",
-                "/archive/2026-12-03",
-                totalCount,
-                cards);
+                "/archive/2026-12-03");
     }
 
     private static ThemeView theme(String fontWeb) {

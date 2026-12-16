@@ -128,9 +128,7 @@ class ArchiveControllerTest {
                 List.of(),
                 full.emptyHandedFace(),
                 full.archiveUrl(),
-                full.pageUrl(),
-                two.size(),
-                two);
+                full.pageUrl());
         given(archive.latestDigest()).willReturn(Optional.of(digest));
 
         MvcResult result = mvc.perform(get("/")).andExpect(status().isOk()).andReturn();

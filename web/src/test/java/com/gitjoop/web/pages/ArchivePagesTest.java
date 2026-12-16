@@ -11,6 +11,7 @@ import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.web.WebSliceTest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -24,7 +25,6 @@ import java.util.stream.Stream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -82,20 +82,30 @@ class ArchivePagesTest {
                 Arguments.of("archive-detail", "preview", "preview"));
     }
 
-    // ── 탑10 한 목록 ─────────────────────────────────────────
+    // ── 새로 들어온 레포·계속 있는 레포 (FE-027, 04 §7.6) ─────────
+
+    /** 화면에 그릴 줄의 순서: 새로 들어온 레포(순위순) 다음 계속 있는 레포(순위순). */
+    static List<String> anchors(DigestView digest) {
+        List<String> ids = new ArrayList<>(
+                digest.newRepos().stream().map(RepoCardView::anchorId).toList());
+        digest.stayRepos().stream().map(StayLineView::anchorId).forEach(ids::add);
+        return ids;
+    }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
     @MethodSource("digest_화면")
-    void 레포가_오늘의_탑10_섹션_하나에_순위순으로_나오고_짧은_소개는_그_자리에_한_줄이다(String page, String scenario, String digestScenario)
+    void 새로_들어온_레포와_계속_있는_레포가_두_구역에_순위순으로_나오고_짧은_소개는_그_자리에_한_줄이다(String page, String scenario, String digestScenario)
             throws Exception {
         String html = render(page, scenario);
         DigestView digest = samples.digest(digestScenario);
 
-        assertThat(count(html, "오늘의 탑10")).isEqualTo(1);
-        assertThat(html).contains("오늘 주운 레포 " + digest.totalCount() + "개", digest.dateLabel());
+        assertThat(count(html, "새로 들어온 레포")).isEqualTo(1);
+        assertThat(count(html, "계속 있는 레포")).isEqualTo(1);
+        assertThat(html.indexOf("새로 들어온 레포")).isLessThan(html.indexOf("계속 있는 레포"));
+        assertThat(html).contains(digest.countLabel(), digest.dateLabel());
 
         // 화면에 나온 카드·한 줄의 순서와 종류
-        Matcher m = Pattern.compile("<li class=\"rank-item rank-item--(full|short)\" id=\"([^\"]+)\"")
+        Matcher m = Pattern.compile("<li class=\"rank-item rank-item--(full|short|stay)\" id=\"([^\"]+)\"")
                 .matcher(html);
         List<String> ids = new ArrayList<>();
         List<String> kinds = new ArrayList<>();
@@ -103,17 +113,22 @@ class ArchivePagesTest {
             ids.add(m.group(2));
             kinds.add(m.group(1));
         }
-        assertThat(ids)
-                .containsExactlyElementsOf(
-                        digest.top10().stream().map(RepoCardView::anchorId).toList());
-        assertThat(kinds)
-                .containsExactlyElementsOf(digest.top10().stream()
-                        .map(c -> c.kind() == CardKind.FULL ? "full" : "short")
-                        .toList());
-        assertThat(kinds).contains("full", "short"); // 카드와 한 줄이 섞여 있다
+        assertThat(ids).containsExactlyElementsOf(anchors(digest));
+        List<String> expectedKinds = new ArrayList<>(digest.newRepos().stream()
+                .map(c -> c.kind() == CardKind.SHORT ? "short" : "full")
+                .toList());
+        digest.stayRepos().forEach(l -> expectedKinds.add("stay"));
+        assertThat(kinds).containsExactlyElementsOf(expectedKinds);
+        assertThat(kinds).contains("full", "short", "stay"); // 카드와 한 줄이 섞여 있다
+        int stayAt = html.indexOf("계속 있는 레포");
+        for (RepoCardView c : digest.newRepos()) {
+            assertThat(html.indexOf("id=\"" + c.anchorId() + "\""))
+                    .as(c.anchorId())
+                    .isLessThan(stayAt);
+        }
 
         // 짧은 소개 한 줄: 순위 · 이름(GitHub 링크) · ★ 오늘 · 총. 소개 글·카드 링크는 없다.
-        for (RepoCardView c : digest.top10()) {
+        for (RepoCardView c : digest.newRepos()) {
             String block = cardBlock(html, c.anchorId());
             assertThat(rankChipText(block)).isEqualTo(c.rankLabel());
             assertThat(block)
@@ -124,14 +139,23 @@ class ArchivePagesTest {
                 assertThat(block).contains("href=\"" + c.repoPageUrl() + "\"", "이 레포의 지난 소개 →");
             }
         }
+        // 계속 있는 레포 한 줄: 순위 · 이름(GitHub 링크) · n일째 · 순위 변화 · 릴리스. 표정·스타 없음
+        for (StayLineView l : digest.stayRepos()) {
+            String block = cardBlock(html, l.anchorId());
+            assertThat(rankChipText(block)).isEqualTo(l.rankLabel());
+            assertThat(block)
+                    .contains("href=\"" + l.githubUrl() + "\"", l.dayLabel())
+                    .doesNotContain("★", "<img");
+        }
     }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
     @MethodSource("digest_화면")
-    void 유형_배지와_없어진_섹션과_연속_탑10_문구가_없다(String page, String scenario, String ignored) throws Exception {
+    void 유형_배지와_없어진_섹션과_연속_탑10_문구가_없다(String page, String scenario, String digestScenario) throws Exception {
         String html = render(page, scenario);
         assertThat(html)
                 .doesNotContain(
+                        "오늘의 탑10",
                         "새로 등장한 레포",
                         "계속 머무는 레포",
                         "아직 분석하지 못한",
@@ -142,8 +166,11 @@ class ArchivePagesTest {
                         "첫 등장",
                         "다시 등장",
                         "badge");
-        // "탑10"은 섹션 제목에만 (배지 "탑10" 없음)
-        assertThat(count(html, "탑10")).isEqualTo(1);
+        // "탑10"은 돌아온 안내(returnNote)에만 (배지 "탑10" 없음)
+        long notes = samples.digest(digestScenario).newRepos().stream()
+                .filter(c -> c.returnNote() != null)
+                .count();
+        assertThat(count(html, "탑10")).isEqualTo((int) notes);
     }
 
     @Test
@@ -155,12 +182,11 @@ class ArchivePagesTest {
                     .doesNotContain(
                             "badges",
                             "countSummary",
-                            "newRepos",
                             "streakLabel",
-                            "releaseLabel",
                             "changeSummary",
                             "top10Count",
-                            "newCount",
+                            "top10",
+                            "totalCount",
                             "stayingCount",
                             "unanalyzed",
                             "staying",
@@ -175,7 +201,7 @@ class ArchivePagesTest {
     @ValueSource(strings = {"full", "small"})
     void rankChange가_null인_카드에는_순위_변화_표기가_없다(String scenario) throws Exception {
         String html = render("archive-detail", scenario);
-        List<RepoCardView> cards = samples.digest(scenario).top10();
+        List<RepoCardView> cards = samples.digest(scenario).newRepos();
         assertThat(cards).anyMatch(c -> c.rankChange() == null);
         for (RepoCardView c : cards) {
             String block = cardBlock(html, c.anchorId());
@@ -190,16 +216,17 @@ class ArchivePagesTest {
     @Test
     void reason이_null인_카드는_왜_주목받나요와_근거가_없다() throws Exception {
         String html = render("archive-detail", "full");
-        List<RepoCardView> full = samples.digestFull().top10().stream()
-                .filter(c -> c.kind() == CardKind.FULL)
+        List<RepoCardView> full = samples.digestFull().newRepos().stream()
+                .filter(c -> c.kind() != CardKind.SHORT)
                 .toList();
         assertThat(full).anyMatch(c -> c.reason() == null);
         for (RepoCardView c : full) {
             String block = cardBlock(html, c.anchorId());
+            String title = c.kind() == CardKind.RETURN ? "그동안 바뀐 점" : "왜 주목받나요?";
             if (c.reason() == null) {
-                assertThat(block).doesNotContain("왜 주목받나요?", "근거:");
+                assertThat(block).doesNotContain("왜 주목받나요?", "그동안 바뀐 점", "근거:");
             } else {
-                assertThat(block).contains("왜 주목받나요?", c.reason(), "근거: " + c.evidenceText());
+                assertThat(block).contains(title, c.reason(), "근거: " + c.evidenceText());
             }
         }
     }
@@ -207,7 +234,7 @@ class ArchivePagesTest {
     @Test
     void 웹_전용_필드가_나오고_자세한_분석은_접혀_있다() throws Exception {
         String html = render("archive-detail", "full");
-        RepoCardView first = samples.digestFull().top10().getFirst();
+        RepoCardView first = samples.digestFull().newRepos().getFirst();
         String block = cardBlock(html, first.anchorId());
         assertThat(block).contains(first.hook(), first.oneLiner(), "쉽게 말하면", first.easyExplanation(), first.ageLabel());
         assertThat(block).contains("<summary>자세한 분석 펼치기</summary>");
@@ -234,11 +261,15 @@ class ArchivePagesTest {
     @MethodSource("digest_화면")
     void 모든_카드에_owner__name_앵커가_있다(String page, String scenario, String digestScenario) throws Exception {
         String html = render(page, scenario);
-        for (RepoCardView c : samples.digest(digestScenario).top10()) {
+        DigestView digest = samples.digest(digestScenario);
+        for (RepoCardView c : digest.newRepos()) {
             assertThat(c.anchorId()).isEqualTo(c.fullName().replace("/", "--"));
-            assertThat(count(html, "id=\"" + c.anchorId() + "\""))
-                    .as(c.anchorId())
-                    .isEqualTo(1);
+        }
+        for (StayLineView l : digest.stayRepos()) {
+            assertThat(l.anchorId()).isEqualTo(l.fullName().replace("/", "--"));
+        }
+        for (String anchorId : anchors(digest)) {
+            assertThat(count(html, "id=\"" + anchorId + "\"")).as(anchorId).isEqualTo(1);
         }
     }
 
@@ -297,7 +328,7 @@ class ArchivePagesTest {
             int at = html.indexOf("<a class=\"tnum\" href=\"" + item.url() + "\">" + item.dateLabel() + "</a>");
             assertThat(at).as(item.dateLabel()).isGreaterThan(prev);
             prev = at;
-            assertThat(html).contains(item.headline(), "레포 " + item.totalCount() + "개");
+            assertThat(html).contains(item.headline(), item.countLabel());
         }
         assertThat(html).doesNotContain("아직 보낸 메일이 없어요");
     }
@@ -385,8 +416,8 @@ class ArchivePagesTest {
     @Test
     void 소개_행이_없는_날은_섹션_대신_빈_날_문구다() throws Exception {
         String html = render("archive-detail", "no-rows");
-        assertThat(html).contains("오늘은 주울 게 없었어요", "오늘 주운 레포 0개");
-        assertThat(html).doesNotContain("오늘의 탑10");
+        assertThat(html).contains("오늘은 주울 게 없었어요", "오늘은 새 레포가 없어요");
+        assertThat(html).doesNotContain("오늘의 탑10", "새로 들어온 레포", "계속 있는 레포");
     }
 
     // ── 공통 머리·꼬리, lang, meta ──────────────────────────
@@ -424,22 +455,15 @@ class ArchivePagesTest {
         // FE-011(DEC-32): W1은 digest 조각 대신 latest 메일 모양 틀을 그린다
         String detail = render("archive-detail", "full");
         String home = render("home", "latest");
-        Element detailCards = digestCards(detail);
-        assertThat(detailCards.select("li.rank-item"))
-                .hasSize(samples.digestFull().top10().size());
+        DigestView full = samples.digestFull();
+        assertThat(Jsoup.parse(detail).select("section.digest li.rank-item"))
+                .hasSize(full.newRepos().size() + full.stayRepos().size());
         String date = samples.digestFull().dateLabel();
         assertThat(detail).contains("<h1 class=\"tnum\">" + date + "</h1>");
         assertThat(Jsoup.parse(home).select("section.digest, li.rank-item")).isEmpty();
     }
 
     // ── 도우미 ────────────────────────────────────────────
-
-    /** {@code section.digest} 안 "오늘의 탑10" 카드 목록 섹션. */
-    static Element digestCards(String html) {
-        Elements sections = Jsoup.parse(html).select("section.digest > section.section");
-        assertThat(sections).hasSize(1);
-        return sections.first();
-    }
 
     static int count(String text, String part) {
         int n = 0;

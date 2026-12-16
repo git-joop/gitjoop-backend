@@ -6,6 +6,7 @@ import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.ThemeView;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -23,8 +24,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * FE-010 수용 기준: 환영 메일의 구성·문구(04-ui-design.md §4.4·§8.3)와 디자인(DESIGN.md §8·§8.1). 정기 메일과 같은 판·머리·탑10
- * 조각·꼬리말을 쓰고, 머리 표정만 웃는 얼굴이며 미리보기 띠는 없다.
+ * FE-010 수용 기준: 환영 메일의 구성·문구(04-ui-design.md §4.4·§8.3)와 디자인(DESIGN.md §8·§8.1). 정기 메일과 같은 판·머리·본문
+ * 조각(FE-027: 새로 들어온 레포·계속 있는 레포)·꼬리말을 쓰고, 머리 표정만 웃는 얼굴이며 미리보기 띠는 없다.
  */
 class WelcomeMailDesignTest {
 
@@ -84,7 +85,7 @@ class WelcomeMailDesignTest {
         expected.add(THANKS);
         if (digest != null) {
             expected.add(LIKE_THIS);
-            expected.add("아래는 " + digest.dateLabel() + " 메일의 탑10이에요.");
+            expected.add("아래는 " + digest.dateLabel() + " 메일이에요.");
         } else {
             expected.add(NO_DIGEST_DAILY);
             expected.add(FIRST_MAIL);
@@ -95,8 +96,9 @@ class WelcomeMailDesignTest {
         return expected;
     }
 
+    /** 본문 조각(새로 들어온 레포·빈손 안내·계속 있는 레포)의 표: 구역 제목이 든 {@code <table>}. */
     static Element top10(Document doc) {
-        Element title = doc.selectFirst("td:matchesOwn(^오늘의 탑10$)");
+        Element title = doc.selectFirst("td:matchesOwn(^(새로 들어온 레포|계속 있는 레포)$)");
         return title == null ? null : title.closest("table");
     }
 
@@ -120,7 +122,7 @@ class WelcomeMailDesignTest {
         assertThat(preheader.text())
                 .isEqualTo(
                         hasDigest
-                                ? digest.dateLabel() + " 메일의 탑10을 담았어요. 매일 아침 8시에 이런 메일이 와요."
+                                ? digest.dateLabel() + " 메일을 담았어요. 매일 아침 8시에 이런 메일이 와요."
                                 : "매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.");
 
         Element intro = doc.selectFirst("p:matchesOwn(^" + THANKS + "$)").parent();
@@ -134,9 +136,11 @@ class WelcomeMailDesignTest {
                     "구독을 환영해요",
                     "수신 거부",
                     THANKS,
-                    "오늘의 탑10",
-                    digest.top10().getFirst().rankLabel(),
-                    digest.top10().getLast().fullName(),
+                    "새로 들어온 레포",
+                    digest.newRepos().getFirst().rankLabel(),
+                    digest.newRepos().getLast().fullName(),
+                    "계속 있는 레포",
+                    digest.stayRepos().getLast().fullName(),
                     "지난 메일 모아 보기 →",
                     "이 메일은 깃줍을 구독한 분께 보내요.",
                     "수신 거부");
@@ -225,7 +229,9 @@ class WelcomeMailDesignTest {
     @Test
     void 메일_앱이_지우는_요소가_없고_그림_규칙_6자리_색_13px_이상_102KB_미만을_지킨다() {
         DigestView full = MailDesignTest.allFull(samples.digestFull());
-        assertThat(full.top10()).allSatisfy(card -> assertThat(card.kind()).isEqualTo(CardKind.FULL));
+        assertThat(full.newRepos())
+                .hasSize(10)
+                .allSatisfy(card -> assertThat(card.kind()).isEqualTo(CardKind.FULL));
         List<String> mails = new ArrayList<>();
         for (DigestView digest : new DigestView[] {full, samples.digestPreview(), null}) {
             for (boolean previewMode : new boolean[] {false, true}) {
@@ -269,9 +275,13 @@ class WelcomeMailDesignTest {
         List<String> order = new ArrayList<>(expectedSentences(digest, previewMode));
         order.addFirst(UNSUBSCRIBE_URL);
         if (hasDigest) {
-            order.add("━━ 오늘의 탑10 ━━");
-            for (RepoCardView card : digest.top10()) {
+            order.add("━━ 새로 들어온 레포 ━━");
+            for (RepoCardView card : digest.newRepos()) {
                 order.add(card.fullName());
+            }
+            order.add("━━ 계속 있는 레포 ━━");
+            for (StayLineView line : digest.stayRepos()) {
+                order.add(line.fullName());
             }
         }
         order.add("지난 메일 모아 보기 → " + BASE + "/archive/dates");
@@ -282,14 +292,17 @@ class WelcomeMailDesignTest {
             String regular = daily("mail/daily.txt", digest, REAL);
             assertThat(section(text)).isEqualTo(section(regular));
         } else {
-            assertThat(text).doesNotContain("오늘의 탑10").doesNotContain("★");
+            assertThat(text)
+                    .doesNotContain("새로 들어온 레포")
+                    .doesNotContain("계속 있는 레포")
+                    .doesNotContain("★");
         }
         assertThat(text).doesNotContain("<").doesNotContain(PREVIEW_STRIP);
     }
 
-    /** 텍스트 버전의 탑10 부분: 구역 제목부터 꼬리말 구분선 앞까지. */
+    /** 텍스트 버전의 본문 부분: 첫 구역 제목부터 꼬리말 구분선 앞까지. */
     static String section(String text) {
-        int start = text.indexOf("━━ 오늘의 탑10 ━━");
+        int start = text.indexOf("━━ 새로 들어온 레포 ━━");
         int end = text.indexOf("──────────");
         assertThat(start).isNotNegative();
         return text.substring(start, end);

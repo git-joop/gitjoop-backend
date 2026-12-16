@@ -45,7 +45,8 @@ class HomePageTest {
             "언제 오나요?",
             "매일 아침 8시(KST)에 와요. Trending 수집에 실패한 날은 오지 않아요.",
             "어떤 레포를 소개하나요?",
-            "그날 GitHub Trending(전체 언어, 일간) 1~10위예요.",
+            "그날 GitHub Trending(전체 언어, 일간) 1~10위 중 새로 들어온 레포를 자세히 소개해요. 7일 넘게 빠졌다가 돌아온 레포도 새로 들어온 레포예요. "
+                    + "계속 있는 레포는 며칠째인지와 순위 변화를 한 줄로 알려 드려요.",
             "글은 누가 쓰나요?",
             "README와 릴리스 노트를 바탕으로 AI가 써요. 순위와 스타 수는 GitHub에서 그대로 가져와요. AI 글에는 틀린 내용이 있을 수 있어요.",
             "그만 받고 싶으면요?",
@@ -116,7 +117,7 @@ class HomePageTest {
         assertThat(steps.parent().select("ol.steps > li"))
                 .extracting(Element::text)
                 .containsExactly(
-                        "01 매일 아침 탑10 메일 매일 아침 8시(KST)에 그날 GitHub Trending 1~10위를 메일로 보내 드려요.",
+                        "01 매일 아침 탑10 메일 매일 아침 8시(KST)에 그날 GitHub Trending 1~10위 중 새로 들어온 레포는 자세히, 계속 있는 레포는 한 줄로 보내 드려요.",
                         "02 쉬운 한국어 설명과 주목받는 이유 무슨 레포인지, 왜 지금 뜨는지 README와 릴리스 노트를 바탕으로 짧게 알려 드려요.",
                         "03 웹 아카이브의 자세한 분석 지난 메일과 레포별 자세한 분석은 웹 아카이브에서 언제든 볼 수 있어요.");
         Elements dl = faq.parent().select("dl");
@@ -195,7 +196,9 @@ class HomePageTest {
             Element title = one(item, "a.mail-frame__hook");
             assertThat(title.attr("href")).isEqualTo(card.detailUrl());
             assertThat(title.text()).isEqualTo(card.hook() == null ? card.fullName() : card.hook());
-            assertThat(item.select(".mail-frame__line").text()).isEqualTo(card.hook() == null ? "" : card.oneLiner());
+            assertThat(item.select(".mail-frame__line").text())
+                    .isEqualTo(card.oneLiner() == null ? "" : card.oneLiner());
+            assertThat(item.select(".tag").text()).isEqualTo(card.entryTag() == null ? "" : card.entryTag());
         }
         Element more = one(frame, "a.mail-frame__more-link");
         assertThat(more.text()).isEqualTo(digest.dateLabel() + " 메일 전체 보기 →");

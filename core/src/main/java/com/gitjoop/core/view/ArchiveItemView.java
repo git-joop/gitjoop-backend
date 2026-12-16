@@ -8,5 +8,4 @@ public record ArchiveItemView(
         String dateLabel,
         String url,
         @Nullable String headline,
-        String countLabel,
-        int totalCount) {}
+        String countLabel) {}

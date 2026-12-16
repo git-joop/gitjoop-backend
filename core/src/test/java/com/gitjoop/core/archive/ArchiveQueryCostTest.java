@@ -195,8 +195,7 @@ class ArchiveQueryCostTest {
                         d.dateLabel(),
                         "/archive/" + d.date(),
                         d.preheader(),
-                        DisplayText.archiveCountLabel(d.newCount()),
-                        d.totalCount()))
+                        DisplayText.archiveCountLabel(d.newCount())))
                 .toList();
     }
 
@@ -225,7 +224,6 @@ class ArchiveQueryCostTest {
                 .anyMatch("오늘 탑10은 모두 계속 있던 레포예요"::equals)
                 .anyMatch(h -> h != null && h.contains(" hook "))
                 .noneMatch(h -> h != null && h.startsWith("저장된"));
-        assertThat(actual).extracting(ArchiveItemView::totalCount).contains(0, 1, 10);
         assertThat(actual).extracting(ArchiveItemView::countLabel).contains("새 레포 없음", "새 레포 1개");
     }
 
@@ -271,7 +269,7 @@ class ArchiveQueryCostTest {
         DigestView digest = digests.build(run);
         List<String> sql = List.copyOf(SqlRecorder.SQL);
 
-        assertThat(digest.top10().getFirst().evidenceText()).isEqualTo("v2.0.0 릴리스 (10/1), README 업데이트");
+        assertThat(digest.newRepos().getFirst().evidenceText()).isEqualTo("v2.0.0 릴리스 (10/1), README 업데이트");
         assertThat(sql).as("릴리스는 읽음").anyMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
         assertThat(sql)
                 .as("body 칸 없음")
@@ -298,7 +296,7 @@ class ArchiveQueryCostTest {
         SqlRecorder.SQL.clear();
         DigestView digest = digests.build(run);
 
-        assertThat(digest.top10()).extracting(c -> c.evidenceText()).containsExactly("저장된 근거", "README 업데이트");
+        assertThat(digest.newRepos()).extracting(c -> c.evidenceText()).containsExactly("저장된 근거", "README 업데이트");
         assertThat(SqlRecorder.SQL).noneMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
     }
 }

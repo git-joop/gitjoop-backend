@@ -39,9 +39,6 @@ public class DigestAssembler {
                 .filter(row -> !row.newEntry())
                 .map(row -> stayLine(row, date))
                 .toList();
-        List<RepoCardView> top10 = sorted.stream()
-                .map(row -> row.newEntry() ? top10Card(card(row, date)) : stayCard(row, date))
-                .toList();
         DigestRow topNew =
                 sorted.stream().filter(DigestRow::newEntry).findFirst().orElse(null);
         int newCount = newRepos.size();
@@ -66,9 +63,7 @@ public class DigestAssembler {
                 stayRepos,
                 newRepos.isEmpty() && !stayRepos.isEmpty() ? MoleFace.EMPTY_HANDED : null,
                 baseUrl + "/archive/dates",
-                pageUrl(date),
-                top10.size(),
-                top10);
+                pageUrl(date));
     }
 
     public static @Nullable String preheader(
@@ -110,40 +105,6 @@ public class DigestAssembler {
     public RepoCardView card(DigestRow row, LocalDate date) {
         CardKind kind = kindOf(row.volume());
         return card(row, date, kind, face(row.rank(), row.entryKind()), entryTag(row.entryKind()));
-    }
-
-    public static RepoCardView top10Card(RepoCardView card) {
-        if (card.kind() != CardKind.RETURN) {
-            return card;
-        }
-        return new RepoCardView(
-                CardKind.FULL,
-                card.fullName(),
-                card.githubUrl(),
-                card.anchorId(),
-                card.detailUrl(),
-                card.repoPageUrl(),
-                card.rank(),
-                card.rankLabel(),
-                card.rankChange(),
-                card.trend(),
-                card.face(),
-                card.entryTag(),
-                card.todayStars(),
-                card.totalStars(),
-                card.ageLabel(),
-                card.hook(),
-                card.oneLiner(),
-                card.returnNote(),
-                card.easyExplanation(),
-                card.reason(),
-                card.evidenceText(),
-                card.detail(),
-                card.detailView());
-    }
-
-    private RepoCardView stayCard(DigestRow row, LocalDate date) {
-        return card(row, date, CardKind.SHORT, null, null);
     }
 
     private StayLineView stayLine(DigestRow row, LocalDate date) {

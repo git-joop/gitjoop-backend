@@ -10,7 +10,7 @@
 </head>
 <body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['bg']};color:${theme.light['text']};font-family:${theme.fontMail};|"><div
       th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['bg']};|"
-      ><th:block th:if="${digest != null}" th:text="|${digest.dateLabel} 메일의 탑10을 담았어요. 매일 아침 8시에 이런 메일이 와요.|">숨은 미리보기 문구</th:block><th:block
+      ><th:block th:if="${digest != null}" th:text="|${digest.dateLabel} 메일을 담았어요. 매일 아침 8시에 이런 메일이 와요.|">숨은 미리보기 문구</th:block><th:block
       th:if="${digest == null}">매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.</th:block></div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
        th:style="|width:100%;background-color:${theme.light['bg']};|" th:attr="bgcolor=${theme.light['bg']}">
@@ -57,7 +57,7 @@
                   <p style="margin:0;">구독해 주셔서 고마워요.</p>
                   <th:block th:if="${digest != null}">
                   <p style="margin:0;">매일 아침 8시(KST)에 아래와 같은 메일이 와요.</p>
-                  <p style="margin:0;" th:text="|아래는 ${digest.dateLabel} 메일의 탑10이에요.|">아래는 12월 7일 (월) 메일의 탑10이에요.</p>
+                  <p style="margin:0;" th:text="|아래는 ${digest.dateLabel} 메일이에요.|">아래는 12월 7일 (월) 메일이에요.</p>
                   </th:block>
                   <th:block th:if="${digest == null}">
                   <p style="margin:0;">매일 아침 8시(KST)에 GitHub Trending 탑10을 한국어로 보내 드려요.</p>
@@ -72,7 +72,7 @@
                     th:attr="bgcolor=${theme.light['paper']}">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
-                      <td th:replace="~{mail/fragments/cards.html :: top10(${digest})}">오늘의 탑10</td>
+                      <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 레포 · 계속 있는 레포</td>
                     </tr>
                   </table>
                 </td>

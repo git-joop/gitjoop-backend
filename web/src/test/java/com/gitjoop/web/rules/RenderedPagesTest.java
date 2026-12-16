@@ -327,7 +327,7 @@ class RenderedPagesTest {
         out.add(render("W8 아카이브(list)", "/archive/dates", get("/archive/dates")));
         given(archive.archive()).willReturn(archives.archive("empty"));
         out.add(render("W8 아카이브(empty)", "/archive/dates", get("/archive/dates")));
-        for (String s : List.of("full", "preview", "small")) {
+        for (String s : List.of("full", "preview", "small", "empty-handed")) {
             given(archive.digest(any())).willReturn(Optional.of(samples.digest(s)));
             out.add(render("W9 날짜별(" + s + ")", "/archive/{date}", get("/archive/2025-11-25")));
         }

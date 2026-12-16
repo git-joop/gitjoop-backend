@@ -570,7 +570,7 @@ class AdminQueryServiceTest {
 
         assertThat(service.mailDigest(DAY)).hasValueSatisfying(d -> {
             assertThat(d.date()).isEqualTo(DAY);
-            assertThat(d.top10()).hasSize(10);
+            assertThat(d.newRepos()).hasSize(10);
         });
         assertThat(service.mailDigest(DAY.minusDays(1))).isEmpty();
         assertThat(service.mailDigest(DAY.minusDays(2))).isEmpty();

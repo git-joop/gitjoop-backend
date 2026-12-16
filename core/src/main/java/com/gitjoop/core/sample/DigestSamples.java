@@ -4,7 +4,6 @@ import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
-import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
@@ -13,8 +12,6 @@ import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.StayLineView;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -110,42 +107,12 @@ public final class DigestSamples {
 
     private List<Stay> fullStay() {
         return List.of(
-                new Stay(
-                        2,
-                        "bigcorp/fast-db",
-                        "▼1",
-                        RankTrend.DOWN,
-                        "+2,812",
-                        "88.1k",
-                        "5년 차",
-                        "4일째",
-                        "1위→2위",
-                        "v2.1.0 릴리스"),
-                new Stay(4, "solo/tiny-ui", "–", RankTrend.SAME, "+980", "3,321", "1년 차", "2일째", "순위 그대로", null),
-                new Stay(6, "classic/steady", null, null, "+2,104", "88.1k", "6년 차", "6일째", null, null),
-                new Stay(7, "data/csv-kit", "▲2", RankTrend.UP, "+520", "9,999", "7개월 차", "3일째", "9위→7위", null),
-                new Stay(
-                        9,
-                        "giant/framework",
-                        "▼1",
-                        RankTrend.DOWN,
-                        "+410",
-                        "1000.0k",
-                        "9년 차",
-                        "5일째",
-                        "8위→9위",
-                        "v10.0.0 릴리스"),
-                new Stay(
-                        10,
-                        "newbie/ai-review",
-                        "▼3",
-                        RankTrend.DOWN,
-                        "+380",
-                        "5,678",
-                        "생긴 지 6일",
-                        "2일째",
-                        "7위→10위",
-                        null));
+                new Stay(2, "bigcorp/fast-db", "4일째", "1위→2위", "v2.1.0 릴리스"),
+                new Stay(4, "solo/tiny-ui", "2일째", "순위 그대로", null),
+                new Stay(6, "classic/steady", "6일째", null, null),
+                new Stay(7, "data/csv-kit", "3일째", "9위→7위", null),
+                new Stay(9, "giant/framework", "5일째", "8위→9위", "v10.0.0 릴리스"),
+                new Stay(10, "newbie/ai-review", "2일째", "7위→10위", null));
     }
 
     private List<RepoCardView> smallNew() {
@@ -181,55 +148,30 @@ public final class DigestSamples {
 
     private List<Stay> smallStay() {
         return List.of(
-                new Stay(2, "acme/turbo-lint", "▼1", RankTrend.DOWN, "+3,412", "45.2k", "4년 차", "2일째", "1위→2위", null),
-                new Stay(
-                        4,
-                        "bigcorp/fast-db",
-                        "▼2",
-                        RankTrend.DOWN,
-                        "+2,812",
-                        "88.1k",
-                        "5년 차",
-                        "5일째",
-                        "2위→4위",
-                        "v2.1.0 릴리스"),
-                new Stay(5, "solo/tiny-ui", "–", RankTrend.SAME, "+980", "3,321", "1년 차", "3일째", "순위 그대로", null),
-                new Stay(7, "classic/steady", null, null, "+2,104", "88.1k", "6년 차", "7일째", null, null),
-                new Stay(9, "data/csv-kit", "▼2", RankTrend.DOWN, "+520", "9,999", "7개월 차", "4일째", "7위→9위", null),
-                new Stay(
-                        10, "giant/framework", "▼1", RankTrend.DOWN, "+410", "1000.0k", "9년 차", "6일째", "9위→10위", null));
+                new Stay(2, "acme/turbo-lint", "2일째", "1위→2위", null),
+                new Stay(4, "bigcorp/fast-db", "5일째", "2위→4위", "v2.1.0 릴리스"),
+                new Stay(5, "solo/tiny-ui", "3일째", "순위 그대로", null),
+                new Stay(7, "classic/steady", "7일째", null, null),
+                new Stay(9, "data/csv-kit", "4일째", "7위→9위", null),
+                new Stay(10, "giant/framework", "6일째", "9위→10위", null));
     }
 
     private List<Stay> emptyHandedStay() {
         return List.of(
-                new Stay(1, "acme/turbo-lint", "–", RankTrend.SAME, "+3,012", "48.6k", "4년 차", "3일째", "순위 그대로", null),
-                new Stay(
-                        2,
-                        "bigcorp/fast-db",
-                        "▲2",
-                        RankTrend.UP,
-                        "+2,512",
-                        "90.6k",
-                        "5년 차",
-                        "6일째",
-                        "4위→2위",
-                        "v2.2.0 릴리스"),
-                new Stay(3, "team/doc-gen", "–", RankTrend.SAME, "+1,020", "13.4k", "2년 차", "2일째", "순위 그대로", null),
-                new Stay(4, "solo/tiny-ui", "▲1", RankTrend.UP, "+880", "4,301", "1년 차", "4일째", "5위→4위", null),
-                new Stay(5, "web/fast-router", "–", RankTrend.SAME, "+700", "20.8k", "3년 차", "2일째", "순위 그대로", null),
-                new Stay(6, "classic/steady", "▲1", RankTrend.UP, "+1,904", "90.2k", "6년 차", "8일째", "7위→6위", null),
-                new Stay(7, "maker/pixel-art", "▲1", RankTrend.UP, "+600", "1,890", "생긴 지 13일", "2일째", "8위→7위", null),
-                new Stay(8, "data/csv-kit", "▲1", RankTrend.UP, "+480", "10.5k", "7개월 차", "5일째", "9위→8위", null),
-                new Stay(9, "giant/framework", "▲1", RankTrend.UP, "+400", "1000.4k", "9년 차", "7일째", "10위→9위", null),
-                new Stay(10, "newbie/ai-review", null, null, "+350", "6,028", "생긴 지 7일", "3일째", null, null));
+                new Stay(1, "acme/turbo-lint", "3일째", "순위 그대로", null),
+                new Stay(2, "bigcorp/fast-db", "6일째", "4위→2위", "v2.2.0 릴리스"),
+                new Stay(3, "team/doc-gen", "2일째", "순위 그대로", null),
+                new Stay(4, "solo/tiny-ui", "4일째", "5위→4위", null),
+                new Stay(5, "web/fast-router", "2일째", "순위 그대로", null),
+                new Stay(6, "classic/steady", "8일째", "7위→6위", null),
+                new Stay(7, "maker/pixel-art", "2일째", "8위→7위", null),
+                new Stay(8, "data/csv-kit", "5일째", "9위→8위", null),
+                new Stay(9, "giant/framework", "7일째", "10위→9위", null),
+                new Stay(10, "newbie/ai-review", "3일째", null, null));
     }
 
     private DigestView digest(boolean preview, List<RepoCardView> newRepos, List<Stay> stays) {
         List<StayLineView> stayRepos = stays.stream().map(this::line).toList();
-        List<RepoCardView> top10 = new ArrayList<>(
-                newRepos.stream().map(DigestAssembler::top10Card).toList());
-        stays.stream().map(this::stayCard).forEach(top10::add);
-        top10.sort(Comparator.comparingInt(RepoCardView::rank));
         int newCount = newRepos.size();
         String head = "[깃줍] 11/25 ";
         return new DigestView(
@@ -245,9 +187,7 @@ public final class DigestSamples {
                 stayRepos,
                 newCount == 0 && !stayRepos.isEmpty() ? MoleFace.EMPTY_HANDED : null,
                 baseUrl + "/archive/dates",
-                baseUrl + "/archive/" + DATE,
-                top10.size(),
-                List.copyOf(top10));
+                baseUrl + "/archive/" + DATE);
     }
 
     private static String preheader(RepoCardView top) {
@@ -266,11 +206,6 @@ public final class DigestSamples {
                 s.dayLabel(),
                 s.rankMove(),
                 s.releaseLabel());
-    }
-
-    private RepoCardView stayCard(Stay s) {
-        return shortLine(
-                s.rank(), s.rankChange(), s.trend(), null, null, s.todayStars(), s.totalStars(), s.age(), s.fullName());
     }
 
     private RepoCardView full(
@@ -404,11 +339,6 @@ public final class DigestSamples {
     private record Stay(
             int rank,
             String fullName,
-            @Nullable String rankChange,
-            @Nullable RankTrend trend,
-            String todayStars,
-            String totalStars,
-            String age,
             String dayLabel,
             @Nullable String rankMove,
             @Nullable String releaseLabel) {}

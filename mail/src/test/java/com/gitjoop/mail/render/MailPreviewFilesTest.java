@@ -31,7 +31,7 @@ class MailPreviewFilesTest {
         MailTemplateRenderer renderer = new MailTemplateRenderer();
         Path dir = Path.of("build", "mail-preview");
         Files.createDirectories(dir);
-        for (String scenario : new String[] {"full", "preview", "small"}) {
+        for (String scenario : new String[] {"full", "preview", "small", "empty-handed"}) {
             Map<String, Object> model = Map.of(
                     "digest",
                     samples.digest(scenario),

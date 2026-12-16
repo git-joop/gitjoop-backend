@@ -187,7 +187,7 @@ class ArchiveQueryServiceTest {
     void 공개된_날만_조회되고_미리보기로_보낸_날도_조회된다() {
         assertThat(service.digest(nov(20))).get().satisfies(dg -> {
             assertThat(dg.preview()).isTrue();
-            assertThat(dg.top10()).extracting(RepoCardView::fullName).containsExactly("o/a");
+            assertThat(dg.newRepos()).extracting(RepoCardView::fullName).containsExactly("o/a");
         });
         assertThat(service.digest(nov(24))).isPresent();
         assertThat(service.digest(nov(25))).isPresent();
@@ -208,7 +208,7 @@ class ArchiveQueryServiceTest {
         assertThat(item24.dateLabel()).isEqualTo("11월 24일 (화)");
         assertThat(item24.url()).isEqualTo("/archive/2026-11-24");
         assertThat(item24.headline()).isEqualTo("b hook 2026-11-24");
-        assertThat(item24.totalCount()).isEqualTo(2);
+        assertThat(item24.countLabel()).isEqualTo("새 레포 2개");
         assertThat(archive.items().getFirst().headline()).isEqualTo("오늘의 새 레포: o/b");
     }
 
@@ -221,21 +221,21 @@ class ArchiveQueryServiceTest {
     void 날짜별_digest는_그날_Trending_값과_근거_문구와_릴리스를_쓴다() {
         DigestView d24 = service.digest(nov(24)).orElseThrow();
         assertThat(d24.subject()).isEqualTo("[깃줍] 11/24 오늘 주운 레포 2개");
-        RepoCardView b24 = d24.top10().getFirst();
+        RepoCardView b24 = d24.newRepos().getFirst();
         assertThat(b24.kind()).isEqualTo(CardKind.FULL);
         assertThat(b24.todayStars()).isEqualTo("+3,020");
         assertThat(b24.totalStars()).isEqualTo("12.4k");
         assertThat(b24.reason()).isEqualTo("v2.0이 나왔어요");
         assertThat(b24.evidenceText()).isEqualTo("v2.0.0 릴리스 (11/24), README 업데이트");
-        assertThat(d24.top10()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a");
-        assertThat(d24.top10()).extracting(RepoCardView::kind).containsExactly(CardKind.FULL, CardKind.SHORT);
+        assertThat(d24.newRepos()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a");
+        assertThat(d24.newRepos()).extracting(RepoCardView::kind).containsExactly(CardKind.FULL, CardKind.SHORT);
 
         DigestView d25 = service.digest(nov(25)).orElseThrow();
-        assertThat(d25.top10()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a", "o/d");
-        assertThat(d25.top10())
+        assertThat(d25.newRepos()).extracting(RepoCardView::fullName).containsExactly("o/b", "o/a", "o/d");
+        assertThat(d25.newRepos())
                 .extracting(RepoCardView::kind)
                 .containsExactly(CardKind.SHORT, CardKind.FULL, CardKind.SHORT);
-        RepoCardView a25 = d25.top10().get(1);
+        RepoCardView a25 = d25.newRepos().get(1);
         assertThat(a25.hook()).as("final_volume이 없으면 현재 분량").isEqualTo("a hook 2026-11-25");
         assertThat(a25.ageLabel()).isEqualTo("4년 차");
     }
@@ -272,7 +272,7 @@ class ArchiveQueryServiceTest {
                 "줄글",
                 a.getId());
 
-        RepoCardView w9 = service.digest(nov(25)).orElseThrow().top10().get(1);
+        RepoCardView w9 = service.digest(nov(25)).orElseThrow().newRepos().get(1);
         RepoCardView w10 =
                 service.repoPage("o", "a").orElseThrow().latestDetail().card();
 
@@ -454,7 +454,6 @@ class ArchiveQueryServiceTest {
         assertThat(items.get(1).date()).isEqualTo(nov(27));
         assertThat(items.get(1).countLabel()).isEqualTo("새 레포 없음");
         assertThat(items.get(1).headline()).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
-        assertThat(items.get(1).totalCount()).isEqualTo(2);
         assertThat(items.get(2).countLabel()).isEqualTo("새 레포 3개");
         for (ArchiveItemView item : items) {
             DigestView digest = service.digest(item.date()).orElseThrow();

@@ -42,8 +42,6 @@ class SampleViewsTest {
         assertThat(d.newCount()).isEqualTo(4);
         assertThat(d.preview()).isFalse();
         assertThat(d.emptyHandedFace()).isNull();
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.totalCount()).isEqualTo(10);
     }
 
     @Test
@@ -175,7 +173,6 @@ class SampleViewsTest {
         assertThat(d.newRepos().subList(1, 4))
                 .allSatisfy(c -> assertThat(c.hook()).isNull());
         assertThat(d.stayRepos()).hasSize(6);
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
     }
 
     @Test
@@ -191,7 +188,6 @@ class SampleViewsTest {
         assertThat(d.emptyHandedFace()).isEqualTo(MoleFace.EMPTY_HANDED);
         assertThat(d.empty()).isFalse();
         assertThat(d.hasNew()).isFalse();
-        assertThat(d.top10()).hasSize(10);
     }
 
     @Test

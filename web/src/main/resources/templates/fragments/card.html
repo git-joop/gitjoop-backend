@@ -4,9 +4,11 @@
 <li class="rank-item rank-item--full" th:fragment="full-card(card)" th:id="${card.anchorId}">
     <span th:replace="~{fragments/rank :: rank(${card})}"></span>
     <article class="rank-item__body card">
-        <p class="card__change small" th:if="${card.rankChange != null}"><span th:replace="~{fragments/rank :: rank-change(${card})}"></span></p>
+        <p class="card__change small" th:if="${card.rankChange != null}"><span th:replace="~{fragments/rank :: rank-change(${card})}"></span><span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span></p>
+        <th:block th:if="${card.rankChange == null}"><p class="card__change small" th:if="${card.entryTag != null}"><span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span></p></th:block>
         <h3 class="card__hook pre-line" th:if="${card.hook != null}" th:classappend="${card.lead} ? 'card__hook--lead' : ''" th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</h3>
-        <p class="card__repo"><a class="card__name" th:href="${card.githubUrl}" th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
+        <p class="card__repo" th:if="${card.hook != null}"><a class="card__name" th:href="${card.githubUrl}" th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
+        <h3 class="card__repo card__repo--title" th:if="${card.hook == null}"><a class="card__name" th:href="${card.githubUrl}" th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></h3>
         <p class="muted small tnum"
            th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}${card.ageLabel != null ? ' · ' + card.ageLabel : ''}|">★ 오늘 +1,234 · 총 5,678 · 생긴 지 6일</p>
         <th:block th:replace="~{fragments/card :: intro-body(${card})}"></th:block>
@@ -18,8 +20,17 @@
     <span th:replace="~{fragments/rank :: rank(${card})}"></span>
     <div class="rank-item__body short-row">
         <span th:replace="~{fragments/rank :: rank-change(${card})}"></span>
+        <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
         <a class="card__name" th:href="${card.githubUrl}" th:text="${card.fullName}">owner/repo-a</a>
         <span class="small tnum" th:text="|★ 오늘 ${card.todayStars} · 총 ${card.totalStars}|">★ 오늘 +2,104 · 총 45.2k</span>
+    </div>
+</li>
+
+<li class="rank-item rank-item--stay" th:fragment="stay-line(line)" th:id="${line.anchorId}">
+    <span th:replace="~{fragments/rank :: stay-rank(${line})}"></span>
+    <div class="rank-item__body stay-row">
+        <a class="card__name" th:href="${line.githubUrl}" th:text="${line.fullName}">owner/repo-a</a>
+        <span class="stay-row__meta small tnum"><th:block th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block th:if="${line.releaseLabel != null}"> · <span th:replace="~{fragments/rank :: tag(${line.releaseLabel})}"></span></th:block></span>
     </div>
 </li>
 
@@ -30,12 +41,13 @@
 
 <th:block th:fragment="intro-body(card)">
     <p class="pre-line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
+    <p class="pre-line" th:if="${card.returnNote != null}" th:text="${card.returnNote}">12/1 이후 2번째로 탑10에 돌아왔어요.</p>
     <div class="intro-easy" th:if="${card.easyExplanation != null}">
         <h4>쉽게 말하면</h4>
         <p class="pre-line" th:text="${card.easyExplanation}">동료에게 리뷰를 부탁하듯 …</p>
     </div>
     <div class="intro-reason" th:if="${card.reason != null}">
-        <h4>왜 주목받나요?</h4>
+        <h4 th:text="${card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</h4>
         <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
         <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
     </div>

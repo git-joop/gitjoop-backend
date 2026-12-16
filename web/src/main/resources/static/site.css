@@ -291,6 +291,55 @@
     color: var(--text-muted);
 }
 
+.stay-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+}
+
+.stay-row__meta {
+    color: var(--text-muted);
+}
+
+.card__repo--title {
+    font-size: 1rem;
+}
+
+.tag {
+    display: inline-block;
+    padding: 0 0.5em;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.card__change .rank-change + .tag {
+    margin-left: var(--space-2);
+}
+
+.mail-frame__body .tag {
+    margin-right: var(--space-2);
+}
+
+.empty-handed {
+    text-align: center;
+}
+
+.empty-handed .mascot {
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.empty-handed__title {
+    margin-bottom: var(--space-1);
+    font-weight: 700;
+}
+
 .row {
     display: flex;
     flex-wrap: wrap;

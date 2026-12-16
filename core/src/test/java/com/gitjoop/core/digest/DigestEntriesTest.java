@@ -127,25 +127,6 @@ class DigestEntriesTest {
     }
 
     @Test
-    void 옛_top10은_모든_행을_순위순으로_싣고_계속_있는_레포는_SHORT_카드다() {
-        DigestView d = assembler.assemble(DAY, false, threeNewSevenStay(), "o/a");
-
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.totalCount()).isEqualTo(10);
-        assertThat(d.top10().get(1).kind()).isEqualTo(CardKind.SHORT);
-        assertThat(d.top10().get(1).fullName()).isEqualTo("o/s2");
-        assertThat(d.top10().get(1).entryTag()).isNull();
-        assertThat(d.top10().get(1).face())
-                .as("계속 있는 레포 카드는 표정 없음(gitjoop-docs#248)")
-                .isNull();
-        assertThat(d.top10()).filteredOn(c -> c.face() == null).hasSize(7);
-        assertThat(d.top10().get(2).kind())
-                .as("다시 돌아온 소개는 옛 top10에서 지금처럼 전체 소개 카드")
-                .isEqualTo(CardKind.FULL);
-        assertThat(d.top10().get(2).returnNote()).isEqualTo(d.newRepos().get(1).returnNote());
-    }
-
-    @Test
     void 새로_들어온_레포_중_최고_순위가_짧은_소개면_오늘의_새_레포_문구() {
         List<DigestRow> rows =
                 List.of(stay("s1", 1, 1), first("b", 2, IntroVolume.SHORT), first("c", 3, IntroVolume.FULL));

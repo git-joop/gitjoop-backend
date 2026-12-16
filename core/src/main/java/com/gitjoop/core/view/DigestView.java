@@ -17,9 +17,7 @@ public record DigestView(
         List<StayLineView> stayRepos,
         @Nullable MoleFace emptyHandedFace,
         String archiveUrl,
-        String pageUrl,
-        int totalCount,
-        List<RepoCardView> top10) {
+        String pageUrl) {
 
     public boolean empty() {
         return newRepos.isEmpty() && stayRepos.isEmpty();

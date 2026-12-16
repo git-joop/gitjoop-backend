@@ -19,6 +19,7 @@ import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.support.MailTestSupport;
@@ -93,7 +94,8 @@ class WelcomeMailSenderTest {
     }
 
     static DigestView allFull(DigestView d) {
-        List<RepoCardView> full = d.top10().stream().filter(RepoCardView::full).toList();
+        List<RepoCardView> full =
+                d.newRepos().stream().filter(RepoCardView::full).toList();
         List<RepoCardView> ten = new ArrayList<>();
         for (int i = 0; i < 10; i++) {
             ten.add(full.get(i % full.size()));
@@ -105,15 +107,13 @@ class WelcomeMailSenderTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                d.newCount(),
-                d.countLabel(),
-                d.newRepos(),
-                d.stayRepos(),
-                d.emptyHandedFace(),
-                d.archiveUrl(),
-                d.pageUrl(),
                 10,
-                ten);
+                d.countLabel(),
+                ten,
+                List.of(),
+                null,
+                d.archiveUrl(),
+                d.pageUrl());
     }
 
     @Test
@@ -133,21 +133,24 @@ class WelcomeMailSenderTest {
         Document html = Jsoup.parse(mail.html());
         String body = html.body().text();
         assertThat(body)
-                .contains(digest.top10().getFirst().hook())
+                .contains(digest.newRepos().getFirst().hook())
                 .contains("구독해 주셔서 고마워요.")
                 .contains("매일 아침 8시(KST)에 아래와 같은 메일이 와요.")
-                .contains("아래는 " + digest.dateLabel() + " 메일의 탑10이에요.")
-                .contains(digest.dateLabel() + " 메일의 탑10을 담았어요. 매일 아침 8시에 이런 메일이 와요.")
+                .contains("아래는 " + digest.dateLabel() + " 메일이에요.")
+                .contains(digest.dateLabel() + " 메일을 담았어요. 매일 아침 8시에 이런 메일이 와요.")
                 .doesNotContain("첫 메일이 나가면")
                 .doesNotContain(PREVIEW_SENTENCE);
         assertThat(html.select("a[href=" + UNSUBSCRIBE_URL + "]")).hasSize(2);
-        for (RepoCardView card : digest.top10()) {
+        for (RepoCardView card : digest.newRepos()) {
             assertThat(body).contains(card.fullName());
+        }
+        for (StayLineView line : digest.stayRepos()) {
+            assertThat(body).contains(line.fullName());
         }
         assertThat(html.title()).isEqualTo("[깃줍] 구독을 환영해요");
         assertThat(mail.text())
-                .contains(digest.top10().getFirst().hook())
-                .contains("아래는 " + digest.dateLabel() + " 메일의 탑10이에요.");
+                .contains(digest.newRepos().getFirst().hook())
+                .contains("아래는 " + digest.dateLabel() + " 메일이에요.");
         assertThat(count(mail.text(), UNSUBSCRIBE_URL)).isEqualTo(2);
     }
 
@@ -162,9 +165,9 @@ class WelcomeMailSenderTest {
                 .contains("매일 아침 8시(KST)에 GitHub Trending 탑10을 한국어로 보내 드려요.")
                 .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
                 .contains("매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.")
-                .doesNotContain("메일의 탑10이에요")
-                .doesNotContain(samples.digestFull().top10().getFirst().hook());
-        assertThat(mail.text()).contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.").doesNotContain("메일의 탑10이에요");
+                .doesNotContain("메일이에요")
+                .doesNotContain(samples.digestFull().newRepos().getFirst().hook());
+        assertThat(mail.text()).contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.").doesNotContain("메일이에요");
         assertThat(count(mail.html(), "href=\"" + UNSUBSCRIBE_URL + "\"")).isEqualTo(2);
         assertThat(count(mail.text(), UNSUBSCRIBE_URL)).isEqualTo(2);
         assertThat(mail.headers()).containsKeys("List-Unsubscribe", "List-Unsubscribe-Post");
@@ -281,7 +284,7 @@ class WelcomeMailSenderTest {
     @Test
     void HTML에_style_link_script_var_media가_없고_탑10이_모두_전체_소개여도_102KB_미만이다() {
         DigestView full = allFull(samples.digestFull());
-        assertThat(full.top10())
+        assertThat(full.newRepos())
                 .hasSize(10)
                 .allSatisfy(c -> assertThat(c.full()).isTrue());
         when(archive.digest(DATE)).thenReturn(Optional.of(full));

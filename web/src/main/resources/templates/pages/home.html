@@ -24,7 +24,7 @@
                     <span class="steps__num">01</span>
                     <div class="steps__body">
                         <p class="steps__title">매일 아침 탑10 메일</p>
-                        <p class="steps__text">매일 아침 8시(KST)에 그날 GitHub Trending 1~10위를 메일로 보내 드려요.</p>
+                        <p class="steps__text">매일 아침 8시(KST)에 그날 GitHub Trending 1~10위 중 새로 들어온 레포는 자세히, 계속 있는 레포는 한 줄로 보내 드려요.</p>
                     </div>
                 </li>
                 <li class="steps__item">
@@ -60,8 +60,9 @@
                         <span th:replace="~{fragments/mascot :: face-small(${card.face.file}, ${card.face.alt})}"></span>
                         <span th:replace="~{fragments/rank :: rank(${card})}"></span>
                         <div class="mail-frame__body">
+                            <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
                             <a class="mail-frame__hook" th:href="${card.detailUrl}" th:text="${card.hook ?: card.fullName}">hook</a>
-                            <p class="mail-frame__line" th:if="${card.hook != null}" th:text="${card.oneLiner}">oneLiner</p>
+                            <p class="mail-frame__line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">oneLiner</p>
                         </div>
                     </li>
                 </ol>
@@ -82,7 +83,7 @@
                 </div>
                 <div class="faq__item">
                     <dt class="faq__q">어떤 레포를 소개하나요?</dt>
-                    <dd class="faq__a">그날 GitHub Trending(전체 언어, 일간) 1~10위예요.</dd>
+                    <dd class="faq__a">그날 GitHub Trending(전체 언어, 일간) 1~10위 중 새로 들어온 레포를 자세히 소개해요. 7일 넘게 빠졌다가 돌아온 레포도 새로 들어온 레포예요. 계속 있는 레포는 며칠째인지와 순위 변화를 한 줄로 알려 드려요.</dd>
                 </div>
                 <div class="faq__item">
                     <dt class="faq__q">글은 누가 쓰나요?</dt>

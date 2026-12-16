@@ -9,8 +9,11 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.ThemeView;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -19,6 +22,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -102,37 +106,22 @@ class MailDesignTest {
         return chip(doc, card).closest("table");
     }
 
-    /** 10개 모두 전체 소개인 표본: 짧은 소개를 같은 순위의 전체 소개 카드로 바꾼 digest full. */
+    /** 계속 있는 레포 한 줄의 칸: 이름 링크({@code detailUrl})가 든 {@code <td>}. */
+    static Element stayRow(Document doc, StayLineView line) {
+        return doc.selectFirst("a[href=\"" + line.detailUrl() + "\"]").closest("td");
+    }
+
+    /** 10개 모두 전체 소개인 표본: 짧은 소개·계속 있는 레포를 같은 순위의 전체 소개 카드로 바꾼 digest full. */
     static DigestView allFull(DigestView d) {
-        RepoCardView model = d.top10().getFirst();
-        List<RepoCardView> cards = d.top10().stream()
-                .map(x -> x.kind() == CardKind.FULL
-                        ? x
-                        : new RepoCardView(
-                                CardKind.FULL,
-                                x.fullName(),
-                                x.githubUrl(),
-                                x.anchorId(),
-                                x.detailUrl(),
-                                x.repoPageUrl(),
-                                x.rank(),
-                                x.rankLabel(),
-                                x.rankChange(),
-                                x.trend(),
-                                x.face(),
-                                null,
-                                x.todayStars(),
-                                x.totalStars(),
-                                x.ageLabel(),
-                                model.hook(),
-                                model.oneLiner(),
-                                null,
-                                model.easyExplanation(),
-                                model.reason(),
-                                model.evidenceText(),
-                                model.detail(),
-                                model.detailView()))
-                .toList();
+        RepoCardView model = d.newRepos().getFirst();
+        List<RepoCardView> cards = new ArrayList<>();
+        for (RepoCardView x : d.newRepos()) {
+            cards.add(asFull(model, x, x.fullName(), x.rank(), x.face()));
+        }
+        for (StayLineView x : d.stayRepos()) {
+            cards.add(asFull(model, null, x.fullName(), x.rank(), MoleFace.SURPRISED));
+        }
+        cards.sort(Comparator.comparingInt(RepoCardView::rank));
         return new DigestView(
                 d.date(),
                 d.dateLabel(),
@@ -140,15 +129,45 @@ class MailDesignTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                d.newCount(),
+                cards.size(),
                 d.countLabel(),
-                d.newRepos(),
-                d.stayRepos(),
-                d.emptyHandedFace(),
+                List.copyOf(cards),
+                List.of(),
+                null,
                 d.archiveUrl(),
-                d.pageUrl(),
-                d.totalCount(),
-                cards);
+                d.pageUrl());
+    }
+
+    private static RepoCardView asFull(
+            RepoCardView model, @Nullable RepoCardView x, String fullName, int rank, @Nullable MoleFace face) {
+        if (x != null && x.kind() == CardKind.FULL) {
+            return x;
+        }
+        String anchorId = fullName.replace("/", "--");
+        return new RepoCardView(
+                CardKind.FULL,
+                fullName,
+                "https://github.com/" + fullName,
+                anchorId,
+                model.detailUrl().substring(0, model.detailUrl().indexOf('#') + 1) + anchorId,
+                "/repos/" + fullName,
+                rank,
+                rank + "위",
+                x == null ? null : x.rankChange(),
+                x == null ? null : x.trend(),
+                face,
+                null,
+                model.todayStars(),
+                model.totalStars(),
+                model.ageLabel(),
+                model.hook(),
+                model.oneLiner(),
+                null,
+                model.easyExplanation(),
+                model.reason(),
+                model.evidenceText(),
+                model.detail(),
+                model.detailView());
     }
 
     @Test
@@ -184,7 +203,7 @@ class MailDesignTest {
         Document doc = Jsoup.parse(daily(digest, ROLES));
         String mono = "font-family:" + ROLES.fontMailMono() + ";";
         String body = "font-family:" + ROLES.fontMail() + ";";
-        for (RepoCardView card : digest.top10()) {
+        for (RepoCardView card : digest.newRepos()) {
             Element chip = chip(doc, card);
             String style = chip.attr("style");
             assertThat(style)
@@ -262,15 +281,14 @@ class MailDesignTest {
         Document doc = Jsoup.parse(daily(digest, ROLES));
         Elements faces = doc.select("img[width=40]");
         assertThat(faces).hasSize(digest.newRepos().size());
-        for (RepoCardView card : digest.top10()) {
+        for (StayLineView line : digest.stayRepos()) {
+            assertThat(stayRow(doc, line).select("img")).as(line.rankLabel()).isEmpty();
+            assertThat(stayRow(doc, line).select("td[width=52]"))
+                    .as("계속 있는 레포 한 줄은 표정 칸 없이 한 칸")
+                    .isEmpty();
+        }
+        for (RepoCardView card : digest.newRepos()) {
             Elements own = item(doc, card).select("img");
-            if (card.face() == null) {
-                assertThat(own).as(card.rankLabel()).isEmpty();
-                assertThat(item(doc, card).select("td[width=52]"))
-                        .as("52px 칸은 그대로")
-                        .hasSize(1);
-                continue;
-            }
             assertThat(own).as(card.rankLabel()).hasSize(1);
             Element img = own.getFirst();
             assertThat(img.attr("src")).isEqualTo(PNG + card.face().file() + "-80.png");
@@ -287,7 +305,7 @@ class MailDesignTest {
     @Test
     void digest_full의_1위는_응원_3위_5위는_안도_8위는_놀란_얼굴이고_짧은_소개에도_있고_계속_있는_레포에는_없다() {
         DigestView digest = samples.digestFull();
-        assertThat(digest.top10().get(7).rankChange()).isNull();
+        assertThat(digest.newRepos().get(3).rankChange()).isNull();
         Document doc = Jsoup.parse(daily(digest, ROLES));
         for (RepoCardView card : digest.newRepos()) {
             String expected = switch (card.rank()) {
@@ -304,13 +322,12 @@ class MailDesignTest {
             assertThat(img.attr("src")).isEqualTo(PNG + expected + "-80.png");
             assertThat(img.attr("alt")).isEqualTo(alt);
         }
-        RepoCardView line = digest.top10().get(7);
+        RepoCardView line = digest.newRepos().get(3);
         assertThat(line.kind()).isEqualTo(CardKind.SHORT);
         assertThat(item(doc, line).select("img")).hasSize(1);
-        RepoCardView stay = digest.top10().get(5);
-        assertThat(stay.kind()).isEqualTo(CardKind.SHORT);
-        assertThat(stay.face()).isNull();
-        assertThat(item(doc, stay).select("img")).isEmpty();
+        StayLineView stay = digest.stayRepos().get(2);
+        assertThat(stay.rank()).isEqualTo(6);
+        assertThat(stayRow(doc, stay).select("img")).isEmpty();
     }
 
     @ParameterizedTest
@@ -323,7 +340,9 @@ class MailDesignTest {
     @Test
     void 메일_앱이_지우는_요소가_없고_색은_6자리_글자는_13px_이상이다() {
         DigestView full = allFull(samples.digestFull());
-        assertThat(full.top10()).allSatisfy(card -> assertThat(card.kind()).isEqualTo(CardKind.FULL));
+        assertThat(full.newRepos())
+                .hasSize(10)
+                .allSatisfy(card -> assertThat(card.kind()).isEqualTo(CardKind.FULL));
         for (String html : List.of(daily(full, REAL), daily(samples.digestPreview(), REAL), verify(REAL))) {
             assertThat(html).doesNotContainPattern("(?i)<style|<link|<script|<svg|var\\(|@media|box-shadow|gradient");
             Document doc = Jsoup.parse(html);
@@ -358,7 +377,10 @@ class MailDesignTest {
         doc.select("img").remove();
         assertThat(doc.select("img")).isEmpty();
         String text = doc.text();
-        for (RepoCardView card : digest.top10()) {
+        for (StayLineView line : digest.stayRepos()) {
+            assertThat(text).contains(line.rankLabel(), line.fullName());
+        }
+        for (RepoCardView card : digest.newRepos()) {
             assertThat(text).contains(card.rankLabel(), card.fullName());
             if (card.hook() != null) {
                 assertThat(text).contains(card.hook());

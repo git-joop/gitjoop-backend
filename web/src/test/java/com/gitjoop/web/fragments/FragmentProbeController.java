@@ -3,7 +3,10 @@ package com.gitjoop.web.fragments;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
 import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.RankTrend;
+import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
+import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +30,47 @@ class FragmentProbeController {
         this.forms = new FormSamples();
     }
 
+    /**
+     * probe 카드: digest full의 새로 들어온 레포 4개(1·3·5·8위). 오름·내림·그대로가 모두 있도록 3위를 ▼1(DOWN), 5위를 –(SAME)로 바꾼다
+     * (FE-027 전에는 옛 top10의 계속 있는 레포 카드가 내림·그대로를 가졌다). 8위는 순위 변화 없음.
+     */
+    static List<RepoCardView> cards(DigestSamples samples) {
+        return samples.digestFull().newRepos().stream()
+                .map(c -> switch (c.rank()) {
+                    case 3 -> withChange(c, "▼1", RankTrend.DOWN);
+                    case 5 -> withChange(c, "–", RankTrend.SAME);
+                    default -> c;
+                })
+                .toList();
+    }
+
+    private static RepoCardView withChange(RepoCardView c, String label, RankTrend trend) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoPageUrl(),
+                c.rank(),
+                c.rankLabel(),
+                label,
+                trend,
+                c.face(),
+                c.entryTag(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.oneLiner(),
+                c.returnNote(),
+                c.easyExplanation(),
+                c.reason(),
+                c.evidenceText(),
+                c.detail(),
+                c.detailView());
+    }
+
     @GetMapping(PATH)
     String probe(
             @RequestParam(defaultValue = "blank") String form,
@@ -34,7 +78,7 @@ class FragmentProbeController {
             @RequestParam(defaultValue = "false") boolean noindex,
             @RequestParam(defaultValue = "true") boolean withErrors,
             Model model) {
-        model.addAttribute("cards", samples.digestFull().top10());
+        model.addAttribute("cards", cards(samples));
         model.addAttribute("form", forms.form(form));
         if (withErrors) { // GET W1·W2는 errors를 넣지 않을 수 있다 (05-tickets.md §3, gitjoop-docs#19)
             model.addAttribute("errors", forms.formErrors(form));
