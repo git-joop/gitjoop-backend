@@ -9,6 +9,9 @@ import com.gitjoop.core.describe.DescriptionCallStatus;
 import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.describe.DescriptionKind;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
+import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.trending.TrendingSnapshot;
@@ -61,6 +64,33 @@ final class AdminText {
         }
         String reason = snapshot.getFailureReason();
         return reason == null || reason.isBlank() ? "실패" : "실패: " + reason;
+    }
+
+    static String kindLabel(EntryKind kind) {
+        return switch (kind) {
+            case FIRST -> "처음 들어온 레포";
+            case RETURNED -> "다시 돌아온 레포";
+            case STAYING -> "계속 있는 레포";
+        };
+    }
+
+    static String volumeLabel(IntroVolume volume) {
+        return switch (volume) {
+            case FULL -> "전체 소개";
+            case RETURN -> "다시 돌아온 소개";
+            case LINE -> "계속 있는 레포 한 줄";
+            case SHORT -> "짧은 소개";
+        };
+    }
+
+    static @Nullable String skipLabel(EntryKind kind, AnalysisStatus status) {
+        if (kind == EntryKind.STAYING) {
+            return "계속 있는 레포라 AI를 부르지 않아요";
+        }
+        if (status == AnalysisStatus.NO_CHANGE) {
+            return "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요";
+        }
+        return null;
     }
 
     static String shortReasonLabel(ShortReason reason) {

@@ -12,6 +12,7 @@ import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionCall;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.DetailScope;
@@ -205,6 +206,32 @@ class AdminRepoQueryTest {
         assertThat(first.lastIntroDateLabel()).isEqualTo("12/2");
         assertThat(first.url()).isEqualTo("/admin/repos/acme/old");
         assertThat(list.query()).isNull();
+    }
+
+    /** BE-082: A6의 아카이브 레포·마지막 소개일은 공개된 새로 들어온 레포 행(FIRST·RETURNED)만 본다(02 §2.7). */
+    @Test
+    void A6의_마지막_소개일은_계속_있는_레포로_실린_날을_세지_않는다() {
+        Repo returned = archived("acme/returned", TODAY.minusDays(10));
+        Introduction back =
+                new Introduction(run(TODAY.minusDays(4), DailyRunStatus.SENT), returned, 3, IntroVolume.RETURN, NOW);
+        back.recordEntry(EntryKind.RETURNED, TODAY.minusDays(4), 1, TODAY.minusDays(10));
+        em.persist(back);
+        staying(returned, TODAY.minusDays(3));
+        staying(returned, TODAY.minusDays(1));
+        Repo onlyStaying = repo("acme/only-staying");
+        staying(onlyStaying, TODAY.minusDays(1));
+        em.flush();
+
+        AdminRepoListView list = query.repoList(null);
+
+        assertThat(list.rows()).extracting(AdminRepoListRowView::fullName).containsExactly("acme/returned");
+        assertThat(list.rows().getFirst().lastIntroDate()).isEqualTo(TODAY.minusDays(4));
+    }
+
+    private void staying(Repo repo, LocalDate date) {
+        Introduction i = new Introduction(run(date, DailyRunStatus.SENT), repo, 5, IntroVolume.LINE, NOW);
+        i.recordEntry(EntryKind.STAYING, TODAY.minusDays(10), null, null);
+        em.persist(i);
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -87,6 +88,20 @@ class AdminSampleViewsTest {
         assertThat(none.model().summary().status()).isNull();
         assertThat(none.model().summary().statusLabel()).isEqualTo("기록 없음");
         assertThat(none.model().batchRunnable()).isTrue();
+    }
+
+    /** BE-082: 가짜 데이터에 새로 들어온 레포가 0개인 날과 구분 3가지·변화 없는 다시 돌아온 레포가 있다. */
+    @Test
+    void 구분_시나리오() {
+        assertThat(samples.adminRuns("list").model().rows())
+                .anyMatch(r -> r.newCount() == 0 && r.stayCount() > 0)
+                .allSatisfy(r -> assertThat(r.newCount()).isEqualTo(r.fullCount() + r.returnCount() + r.shortCount()));
+        List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
+        assertThat(repos).extracting(AdminRepoView::kindLabel).contains("처음 들어온 레포", "다시 돌아온 레포", "계속 있는 레포");
+        assertThat(repos)
+                .extracting(AdminRepoView::skipLabel)
+                .contains("계속 있는 레포라 AI를 부르지 않아요", "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요");
+        assertThat(repos).filteredOn(r -> r.skipLabel() != null).noneMatch(AdminRepoView::reanalyzable);
     }
 
     @Test

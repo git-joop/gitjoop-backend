@@ -210,7 +210,8 @@ class ViewContractTest {
                 Arguments.of(
                         AdminRunRowView.class,
                         "LocalDate date, String dateLabel, String url, String status, "
-                                + "String statusLabel, boolean running, String collectSummary, int fullCount, int shortCount, "
+                                + "String statusLabel, boolean running, String collectSummary, "
+                                + "int newCount, int fullCount, int returnCount, int shortCount, int stayCount, "
                                 + "String shortReasons, String aiCost, String sendSummary, boolean preview, List<String> alerts"),
                 Arguments.of(
                         AdminRunDetailView.class,
@@ -219,7 +220,7 @@ class ViewContractTest {
                 Arguments.of(
                         AdminRepoView.class,
                         "int rank, String rankLabel, String fullName, String githubUrl, "
-                                + "String anchorId, String volumeLabel, String shortReasonLabel, String shortReasonDetail, "
+                                + "String anchorId, String kindLabel, String volumeLabel, String skipLabel, String shortReasonLabel, String shortReasonDetail, "
                                 + "String analysisStatus, String aiRawOutput, String aiFailureReason, String cost, "
                                 + "String analyzedAtLabel, String inputUrl, String reanalyzeUrl, boolean reanalyzable"),
                 Arguments.of(
