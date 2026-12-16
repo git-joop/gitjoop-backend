@@ -155,7 +155,12 @@ class GitjoopPropertiesTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"깃줍 <noreply@gitjoop.example.com>", "noreply@gitjoop.example.com"})
+    @ValueSource(
+            strings = {
+                "깃줍 <noreply@gitjoop.example.com>",
+                "noreply@gitjoop.example.com",
+                "\"줍더지 (깃줍)\" <noreply@gitjoop.com>"
+            })
     void 보내는_주소가_주소_또는_이름과_주소면_시작된다(String from) {
         시작된다("gitjoop.mail.from-address=" + from);
     }

@@ -5,10 +5,12 @@ import static com.gitjoop.mail.support.MailTestSupport.FROM;
 import static com.gitjoop.mail.support.MailTestSupport.OPERATOR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -119,6 +121,19 @@ class ResendMailSenderTest {
 
         new VerificationMailSender(contents, sender, MailTestSupport.properties())
                 .sendVerificationMail("new@example.com", BASE_URL + "/subscribe/verify?token=v-1");
+
+        server.verify();
+    }
+
+    @Test
+    void 이름에_큰따옴표와_괄호가_있는_보내는_주소도_글자_그대로_from에_들어간다() {
+        String from = "\"줍더지 (깃줍)\" <noreply@gitjoop.com>";
+        server.expect(requestTo(RESEND + "/emails"))
+                .andExpect(jsonPath("$.from").value(from))
+                .andExpect(content().string(containsString("\"from\":\"\\\"줍더지 (깃줍)\\\" <noreply@gitjoop.com>\"")))
+                .andRespond(withSuccess(OK, MediaType.APPLICATION_JSON));
+
+        sender.send(new OutgoingMail(from, "reader@example.com", "s", null, "t", null));
 
         server.verify();
     }

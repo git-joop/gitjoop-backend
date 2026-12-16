@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # deploy/ 파일 확인 (BE-036 수용 기준). 레포 루트에서 deploy/test.sh 로 돌린다.
 #   1) deploy.sh prod 검사: main 아님·커밋하지 않은 변경·05:00~08:10이면 멈추고, 08:11이면 통과
-#   2) 예제 .env를 복사한 상태에서 두 compose 파일의 config 성공, 포트·메모리·이름 값 (docker compose 필요)
+#   2) 예제 .env를 복사한 상태에서 두 compose 파일의 config 성공, 포트·메모리·이름 값,
+#      작은따옴표로 감싼 보내는 주소가 그대로 넘어가는지 (docker compose 필요)
 #   3) deploy/prod.env·dev.env가 깃 제외인지
 # 이미지 빌드와 개발 스택 띄우기는 오래 걸려 여기서 하지 않는다(README "운영·개발 컨테이너"의 확인 방법).
 set -uo pipefail
@@ -73,6 +74,18 @@ else
       bad "compose.$t.yaml config 실패: $(cat "$work/$t.err")"
     fi
   done
+  # 보내는 주소 운영 값: 작은따옴표는 벗겨지고 큰따옴표·괄호는 그대로 넘어가야 한다 (BE-094)
+  from_expected='"줍더지 (깃줍)" <noreply@gitjoop.com>'
+  mkdir -p "$work/compose-from"
+  cp "$deploy_dir/compose.prod.yaml" "$work/compose-from/"
+  sed "s|^GITJOOP_FROM_ADDRESS=.*|GITJOOP_FROM_ADDRESS='$from_expected'|" "$deploy_dir/prod.env.example" >"$work/compose-from/prod.env"
+  if docker compose -f "$work/compose-from/compose.prod.yaml" config --format json >"$work/from.json" 2>"$work/from.err"; then
+    from_got="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["services"]["app"]["environment"].get("GITJOOP_FROM_ADDRESS"))' "$work/from.json")"
+    if [[ "$from_got" == "$from_expected" ]]; then pass "작은따옴표로 감싼 보내는 주소가 $from_got 로 넘어감"
+    else bad "보내는 주소 값이 다름: [$from_got]"; fi
+  else
+    bad "보내는 주소를 넣은 prod.env로 compose.prod.yaml config 실패: $(cat "$work/from.err")"
+  fi
   if out="$(python3 -I - "$work/prod.json" "$work/dev.json" <<'PY'
 import json, sys
 
