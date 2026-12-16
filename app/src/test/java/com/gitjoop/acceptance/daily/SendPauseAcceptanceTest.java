@@ -44,7 +44,7 @@ class SendPauseAcceptanceTest extends DailyAcceptanceTest {
         tickAt(app, LocalTime.of(8, 0));
 
         assertThat(dailyMails()).hasSize(3);
-        Duration interval = Duration.ofSeconds(1).dividedBy(defaultSendSetting("DEFAULT_MAX_PER_SECOND"));
+        Duration interval = Duration.ofSeconds(1).dividedBy(properties.send().maxPerSecond());
         assertThat(pauser.pauses()).containsExactly(interval, interval);
     }
 

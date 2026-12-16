@@ -21,8 +21,6 @@ import java.util.concurrent.TimeUnit;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -30,9 +28,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
 
     private static final Logger log = LoggerFactory.getLogger(LlmAnalyzeStep.class);
 
-    static final int DEFAULT_CONCURRENCY = 4;
     static final long POLL_MILLIS = 50;
-    static final Duration DEFAULT_CANCEL_GRACE = Duration.ofSeconds(10);
 
     private final LlmClient llm;
     private final AnalysisInputLoader inputs;
@@ -44,38 +40,22 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private final boolean deadlineEnabled;
     private final Duration cancelGrace;
 
-    @Autowired
     LlmAnalyzeStep(
             LlmClient llm,
             AnalysisInputLoader inputs,
             IntroductionResultWriter writer,
             CostLimitAlerter costs,
             GitjoopProperties properties,
-            Clock clock,
-            @Value("${gitjoop.analyze.concurrency:" + DEFAULT_CONCURRENCY + "}") int concurrency,
-            @Value("${gitjoop.analyze.deadline-enabled:true}") boolean deadlineEnabled) {
-        this(llm, inputs, writer, costs, properties, clock, concurrency, deadlineEnabled, DEFAULT_CANCEL_GRACE);
-    }
-
-    LlmAnalyzeStep(
-            LlmClient llm,
-            AnalysisInputLoader inputs,
-            IntroductionResultWriter writer,
-            CostLimitAlerter costs,
-            GitjoopProperties properties,
-            Clock clock,
-            int concurrency,
-            boolean deadlineEnabled,
-            Duration cancelGrace) {
+            Clock clock) {
         this.llm = llm;
         this.inputs = inputs;
         this.writer = writer;
         this.costs = costs;
         this.properties = properties;
         this.clock = clock;
-        this.concurrency = Math.max(1, concurrency);
-        this.deadlineEnabled = deadlineEnabled;
-        this.cancelGrace = cancelGrace;
+        this.concurrency = Math.max(1, properties.analyze().concurrency());
+        this.deadlineEnabled = properties.analyze().deadlineEnabled();
+        this.cancelGrace = properties.analyze().cancelGrace();
     }
 
     @Override

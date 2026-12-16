@@ -31,7 +31,10 @@ public record GitjoopProperties(
         @Valid @NotNull @DefaultValue Bounce bounce,
         @Valid @NotNull @DefaultValue Theme theme,
         @Valid @NotNull @DefaultValue Secrets secrets,
-        @Valid @NotNull @DefaultValue Describe describe) {
+        @Valid @NotNull @DefaultValue Describe describe,
+        @Valid @NotNull @DefaultValue Analyze analyze,
+        @Valid @NotNull @DefaultValue Send send,
+        @Valid @NotNull @DefaultValue RepoInfo repoInfo) {
 
     static final String PUBLIC_BASE_URL_PATTERN =
             "https://[^/\\s?#]+(/\\S*)?|http://(localhost|127\\.0\\.0\\.1)(:\\d+)?(/\\S*)?";
@@ -86,6 +89,17 @@ public record GitjoopProperties(
             String location) {}
 
     public record Describe(@Nullable LocalDate since) {}
+
+    public record Analyze(
+            @DefaultValue("4") int concurrency,
+            @DefaultValue("true") boolean deadlineEnabled,
+            @NotNull @DefaultValue("10s") Duration cancelGrace) {}
+
+    public record Send(
+            @Positive @DefaultValue("5") int maxPerSecond,
+            @PositiveOrZero @DefaultValue("3") int rateLimitRetries) {}
+
+    public record RepoInfo(@Positive @DefaultValue("50") int batchSize) {}
 
     public record Secrets(
             String githubToken,

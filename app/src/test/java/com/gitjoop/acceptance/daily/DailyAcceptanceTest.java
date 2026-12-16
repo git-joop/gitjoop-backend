@@ -17,6 +17,7 @@ import com.gitjoop.batch.schedule.DailyRunTransitions;
 import com.gitjoop.batch.select.SelectStep;
 import com.gitjoop.batch.send.DefaultPrepareStep;
 import com.gitjoop.batch.send.DefaultSendStep;
+import com.gitjoop.batch.send.Pauser;
 import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.config.GitjoopProperties;
@@ -39,7 +40,6 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -123,6 +123,9 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     @Autowired
     private ObjectProvider<IntegrationCheckService> integrationCheck;
+
+    @Autowired
+    private ObjectProvider<Pauser> pausers;
 
     @Autowired
     private BatchStartCheckExecutor startCheckExecutor;
@@ -227,14 +230,8 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 em,
                 clock,
                 transactionManager,
-                pauser,
-                defaultSendSetting("DEFAULT_MAX_PER_SECOND"),
-                defaultSendSetting("DEFAULT_RATE_LIMIT_RETRIES"));
-    }
-
-    /** {@link DefaultSendStep}의 설정 기본값(패키지 밖에서 보이지 않는 상수). main 코드는 고치지 않으므로 읽어 온다. */
-    static int defaultSendSetting(String constant) {
-        return (Integer) ReflectionTestUtils.getField(DefaultSendStep.class, constant);
+                pausers,
+                properties);
     }
 
     private GitjoopProperties withPreview(boolean previewMode) {
@@ -251,7 +248,10 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 p.bounce(),
                 p.theme(),
                 p.secrets(),
-                p.describe());
+                p.describe(),
+                p.analyze(),
+                p.send(),
+                p.repoInfo());
     }
 
     // ── 확인 ─────────────────────────────────────────────────
