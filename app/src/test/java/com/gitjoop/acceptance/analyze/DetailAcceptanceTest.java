@@ -80,8 +80,8 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                     .containsEntry("success", true);
         }
         assertThat(introductions(d2).values()).allSatisfy(r -> {
-            assertThat(r.get("volume")).isEqualTo("FULL");
-            assertThat(r.get("analysis_status")).isEqualTo("PENDING");
+            assertThat(r.get("volume")).isEqualTo("LINE");
+            assertThat(r.get("analysis_status")).isEqualTo("NOT_REQUIRED");
         });
     }
 

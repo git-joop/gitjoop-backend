@@ -71,7 +71,7 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
     }
 
     @Test
-    void F018_F019_전날_전체_소개한_레포도_오늘_탑10이면_다시_전체_소개다() {
+    void F018_F019_전날_전체_소개한_레포가_오늘도_탑10이면_계속_있는_레포_한_줄이다() {
         Day yesterday = runDay(D2, TrendingFixtures.normal());
         // 전날 소개가 끝까지 전체 소개로 확정된 것으로 둔다 (5단계 결과)
         jdbc.update(
@@ -89,8 +89,8 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(intros).hasSize(10);
         assertThat(intros.keySet()).isEqualTo(introductions(yesterday.runId()).keySet());
         assertThat(intros.values()).allSatisfy(r -> {
-            assertThat(r.get("planned_volume")).isEqualTo("FULL");
-            assertThat(r.get("volume")).isEqualTo("FULL");
+            assertThat(r.get("planned_volume")).isEqualTo("LINE");
+            assertThat(r.get("volume")).isEqualTo("LINE");
         });
         assertThat(intros.get("owner10/repo10")).containsEntry("rank", 1).containsEntry("previous_rank", 10);
     }
@@ -232,7 +232,7 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(history.get(1))
                 .containsEntry("run_date", Date.valueOf(D3))
                 .containsEntry("rank", 1)
-                .containsEntry("planned_volume", "FULL");
+                .containsEntry("planned_volume", "LINE");
         assertThat(jdbc.queryForObject(
                         "select count(*) from introduction where planned_volume is null or rank is null",
                         Integer.class))

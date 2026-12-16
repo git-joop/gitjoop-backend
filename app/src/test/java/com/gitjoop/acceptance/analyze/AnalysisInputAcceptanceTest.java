@@ -49,7 +49,7 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     }
 
     @Test
-    void F019_F021_F023_전날_소개한_레포도_오늘_다시_받아_같은_전체_소개_형식으로_분석된다() {
+    void F019_F021_F023_전날_소개한_레포가_오늘도_탑10이면_계속_있는_레포_한_줄이고_AI_요청이_없다() {
         respondWithValidJson();
         long d1 = runDay(D1);
         assertThat(introductions(d1).values())
@@ -60,19 +60,15 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         long d2 = runDay(D2); // 같은 25개 → 같은 탑10
 
-        assertThat(llm.requests()).hasSize(10);
+        assertThat(d1Requests).hasSize(10);
+        assertThat(llm.requests()).isEmpty();
         for (int rank = 1; rank <= 10; rank++) {
-            assertThat(requestsFor(rank)).as("%s 요청", repo(rank)).hasSize(1);
+            assertThat(requestsFor(rank)).as("%s 요청", repo(rank)).isEmpty();
         }
-        assertThat(llm.requests()).allSatisfy(r -> {
-            assertThat(r.systemPrompt()).isEqualTo(d1Requests.getFirst().systemPrompt());
-            assertThat(r.jsonSchema()).isEqualTo(d1Requests.getFirst().jsonSchema());
-            assertThat(r.jsonSchema()).doesNotContain("changeSummary");
-        });
-        assertThat(introductions(d2).values()).allSatisfy(r -> {
-            assertThat(r.get("volume")).isEqualTo("FULL");
-            assertThat(r.get("analysis_status")).isEqualTo("DONE");
-            assertThat(r.get("hook")).isNotNull();
+        assertThat(introductions(d2).values()).hasSize(10).allSatisfy(r -> {
+            assertThat(r.get("volume")).isEqualTo("LINE");
+            assertThat(r.get("analysis_status")).isEqualTo("NOT_REQUIRED");
+            assertThat(r.get("hook")).isNull();
         });
     }
 
@@ -106,7 +102,7 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     }
 
     @Test
-    void F021_F022_F023_전날_소개한_레포의_README_바뀐_부분_CHANGELOG_추가분_새_릴리스가_입력에_들어간다() {
+    void F021_F022_F023_전날_소개한_레포가_오늘도_탑10이면_README가_바뀌어도_AI_요청이_없다() {
         givenRepo(
                 repo(1),
                 RepoResponse.of(repo(1))
@@ -126,23 +122,15 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         long d2 = runDay(D2);
 
-        assertThat(requestsFor(1)).hasSize(1);
-        String prompt = requestsFor(1).getFirst().userPrompt();
-        assertThat(prompt)
-                .contains("README 바뀐 부분")
-                .contains("+브라우저 확장 지원")
-                .contains("CHANGELOG 추가분")
-                .contains("- 브라우저 확장 추가")
-                .contains("### v2.0.0")
-                .contains("릴리스 노트 v2.0.0")
-                .doesNotContain("### v1.0.0");
-        // 근거 ID로 셋 다 쓸 수 있다
-        assertThat(prompt).contains("- release:v2.0.0\n").contains("- readme\n").contains("- changelog\n");
-        assertThat(introduction(d2, 1)).containsEntry("volume", "FULL").containsEntry("analysis_status", "DONE");
+        // 계속 있는 레포는 AI에 보내지 않는다. 바뀐 점이 AI 입력에 들어가는 확인은 BE-080 다시 돌아온 레포 인수 테스트 몫
+        assertThat(requestsFor(1)).isEmpty();
+        assertThat(introduction(d2, 1))
+                .containsEntry("volume", "LINE")
+                .containsEntry("analysis_status", "NOT_REQUIRED");
     }
 
     @Test
-    void F023_레포_기본_정보로_순위와_순위_변화가_들어가고_첫_성공_수집한_날은_순위_변화가_없다() {
+    void F023_레포_기본_정보로_순위가_들어가고_첫_성공_수집한_날은_순위_변화가_없으며_다음_날_계속_있는_레포는_AI_요청이_없다() {
         respondWithValidJson();
         runDay(D1);
         String first = requestsFor(3).getFirst().userPrompt();
@@ -162,30 +150,26 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         detailStep.run(d2);
         analyzeStep.run(d2);
 
-        String second = llm.requests().stream()
-                .filter(r -> r.userPrompt().contains("- 이름: " + repo(3) + "\n"))
-                .findFirst()
-                .orElseThrow()
-                .userPrompt();
-        assertThat(second)
-                .contains("- 오늘 순위: 1위")
-                .contains("- 직전 순위: 3위")
-                .contains("▲2")
-                .contains("- 설명: Description of " + repo(3))
-                .contains("- 오늘 받은 스타:")
-                .contains("- 총 스타:")
-                .contains("- GitHub 생성일: 2026-01-01");
+        assertThat(llm.requests())
+                .as("전날도 탑10이던 %s는 계속 있는 레포라 AI 요청이 없다", repo(3))
+                .noneMatch(r -> r.userPrompt().contains("- 이름: " + repo(3) + "\n"));
+        assertThat(introduction(d2, 3))
+                .containsEntry("rank", 1)
+                .containsEntry("previous_rank", 3)
+                .containsEntry("volume", "LINE");
     }
 
     @Test
-    void F023_모든_요청에_reason을_요청하고_연속_탑10_일수는_입력에_없다() {
+    void F023_모든_요청에_reason을_요청하고_연속_탑10_일수는_입력에_없으며_둘째_날_계속_있는_레포는_요청이_없다() {
         respondWithValidJson();
         runDay(D1);
+        List<LlmRequest> d1Requests = llm.requests();
         llm.reset();
         respondWithValidJson();
         runDay(D2); // 이틀 연속 탑10인 레포들
 
-        assertThat(llm.requests()).hasSize(10).allSatisfy(r -> {
+        assertThat(llm.requests()).as("이틀 연속 탑10인 레포는 계속 있는 레포라 AI 요청이 없다").isEmpty();
+        assertThat(d1Requests).hasSize(10).allSatisfy(r -> {
             JsonNode schema = JSON.readTree(r.jsonSchema());
             assertThat(schema.get("properties").has("reason")).isTrue();
             List<String> required = new ArrayList<>();

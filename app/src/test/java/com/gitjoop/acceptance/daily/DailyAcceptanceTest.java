@@ -193,7 +193,7 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 transitions,
                 alerts,
                 runAlerts,
-                digests,
+                introductions,
                 clock,
                 properties,
                 integrationCheck,

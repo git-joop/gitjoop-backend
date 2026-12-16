@@ -18,16 +18,16 @@ import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
-import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.intro.EntryKind;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.run.RunAlertRepository;
-import com.gitjoop.core.view.CardKind;
-import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.mail.check.IntegrationCheckService;
 import java.time.Clock;
 import java.time.Duration;
@@ -74,7 +74,7 @@ public class DailyBatchRunner {
     private final DailyRunTransitions transitions;
     private final OperatorAlertPort alerts;
     private final RunAlertRepository runAlerts;
-    private final DigestService digests;
+    private final IntroductionRepository introductions;
     private final Clock clock;
     private final LocalTime collectAt;
     private final LocalTime sendAt;
@@ -103,7 +103,7 @@ public class DailyBatchRunner {
             DailyRunTransitions transitions,
             OperatorAlertPort alerts,
             RunAlertRepository runAlerts,
-            DigestService digests,
+            IntroductionRepository introductions,
             Clock clock,
             GitjoopProperties properties,
             ObjectProvider<IntegrationCheckService> integrationCheck,
@@ -117,7 +117,7 @@ public class DailyBatchRunner {
         this.transitions = transitions;
         this.alerts = alerts;
         this.runAlerts = runAlerts;
-        this.digests = digests;
+        this.introductions = introductions;
         this.clock = clock;
         this.collectAt = properties.schedule().collectAt();
         this.sendAt = properties.schedule().sendAt();
@@ -425,16 +425,17 @@ public class DailyBatchRunner {
         try {
             DailyRun ready =
                     transitions.findById(Objects.requireNonNull(run.getId())).orElse(run);
-            DigestView digest = digests.build(ready);
-            List<RepoCardView> cards = digest.top10() == null ? List.of() : digest.top10();
-            if (cards.isEmpty() || cards.stream().anyMatch(c -> c.kind() == CardKind.FULL)) {
+            List<Introduction> fresh = introductions.findByRunOrderByRankAsc(ready).stream()
+                    .filter(i -> i.getEntryKind() != EntryKind.STAYING)
+                    .toList();
+            if (fresh.isEmpty() || fresh.stream().anyMatch(i -> i.effectiveVolume() != IntroVolume.SHORT)) {
                 return;
             }
             alertOnce(
                     run,
                     ALL_SHORT_KEY,
                     AlertType.ALL_SHORT,
-                    "오늘 소개 " + cards.size()
+                    "오늘 새로 들어온 레포 " + fresh.size()
                             + "개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다. Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
         } catch (RuntimeException e) {
             log.error("{} 전체 소개 0개 확인 실패 ({}). 발송은 그대로 진행한다", run.getRunDate(), LogSafe.describe(e));

@@ -47,6 +47,16 @@ public final class TrendingFixtures {
         return IntStream.rangeClosed(1, count).mapToObj(TrendingFixtures::item).toList();
     }
 
+    /**
+     * 1위부터 count위까지, 이름이 {@code {owner}{n}/repo{n}}인 목록. 여러 날을 돌리는 테스트에서 다른 날과 겹치지 않는 탑10을
+     * 만들 때 쓴다(겹치면 둘째 날부터 계속 있는 레포 한 줄이 된다, BE-079).
+     */
+    public static List<TrendingItem> items(int count, String owner) {
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(rank -> item(rank, owner + rank + "/repo" + rank))
+                .toList();
+    }
+
     /** 순위 rank의 기본 항목. */
     public static TrendingItem item(int rank) {
         return item(rank, "owner" + rank + "/repo" + rank);

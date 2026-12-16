@@ -323,7 +323,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         respondWithValidJson();
         runDay(D1);
         llm.reset();
-        llm.forPrompt(promptKey(1), Behavior.failure()); // D2에는 1위가 짧은 소개
+        llm.forPrompt(promptKey(1), Behavior.failure()); // D2의 1위는 계속 있는 레포라 AI 요청 없이 한 줄
         respondWithValidJson();
         runDay(D2);
 
@@ -340,6 +340,6 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(history.get(1))
                 .containsEntry("run_date", Date.valueOf(D2))
                 .containsEntry("rank", 1)
-                .containsEntry("volume", "SHORT");
+                .containsEntry("volume", "LINE");
     }
 }

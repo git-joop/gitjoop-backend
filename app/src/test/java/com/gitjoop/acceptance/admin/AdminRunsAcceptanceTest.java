@@ -3,8 +3,10 @@ package com.gitjoop.acceptance.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
+import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.analyze.LlmRequest;
 import com.gitjoop.batch.analyze.LlmResponse.StopReason;
+import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
@@ -29,11 +31,19 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
     private static final LocalDate DAY_1 = LocalDate.of(2026, 11, 23); // 월
     private static final LocalDate DAY_2 = LocalDate.of(2026, 11, 24); // 화
 
-    /** 두 날짜를 관리 페이지로 실행한다. 첫날은 3위 레포가 AI 거절(REFUSAL)로 짧은 소개가 된다. */
+    /**
+     * 두 날짜를 관리 페이지로 실행한다. 첫날은 3위 레포가 AI 거절(REFUSAL)로 짧은 소개가 된다. 첫날 탑10은 둘째 날과 다른 레포라
+     * 둘째 날 탑10은 모두 처음 들어온 레포(전체 소개)다(BE-079).
+     */
     private void runTwoDays() throws Exception {
-        givenNormalDay();
+        runTwoDays(TrendingFixtures.items(TrendingFixtures.NORMAL_SIZE, "earlier"));
+    }
+
+    /** {@link #runTwoDays()}와 같되 첫날 Trending 목록을 정한다. 둘째 날은 {@link #givenNormalDay()}. */
+    private void runTwoDays(List<TrendingItem> firstDay) throws Exception {
+        givenDay(firstDay);
         data.activeSubscriber("alice@example.com");
-        llm.forPrompt(promptKey(repoOf(3)), Behavior.stop(StopReason.REFUSAL));
+        llm.forPrompt(promptKey(firstDay.get(2).fullName()), Behavior.stop(StopReason.REFUSAL));
         runBatch(DAY_1);
         llm.reset();
         givenNormalDay();
@@ -137,7 +147,7 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
     @Test
     @DisplayName("F-036: 날짜 상세에 그날 탑10 레포마다 AI 원본 출력이 나온다")
     void detailShowsRawOutputPerRepo() throws Exception {
-        runTwoDays();
+        runTwoDays(TrendingFixtures.normal());
 
         Page page = adminGet("/admin/runs/" + DAY_1);
 

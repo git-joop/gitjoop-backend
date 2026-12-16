@@ -60,7 +60,10 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
     void savedDetailDocKeepsRecentChangesOnlyWhenInputChanged() {
         givenDefaultRepos();
         llm.defaultBehavior(Behavior.success(RICH_RESPONSE));
-        collectToAnalyze(D1);
+        // D1 탑10은 D2와 겹치지 않게 두고(겹치면 D2에 계속 있는 레포 한 줄이라 AI 요청이 없음), 1·2위 레포의 D1 상세 수집만 넣는다
+        long d1 = collectEarlierDayToAnalyze(D1);
+        previousDetail(d1, 1);
+        previousDetail(d1, 2);
         // 다음 날 1위만 새 릴리스(D1 05:00 KST 이후 발행). 2위는 README·CHANGELOG·릴리스가 어제와 같다
         github.givenRepo(
                 repo(1),

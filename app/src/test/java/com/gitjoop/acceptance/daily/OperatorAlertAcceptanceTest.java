@@ -45,8 +45,8 @@ class OperatorAlertAcceptanceTest extends DailyAcceptanceTest {
             assertThat(a.type()).isEqualTo(AlertType.ALL_SHORT);
             assertThat(a.firstLine()).isEqualTo("[깃줍 운영] 전체 소개 0개 11/25");
             assertThat(a.message())
-                    .isEqualTo(
-                            "오늘 소개 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다." + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
+                    .isEqualTo("오늘 새로 들어온 레포 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다."
+                            + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
         });
         assertThat(allShortRows()).isEqualTo(1);
 
