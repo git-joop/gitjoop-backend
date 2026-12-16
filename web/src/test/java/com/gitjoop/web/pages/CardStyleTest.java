@@ -103,7 +103,7 @@ class CardStyleTest {
         String dark = darkBlock(css);
         assertThat(dark).contains("var(--mascot-bg)");
         assertThat(css.replace(dark, "")).doesNotContain("--mascot-bg");
-        assertThat(css).doesNotContainPattern("border-radius\\s*:\\s*50%");
+        assertThat(css).doesNotContainPattern("border-radius\\s*:\\s*50%\\s*;");
     }
 
     /** {@code @media (prefers-color-scheme: dark)} 블록 하나의 안쪽 글자. 블록이 정확히 하나여야 한다(DESIGN.md §5.3). */

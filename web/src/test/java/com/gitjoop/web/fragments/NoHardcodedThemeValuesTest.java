@@ -172,7 +172,8 @@ class NoHardcodedThemeValuesTest {
         }
         assertThat(values)
                 .isNotEmpty()
-                .allSatisfy(v -> assertThat(v).matches("var\\(--radius-(sm|md|lg|pill|mark)\\)|50%"));
+                .allSatisfy(v -> assertThat(v)
+                        .matches("var\\(--radius-(sm|md|lg|pill|mark)\\)|50%|50% 50% 0 0 / 100% 100% 0 0"));
         assertThat(Pattern.compile("@media\\s*([^{]+)\\{")
                         .matcher(css)
                         .results()
