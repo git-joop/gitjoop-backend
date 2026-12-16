@@ -1096,6 +1096,50 @@ class LlmAnalyzeStepTest {
                 .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
     }
 
+    // ── 잠금 밖 저장 (BE-084) ───────────────────────────────
+
+    @Test
+    @Timeout(30)
+    void 한_작업자의_응답_저장이_멈춰_있는_동안_다른_작업자가_AI_호출을_시작한다() throws Exception {
+        DailyRun run = run(DAY1);
+        List<Introduction> intros =
+                List.of(pending(run, "octo/r1", 1), pending(run, "octo/r2", 2), pending(run, "octo/r3", 3));
+        // r1 저장은 r3 호출이 들어올 때까지 멈춘다. r2 호출은 r1 저장이 시작된 뒤에 끝나므로, r3는 r1 저장 중에 불려야 한다.
+        CountDownLatch r1Saving = new CountDownLatch(1);
+        AtomicReference<Boolean> r3CalledWhileSaving = new AtomicReference<>();
+        IntroductionResultWriter slowR1 = new IntroductionResultWriter(em, transactionManager, clock) {
+            @Override
+            void saveFull(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
+                if (job.fullName().equals("octo/r1")) {
+                    r1Saving.countDown();
+                    try {
+                        r3CalledWhileSaving.set(llm.awaitRequests(3, Duration.ofSeconds(5)));
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        r3CalledWhileSaving.set(false);
+                    }
+                }
+                super.saveFull(job, output, usage);
+            }
+        };
+        llm.on("octo/r2", r -> {
+            try {
+                assertThat(r1Saving.await(10, TimeUnit.SECONDS)).isTrue();
+            } catch (InterruptedException e) {
+                throw new LlmClientException("기다리는 중 인터럽트", e);
+            }
+            return ScriptedLlmClient.ok(ScriptedLlmClient.VALID);
+        });
+
+        new LlmAnalyzeStep(llm, inputs, slowR1, costs, properties, clock, 2, true, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE)
+                .run(run.getId());
+
+        assertThat(r3CalledWhileSaving.get()).as("r1 저장이 멈춘 동안 r3 호출이 시작됨").isTrue();
+        assertThat(llm.requests).hasSize(3);
+        assertThat(intros.stream().map(this::reload).toList())
+                .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
+    }
+
     // ── 저장 중의 취소 (BE-042) ─────────────────────────────
 
     /** 저장 중에 멈추는 시간. 마감 감시 간격({@value LlmAnalyzeStep#POLL_MILLIS}ms)보다 충분히 길다. */

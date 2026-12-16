@@ -4,6 +4,7 @@ import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.run.DailyRun;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -12,11 +13,8 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -118,7 +116,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                     settled++;
                 }
             } catch (RuntimeException e) {
-                log.warn("변화 없는 다시 돌아온 레포 저장 중 오류 {}: {}", unchanged.fullName(), e.toString());
+                log.warn("변화 없는 다시 돌아온 레포 저장 중 오류 {}: {}", unchanged.fullName(), LogSafe.describe(e));
             }
         }
         if (settled > 0) {
@@ -141,41 +139,28 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         }
 
         void run(List<AnalysisJob> jobs) {
-            Queue<AnalysisJob> queue = new ConcurrentLinkedQueue<>(jobs);
-            int workers = Math.min(concurrency, jobs.size());
-            CountDownLatch done = new CountDownLatch(workers);
-            ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+            ExecutorService workers = Executors.newFixedThreadPool(
+                    Math.min(concurrency, jobs.size()), Thread.ofVirtual().factory());
             try {
-                for (int i = 0; i < workers; i++) {
-                    executor.execute(() -> {
-                        try {
-                            AnalysisJob job;
-                            while (!stopping() && (job = queue.poll()) != null) {
-                                analyzeSafely(job);
-                            }
-                        } finally {
-                            done.countDown();
-                        }
-                    });
-                }
-                while (!awaitDone(done)) {
-                    if (passed(deadline)) {
-                        cancelled = true;
-                        break;
-                    }
-                }
-                if (aborted || cancelled) {
-                    log.warn(
-                            aborted
-                                    ? "AI 분석 단계가 인터럽트되어 진행 중인 호출을 취소합니다. 남은 행은 대기로 둡니다 (run {})"
-                                    : "07:50 마감이 지나 남은 AI 분석을 취소합니다 (run {})",
-                            runId);
-                    interruptCalls();
-                }
+                jobs.forEach(job -> workers.execute(() -> analyzeSafely(job)));
             } finally {
                 // shutdownNow는 저장 중인 작업자까지 인터럽트해 저장 트랜잭션의 JDBC 연결을 끊는다.
-                executor.shutdown();
-                awaitTermination(executor);
+                workers.shutdown();
+            }
+            while (!awaitWorkers(workers)) {
+                if (passed(deadline)) {
+                    cancelled = true;
+                    break;
+                }
+            }
+            if (aborted || cancelled) {
+                log.warn(
+                        aborted
+                                ? "AI 분석 단계가 인터럽트되어 진행 중인 호출을 취소합니다. 남은 행은 대기로 둡니다 (run {})"
+                                : "07:50 마감이 지나 남은 AI 분석을 취소합니다 (run {})",
+                        runId);
+                interruptCalls();
+                awaitCancelled(workers);
             }
             if (aborted) {
                 Thread.currentThread().interrupt();
@@ -191,30 +176,18 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
         }
 
-        private boolean stopping() {
-            return aborted || cancelled || Thread.currentThread().isInterrupted();
-        }
-
-        private boolean awaitDone(CountDownLatch done) {
+        private boolean awaitWorkers(ExecutorService workers) {
             try {
-                if (deadline == null) {
-                    done.await();
-                    return true;
-                }
-                return done.await(POLL_MILLIS, TimeUnit.MILLISECONDS);
+                return workers.awaitTermination(deadline == null ? Long.MAX_VALUE : POLL_MILLIS, TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
                 aborted = true;
                 return true;
             }
         }
 
-        private synchronized void interruptCalls() {
-            calling.forEach(Thread::interrupt);
-        }
-
-        private void awaitTermination(ExecutorService executor) {
+        private void awaitCancelled(ExecutorService workers) {
             try {
-                if (!executor.awaitTermination(cancelGrace.toMillis(), TimeUnit.MILLISECONDS)) {
+                if (!workers.awaitTermination(cancelGrace.toMillis(), TimeUnit.MILLISECONDS)) {
                     log.warn("취소한 AI 분석 작업이 {} 안에 끝나지 않았습니다 (run {})", cancelGrace, runId);
                 }
             } catch (InterruptedException e) {
@@ -223,73 +196,46 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             }
         }
 
+        private synchronized void interruptCalls() {
+            calling.forEach(Thread::interrupt);
+        }
+
         private void analyzeSafely(AnalysisJob job) {
+            if (aborted || cancelled) {
+                return;
+            }
             try {
-                Gate gate = beforeCall(job);
-                if (gate == Gate.COST_LIMIT) {
-                    // 알림은 모니터 밖에서 보내 느린 알림이 다른 작업자의 저장을 막지 않게 한다.
-                    costs.alertIfOverLimit(runId, spent());
-                }
-                if (gate != Gate.CALL) {
-                    return;
-                }
-                LlmResponse response;
-                try {
-                    response = llm.complete(job.request());
-                } catch (RuntimeException e) {
-                    afterFailure(job, e);
-                    return;
-                }
-                afterResponse(job, response);
+                analyze(job);
             } catch (RuntimeException e) {
-                log.warn("AI 분석 처리 중 오류 {}: {}", job.fullName(), e.toString());
+                log.warn("AI 분석 처리 중 오류 {}: {}", job.fullName(), LogSafe.describe(e));
             }
         }
 
-        private synchronized Gate beforeCall(AnalysisJob job) {
-            if (aborted) {
-                return Gate.SKIP;
+        private void analyze(AnalysisJob job) {
+            switch (beforeCall()) {
+                case SKIP -> {
+                    return;
+                }
+                case DEADLINE_PASSED -> {
+                    writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
+                    return;
+                }
+                case COST_LIMIT -> {
+                    writer.toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, null);
+                    costs.alertIfOverLimit(runId, spent());
+                    return;
+                }
+                case CALL -> {}
             }
-            if (cancelled || passed(deadline)) {
-                writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
-                return Gate.SKIP;
-            }
-            if (costs.overLimit(spent)) {
-                writer.toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, null);
-                return Gate.COST_LIMIT;
-            }
-            calling.add(Thread.currentThread());
-            return Gate.CALL;
-        }
-
-        private void callEnded() {
-            calling.remove(Thread.currentThread());
-            Thread.interrupted();
-        }
-
-        synchronized BigDecimal spent() {
-            return spent;
-        }
-
-        private synchronized void afterFailure(AnalysisJob job, RuntimeException e) {
-            callEnded();
-            if (aborted) {
-                log.info("AI 분석 중단으로 호출이 취소되어 대기로 둡니다: {}", job.fullName());
+            LlmResponse response;
+            try {
+                response = llm.complete(job.request());
+            } catch (RuntimeException e) {
+                saveFailure(job, e);
                 return;
             }
-            if (passed(deadline)) {
-                writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
-                return;
-            }
-            log.warn("AI 호출 실패 {}: {}", job.fullName(), e.getMessage());
-            writer.toAiFailed(job, AnalysisVerdict.callFailure(e), null);
-        }
-
-        private synchronized void afterResponse(AnalysisJob job, LlmResponse response) {
-            callEnded();
             AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
-            spent = spent.add(usage.cost());
-            if (passed(deadline)) {
+            if (responded(usage.cost())) {
                 writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
                 return;
             }
@@ -301,6 +247,55 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                     writer.toAiFailed(job, failed.reason(), usage);
                 }
             }
+        }
+
+        private void saveFailure(AnalysisJob job, RuntimeException e) {
+            switch (failed()) {
+                case ABORTED -> log.info("AI 분석 중단으로 호출이 취소되어 대기로 둡니다: {}", job.fullName());
+                case DEADLINE_PASSED ->
+                    writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
+                case IN_TIME -> {
+                    log.warn("AI 호출 실패 {}: {}", job.fullName(), LogSafe.describe(e));
+                    writer.toAiFailed(job, AnalysisVerdict.callFailure(e), null);
+                }
+            }
+        }
+
+        private synchronized Gate beforeCall() {
+            if (aborted) {
+                return Gate.SKIP;
+            }
+            if (cancelled || passed(deadline)) {
+                return Gate.DEADLINE_PASSED;
+            }
+            if (costs.overLimit(spent)) {
+                return Gate.COST_LIMIT;
+            }
+            calling.add(Thread.currentThread());
+            return Gate.CALL;
+        }
+
+        private synchronized boolean responded(BigDecimal cost) {
+            callEnded();
+            spent = spent.add(cost);
+            return passed(deadline);
+        }
+
+        private synchronized CallFailure failed() {
+            callEnded();
+            if (aborted) {
+                return CallFailure.ABORTED;
+            }
+            return passed(deadline) ? CallFailure.DEADLINE_PASSED : CallFailure.IN_TIME;
+        }
+
+        private void callEnded() {
+            calling.remove(Thread.currentThread());
+            Thread.interrupted();
+        }
+
+        synchronized BigDecimal spent() {
+            return spent;
         }
     }
 
@@ -316,6 +311,13 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private enum Gate {
         CALL,
         SKIP,
+        DEADLINE_PASSED,
         COST_LIMIT
+    }
+
+    private enum CallFailure {
+        ABORTED,
+        DEADLINE_PASSED,
+        IN_TIME
     }
 }
