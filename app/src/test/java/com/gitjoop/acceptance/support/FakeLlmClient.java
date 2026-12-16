@@ -1,10 +1,10 @@
 package com.gitjoop.acceptance.support;
 
-import com.gitjoop.batch.analyze.LlmClient;
-import com.gitjoop.batch.analyze.LlmClientException;
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LlmResponse;
-import com.gitjoop.batch.analyze.LlmResponse.StopReason;
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
+import com.gitjoop.batch.llm.LlmResponse.StopReason;
 import com.gitjoop.core.testsupport.MutableClock;
 import java.time.Duration;
 import java.util.List;

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.batch.analyze.AnalysisPrompt;
-import com.gitjoop.batch.analyze.LlmRequest;
+import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AdminPrompt;
 import com.gitjoop.core.port.ReanalyzeResult;

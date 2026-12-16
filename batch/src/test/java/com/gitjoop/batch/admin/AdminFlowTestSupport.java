@@ -1,11 +1,11 @@
 package com.gitjoop.batch.admin;
 
 import com.gitjoop.batch.analyze.AnalyzeStep;
-import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.detail.DetailStep;
 import com.gitjoop.batch.detail.GitHubClient;
+import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
 import com.gitjoop.batch.schedule.DailyRunTransitions;
 import com.gitjoop.batch.select.SelectStep;

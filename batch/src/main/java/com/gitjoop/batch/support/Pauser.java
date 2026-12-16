@@ -1,4 +1,4 @@
-package com.gitjoop.batch.send;
+package com.gitjoop.batch.support;
 
 import java.time.Duration;
 

@@ -1,6 +1,5 @@
 package com.gitjoop.mail.send;
 
-import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -80,11 +78,7 @@ public class ResendMailSender implements MailSender {
     }
 
     public static ClientHttpRequestFactory requestFactory() {
-        HttpClient httpClient =
-                HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(READ_TIMEOUT);
-        return factory;
+        return HttpRequestFactories.create(CONNECT_TIMEOUT, READ_TIMEOUT);
     }
 
     static String describe(RestClientException e) {

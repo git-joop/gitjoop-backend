@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.gitjoop.batch.analyze.AnthropicLlmClient;
-import com.gitjoop.batch.analyze.LlmClient;
+import com.gitjoop.batch.llm.AnthropicLlmClient;
+import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import org.junit.jupiter.api.Test;

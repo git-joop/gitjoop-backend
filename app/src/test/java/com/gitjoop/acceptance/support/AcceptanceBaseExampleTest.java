@@ -3,11 +3,11 @@ package com.gitjoop.acceptance.support;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assumptions.assumeThat;
 
-import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.detail.GitHubClient;
+import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRunStatus;

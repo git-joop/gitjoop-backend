@@ -1,4 +1,4 @@
-package com.gitjoop.batch.analyze;
+package com.gitjoop.batch.llm;
 
 import java.io.IOException;
 import java.io.InputStream;

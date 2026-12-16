@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 import com.gitjoop.batch.repoinfo.RepoImageFetcher;
 import com.gitjoop.batch.repoinfo.RepoInfoClient;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
-import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.port.RepoInfoRefreshResult;

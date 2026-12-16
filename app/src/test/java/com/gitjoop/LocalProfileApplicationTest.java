@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.batch.analyze.AnalyzeStep;
 import com.gitjoop.batch.analyze.LlmAnalyzeStep;
-import com.gitjoop.batch.analyze.LlmClient;
-import com.gitjoop.batch.analyze.LocalLlmClient;
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LocalLlmClient;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.mail.alert.FileOperatorAlertSender;

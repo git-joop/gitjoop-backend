@@ -1,8 +1,8 @@
 package com.gitjoop.batch.describe;
 
-import com.gitjoop.batch.analyze.LlmClient;
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LlmResponse;
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;

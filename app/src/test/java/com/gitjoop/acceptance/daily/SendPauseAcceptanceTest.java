@@ -3,8 +3,8 @@ package com.gitjoop.acceptance.daily;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.batch.schedule.DailyBatchRunner;
-import com.gitjoop.batch.send.Pauser;
 import com.gitjoop.batch.send.SendStep;
+import com.gitjoop.batch.support.Pauser;
 import java.time.Duration;
 import java.time.LocalTime;
 import org.junit.jupiter.api.DisplayName;

@@ -1,9 +1,9 @@
 package com.gitjoop.batch.describe;
 
-import com.gitjoop.batch.analyze.AnalysisUsage;
-import com.gitjoop.batch.analyze.LlmClient;
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LlmResponse;
+import com.gitjoop.batch.llm.AnalysisUsage;
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;

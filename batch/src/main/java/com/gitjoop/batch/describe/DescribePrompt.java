@@ -1,18 +1,14 @@
 package com.gitjoop.batch.describe;
 
-import com.gitjoop.batch.analyze.AnalysisPrompt;
-import com.gitjoop.batch.analyze.LlmRequest;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.PromptParts;
 import com.gitjoop.core.describe.RepoDescriptionContent;
-import com.gitjoop.core.intro.DetailDoc;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ClassPathResource;
-import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 public final class DescribePrompt {
 
@@ -22,13 +18,11 @@ public final class DescribePrompt {
     static final String JUDGE_SCHEMA_RESOURCE = "describe/judge-schema.json";
 
     public static final String DESCRIBE_SYSTEM_PROMPT =
-            resource(DESCRIBE_SYSTEM_RESOURCE) + AnalysisPrompt.DELIMITER_RULE + "\n";
+            resource(DESCRIBE_SYSTEM_RESOURCE) + PromptParts.DELIMITER_RULE + "\n";
     public static final String DESCRIBE_SCHEMA = resource(DESCRIBE_SCHEMA_RESOURCE);
     public static final String JUDGE_SYSTEM_PROMPT =
-            resource(JUDGE_SYSTEM_RESOURCE) + AnalysisPrompt.DELIMITER_RULE + "\n";
+            resource(JUDGE_SYSTEM_RESOURCE) + PromptParts.DELIMITER_RULE + "\n";
     public static final String JUDGE_SCHEMA = resource(JUDGE_SCHEMA_RESOURCE);
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final int maxInputChars;
 
@@ -37,8 +31,7 @@ public final class DescribePrompt {
     }
 
     LlmRequest describe(DescribeInput in) {
-        return new LlmRequest(
-                DESCRIBE_SYSTEM_PROMPT, describeUserPrompt(in), DESCRIBE_SCHEMA, AnalysisPrompt.MAX_TOKENS);
+        return new LlmRequest(DESCRIBE_SYSTEM_PROMPT, describeUserPrompt(in), DESCRIBE_SCHEMA, PromptParts.MAX_TOKENS);
     }
 
     LlmRequest judge(String fullName, String readmeDiff, RepoDescriptionContent current) {
@@ -46,7 +39,7 @@ public final class DescribePrompt {
                 JUDGE_SYSTEM_PROMPT,
                 judgeUserPrompt(fullName, readmeDiff, current),
                 JUDGE_SCHEMA,
-                AnalysisPrompt.MAX_TOKENS);
+                PromptParts.MAX_TOKENS);
     }
 
     String describeUserPrompt(DescribeInput in) {
@@ -73,13 +66,13 @@ public final class DescribePrompt {
         sb.append(
                         in.readme().isBlank()
                                 ? "(README 없음)"
-                                : AnalysisPrompt.wrap(AnalysisPrompt.TAG_README, null, in.readme(), maxInputChars))
+                                : PromptParts.wrap(PromptParts.TAG_README, null, in.readme(), maxInputChars))
                 .append('\n');
 
         RepoDescriptionContent current = in.current();
         if (current != null) {
             sb.append("\n## 지금 레포 설명 (JSON)\n");
-            sb.append(currentJson(current)).append('\n');
+            sb.append(PromptParts.descriptionJson(current)).append('\n');
             sb.append("\n## README 바뀐 부분 (지금 레포 설명의 바탕 README와 비교, unified diff)\n");
             sb.append(diff(in.readmeDiff())).append('\n');
         }
@@ -91,33 +84,13 @@ public final class DescribePrompt {
                 + "\n## README 바뀐 부분 (지금 레포 설명의 바탕 README와 비교, unified diff)\n"
                 + diff(readmeDiff) + "\n"
                 + "\n## 지금 레포 설명 (JSON)\n"
-                + currentJson(current) + "\n";
+                + PromptParts.descriptionJson(current) + "\n";
     }
 
     private String diff(@Nullable String readmeDiff) {
         return readmeDiff == null || readmeDiff.isBlank()
                 ? "(바뀐 부분 없음)"
-                : AnalysisPrompt.wrap(AnalysisPrompt.TAG_README_DIFF, null, readmeDiff, maxInputChars);
-    }
-
-    static String currentJson(RepoDescriptionContent c) {
-        ObjectNode root = JSON.createObjectNode();
-        root.put("summary", c.summary());
-        c.features().forEach(root.putArray("features")::add);
-        root.put("category", c.category().name());
-        c.what().forEach(root.putArray("what")::add);
-        ObjectNode how = root.putObject("how");
-        c.how().paragraphs().forEach(how.putArray("paragraphs")::add);
-        if (c.how().flow() == null) {
-            how.putNull("flow");
-        } else {
-            ArrayNode flow = how.putArray("flow");
-            for (DetailDoc.FlowStep step : c.how().flow()) {
-                flow.addObject().put("name", step.name()).put("description", step.description());
-            }
-        }
-        c.who().forEach(root.putArray("who")::add);
-        return AnalysisPrompt.neutralize(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(root));
+                : PromptParts.wrap(PromptParts.TAG_README_DIFF, null, readmeDiff, maxInputChars);
     }
 
     private static String license(@Nullable String name, @Nullable String spdx) {
@@ -128,7 +101,7 @@ public final class DescribePrompt {
     }
 
     private static String line(String s) {
-        return AnalysisPrompt.neutralize(s.replaceAll("\\s+", " "));
+        return PromptParts.neutralize(s.replaceAll("\\s+", " "));
     }
 
     private static String orNone(@Nullable String s) {

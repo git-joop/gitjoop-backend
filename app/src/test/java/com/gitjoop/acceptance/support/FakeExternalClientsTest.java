@@ -3,12 +3,12 @@ package com.gitjoop.acceptance.support;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.gitjoop.batch.analyze.LlmClientException;
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LlmResponse;
-import com.gitjoop.batch.analyze.LlmResponse.StopReason;
 import com.gitjoop.batch.collect.TrendingFetchException;
 import com.gitjoop.batch.detail.GitHubClientException;
+import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
+import com.gitjoop.batch.llm.LlmResponse.StopReason;
 import com.gitjoop.batch.repoinfo.FetchedRepoInfo;
 import com.gitjoop.batch.repoinfo.RepoImageException;
 import com.gitjoop.batch.repoinfo.RepoInfoClientException;

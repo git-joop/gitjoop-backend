@@ -1,5 +1,6 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.llm.AnalysisUsage;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.intro.Introduction;

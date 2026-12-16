@@ -1,5 +1,6 @@
 package com.gitjoop.batch.repoinfo;
 
+import com.gitjoop.batch.support.HttpRequestFactories;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -29,13 +30,7 @@ public class RestRepoImageClient implements RepoImageClient {
     }
 
     static JdkClientHttpRequestFactory requestFactory() {
-        HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(CONNECT_TIMEOUT)
-                .followRedirects(HttpClient.Redirect.NEVER)
-                .build();
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(READ_TIMEOUT);
-        return requestFactory;
+        return HttpRequestFactories.create(CONNECT_TIMEOUT, READ_TIMEOUT, HttpClient.Redirect.NEVER);
     }
 
     @Override
