@@ -17,66 +17,68 @@ import org.junit.jupiter.api.Test;
  */
 class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-12 토큰 28개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-16 흙과 별, 토큰 29개). */
     static final Map<String, String> DESIGN_LIGHT = ordered(
-            "bg", "#fff8ec",
-            "surface", "#fff1dc",
-            "paper", "#ffffff",
-            "text", "#16181d",
-            "text-muted", "#6a5c51",
-            "border", "#ead8be",
-            "grid", "#f6e4c8",
-            "accent", "#16181d",
-            "on-accent", "#fff8ec",
-            "star", "#f2a516",
-            "on-star", "#16181d",
-            "star-text", "#8f5700",
-            "link", "#8f5700",
+            "bg", "#fbf4ec",
+            "surface", "#f4e4d2",
+            "paper", "#fffdf9",
+            "text", "#1e1611",
+            "text-muted", "#6e5646",
+            "border", "#1e1611",
+            "accent", "#7a4a2e",
+            "on-accent", "#fffdf9",
+            "star", "#f8aa00",
+            "on-star", "#1e1611",
+            "star-text", "#8a5300",
+            "link", "#7a4a2e",
             "up", "#c3261b",
             "down", "#2f52c4",
             "error", "#b42318",
             "preview-text", "#5a4100",
             "preview-bg", "#fce3a6",
-            "mascot-bg", "#fff1dc",
-            "tile-1", "#8a6a55",
-            "on-tile-1", "#fff8ec",
+            "tag", "#ffd8d2",
+            "on-tag", "#8e2f27",
+            "mascot-bg", "#f4e4d2",
+            "tile-1", "#b47a5a",
+            "on-tile-1", "#1e1611",
             "tile-2", "#d8b48a",
-            "on-tile-2", "#16181d",
-            "tile-3", "#f28b9a",
-            "on-tile-3", "#16181d",
-            "tile-4", "#16181d",
-            "on-tile-4", "#fff8ec",
+            "on-tile-2", "#1e1611",
+            "tile-3", "#f88a82",
+            "on-tile-3", "#1e1611",
+            "tile-4", "#1e1611",
+            "on-tile-4", "#fbf4ec",
             "mark", "#fce3a6");
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-12 토큰 28개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-16 흙과 별, 토큰 29개). */
     static final Map<String, String> DESIGN_DARK = ordered(
-            "bg", "#2a211c",
-            "surface", "#33281f",
-            "paper", "#2f251f",
-            "text", "#fff4e4",
-            "text-muted", "#cdb9a3",
-            "border", "#4a3b30",
-            "grid", "#3d3027",
-            "accent", "#f2a516",
-            "on-accent", "#16181d",
-            "star", "#f2a516",
-            "on-star", "#16181d",
-            "star-text", "#f2b440",
-            "link", "#f5bd55",
-            "up", "#ff7f73",
-            "down", "#86a9ff",
+            "bg", "#1c140f",
+            "surface", "#2a1e16",
+            "paper", "#241a13",
+            "text", "#f8ebdc",
+            "text-muted", "#c9b19c",
+            "border", "#5a4434",
+            "accent", "#f8aa00",
+            "on-accent", "#1e1611",
+            "star", "#f8aa00",
+            "on-star", "#1e1611",
+            "star-text", "#ffc54d",
+            "link", "#ffc54d",
+            "up", "#ff7a6e",
+            "down", "#8fa8ff",
             "error", "#ff8b80",
             "preview-text", "#f3d67a",
             "preview-bg", "#2c250a",
-            "mascot-bg", "#fff1dc",
-            "tile-1", "#8a6a55",
-            "on-tile-1", "#fff8ec",
+            "tag", "#4a2a25",
+            "on-tag", "#ffc2b8",
+            "mascot-bg", "#f4e4d2",
+            "tile-1", "#b47a5a",
+            "on-tile-1", "#1e1611",
             "tile-2", "#d8b48a",
-            "on-tile-2", "#16181d",
-            "tile-3", "#f28b9a",
-            "on-tile-3", "#16181d",
-            "tile-4", "#fff4e4",
-            "on-tile-4", "#2a211c",
+            "on-tile-2", "#1e1611",
+            "tile-3", "#f88a82",
+            "on-tile-3", "#1e1611",
+            "tile-4", "#f8ebdc",
+            "on-tile-4", "#1c140f",
             "mark", "#5a4100");
 
     /** DESIGN.md §2.2 재는 쌍: 글자 7개 × 바탕 3개. */
@@ -88,6 +90,7 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
     private static final List<String[]> ON_PAIRS = List.of(
             new String[] {"on-accent", "accent"},
             new String[] {"on-star", "star"},
+            new String[] {"on-tag", "tag"},
             new String[] {"preview-text", "preview-bg"},
             new String[] {"on-tile-1", "tile-1"},
             new String[] {"on-tile-2", "tile-2"},
@@ -99,19 +102,19 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
     private static final double MIN_CONTRAST = 4.5;
 
     @Test
-    void 기준1_theme_yml의_라이트_색_28개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_LIGHT).hasSize(28);
+    void 기준1_theme_yml의_라이트_색_29개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_LIGHT).hasSize(29);
         assertThat(themeColors(realThemeYaml(), "light"))
-                .as("[기준1] theme.yml colors.light = DESIGN.md YAML colors.light")
-                .containsExactlyInAnyOrderEntriesOf(DESIGN_LIGHT);
+                .as("[기준1] theme.yml colors.light = DESIGN.md YAML colors.light (이름·순서·값)")
+                .containsExactlyEntriesOf(DESIGN_LIGHT);
     }
 
     @Test
-    void 기준1_theme_yml의_다크_색_28개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_DARK).hasSize(28);
+    void 기준1_theme_yml의_다크_색_29개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_DARK).hasSize(29);
         assertThat(themeColors(realThemeYaml(), "dark"))
-                .as("[기준1] theme.yml colors.dark = DESIGN.md YAML colors.dark")
-                .containsExactlyInAnyOrderEntriesOf(DESIGN_DARK);
+                .as("[기준1] theme.yml colors.dark = DESIGN.md YAML colors.dark (이름·순서·값)")
+                .containsExactlyEntriesOf(DESIGN_DARK);
     }
 
     @Test
@@ -136,18 +139,20 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
         Map<String, String> light = themeColors(realThemeYaml(), "light");
         Map<String, String> dark = themeColors(realThemeYaml(), "dark");
 
-        assertThat(floor1(contrast(light.get("text"), light.get("bg")))).isEqualTo(16.8);
-        assertThat(floor1(contrast(light.get("link"), light.get("surface")))).isEqualTo(5.3);
-        assertThat(floor1(contrast(light.get("on-star"), light.get("star")))).isEqualTo(8.5);
+        assertThat(floor1(contrast(light.get("text"), light.get("bg")))).isEqualTo(16.3);
+        assertThat(floor1(contrast(light.get("link"), light.get("surface")))).isEqualTo(5.9);
+        assertThat(floor1(contrast(light.get("on-star"), light.get("star")))).isEqualTo(9.1);
+        assertThat(floor1(contrast(light.get("on-tag"), light.get("tag")))).isEqualTo(6.1);
+        assertThat(floor1(contrast(dark.get("on-tag"), dark.get("tag")))).isEqualTo(8.2);
         assertThat(floor1(contrast(dark.get("text-muted"), dark.get("surface"))))
-                .isEqualTo(7.5);
+                .isEqualTo(7.9);
         assertThat(floor1(contrast(dark.get("preview-text"), dark.get("preview-bg"))))
                 .isEqualTo(10.6);
     }
 
     @Test
     void 기준2_기준_아래인_쌍은_실패로_잡힌다() {
-        // 별색은 크림 위 2.0:1이라 글자로 쓰지 않는다 (DESIGN.md §2.1)
+        // 별색은 미색 위 1.7:1이라 글자로 쓰지 않는다 (DESIGN.md §2.1)
         Map<String, String> light = themeColors(realThemeYaml(), "light");
 
         assertThat(contrast(light.get("star"), light.get("bg"))).isLessThan(MIN_CONTRAST);

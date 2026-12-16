@@ -74,17 +74,17 @@ class CardStyleTest {
         assertThat(RenderedCss.declaration(css, "body", "line-height")).isEqualTo("1.7");
         assertThat(css).doesNotContainPattern("(?m)^\\.card\\s*\\{");
         assertThat(RenderedCss.declaration(css, ".rank-item__body", "border-bottom"))
-                .isEqualTo("1px solid var(--border)");
+                .isEqualTo("var(--border-thin) solid var(--border)");
         assertThat(css).doesNotContain("box-shadow");
     }
 
     @Test
     void FE_008_순위_세로줄과_두더지_판() throws Exception {
         assertThat(RenderedCss.declaration(css(), ".rank-item::before", "border-left"))
-                .isEqualTo("1px solid var(--border)");
+                .isEqualTo("var(--border-thin) solid var(--border)");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "background")).isEqualTo("var(--paper)");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "border-radius"))
-                .isEqualTo("var(--radius-md)");
+                .isEqualTo("var(--radius-pill)");
         assertThat(RenderedCss.rule(css(), ".mascot")).doesNotContain("background", "border-radius", "overflow");
         String dark = darkBlock(css()).replaceAll("(?m)^    ", "");
         assertThat(RenderedCss.declaration(dark, ".mascot", "background")).isEqualTo("var(--mascot-bg)");

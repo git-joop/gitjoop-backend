@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -235,26 +234,19 @@ class HomePageTest {
     }
 
     @Test
-    void 첫_화면_CSS는_DESIGN_5_3_값이고_그라데이션은_첫머리_모눈에만_grid와_transparent로_쓴다() throws Exception {
+    void 첫_화면_CSS는_DESIGN_5_3_값이고_첫머리는_무늬_없는_bg다() throws Exception {
         String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
         assertThat(RenderedCss.rootVariables(css))
                 .containsEntry("--hero-min-height", "min(46rem, calc(100svh - 4rem))");
         assertThat(RenderedCss.declaration(css, ".intro-reason", "padding")).isEqualTo("var(--space-3) var(--space-4)");
         assertThat(RenderedCss.declaration(css, ".checkbox__input", "margin")).isEqualTo("var(--space-1) 0 0");
         assertThat(RenderedCss.declaration(css, ".hero", "min-height")).isEqualTo("var(--hero-min-height)");
-        assertThat(RenderedCss.declaration(css, ".hero", "background-color")).isEqualTo("var(--surface)");
+        assertThat(RenderedCss.declaration(css, ".hero", "background-color")).isEqualTo("var(--bg)");
         assertThat(RenderedCss.declaration(css, ".button--big", "min-height")).isEqualTo("3.25rem");
         assertThat(RenderedCss.declaration(css, ".mail-frame", "border-radius")).isEqualTo("var(--radius-lg)");
 
-        Matcher rules = Pattern.compile("([^{}]+)\\{[^{}]*gradient[^{}]*}").matcher(css);
-        List<String> selectors = new ArrayList<>();
-        while (rules.find()) {
-            selectors.add(rules.group(1).trim());
-        }
-        assertThat(RenderedCss.declaration(css, ".hero", "background-image"))
-                .isEqualTo("linear-gradient(var(--grid) 1px, transparent 1px),"
-                        + " linear-gradient(90deg, var(--grid) 1px, transparent 1px)");
-        assertThat(selectors).containsExactly(".hero");
+        assertThat(RenderedCss.rule(css, ".hero")).doesNotContain("background-image");
+        assertThat(css).doesNotContain("gradient", "--grid");
     }
 
     private static Element one(Element root, String css) {
