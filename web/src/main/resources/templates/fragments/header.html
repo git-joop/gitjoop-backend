@@ -3,7 +3,7 @@
 <body>
 <header class="site-header" th:fragment="header">
     <div class="container site-header__inner">
-        <a class="logo" th:href="@{/}"><picture><source media="(prefers-color-scheme: dark)" th:srcset="@{/brand/svg/logo-horizontal-on-dark.svg}"><img class="logo__img" th:src="@{/brand/svg/logo-horizontal.svg}" th:alt="${theme.logoText}" alt="깃줍" width="92" height="40"></picture></a>
+        <a class="logo" th:href="@{/}"><span th:replace="~{fragments/logo :: logo}"></span></a>
         <nav class="site-nav" aria-label="주 메뉴">
             <div class="site-nav__links">
                 <a class="site-nav__link" th:href="@{/archive}" th:attr="aria-current=${reposCurrent} ? 'page' : null">레포 아카이브</a>

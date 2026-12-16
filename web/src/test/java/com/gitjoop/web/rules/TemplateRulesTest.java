@@ -11,7 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * 웹 템플릿·CSS 검사 (06-code-rules.md §2.1, §4: FS-1, FS-3, FS-4, FS-5, FS-7, W-1, W-2, W-3). 실제 파일은 위반이 0이고, 규칙마다
+ * 웹 템플릿·CSS 검사 (06-code-rules.md §2.1, §4: FS-1, FS-3, FS-4, FS-5, FS-7, W-1, W-2, W-3, W-5). 실제 파일은 위반이 0이고, 규칙마다
  * 일부러 어긴 예시가 그 규칙의 메시지로 실패한다(06 §6-3).
  */
 class TemplateRulesTest {
@@ -95,6 +95,12 @@ class TemplateRulesTest {
         assertThat(TemplateRules.rules(TemplateRules.stylesheet(TemplateRules.TOKEN_FILE)))
                 .singleElement()
                 .satisfies(r -> assertThat(r.selector()).isEqualTo(":root"));
+    }
+
+    @Test
+    void W_5_브랜드_그림_주소는_두더지_로고_head_조각에만_있다() {
+        assertThat(overTemplates(TemplateRules::w5)).isEmpty();
+        assertThat(TemplateRules.templates()).containsAll(TemplateRules.BRAND_FRAGMENTS);
     }
 
     @Test
@@ -449,6 +455,27 @@ class TemplateRulesTest {
         void FS_1_프로토타입_전용_주석_안의_식도_보고_파서_주석_안의_식은_보지_않는다() {
             failsWith(TemplateRules.fs1("pages/x.html", "<!--/*/ <p th:if=\"${a == b}\"></p> /*/-->"), "[FS-1] ");
             assertThat(TemplateRules.fs1("pages/x.html", "<!--/* <p th:if=\"${a == b}\"></p> */-->"))
+                    .isEmpty();
+        }
+
+        /** FE-029: 페이지 템플릿이 그림 주소를 직접 쓰면 실패하고, 조각에 자리 이름만 넘기면 통과한다(06 W-5 ①). */
+        @Test
+        void W_5() {
+            failsWith(
+                    TemplateRules.w5(
+                            "pages/home.html",
+                            "<span class=\"x\"><img th:src=\"@{/brand/svg/mole-02-excited.svg}\" alt=\"\"></span>"),
+                    TemplateRules.W5);
+            failsWith(
+                    TemplateRules.w5("fragments/card.html", "<img th:src=\"@{|/brand/png/${file}.png|}\" alt=\"\">"),
+                    TemplateRules.W5);
+            failsWith(TemplateRules.w5("pages/x.html", "<img th:src=\"${'/brand/' + x}\" alt=\"\">"), TemplateRules.W5);
+            assertThat(TemplateRules.w5(
+                            "pages/home.html",
+                            "<span th:replace=\"~{fragments/mascot :: face('mole-02-excited')}\"></span>"))
+                    .isEmpty();
+            assertThat(TemplateRules.w5(
+                            "fragments/mascot.html", "<img th:src=\"@{|/brand/svg/${file}.svg|}\" alt=\"\">"))
                     .isEmpty();
         }
 

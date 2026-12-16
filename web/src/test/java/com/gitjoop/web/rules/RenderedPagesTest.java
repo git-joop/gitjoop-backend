@@ -748,6 +748,34 @@ class RenderedPagesTest {
             failsWith(page("<h1>x</h1><iframe src=\"https://example.com\" title=\"x\"></iframe>"), "R-6");
         }
 
+        /** FE-029: 없는 자리 이름, 지운 옛 파일, 웹 <img>의 PNG는 실패하고 있는 SVG·파비콘 PNG는 통과한다(06 W-5 ②③). */
+        @Test
+        void W_5() {
+            failsWith(page("<h1>x</h1><img src=\"/brand/svg/mole-13-x.svg\" alt=\"\">"), "W-5");
+            failsWith(page("<h1>x</h1><img src=\"/brand/svg/mole-face-happy.svg\" alt=\"\">"), "W-5");
+            failsWith(page("<h1>x</h1><img src=\"/brand/png/mole-02-excited.png\" alt=\"\">"), "W-5");
+            failsWith(page("<h1>x</h1><link rel=\"icon\" href=\"/brand/png/favicon-64.png\">"), "W-5");
+            assertThat(page("<h1>x</h1><img src=\"/brand/png/mole-02-excited.png\" alt=\"\">"))
+                    .allSatisfy(v -> assertThat(v).contains("[W-5]", "브랜드 그림 주소는 fragments/mascot.html"));
+            failsWith(
+                    RenderedChecks.mail(
+                            "pages/example",
+                            "<!DOCTYPE html><html lang=\"ko\"><head><title>t</title></head><body><img src=\"" + ORIGIN
+                                    + "/brand/png/mole-13-x-80.png\" alt=\"x\"></body></html>",
+                            ORIGIN),
+                    "W-5");
+            assertThat(page("<h1>x</h1><img src=\"/brand/svg/mole-02-excited.svg\" alt=\"\">"
+                            + "<img src=\"/brand/svg/logo-horizontal.svg\" alt=\"깃줍\">"
+                            + "<link rel=\"icon\" href=\"/brand/png/favicon-16.png\">"))
+                    .isEmpty();
+            assertThat(RenderedChecks.mail(
+                            "pages/example",
+                            "<!DOCTYPE html><html lang=\"ko\"><head><title>t</title></head><body><img src=\"" + ORIGIN
+                                    + "/brand/png/mole-02-excited-80.png\" alt=\"x\"></body></html>",
+                            ORIGIN))
+                    .isEmpty();
+        }
+
         @ParameterizedTest
         @ValueSource(strings = {"null", "Optional[3]", "??greeting_ko??", "${digest.subject}", "[[${site.name}]]"})
         void R_7(String leftover) {

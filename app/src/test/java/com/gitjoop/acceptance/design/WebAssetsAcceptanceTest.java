@@ -37,16 +37,18 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
     private static final List<String> LICENSES =
             List.of("/fonts/OFL-Jua.txt", "/fonts/OFL-Pretendard.txt", "/fonts/OFL-JetBrainsMono.txt");
 
-    /** DESIGN.md §5.1(YAML brand·작은 심볼)·§5.3(웹 심볼·표정)에 나온 웹 SVG. */
+    /** DESIGN.md §5.1·§5.2(FE-029): 가로형 로고와 두더지 자리 9개의 웹 SVG. */
     private static final List<String> BRAND_SVG = List.of(
             "/brand/svg/logo-horizontal.svg",
-            "/brand/svg/logo-horizontal-on-dark.svg",
-            "/brand/svg/mole-symbol.svg",
-            "/brand/svg/mole-symbol-tiny.svg",
-            "/brand/svg/mole-face-basic.svg",
-            "/brand/svg/mole-face-happy.svg",
-            "/brand/svg/mole-face-surprised.svg",
-            "/brand/svg/mole-face-sleepy.svg");
+            "/brand/svg/mole-01-basic.svg",
+            "/brand/svg/mole-02-excited.svg",
+            "/brand/svg/mole-03-surprised.svg",
+            "/brand/svg/mole-04-sleepy.svg",
+            "/brand/svg/mole-08-relieved.svg",
+            "/brand/svg/mole-09-cheering.svg",
+            "/brand/svg/mole-10-crying.svg",
+            "/brand/svg/mole-11-confused.svg",
+            "/brand/svg/mole-12-empty.svg");
 
     /** DESIGN.md §5.4(파비콘·manifest)·§8.1(메일 로고·표정)에 나온 PNG. */
     private static final List<String> BRAND_PNG = List.of(
@@ -57,10 +59,11 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
             "/brand/png/app-icon-192.png",
             "/brand/png/app-icon-512.png",
             "/brand/png/logo-horizontal-2x.png",
-            "/brand/png/mole-face-basic-240.png",
-            "/brand/png/mole-face-happy-240.png",
-            "/brand/png/mole-face-surprised-240.png",
-            "/brand/png/mole-face-sleepy-240.png");
+            "/brand/png/mole-01-basic-80.png",
+            "/brand/png/mole-03-surprised-80.png",
+            "/brand/png/mole-09-cheering-80.png",
+            "/brand/png/mole-04-sleepy-160.png",
+            "/brand/png/mole-09-cheering-160.png");
 
     private static final Pattern FONT_FACE = Pattern.compile("@font-face\\s*\\{([^}]*)}");
     private static final Pattern URL = Pattern.compile("url\\(\\s*[\"']?([^\"')]+)[\"']?\\s*\\)");
@@ -125,7 +128,7 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     @Test
-    void 기준4_공개_화면_머리에_로고_picture와_파비콘_manifest_링크가_있다() throws Exception {
+    void 기준4_공개_화면_머리에_로고와_파비콘_manifest_링크가_있다() throws Exception {
         Map<String, Page> screens = publicScreens();
 
         SoftAssertions soft = new SoftAssertions();
@@ -135,22 +138,15 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
             if (header == null) {
                 return;
             }
-            Element picture = header.selectFirst("picture");
-            soft.assertThat(picture).as("[기준4] %s 머리 로고 <picture>", name).isNotNull();
-            if (picture != null) {
-                Element dark = picture.selectFirst("source[media=(prefers-color-scheme: dark)]");
-                soft.assertThat(dark).as("[기준4] %s 어두운 화면 <source>", name).isNotNull();
-                if (dark != null) {
-                    soft.assertThat(dark.attr("srcset")).isEqualTo("/brand/svg/logo-horizontal-on-dark.svg");
-                }
-                Element img = picture.selectFirst("img");
-                soft.assertThat(img).as("[기준4] %s 로고 <img>", name).isNotNull();
-                if (img != null) {
-                    soft.assertThat(img.attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
-                    soft.assertThat(img.attr("alt"))
-                            .as("로고 alt = theme.logoText")
-                            .isEqualTo("깃줍");
-                }
+            soft.assertThat(header.select("picture, source"))
+                    .as("[기준4] %s 머리 로고는 밝은·어두운 화면 같은 그림", name)
+                    .isEmpty();
+            Element img = header.selectFirst("a.logo img");
+            soft.assertThat(img).as("[기준4] %s 로고 <img>", name).isNotNull();
+            if (img != null) {
+                soft.assertThat(img.attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
+                soft.assertThat(img.attr("alt")).as("로고 alt = theme.logoText").isEqualTo("깃줍");
+                soft.assertThat(img.attr("width") + "×" + img.attr("height")).isEqualTo("105×40");
             }
             Element head = page.doc().head();
             for (String size : List.of("16", "32", "48")) {

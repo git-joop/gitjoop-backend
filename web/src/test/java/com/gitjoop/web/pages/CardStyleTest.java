@@ -79,14 +79,49 @@ class CardStyleTest {
     }
 
     @Test
-    void FE_008_순위_세로줄과_두더지_둥근_판() throws Exception {
+    void FE_008_순위_세로줄과_두더지_판() throws Exception {
         assertThat(RenderedCss.declaration(css(), ".rank-item::before", "border-left"))
                 .isEqualTo("1px solid var(--border)");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "background")).isEqualTo("var(--paper)");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "border-radius"))
                 .isEqualTo("var(--radius-md)");
-        assertThat(RenderedCss.declaration(css(), ".mascot", "background")).isEqualTo("var(--mascot-bg)");
-        assertThat(RenderedCss.declaration(css(), ".mascot", "border-radius")).isEqualTo("50%");
+        assertThat(RenderedCss.rule(css(), ".mascot")).doesNotContain("background", "border-radius", "overflow");
+        String dark = darkBlock(css()).replaceAll("(?m)^    ", "");
+        assertThat(RenderedCss.declaration(dark, ".mascot", "background")).isEqualTo("var(--mascot-bg)");
+        assertThat(RenderedCss.declaration(dark, ".mascot", "border-radius")).isEqualTo("var(--radius-lg)");
+        assertThat(RenderedCss.declaration(dark, ".mascot--small", "padding")).isEqualTo("var(--space-1)");
+        assertThat(RenderedCss.declaration(dark, ".logo-plate", "background")).isEqualTo("var(--mascot-bg)");
+        assertThat(RenderedCss.declaration(dark, ".logo-plate", "border-radius"))
+                .isEqualTo("var(--radius-pill)");
+        assertThat(RenderedCss.declaration(dark, ".logo-plate", "padding")).isEqualTo("var(--space-1) var(--space-3)");
+    }
+
+    /** FE-029: --mascot-bg는 어두운 화면 블록 안에서만 쓰고, 동그라미(50%)·그림 자르기가 없다(DESIGN.md §5.3). */
+    @Test
+    void 두더지_판_배경은_어두운_화면에서만_있고_자르지_않는다() throws Exception {
+        String css = css();
+        String dark = darkBlock(css);
+        assertThat(dark).contains("var(--mascot-bg)");
+        assertThat(css.replace(dark, "")).doesNotContain("--mascot-bg");
+        assertThat(css).doesNotContainPattern("border-radius\\s*:\\s*50%");
+    }
+
+    /** {@code @media (prefers-color-scheme: dark)} 블록 하나의 안쪽 글자. 블록이 정확히 하나여야 한다(DESIGN.md §5.3). */
+    static String darkBlock(String css) {
+        String head = "@media (prefers-color-scheme: dark)";
+        int at = css.indexOf(head);
+        assertThat(at).as(head).isNotNegative();
+        assertThat(css.indexOf(head, at + 1)).as(head + " 하나").isNegative();
+        int open = css.indexOf('{', at);
+        int depth = 0;
+        for (int i = open; i < css.length(); i++) {
+            if (css.charAt(i) == '{') {
+                depth++;
+            } else if (css.charAt(i) == '}' && --depth == 0) {
+                return css.substring(open + 1, i);
+            }
+        }
+        throw new AssertionError(head + " 블록이 닫히지 않음");
     }
 
     @Test

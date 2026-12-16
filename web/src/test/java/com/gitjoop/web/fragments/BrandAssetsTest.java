@@ -7,16 +7,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.web.WebSliceTest;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import javax.imageio.ImageIO;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
@@ -27,67 +33,47 @@ class BrandAssetsTest {
 
     static final Path BRAND = WebAssets.RESOURCES.resolve("static/brand");
 
-    /** gitjoop-docs planning/brand/svg/ 15개. */
-    static final List<String> SVG_FILES = List.of(
-            "app-icon-cream-square.svg",
-            "app-icon-cream.svg",
-            "app-icon-dark.svg",
-            "app-icon-sky.svg",
-            "logo-horizontal-on-dark.svg",
-            "logo-horizontal.svg",
-            "logo-vertical.svg",
-            "mole-face-basic.svg",
-            "mole-face-happy.svg",
-            "mole-face-sleepy.svg",
-            "mole-face-surprised.svg",
-            "mole-symbol-simple.svg",
-            "mole-symbol-tiny.svg",
-            "mole-symbol.svg",
-            "wordmark.svg");
+    /** 두더지 자리 9개(05·06·07 자리는 없음, DESIGN.md §5.1·§5.2). */
+    static final List<String> SLOTS = List.of(
+            "mole-01-basic",
+            "mole-02-excited",
+            "mole-03-surprised",
+            "mole-04-sleepy",
+            "mole-08-relieved",
+            "mole-09-cheering",
+            "mole-10-crying",
+            "mole-11-confused",
+            "mole-12-empty");
 
-    /** gitjoop-docs planning/brand/png/ 13개. */
-    static final List<String> PNG_FILES = List.of(
-            "app-icon-192.png",
-            "app-icon-512.png",
-            "apple-touch-icon-180.png",
-            "favicon-16.png",
-            "favicon-32.png",
-            "favicon-48.png",
-            "github-avatar-500.png",
-            "logo-horizontal-2x.png",
-            "mole-face-basic-240.png",
-            "mole-face-happy-240.png",
-            "mole-face-sleepy-240.png",
-            "mole-face-surprised-240.png",
-            "mole-symbol-512.png");
+    /** 웹 SVG 10개: 자리마다 하나와 가로형 로고 (FE-029, DEC-33). */
+    static final List<String> SVG_FILES = Stream.concat(
+                    Stream.of("logo-horizontal.svg"), SLOTS.stream().map(s -> s + ".svg"))
+            .sorted()
+            .toList();
+
+    /** 메일 PNG 28개(자리마다 3크기, 로고)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로). */
+    static final List<String> PNG_FILES = Stream.concat(
+                    Stream.of(
+                            "app-icon-192.png",
+                            "app-icon-512.png",
+                            "apple-touch-icon-180.png",
+                            "favicon-16.png",
+                            "favicon-32.png",
+                            "favicon-48.png",
+                            "logo-horizontal-2x.png"),
+                    SLOTS.stream().flatMap(s -> Stream.of(s + ".png", s + "-160.png", s + "-80.png")))
+            .sorted()
+            .toList();
 
     @Autowired
     MockMvc mvc;
 
     static Stream<String> svgUrls() {
-        return Stream.of(
-                "/brand/svg/logo-horizontal.svg",
-                "/brand/svg/logo-horizontal-on-dark.svg",
-                "/brand/svg/mole-symbol.svg",
-                "/brand/svg/mole-face-basic.svg",
-                "/brand/svg/mole-face-happy.svg",
-                "/brand/svg/mole-face-surprised.svg",
-                "/brand/svg/mole-face-sleepy.svg");
+        return SVG_FILES.stream().map(f -> "/brand/svg/" + f);
     }
 
     static Stream<String> pngUrls() {
-        return Stream.of(
-                "/brand/png/logo-horizontal-2x.png",
-                "/brand/png/mole-face-basic-240.png",
-                "/brand/png/mole-face-happy-240.png",
-                "/brand/png/mole-face-surprised-240.png",
-                "/brand/png/mole-face-sleepy-240.png",
-                "/brand/png/favicon-16.png",
-                "/brand/png/favicon-32.png",
-                "/brand/png/favicon-48.png",
-                "/brand/png/apple-touch-icon-180.png",
-                "/brand/png/app-icon-192.png",
-                "/brand/png/app-icon-512.png");
+        return PNG_FILES.stream().map(f -> "/brand/png/" + f);
     }
 
     static List<String> fileNames(Path folder) throws IOException {
@@ -109,10 +95,117 @@ class BrandAssetsTest {
     }
 
     @Test
-    void brand_폴더에는_SVG_15개와_PNG_13개만_있다() throws IOException {
+    void brand_폴더에는_SVG_10개와_PNG_34개만_있다() throws IOException {
+        assertThat(SVG_FILES).hasSize(10);
+        assertThat(PNG_FILES).hasSize(34).noneMatch(f -> f.matches("mole-0[567].*"));
         assertThat(fileNames(BRAND)).containsExactly("png", "svg");
         assertThat(fileNames(BRAND.resolve("svg"))).containsExactlyElementsOf(SVG_FILES);
         assertThat(fileNames(BRAND.resolve("png"))).containsExactlyElementsOf(PNG_FILES);
+    }
+
+    static final Pattern ROOT_TAG = Pattern.compile("<svg\\b[^>]*>");
+
+    static String attribute(String tag, String name) {
+        Matcher m = Pattern.compile("\\s" + name + "=\"([^\"]*)\"").matcher(tag);
+        assertThat(m.find()).as(tag + " " + name).isTrue();
+        return m.group(1);
+    }
+
+    /** FE-029: 두더지 SVG는 맨 바깥 viewBox가 정사각형이고 width·height가 같다(DESIGN.md §5.1). */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("slots")
+    void 두더지_SVG는_정사각형이다(String slot) throws IOException {
+        String svg = Files.readString(BRAND.resolve("svg/" + slot + ".svg"));
+        Matcher root = ROOT_TAG.matcher(svg);
+        assertThat(root.find()).isTrue();
+        String[] box = attribute(root.group(), "viewBox").trim().split("\\s+");
+        assertThat(box).hasSize(4);
+        assertThat(box[2]).isEqualTo(box[3]);
+        assertThat(attribute(root.group(), "width")).isEqualTo(attribute(root.group(), "height"));
+    }
+
+    static Stream<String> slots() {
+        return SLOTS.stream();
+    }
+
+    static final Path STATIC = WebAssets.RESOURCES.resolve("static");
+    static final String W1 = "[W-1] 바깥 주소에서 script·CSS·글꼴·그림을 불러오지 않습니다. 파일을 web의 static/에 두고 @{/…}로 부르세요."
+            + " (design/06-code-rules.md W-1)";
+    static final Pattern SVG_FORBIDDEN =
+            Pattern.compile("<script|<image|<foreignObject|\\son[a-zA-Z]+\\s*=|href|https?:", Pattern.CASE_INSENSITIVE);
+
+    /** 06 W-1 웹 SVG 파일: 스크립트·바깥 그림·이벤트 속성·링크·바깥 주소(맨 바깥 xmlns 이름 공간 글자 빼고). */
+    static List<String> svgViolations(String file, String svg) {
+        String body = svg.replaceFirst("xmlns=\"http://www\\.w3\\.org/2000/svg\"", "");
+        return SVG_FORBIDDEN
+                .matcher(body)
+                .results()
+                .map(r -> W1 + " 위치: " + file + "(" + r.group().trim() + ")")
+                .toList();
+    }
+
+    static List<Path> staticSvgs() throws IOException {
+        try (Stream<Path> files = Files.walk(STATIC)) {
+            return files.filter(p -> p.toString().endsWith(".svg")).sorted().toList();
+        }
+    }
+
+    /** FE-029: static/ 아래 모든 SVG에 스크립트·바깥 그림·바깥 주소가 없다(06 W-1, gitjoop-docs#240). */
+    @Test
+    void W_1_static의_모든_SVG에_script_image_바깥_주소가_없다() throws IOException {
+        List<Path> svgs = staticSvgs();
+        assertThat(svgs).hasSizeGreaterThanOrEqualTo(SVG_FILES.size());
+        List<String> out = new ArrayList<>();
+        for (Path svg : svgs) {
+            out.addAll(svgViolations(STATIC.relativize(svg).toString(), Files.readString(svg)));
+        }
+        assertThat(out).isEmpty();
+    }
+
+    /** 일부러 어긴 SVG는 [W-1]로 실패하고, 생성기 주석만 있는 SVG는 통과한다(06 §6-3). */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+            strings = {
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><script/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" onload=\"x()\"></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"a.png\"/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><foreignObject></foreignObject></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><use xlink:href=\"#a\"/></svg>",
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\" fill=\"url(https://x/a)\"/></svg>"
+            })
+    void W_1_어긴_SVG(String svg) {
+        assertThat(svgViolations("x.svg", svg))
+                .isNotEmpty()
+                .allSatisfy(v -> assertThat(v).startsWith(W1));
+    }
+
+    @Test
+    void W_1_생성기_주석만_있는_SVG는_통과한다() {
+        assertThat(svgViolations(
+                        "x.svg",
+                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Generator: x -->\n"
+                                + "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\">"
+                                + "<path d=\"M0 0\" fill=\"rgb(1,2,3)\"/></svg>"))
+                .isEmpty();
+    }
+
+    /** FE-029: 두더지 PNG는 정사각형, -160은 160×160, -80은 80×80, 로고는 210×80이다(DESIGN.md §5.1). */
+    @Test
+    void PNG_크기() throws IOException {
+        for (String slot : SLOTS) {
+            BufferedImage full =
+                    ImageIO.read(BRAND.resolve("png/" + slot + ".png").toFile());
+            assertThat(full.getWidth()).as(slot).isEqualTo(full.getHeight()).isGreaterThanOrEqualTo(160);
+            assertSize(slot + "-160.png", 160, 160);
+            assertSize(slot + "-80.png", 80, 80);
+        }
+        assertSize("logo-horizontal-2x.png", 210, 80);
+    }
+
+    static void assertSize(String file, int width, int height) throws IOException {
+        BufferedImage image = ImageIO.read(BRAND.resolve("png/" + file).toFile());
+        assertThat(image.getWidth()).as(file).isEqualTo(width);
+        assertThat(image.getHeight()).as(file).isEqualTo(height);
     }
 
     @Test

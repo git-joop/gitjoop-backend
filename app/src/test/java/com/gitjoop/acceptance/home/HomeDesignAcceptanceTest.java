@@ -99,13 +99,13 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
         assertThat(head.select("img"))
                 .as("[기준9] 머리: 로고 + 졸린 얼굴")
                 .extracting(e -> e.attr("src") + " " + e.attr("alt"))
-                .containsExactly("/brand/svg/logo-horizontal.svg 깃줍", "/brand/svg/mole-face-sleepy.svg 좋은 아침이에요");
+                .containsExactly("/brand/svg/logo-horizontal.svg 깃줍", "/brand/svg/mole-04-sleepy.svg 좋은 아침이에요");
         Elements items = preview.select("li");
         assertThat(items).as("[기준9] 항목 3개").hasSize(3);
         String[][] expected = {
-            {"1", "mole-face-happy.svg", "1위"},
-            {"2", "mole-face-basic.svg", "두더지"},
-            {"3", "mole-face-surprised.svg", "새로 들어온 레포"},
+            {"1", "mole-09-cheering.svg", "1위"},
+            {"2", "mole-01-basic.svg", "두더지"},
+            {"3", "mole-03-surprised.svg", "새로 들어온 레포"},
         };
         for (int i = 0; i < 3; i++) {
             Element item = items.get(i);

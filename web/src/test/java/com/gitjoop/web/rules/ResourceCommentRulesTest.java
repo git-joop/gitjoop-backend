@@ -38,12 +38,15 @@ class ResourceCommentRulesTest {
     static final List<String> FOLDERS = List.of("templates", "static", "theme");
     static final Pattern APPLICATION = Pattern.compile("application[^/]*\\.(yml|yaml|properties)");
 
-    static final Set<String> MARKUP = Set.of("html", "htm", "xml", "svg");
+    static final Set<String> MARKUP = Set.of("html", "htm", "xml");
     static final Set<String> BLOCK = Set.of("css", "txt");
     static final Set<String> SCRIPT = Set.of("js");
     static final Set<String> HASH = Set.of("yml", "yaml", "properties");
     static final Set<String> NO_COMMENT = Set.of("json", "webmanifest");
-    static final Set<String> BINARY = Set.of("woff2", "woff", "png", "jpg", "jpeg", "gif", "webp", "ico");
+    /** 그림 파일은 코드가 아니라 C 규칙이 내용을 읽지 않는다. SVG의 보안 확인은 W-1(BrandAssetsTest)이 본다(gitjoop-docs#240). */
+    static final Set<String> IMAGE = Set.of("svg", "png", "jpg", "jpeg", "gif", "webp", "ico");
+
+    static final Set<String> FONT = Set.of("woff2", "woff");
 
     static final Pattern NUMBER = Pattern.compile("\\b(BE|FE|TE)-\\d+|\\bF-\\d{3}|\\bDEC-\\d+|§");
     static final Pattern TODO = Pattern.compile("\\bTODO\\b(?!\\(#\\d+\\))|\\bFIXME\\b|\\bXXX\\b");
@@ -265,19 +268,43 @@ class ResourceCommentRulesTest {
     }
 
     @Test
-    void 대상_파일은_모두_주석을_읽는_형식_주석_없는_형식_글자가_아닌_파일_중_하나다() {
-        Set<String> known = new HashSet<>();
-        Stream.of(MARKUP, BLOCK, SCRIPT, HASH, NO_COMMENT, BINARY).forEach(known::addAll);
-        assertThat(targets()).allSatisfy(p -> assertThat(known).as(p).contains(extension(p)));
+    void 대상_파일은_모두_주석을_읽는_형식_주석_없는_형식_그림_글꼴_중_하나다() {
+        assertThat(targets()).allSatisfy(p -> assertThat(known()).as(p).contains(extension(p)));
         assertThat(targets()).contains("web/src/main/resources/static/site.webmanifest");
         assertThat(NO_COMMENT).contains(extension("web/src/main/resources/static/site.webmanifest"));
+    }
+
+    static Set<String> known() {
+        Set<String> known = new HashSet<>();
+        Stream.of(MARKUP, BLOCK, SCRIPT, HASH, NO_COMMENT, IMAGE, FONT).forEach(known::addAll);
+        return known;
+    }
+
+    static boolean readsComments(String path) {
+        String ext = extension(path);
+        return MARKUP.contains(ext) || BLOCK.contains(ext) || SCRIPT.contains(ext) || HASH.contains(ext);
+    }
+
+    /** FE-029: SVG는 그림 분류라 생성기 주석이 있어도 C 규칙을 받지 않고, 분류되지 않은 확장자는 여전히 실패한다(06 C-1, gitjoop-docs#240). */
+    @Test
+    void 그림_파일은_IMAGE_분류이고_주석을_읽지_않는다() {
+        assertThat(IMAGE).contains("svg", "png");
+        assertThat(MARKUP).doesNotContain("svg");
+        assertThat(FONT).contains("woff2");
+        String svg = "web/src/main/resources/static/brand/svg/mole-02-excited.svg";
+        assertThat(targets()).contains(svg);
+        assertThat(read(svg)).contains("<!-- Generator:");
+        assertThat(readsComments(svg)).isFalse();
+        assertThat(readsComments("web/src/main/resources/templates/pages/home.html"))
+                .isTrue();
+        assertThat(known()).doesNotContain("zzz", "bin");
     }
 
     @Test
     void C_1_C_2_C_3_대상_파일에_위반이_없다() {
         List<String> out = new ArrayList<>();
         for (String path : targets()) {
-            if (!BINARY.contains(extension(path)) && !NO_COMMENT.contains(extension(path))) {
+            if (readsComments(path)) {
                 out.addAll(violations(path, read(path)));
             }
         }

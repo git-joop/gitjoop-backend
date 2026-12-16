@@ -21,7 +21,7 @@ import org.jsoup.nodes.Range;
 import org.jsoup.parser.Parser;
 
 /**
- * 웹 템플릿·CSS 검사 (06-code-rules.md §4: FS-1, FS-3, FS-4, FS-5, FS-7, W-1, W-2, W-3). 검사마다 파일 하나(웹 템플릿은
+ * 웹 템플릿·CSS 검사 (06-code-rules.md §4: FS-1, FS-3, FS-4, FS-5, FS-7, W-1, W-2, W-3, W-5). 검사마다 파일 하나(웹 템플릿은
  * {@code templates/} 아래 경로, CSS는 {@code static/} 아래 경로)와 그 내용을 받아 위반 메시지 목록을 돌려준다.
  */
 final class TemplateRules {
@@ -48,6 +48,13 @@ final class TemplateRules {
     static final String W3 = "[W-3] 색 값은 theme.yml(관리 화면은 admin/admin-tokens.css)에만 둡니다. CSS는 var(--토큰),"
             + " 메일은 theme.light['토큰']을 쓰세요. (design/06-code-rules.md W-3)";
 
+    static final String W5 = "[W-5] 브랜드 그림 주소는 fragments/mascot.html·로고 조각·head 조각(메일은 메일 그림 조각)에서만 만들고,"
+            + " 페이지는 자리 이름만 넘깁니다. 파일은 static/brand/에 있어야 하고, 웹 그림은 /brand/svg/의 SVG입니다."
+            + " (design/06-code-rules.md W-5)";
+    /** W-5: {@code brand/} 주소를 만들어도 되는 조각(두더지·로고·파비콘). FE-029가 로고 조각으로 {@code fragments/logo.html}을 골랐다. */
+    static final Set<String> BRAND_FRAGMENTS =
+            Set.of("fragments/mascot.html", "fragments/logo.html", "fragments/head.html");
+
     static final Set<String> FOLDERS = Set.of("pages", "fragments", "error", "admin");
     static final String ADMIN_FRAGMENTS = "admin/fragments.html";
     static final String HEAD = "fragments/head.html";
@@ -63,6 +70,7 @@ final class TemplateRules {
             "card", "fragments/card.html",
             "rank-chip", "fragments/rank.html",
             "mascot", "fragments/mascot.html",
+            "logo-plate", "fragments/logo.html",
             "subscribe-form", "fragments/subscribe-form.html");
 
     static final Pattern CLASS_ATTRIBUTE = Pattern.compile("(?:data-)?th[:-]class(?:append)?");
@@ -359,6 +367,15 @@ final class TemplateRules {
                 .matcher(html);
         while (style.find()) {
             namedColors(style.group(1).replaceAll("\\$\\{[^}]*}", " "), path, out);
+        }
+        return out;
+    }
+
+    /** W-5 ①: {@code brand/} 주소 글자는 {@link #BRAND_FRAGMENTS}에만 있다. */
+    static List<String> w5(String path, String content) {
+        List<String> out = new ArrayList<>();
+        if (!BRAND_FRAGMENTS.contains(path) && withoutComments(content).contains("brand/")) {
+            out.add(at(W5, path + " (brand/ 주소는 " + BRAND_FRAGMENTS + "에만)"));
         }
         return out;
     }

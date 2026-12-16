@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<img th:fragment="logo"
+     th:src="${site.baseUrl + '/brand/png/logo-horizontal-2x.png'}" th:alt="${site.name}" width="105" height="40"
+     th:style="|display:block;border:0;outline:none;text-decoration:none;width:105px;height:40px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|">
+<img th:fragment="head-face(file, alt)"
+     th:src="${site.baseUrl + '/brand/png/' + file + '-160.png'}" th:alt="${alt}" width="80" height="80"
+     th:style="|display:block;border:0;outline:none;text-decoration:none;width:80px;height:80px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|">
+<img th:fragment="face(file, alt)"
+     th:src="${site.baseUrl + '/brand/png/' + file + '-80.png'}" th:alt="${alt}" width="40" height="40"
+     th:style="|display:block;border:0;outline:none;text-decoration:none;width:40px;height:40px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|">
+</body>
+</html>

@@ -19,14 +19,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-008 수용 기준: W4에 웃는 얼굴, W12·500·W8 빈 목록·레포가 0개인 날에 기본 얼굴(88px, 둥근 판 안, alt="")이 제목 위에 있고, W9·W10의
- * 순위 목록에는 표정 그림이 없다. 화면의 모든 img src는 앱 안 주소(/로 시작)다 (DESIGN.md §5.3·§5.5, 04 §7.4·§7.5).
+ * FE-008 수용 기준: W4·W12·500·W8 빈 목록·레포가 0개인 날에 표정(88px, 판 안, alt="")이 제목 위에 있고, W9·W10의
+ * 순위 목록에는 표정 그림이 없다. 화면의 모든 img src는 앱 안 주소(/로 시작)다 (DESIGN.md §5.3·§5.5, 04 §7.4·§7.5). FE-029: 화면마다
+ * 정해진 자리(W4 응원, W12 갸우뚱, 500 울음, W8·W9 빈 날 졸림, DESIGN.md §5.2 ②).
  */
 @WebSliceTest
 class MoleFacePagesTest {
 
-    static final String HAPPY = "/brand/svg/mole-face-happy.svg";
-    static final String BASIC = "/brand/svg/mole-face-basic.svg";
+    static final String CHEERING = "/brand/svg/mole-09-cheering.svg";
+    static final String CONFUSED = "/brand/svg/mole-11-confused.svg";
+    static final String CRYING = "/brand/svg/mole-10-crying.svg";
+    static final String SLEEPY = "/brand/svg/mole-04-sleepy.svg";
 
     @Autowired
     MockMvc mvc;
@@ -49,17 +52,17 @@ class MoleFacePagesTest {
 
     static Stream<Arguments> 얼굴이_있는_화면() {
         return Stream.of(
-                Arguments.of("W4", subscribePage("pages/verify-done"), HAPPY, "h1"),
-                Arguments.of("W12", subscribePage("error/404"), BASIC, "h1"),
-                Arguments.of("500", subscribePage("error/500"), BASIC, "h1"),
-                Arguments.of("W8 빈 목록", archivePage("archive-list", "empty"), BASIC, "p"),
-                Arguments.of("W9 레포 0개", archivePage("archive-detail", "no-rows"), BASIC, "p"));
+                Arguments.of("W4", subscribePage("pages/verify-done"), CHEERING, "h1"),
+                Arguments.of("W12", subscribePage("error/404"), CONFUSED, "h1"),
+                Arguments.of("500", subscribePage("error/500"), CRYING, "h1"),
+                Arguments.of("W8 빈 목록", archivePage("archive-list", "empty"), SLEEPY, "p"),
+                Arguments.of("W9 레포 0개", archivePage("archive-detail", "no-rows"), SLEEPY, "p"));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("얼굴이_있는_화면")
-    void 표정_그림이_둥근_판_안에_꾸밈_그림으로_글_위에_있다(String name, String path, String src, String next) throws Exception {
-        Elements faces = render(path).select("main img[src^=/brand/svg/mole-face-]");
+    void 표정_그림이_판_안에_꾸밈_그림으로_글_위에_있다(String name, String path, String src, String next) throws Exception {
+        Elements faces = render(path).select("main img[src^=/brand/svg/mole-]");
         assertThat(faces).as(name).hasSize(1);
         Element img = faces.first();
         assertThat(img.attr("src")).isEqualTo(src);
@@ -100,8 +103,8 @@ class MoleFacePagesTest {
         for (int i = 0; i < faces.size(); i++) {
             Element img = faces.get(i);
             assertThat(img.attr("src"))
-                    .isEqualTo("/brand/svg/" + log.get(i).face().webFile());
-            assertThat(img.attr("alt")).isEqualTo(log.get(i).face().mailAlt());
+                    .isEqualTo("/brand/svg/" + log.get(i).face().file() + ".svg");
+            assertThat(img.attr("alt")).isEqualTo(log.get(i).face().alt());
             assertThat(img.attr("width")).isEqualTo("44");
             assertThat(img.attr("height")).isEqualTo("44");
             assertThat(img.parent().hasClass("mascot--small")).isTrue();
@@ -126,7 +129,7 @@ class MoleFacePagesTest {
                 .allSatisfy(img -> assertThat(img.attr("src")).matches("/[^/].*"));
         assertThat(page.select("source"))
                 .allSatisfy(s -> assertThat(s.attr("srcset")).matches("/[^/].*"));
-        Elements logo = page.select("header.site-header picture img");
+        Elements logo = page.select("header.site-header a.logo img");
         assertThat(logo).hasSize(1);
         assertThat(logo.attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
         assertThat(logo.attr("alt")).isEqualTo("깃줍");

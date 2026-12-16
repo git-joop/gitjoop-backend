@@ -176,14 +176,14 @@ class RepoArchivePageTest {
     }
 
     @Test
-    void 결과가_없으면_04_8_3_문구와_기본_얼굴이다() throws Exception {
+    void 결과가_없으면_04_8_3_문구와_빈손_얼굴이다() throws Exception {
         Document doc = render(samples.repoArchive("empty-result"));
 
         Element results = doc.selectFirst("[data-archive-results]");
         assertThat(results).isNotNull();
         assertThat(results.select(".repo-row")).isEmpty();
         assertThat(results.select(".empty-state").text()).isEqualTo("맞는 레포가 없어요 다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
-        assertThat(results.select(".empty-state img").attr("src")).isEqualTo("/brand/svg/mole-face-basic.svg");
+        assertThat(results.select(".empty-state img").attr("src")).isEqualTo("/brand/svg/mole-12-empty.svg");
         assertThat(doc.select("form[data-archive-form]")).hasSize(1);
     }
 
@@ -198,7 +198,7 @@ class RepoArchivePageTest {
         assertThat(empty.select("p").text()).isEqualTo("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.");
         assertThat(empty.select("a.button").attr("href")).isEqualTo("/subscribe");
         assertThat(empty.select("a.button").text()).isEqualTo("구독하기");
-        assertThat(empty.select("img").attr("src")).isEqualTo("/brand/svg/mole-face-basic.svg");
+        assertThat(empty.select("img").attr("src")).isEqualTo("/brand/svg/mole-04-sleepy.svg");
     }
 
     @ParameterizedTest

@@ -75,7 +75,7 @@ class HomePageTest {
         assertThat(main).isNotNull();
         List<Element> all = main.getAllElements();
 
-        Element symbol = one(main, "img[src=/brand/svg/mole-symbol.svg]");
+        Element symbol = one(main, "img[src=/brand/svg/mole-02-excited.svg]");
         assertThat(symbol.hasAttr("alt")).isTrue();
         assertThat(symbol.attr("alt")).isEmpty();
         assertThat(symbol.parent().hasClass("mascot")).isTrue();
@@ -89,7 +89,7 @@ class HomePageTest {
         assertThat(forms).hasSize(2);
         Element steps = h2(main, "이렇게 받아요");
         Element faq = h2(main, "자주 묻는 질문");
-        Element happy = one(main, ".home-cta img[src=/brand/svg/mole-face-happy.svg]");
+        Element happy = one(main, ".home-cta img[src=/brand/svg/mole-09-cheering.svg]");
         assertThat(happy.attr("alt")).isEmpty();
         assertThat(happy.hasAttr("alt")).isTrue();
         Element bottom = h2(main, "내일 아침 8시에 만나요");
@@ -171,13 +171,15 @@ class HomePageTest {
         Element frame = one(doc, ".mail-frame");
 
         Element head = one(frame, ".mail-frame__head");
-        assertThat(head.select("picture source[media=(prefers-color-scheme: dark)]"))
-                .hasSize(1);
-        assertThat(head.select("picture img[src=/brand/svg/logo-horizontal.svg]")
-                        .attr("alt"))
-                .isEqualTo("깃줍");
-        assertThat(head.select("img[src=/brand/svg/mole-face-sleepy.svg]").attr("alt"))
-                .isEqualTo("좋은 아침이에요");
+        assertThat(head.select("picture, source")).isEmpty();
+        Element logo = one(head, "img[src=/brand/svg/logo-horizontal.svg]");
+        assertThat(logo.attr("alt")).isEqualTo("깃줍");
+        assertThat(logo.attr("width")).isEqualTo("105");
+        assertThat(logo.attr("height")).isEqualTo("40");
+        Element sleepy = one(head, "img[src=/brand/svg/mole-04-sleepy.svg]");
+        assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
+        assertThat(sleepy.attr("width")).isEqualTo("44");
+        assertThat(sleepy.attr("height")).isEqualTo("44");
         assertThat(head.text()).contains("좋은 아침이에요");
         assertThat(one(frame, ".mail-frame__date").text()).isEqualTo(digest.dateLabel());
 
@@ -187,9 +189,9 @@ class HomePageTest {
             RepoCardView card = top3.get(i);
             Element item = items.get(i);
             assertThat(item.select(".rank-chip").text()).isEqualTo(card.rankLabel());
-            Element face = one(item, "img[src^=/brand/svg/mole-face-]");
-            assertThat(face.attr("src")).isEqualTo("/brand/svg/" + card.face().webFile());
-            assertThat(face.attr("alt")).isEqualTo(card.face().mailAlt());
+            Element face = one(item, "img[src^=/brand/svg/mole-]");
+            assertThat(face.attr("src")).isEqualTo("/brand/svg/" + card.face().file() + ".svg");
+            assertThat(face.attr("alt")).isEqualTo(card.face().alt());
             Element title = one(item, "a.mail-frame__hook");
             assertThat(title.attr("href")).isEqualTo(card.detailUrl());
             assertThat(title.text()).isEqualTo(card.hook());
@@ -211,9 +213,9 @@ class HomePageTest {
                 .extracting(
                         i -> i.select("img").attr("src") + " " + i.select("img").attr("alt"))
                 .containsExactly(
-                        "/brand/svg/mole-face-happy.svg 1위",
-                        "/brand/svg/mole-face-surprised.svg 새로 들어온 레포",
-                        "/brand/svg/mole-face-basic.svg 두더지");
+                        "/brand/svg/mole-09-cheering.svg 1위",
+                        "/brand/svg/mole-03-surprised.svg 새로 들어온 레포",
+                        "/brand/svg/mole-01-basic.svg 두더지");
         RepoCardView shortCard = expected.get(2);
         assertThat(shortCard.hook()).isNull();
         Element shortItem = items.get(2);

@@ -12,7 +12,6 @@ import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -219,15 +218,15 @@ class MailDesignTest {
         Element logo = daily.selectFirst("img[src=" + PNG + "logo-horizontal-2x.png]");
         assertThat(logo).isNotNull();
         assertThat(logo.attr("alt")).isEqualTo("깃줍");
-        assertThat(logo.attr("width")).isEqualTo("139");
-        assertThat(logo.attr("height")).isEqualTo("60");
-        assertThat(logo.attr("style")).isEqualTo(imageStyle(139, 60, ROLES));
-        Element sleepy = daily.selectFirst("img[src=" + PNG + "mole-face-sleepy-240.png]");
+        assertThat(logo.attr("width")).isEqualTo("105");
+        assertThat(logo.attr("height")).isEqualTo("40");
+        assertThat(logo.attr("style")).isEqualTo(imageStyle(105, 40, ROLES));
+        Element sleepy = daily.selectFirst("img[src=" + PNG + "mole-04-sleepy-160.png]");
         assertThat(sleepy).isNotNull();
         assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
-        assertThat(sleepy.attr("width")).isEqualTo("60");
-        assertThat(sleepy.attr("height")).isEqualTo("60");
-        assertThat(sleepy.attr("style")).isEqualTo(imageStyle(60, 60, ROLES));
+        assertThat(sleepy.attr("width")).isEqualTo("80");
+        assertThat(sleepy.attr("height")).isEqualTo("80");
+        assertThat(sleepy.attr("style")).isEqualTo(imageStyle(80, 80, ROLES));
         Element head = logo.closest("td[bgcolor]");
         assertThat(head.attr("bgcolor")).isEqualTo(c("surface"));
         assertThat(head.select("img")).containsExactly(logo, sleepy);
@@ -237,7 +236,7 @@ class MailDesignTest {
         assertThat(verify.select("img")).singleElement().satisfies(img -> {
             assertThat(img.attr("src")).isEqualTo(PNG + "logo-horizontal-2x.png");
             assertThat(img.attr("alt")).isEqualTo("깃줍");
-            assertThat(img.attr("style")).isEqualTo(imageStyle(139, 60, ROLES));
+            assertThat(img.attr("style")).isEqualTo(imageStyle(105, 40, ROLES));
             assertThat(img.closest("td[bgcolor]").attr("bgcolor")).isEqualTo(c("surface"));
         });
     }
@@ -253,8 +252,7 @@ class MailDesignTest {
             Elements own = item(doc, card).select("img");
             assertThat(own).as(card.rankLabel()).hasSize(1);
             Element img = own.getFirst();
-            assertThat(img.attr("src"))
-                    .isEqualTo(PNG + "mole-face-" + card.face().name().toLowerCase(Locale.ROOT) + "-240.png");
+            assertThat(img.attr("src")).isEqualTo(PNG + card.face().file() + "-80.png");
             assertThat(img.attr("alt")).isEqualTo(FACE_ALT.get(card.face()));
             assertThat(img.attr("width")).isEqualTo("40");
             assertThat(img.attr("height")).isEqualTo("40");
@@ -271,10 +269,11 @@ class MailDesignTest {
         assertThat(digest.top10().get(7).rankChange()).isNull();
         Document doc = Jsoup.parse(daily(digest, ROLES));
         for (RepoCardView card : digest.top10()) {
-            String expected = card.rank() == 1 ? "happy" : card.rank() == 8 ? "surprised" : "basic";
+            String expected =
+                    card.rank() == 1 ? "mole-09-cheering" : card.rank() == 8 ? "mole-03-surprised" : "mole-01-basic";
             String alt = card.rank() == 1 ? "1위" : card.rank() == 8 ? "새로 들어온 레포" : "두더지";
             Element img = item(doc, card).selectFirst("img");
-            assertThat(img.attr("src")).isEqualTo(PNG + "mole-face-" + expected + "-240.png");
+            assertThat(img.attr("src")).isEqualTo(PNG + expected + "-80.png");
             assertThat(img.attr("alt")).isEqualTo(alt);
         }
         RepoCardView line = digest.top10().get(5);

@@ -95,10 +95,9 @@ class CommonFragmentsTest {
     void 머리에_로고_아카이브_구독하기가_있다() throws Exception {
         String header = block(page(""), "header", "site-header");
         assertThat(header)
-                .contains("<a class=\"logo\" href=\"/\"><picture>"
-                        + "<source media=\"(prefers-color-scheme: dark)\" srcset=\"/brand/svg/logo-horizontal-on-dark.svg\">"
-                        + "<img class=\"logo__img\" src=\"/brand/svg/logo-horizontal.svg\" alt=\"깃줍\" width=\"92\" height=\"40\">"
-                        + "</picture></a>");
+                .contains("<a class=\"logo\" href=\"/\"><span class=\"logo-plate\">"
+                        + "<img class=\"logo__img\" src=\"/brand/svg/logo-horizontal.svg\" alt=\"깃줍\" width=\"105\" height=\"40\">"
+                        + "</span></a>");
         assertThat(header).doesNotContain("logo__dot", "logo__text");
         assertThat(header).contains("href=\"/archive\">레포 아카이브</a>", "href=\"/subscribe\">구독하기</a>");
     }

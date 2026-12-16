@@ -23,9 +23,9 @@ class MoleFaceAcceptanceTest extends DesignAcceptanceSupport {
     private static final LocalDate DAY1 = LocalDate.of(2026, 11, 25);
     private static final LocalDate DAY2 = LocalDate.of(2026, 11, 26);
 
-    static final String HAPPY = "mole-face-happy-240.png";
-    static final String SURPRISED = "mole-face-surprised-240.png";
-    static final String BASIC = "mole-face-basic-240.png";
+    static final String HAPPY = "mole-09-cheering-80.png";
+    static final String SURPRISED = "mole-03-surprised-80.png";
+    static final String BASIC = "mole-01-basic-80.png";
 
     /** 메일 탑10 항목 하나의 표정: 그림 파일, 대체 글, 항목의 글자. */
     record Face(String file, String alt, String cardText) {}
@@ -89,11 +89,11 @@ class MoleFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     /** 정기 메일 탑10 표정 그림(머리의 졸린 얼굴 뺌)을 순서대로. */
     static List<Face> mailFaces(String html) {
-        String prefix = MailLinks.BASE_URL + "/brand/png/mole-face-";
+        String prefix = MailLinks.BASE_URL + "/brand/png/mole-";
         List<Face> faces = new ArrayList<>();
         for (Element img : Jsoup.parse(html).select("img")) {
             String src = img.attr("src");
-            if (!src.startsWith(prefix) || src.endsWith("sleepy-240.png")) {
+            if (!src.startsWith(prefix) || src.endsWith("-160.png")) {
                 continue;
             }
             Element card = img.closest("table");

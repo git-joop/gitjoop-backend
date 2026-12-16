@@ -1,5 +1,7 @@
 package com.gitjoop.web.rules;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -15,7 +17,7 @@ import org.jsoup.nodes.Element;
 import org.springframework.validation.BindingResult;
 
 /**
- * 렌더링 결과 검사 (06-code-rules.md §4 R-1~R-7, W-4, FS-2). 그린 HTML·텍스트를 받아 위반 메시지 목록을 돌려준다. 메시지는
+ * 렌더링 결과 검사 (06-code-rules.md §4 R-1~R-7, W-4, W-5, FS-2). 그린 HTML·텍스트를 받아 위반 메시지 목록을 돌려준다. 메시지는
  * {@code [R-n] {페이지·메일 이름}: {무엇이 틀렸나}. {고칠 방법}. (design/06-code-rules.md R-n)} 모양이다. R-8(내부 링크)은 MockMvc로
  * 불러야 해서 {@link RenderedPagesTest}가 본다.
  */
@@ -119,6 +121,7 @@ final class RenderedChecks {
             }
         }
         out.addAll(resources(name, doc, null));
+        out.addAll(brand(name, doc, null));
         out.addAll(leftovers(name, doc));
         return out;
     }
@@ -128,7 +131,39 @@ final class RenderedChecks {
         Document doc = Jsoup.parse(html);
         List<String> out = new ArrayList<>(langAndTitle(name, doc));
         out.addAll(resources(name, doc, publicBaseUrl));
+        out.addAll(brand(name, doc, publicBaseUrl));
         out.addAll(leftovers(name, doc));
+        return out;
+    }
+
+    static final Path STATIC = TemplateRules.STATIC;
+    static final String W5_HOW = TemplateRules.W5
+            .substring("[W-5] ".length(), TemplateRules.W5.length() - " (design/06-code-rules.md W-5)".length())
+            .replaceFirst("\\.$", "");
+
+    /**
+     * W-5 ②③: {@code <img>}·{@code <link>}·{@code <source>}가 가리키는 {@code /brand/} 파일이 {@code static/brand/}에 있고, 웹
+     * 페이지({@code publicBaseUrl}이 없음)의 {@code <img>}는 {@code /brand/svg/…svg}만 부른다. 메일은 공개 기준 주소를 떼고 본다.
+     */
+    static List<String> brand(String name, Document doc, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (Element e : doc.select("img[src], link[href], source[src], source[srcset]")) {
+            String url = e.hasAttr("href") ? e.attr("href") : e.hasAttr("src") ? e.attr("src") : e.attr("srcset");
+            String path = publicBaseUrl != null && url.startsWith(publicBaseUrl)
+                    ? url.substring(publicBaseUrl.length())
+                    : url;
+            path = path.replaceFirst("[?#].*", "");
+            if (!path.startsWith("/brand/")) {
+                continue;
+            }
+            if (path.contains("..") || !Files.isRegularFile(STATIC.resolve(path.substring(1)))) {
+                out.add(message(
+                        "W-5", name, "<" + e.tagName() + ">가 부르는 " + path + " 파일이 static/brand/에 없습니다", W5_HOW));
+            }
+            if (publicBaseUrl == null && e.tagName().equals("img") && !path.matches("/brand/svg/[^/]+\\.svg")) {
+                out.add(message("W-5", name, "웹 <img>가 " + path + "를 부릅니다(/brand/svg/…svg가 아님)", W5_HOW));
+            }
+        }
         return out;
     }
 
