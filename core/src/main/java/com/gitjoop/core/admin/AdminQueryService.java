@@ -7,6 +7,8 @@ import com.gitjoop.core.delivery.DeliveryCount;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroCount;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
@@ -128,6 +130,9 @@ public class AdminQueryService {
                     AdminText.NOT_COLLECTED,
                     0,
                     0,
+                    0,
+                    0,
+                    0,
                     null,
                     AdminText.ZERO_COST,
                     AdminText.NOT_SENT,
@@ -244,18 +249,21 @@ public class AdminQueryService {
             List<IntroCount> introCounts,
             List<DeliveryCount> deliveryCounts,
             List<String> alertTexts) {
-        long full = 0;
-        long shortCount = 0;
+        Map<IntroVolume, Long> newByVolume = new EnumMap<>(IntroVolume.class);
+        long newCount = 0;
+        long stayCount = 0;
         @Nullable BigDecimal cost = null;
         Map<ShortReason, Long> reasons = new EnumMap<>(ShortReason.class);
         for (IntroCount c : introCounts) {
-            if (c.effectiveVolume() == IntroVolume.FULL) {
-                full += c.count();
+            IntroVolume volume = c.effectiveVolume();
+            if (c.entryKind() == EntryKind.STAYING) {
+                stayCount += c.count();
             } else {
-                shortCount += c.count();
-                if (c.shortReason() != null) {
-                    reasons.merge(c.shortReason(), c.count(), Long::sum);
-                }
+                newCount += c.count();
+                newByVolume.merge(volume, c.count(), Long::sum);
+            }
+            if (volume == IntroVolume.SHORT && c.shortReason() != null) {
+                reasons.merge(c.shortReason(), c.count(), Long::sum);
             }
             if (c.costUsd() != null) {
                 cost = cost == null ? c.costUsd() : cost.add(c.costUsd());
@@ -270,13 +278,28 @@ public class AdminQueryService {
                 AdminText.statusLabel(run.getStatus(), run.isSendInterrupted()),
                 running,
                 AdminText.collectSummary(snapshot),
-                Math.toIntExact(full),
-                Math.toIntExact(shortCount),
+                Math.toIntExact(newCount),
+                count(newByVolume, IntroVolume.FULL),
+                count(newByVolume, IntroVolume.RETURN),
+                count(newByVolume, IntroVolume.SHORT),
+                Math.toIntExact(stayCount),
                 AdminText.shortReasons(reasons),
                 AdminText.dayCost(cost),
                 AdminText.sendSummary(deliveryCounts, run.getStatus(), run.isSendInterrupted()),
                 Boolean.TRUE.equals(run.getPreview()),
                 List.copyOf(alertTexts));
+    }
+
+    private static int count(Map<IntroVolume, Long> counts, IntroVolume volume) {
+        return Math.toIntExact(counts.getOrDefault(volume, 0L));
+    }
+
+    private static boolean analyzable(Introduction i) {
+        return switch (i.getPlannedVolume()) {
+            case FULL -> true;
+            case RETURN -> i.getAnalysisStatus() != AnalysisStatus.NO_CHANGE;
+            case LINE, SHORT -> false;
+        };
     }
 
     private static AdminRepoView repoView(
@@ -299,7 +322,9 @@ public class AdminQueryService {
                 repo.getFullName(),
                 "https://github.com/" + repo.getFullName(),
                 DisplayText.anchorId(repo.getOwner(), repo.getName()),
-                DisplayText.volumeLabel(volume),
+                AdminText.kindLabel(i.getEntryKind()),
+                AdminText.volumeLabel(volume),
+                AdminText.skipLabel(i.getEntryKind(), i.getAnalysisStatus()),
                 reason == null ? null : AdminText.shortReasonLabel(reason),
                 reasonDetail,
                 i.getAnalysisStatus().name(),
@@ -309,7 +334,7 @@ public class AdminQueryService {
                 AdminText.analyzedAt(i.getAnalyzedAt()),
                 repoUrl + "/input",
                 repoUrl + "/reanalyze",
-                statusAllowsReanalyze && detailSucceeded);
+                statusAllowsReanalyze && detailSucceeded && analyzable(i));
     }
 
     private boolean batchRunnable(LocalDate date, @Nullable DailyRunStatus status, boolean running) {

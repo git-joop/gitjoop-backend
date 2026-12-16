@@ -9,6 +9,7 @@ import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.ShortReason;
@@ -36,6 +37,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -400,6 +402,112 @@ class AdminQueryServiceTest {
 
         boolean allowed = status == DailyRunStatus.SENT || status == DailyRunStatus.SEND_MISSED;
         assertThat(views).extracting(AdminRepoView::reanalyzable).containsExactly(allowed, false, false);
+    }
+
+    // ── BE-082 구분·새로 들어온 레포 개수·AI를 부르지 않은 이유 ──────────
+
+    /**
+     * 처음 들어온 2개(1위 전체 소개, 2위 AI 실패 짧은 소개), 다시 돌아온 2개(3위 변화 없음, 4위 변화 있어 AI 실패),
+     * 계속 있는 6개(5~10위)인 SENT 날. 모든 레포의 상세 수집은 성공.
+     */
+    private DailyRun mixedDay(boolean withChangedReturn) {
+        DailyRun run = run(DAY, DailyRunStatus.SENT);
+        snapshot(run, true, 25, null);
+        Introduction full = entry(run, 1, IntroVolume.FULL, EntryKind.FIRST);
+        full.recordAnalysis("hook1", "한 줄", "쉬운 설명", null, "[]", null, NOW);
+        Introduction failed = entry(run, 2, IntroVolume.FULL, EntryKind.FIRST);
+        failed.failAnalysis("응답이 REFUSAL로 끝남", NOW);
+        Introduction unchanged = entry(run, 3, IntroVolume.RETURN, EntryKind.RETURNED);
+        unchanged.recordNoChange("한 줄", NOW);
+        int firstStaying = 4;
+        if (withChangedReturn) {
+            Introduction changed = entry(run, 4, IntroVolume.RETURN, EntryKind.RETURNED);
+            changed.failAnalysis("호출 실패: Read timed out", NOW);
+            firstStaying = 5;
+        }
+        for (int rank = firstStaying; rank <= 10; rank++) {
+            entry(run, rank, IntroVolume.LINE, EntryKind.STAYING);
+        }
+        for (int rank = 1; rank <= 10; rank++) {
+            detail(run, repos.get(rank - 1), true, null);
+        }
+        return run;
+    }
+
+    private Introduction entry(DailyRun run, int rank, IntroVolume planned, EntryKind kind) {
+        Introduction i = new Introduction(run, repos.get(rank - 1), rank, planned, NOW);
+        i.recordEntry(
+                kind, DAY, kind == EntryKind.RETURNED ? 1 : null, kind == EntryKind.RETURNED ? DAY.minusDays(9) : null);
+        em.persist(i);
+        return i;
+    }
+
+    @Test
+    void A1_행은_새로_들어온_레포를_분량별로_세고_계속_있는_레포를_따로_센다() {
+        mixedDay(false);
+        flush();
+
+        AdminRunRowView row = onlyRow();
+
+        assertThat(row.newCount()).isEqualTo(3);
+        assertThat(row.fullCount()).isEqualTo(1);
+        assertThat(row.returnCount()).isEqualTo(1);
+        assertThat(row.shortCount()).isEqualTo(1);
+        assertThat(row.stayCount()).isEqualTo(7);
+        assertThat(row.shortReasons()).isEqualTo("AI 실패 1");
+    }
+
+    @Test
+    void A2_레포_행은_구분과_분량과_AI를_부르지_않은_이유를_라벨로_보여_준다() {
+        mixedDay(true);
+        flush();
+
+        List<AdminRepoView> views = service.runDetail(DAY, Set.of()).repos();
+
+        AdminRepoView first = views.get(0);
+        assertThat(first.kindLabel()).isEqualTo("처음 들어온 레포");
+        assertThat(first.volumeLabel()).isEqualTo("전체 소개");
+        assertThat(first.skipLabel()).isNull();
+        assertThat(first.reanalyzable()).isTrue();
+
+        AdminRepoView aiFailed = views.get(1);
+        assertThat(aiFailed.kindLabel()).isEqualTo("처음 들어온 레포");
+        assertThat(aiFailed.volumeLabel()).isEqualTo("짧은 소개");
+        assertThat(aiFailed.skipLabel()).isNull();
+        assertThat(aiFailed.reanalyzable()).isTrue();
+
+        AdminRepoView unchanged = views.get(2);
+        assertThat(unchanged.kindLabel()).isEqualTo("다시 돌아온 레포");
+        assertThat(unchanged.volumeLabel()).isEqualTo("다시 돌아온 소개");
+        assertThat(unchanged.skipLabel()).isEqualTo("마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요");
+        assertThat(unchanged.reanalyzable()).isFalse();
+
+        AdminRepoView changed = views.get(3);
+        assertThat(changed.kindLabel()).isEqualTo("다시 돌아온 레포");
+        assertThat(changed.skipLabel()).isNull();
+        assertThat(changed.reanalyzable()).isTrue();
+
+        AdminRepoView staying = views.get(4);
+        assertThat(staying.kindLabel()).isEqualTo("계속 있는 레포");
+        assertThat(staying.volumeLabel()).isEqualTo("계속 있는 레포 한 줄");
+        assertThat(staying.skipLabel()).isEqualTo("계속 있는 레포라 AI를 부르지 않아요");
+        assertThat(staying.reanalyzable()).isFalse();
+    }
+
+    @Test
+    void 관리_화면의_새_라벨에는_enum_이름이_나오지_않는다() {
+        mixedDay(true);
+        flush();
+
+        Set<String> names = new HashSet<>();
+        for (Enum<?>[] values : List.<Enum<?>[]>of(EntryKind.values(), IntroVolume.values(), AnalysisStatus.values())) {
+            for (Enum<?> value : values) {
+                names.add(value.name());
+            }
+        }
+        for (AdminRepoView view : service.runDetail(DAY, Set.of()).repos()) {
+            assertThat(names).doesNotContain(view.kindLabel(), view.volumeLabel(), view.skipLabel());
+        }
     }
 
     @Test

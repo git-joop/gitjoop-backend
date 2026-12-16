@@ -1,5 +1,6 @@
 package com.gitjoop.core.intro;
 
+import com.gitjoop.core.repo.ArchivedRepoRow;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -24,9 +25,9 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             + " where i.run = :run and i.analysisStatus = :status order by i.rank")
     List<Introduction> findOfRunByAnalysisStatus(@Param("run") DailyRun run, @Param("status") AnalysisStatus status);
 
-    @Query("select new com.gitjoop.core.intro.IntroCount(i.run.id, i.finalVolume, i.volume, i.shortReason,"
-            + " count(i), sum(i.costUsd)) from Introduction i where i.run.id in :runIds"
-            + " group by i.run.id, i.finalVolume, i.volume, i.shortReason")
+    @Query("select new com.gitjoop.core.intro.IntroCount(i.run.id, i.entryKind, i.finalVolume, i.volume,"
+            + " i.shortReason, count(i), sum(i.costUsd)) from Introduction i where i.run.id in :runIds"
+            + " group by i.run.id, i.entryKind, i.finalVolume, i.volume, i.shortReason")
     List<IntroCount> countByRunIds(@Param("runIds") Collection<Long> runIds);
 
     boolean existsByRun(DailyRun run);
@@ -43,6 +44,21 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             @Param("before") LocalDate before,
             @Param("status") DailyRunStatus status,
             @Param("kinds") Collection<EntryKind> kinds);
+
+    default List<ArchivedRepoRow> findArchivedRows(String nameContains, Limit limit) {
+        return findRowsByStatusAndKinds(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS, nameContains, limit);
+    }
+
+    @Query("select new com.gitjoop.core.repo.ArchivedRepoRow(r.id, r.fullName, max(i.run.runDate), r.infoDate,"
+            + " r.infoFailStreak) from Introduction i join i.repo r where i.run.status = :status"
+            + " and i.entryKind in :kinds and locate(lower(:part), lower(r.fullName)) > 0"
+            + " group by r.id, r.fullName, r.infoDate, r.infoFailStreak"
+            + " order by max(i.run.runDate) desc, r.id")
+    List<ArchivedRepoRow> findRowsByStatusAndKinds(
+            @Param("status") DailyRunStatus status,
+            @Param("kinds") Collection<EntryKind> kinds,
+            @Param("part") String nameContains,
+            Limit limit);
 
     @Query("select i from Introduction i join fetch i.repo where i.run = :run and i.repo = :repo order by i.rank")
     List<Introduction> findOfRunForRepo(@Param("run") DailyRun run, @Param("repo") Repo repo);

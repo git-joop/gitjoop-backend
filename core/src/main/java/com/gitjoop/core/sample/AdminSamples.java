@@ -28,6 +28,11 @@ import org.jspecify.annotations.Nullable;
 
 public final class AdminSamples {
 
+    private static final String FIRST_LABEL = "처음 들어온 레포";
+    private static final String STAYING_LABEL = "계속 있는 레포";
+    private static final String LINE_LABEL = "계속 있는 레포 한 줄";
+    private static final String STAYING_SKIP = "계속 있는 레포라 AI를 부르지 않아요";
+
     private final String baseUrl;
 
     public AdminSamples(String baseUrl) {
@@ -72,8 +77,7 @@ public final class AdminSamples {
                                 "AI 분석 중",
                                 true,
                                 "성공 (25개)",
-                                4,
-                                0,
+                                counts(3, 1, 0, 6),
                                 null,
                                 "$0.88",
                                 "발송 전",
@@ -85,8 +89,7 @@ public final class AdminSamples {
                                 "발송 끝",
                                 false,
                                 "성공 (25개)",
-                                10,
-                                0,
+                                counts(3, 1, 0, 6),
                                 null,
                                 "$2.41",
                                 "구독자 128통 보냄",
@@ -98,8 +101,7 @@ public final class AdminSamples {
                         "발송 끝",
                         false,
                         "성공 (25개)",
-                        7,
-                        3,
+                        counts(2, 1, 3, 4),
                         "AI 실패 1 · 비용 한도 2",
                         "$1.23",
                         "구독자 12통 보냄 · 실패 1",
@@ -111,8 +113,7 @@ public final class AdminSamples {
                         "발송 끝 (중단)",
                         false,
                         "성공 (25개)",
-                        9,
-                        1,
+                        counts(5, 0, 1, 4),
                         "상세 수집 실패 1",
                         "$2.05",
                         "중단 · 구독자 45통 보냄 · 남음 75",
@@ -124,10 +125,9 @@ public final class AdminSamples {
                         "발송 끝",
                         false,
                         "성공 (24개)",
-                        10,
-                        0,
+                        counts(0, 0, 0, 10),
                         null,
-                        "$2.30",
+                        "$0.00",
                         "미리보기 1통 보냄",
                         true,
                         List.of()),
@@ -137,8 +137,7 @@ public final class AdminSamples {
                         "발송 놓침",
                         false,
                         "성공 (25개)",
-                        6,
-                        4,
+                        counts(4, 1, 4, 1),
                         "마감 4",
                         "$1.70",
                         "발송 전",
@@ -150,8 +149,7 @@ public final class AdminSamples {
                         "수집 실패",
                         false,
                         "실패: Trending에서 레포 7개만 읽었어요(10개 미만)",
-                        0,
-                        0,
+                        counts(0, 0, 0, 0),
                         null,
                         "$0.00",
                         "발송 전",
@@ -163,13 +161,22 @@ public final class AdminSamples {
                         "수집 놓침",
                         false,
                         "수집 전",
-                        0,
-                        0,
+                        counts(0, 0, 0, 0),
                         null,
                         "$0.00",
                         "발송 전",
                         false,
                         List.of()));
+    }
+
+    private record Counts(int full, int returnCount, int shortCount, int stay) {
+        int newCount() {
+            return full + returnCount + shortCount;
+        }
+    }
+
+    private static Counts counts(int full, int returnCount, int shortCount, int stay) {
+        return new Counts(full, returnCount, shortCount, stay);
     }
 
     private static AdminRunRowView adminRow(
@@ -178,8 +185,7 @@ public final class AdminSamples {
             String statusLabel,
             boolean running,
             String collect,
-            int full,
-            int shortCount,
+            Counts counts,
             @Nullable String reasons,
             String cost,
             String send,
@@ -193,8 +199,11 @@ public final class AdminSamples {
                 statusLabel,
                 running,
                 collect,
-                full,
-                shortCount,
+                counts.newCount(),
+                counts.full(),
+                counts.returnCount(),
+                counts.shortCount(),
+                counts.stay(),
                 reasons,
                 cost,
                 send,
@@ -224,7 +233,17 @@ public final class AdminSamples {
                             true));
                 }
                 AdminRunRowView summary = adminRow(
-                        date, "SENT", "발송 끝", false, "성공 (25개)", 10, 0, null, "$2.45", "미리보기 1통 보냄", true, List.of());
+                        date,
+                        "SENT",
+                        "발송 끝",
+                        false,
+                        "성공 (25개)",
+                        counts(10, 0, 0, 0),
+                        null,
+                        "$2.45",
+                        "미리보기 1통 보냄",
+                        true,
+                        List.of());
                 yield new AdminScreen<>(
                         adminHeader(RunEnvironment.DEVELOPMENT),
                         AdminNotice.REANALYZED,
@@ -315,15 +334,33 @@ public final class AdminSamples {
                                 null,
                                 "$0.29",
                                 "12/2 07:51",
-                                true));
+                                true),
+                        adminRepo(
+                                date,
+                                7,
+                                "gram",
+                                "parser",
+                                "다시 돌아온 레포",
+                                "다시 돌아온 소개",
+                                "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요",
+                                null,
+                                null,
+                                "NO_CHANGE",
+                                null,
+                                null,
+                                null,
+                                null,
+                                false),
+                        stayingRepo(date, 8, "hash", "map"),
+                        stayingRepo(date, 9, "icon", "set"),
+                        stayingRepo(date, 10, "json", "kit"));
                 AdminRunRowView summary = adminRow(
                         date,
                         "SENT",
                         "발송 끝",
                         false,
                         "성공 (25개)",
-                        1,
-                        5,
+                        counts(1, 1, 5, 3),
                         "상세 수집 실패 1 · AI 실패 2 · 마감 1 · 비용 한도 1",
                         "$0.72",
                         "구독자 12통 보냄 · 실패 1",
@@ -370,8 +407,7 @@ public final class AdminSamples {
                         "AI 분석 중",
                         true,
                         "성공 (25개)",
-                        2,
-                        0,
+                        counts(2, 0, 0, 0),
                         null,
                         "$0.31",
                         "발송 전",
@@ -384,8 +420,18 @@ public final class AdminSamples {
                                 summary, true, repos, "/admin/runs/" + ADMIN_TODAY + "/mail", false, false));
             }
             case "none" -> {
-                AdminRunRowView summary =
-                        adminRow(date, null, "기록 없음", false, "수집 전", 0, 0, null, "$0.00", "발송 전", false, List.of());
+                AdminRunRowView summary = adminRow(
+                        date,
+                        null,
+                        "기록 없음",
+                        false,
+                        "수집 전",
+                        counts(0, 0, 0, 0),
+                        null,
+                        "$0.00",
+                        "발송 전",
+                        false,
+                        List.of());
                 yield new AdminScreen<>(
                         adminHeader(RunEnvironment.DEVELOPMENT),
                         null,
@@ -393,6 +439,25 @@ public final class AdminSamples {
             }
             default -> throw unknown("admin/run", scenario);
         };
+    }
+
+    private static AdminRepoView stayingRepo(LocalDate date, int rank, String owner, String name) {
+        return adminRepo(
+                date,
+                rank,
+                owner,
+                name,
+                STAYING_LABEL,
+                LINE_LABEL,
+                STAYING_SKIP,
+                null,
+                null,
+                "NOT_REQUIRED",
+                null,
+                null,
+                null,
+                null,
+                false);
     }
 
     private static String fullOutput(int rank) {
@@ -420,6 +485,40 @@ public final class AdminSamples {
             @Nullable String cost,
             @Nullable String analyzedAt,
             boolean reanalyzable) {
+        return adminRepo(
+                date,
+                rank,
+                owner,
+                name,
+                FIRST_LABEL,
+                volumeLabel,
+                null,
+                reasonLabel,
+                reasonDetail,
+                analysisStatus,
+                rawOutput,
+                failureReason,
+                cost,
+                analyzedAt,
+                reanalyzable);
+    }
+
+    private static AdminRepoView adminRepo(
+            LocalDate date,
+            int rank,
+            String owner,
+            String name,
+            String kindLabel,
+            String volumeLabel,
+            @Nullable String skipLabel,
+            @Nullable String reasonLabel,
+            @Nullable String reasonDetail,
+            String analysisStatus,
+            @Nullable String rawOutput,
+            @Nullable String failureReason,
+            @Nullable String cost,
+            @Nullable String analyzedAt,
+            boolean reanalyzable) {
         String fullName = owner + "/" + name;
         String repoUrl = "/admin/runs/" + date + "/repos/" + fullName;
         return new AdminRepoView(
@@ -428,7 +527,9 @@ public final class AdminSamples {
                 fullName,
                 "https://github.com/" + fullName,
                 owner + "--" + name,
+                kindLabel,
                 volumeLabel,
+                skipLabel,
                 reasonLabel,
                 reasonDetail,
                 analysisStatus,

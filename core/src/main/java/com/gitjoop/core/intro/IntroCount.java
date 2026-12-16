@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 public record IntroCount(
         long runId,
+        EntryKind entryKind,
         @Nullable IntroVolume finalVolume,
         IntroVolume volume,
         @Nullable ShortReason shortReason,
