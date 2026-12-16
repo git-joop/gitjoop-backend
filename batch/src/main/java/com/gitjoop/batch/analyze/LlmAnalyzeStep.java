@@ -100,12 +100,20 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         }
         List<AnalysisJob> jobs = inputs.jobs(runId);
         if (jobs.isEmpty()) {
+            sweepFailed(runId);
             costs.alertIfOverLimit(runId, costs.spentInDb(runId));
             return;
         }
         Execution execution = new Execution(runId, deadline, costs.spentInDb(runId));
         execution.run(jobs);
         costs.alertIfOverLimit(runId, execution.spent());
+    }
+
+    private void sweepFailed(long runId) {
+        int n = writer.sweepFailed(runId);
+        if (n > 0) {
+            log.warn("처리 중 오류로 남은 {}개를 AI 실패 짧은 소개로 바꿨습니다 (run {})", n, runId);
+        }
     }
 
     private void settleUnchangedReturns(long runId) {
@@ -169,10 +177,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             if (passed(deadline)) {
                 writer.sweepDeadlinePassed(runId);
             } else {
-                int n = writer.sweepFailed(runId);
-                if (n > 0) {
-                    log.warn("처리 중 오류로 남은 {}개를 AI 실패 짧은 소개로 바꿨습니다 (run {})", n, runId);
-                }
+                sweepFailed(runId);
             }
         }
 
@@ -234,8 +239,9 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 saveFailure(job, e);
                 return;
             }
-            AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
-            if (responded(usage.cost())) {
+            Responded answered = responded(response);
+            AnalysisUsage usage = answered.usage();
+            if (answered.late()) {
                 writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
                 return;
             }
@@ -275,10 +281,11 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             return Gate.CALL;
         }
 
-        private synchronized boolean responded(BigDecimal cost) {
+        private synchronized Responded responded(LlmResponse response) {
             callEnded();
-            spent = spent.add(cost);
-            return passed(deadline);
+            AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
+            spent = spent.add(usage.cost());
+            return new Responded(usage, passed(deadline));
         }
 
         private synchronized CallFailure failed() {
@@ -307,6 +314,8 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     private boolean passed(@Nullable Instant deadline) {
         return deadline != null && !clock.instant().isBefore(deadline);
     }
+
+    private record Responded(AnalysisUsage usage, boolean late) {}
 
     private enum Gate {
         CALL,

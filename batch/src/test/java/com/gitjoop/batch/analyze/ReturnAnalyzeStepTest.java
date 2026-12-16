@@ -34,6 +34,7 @@ import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
+import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -47,6 +48,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * BE-080: 다시 돌아온 소개(02-architecture.md §2.5 "4단계 다시 돌아온 소개", F-022~F-025, F-032, F-038). 비교 기준은 마지막
@@ -130,6 +132,12 @@ class ReturnAnalyzeStepTest {
 
     @Autowired
     LlmAnalyzeStepTest.RecordingAlerts alerts;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     Reanalyzer reanalyzer;
 
@@ -370,6 +378,54 @@ class ReturnAnalyzeStepTest {
         assertThat(reload(unchanged).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
         assertThat(reload(changed).getAnalysisStatus()).isEqualTo(AnalysisStatus.COST_LIMIT);
         assertThat(reload(changed).getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
+    }
+
+    // ── 변화 없는 행의 저장 실패 (BE-095) ─────────────────
+
+    /** 변화 없는 RETURN 행 저장({@code saveNoChange})에서 예외를 던지는 저장기로 만든 단계. */
+    LlmAnalyzeStep stepFailingNoChange() {
+        IntroductionResultWriter failing = new IntroductionResultWriter(em, introductions, transactionManager, clock) {
+            @Override
+            boolean saveNoChange(AnalysisInputLoader.Unchanged unchanged) {
+                throw new IllegalStateException("저장 오류");
+            }
+        };
+        return new LlmAnalyzeStep(
+                llm, inputs, failing, costs, properties, clock, 1, true, LlmAnalyzeStep.DEFAULT_CANCEL_GRACE);
+    }
+
+    static void assertSweptAsFailed(Introduction saved) {
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getAiFailureReason()).isEqualTo("처리 중 오류로 결과를 저장하지 못함");
+    }
+
+    @Test
+    void 변화_없는_RETURN_행만_대기이고_그_저장이_실패하면_단계_끝에_AI_실패_짧은_소개가_된다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        clock.set(F, LocalTime.of(6, 30));
+
+        stepFailingNoChange().run(runIdOf(F));
+
+        assertThat(llm.requests).isEmpty();
+        assertSweptAsFailed(reload(unchanged));
+    }
+
+    @Test
+    void 변화_없는_RETURN_행_저장이_실패해도_다른_대기_행은_분석되고_그_행은_단계_끝에_AI_실패가_된다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+        clock.set(F, LocalTime.of(6, 30));
+
+        stepFailingNoChange().run(runIdOf(F));
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(reload(changed).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertSweptAsFailed(reload(unchanged));
     }
 
     // ── 변화 있음 ──────────────────────────────────────────
