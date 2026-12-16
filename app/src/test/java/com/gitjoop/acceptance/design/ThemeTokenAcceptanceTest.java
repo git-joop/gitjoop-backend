@@ -160,7 +160,8 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
     // ── 도우미 ──────────────────────────────────────────────────
 
-    private static List<String[]> pairs() {
+    /** DESIGN.md §2.2 재는 쌍 전체(글자 / 배경). */
+    static List<String[]> pairs() {
         List<String[]> pairs = new ArrayList<>();
         for (String text : TEXTS) {
             for (String ground : GROUNDS) {

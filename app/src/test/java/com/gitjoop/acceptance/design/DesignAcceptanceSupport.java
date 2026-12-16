@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
+import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.acceptance.support.MvcHelpers;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import com.gitjoop.acceptance.support.TrendingFixtures;
@@ -52,6 +53,9 @@ public abstract class DesignAcceptanceSupport extends AcceptanceTest {
     /** 정기 메일 제목 머리. 운영자 알림({@code [깃줍 운영]})과 구분한다. */
     private static final String DAILY_SUBJECT_PREFIX = "[깃줍] ";
 
+    /** 환영 메일 제목 (04-ui-design.md §8.3). */
+    private static final String WELCOME_SUBJECT = "[깃줍] 구독을 환영해요";
+
     @Autowired
     protected DailyBatchRunner runner;
 
@@ -85,11 +89,17 @@ public abstract class DesignAcceptanceSupport extends AcceptanceTest {
      * 결과({@link #hookOf})를 준다. 발송 대상은 그때의 활성 구독자다.
      */
     protected void runDay(LocalDate date, List<TrendingItem> items) {
+        runDay(date, items, () -> {});
+    }
+
+    /** {@link #runDay(LocalDate, List)}와 같되, 기본 응답을 정한 뒤 05:00 전에 {@code adjust}로 가짜 연동을 바꾼다(예: 상세 수집 실패). */
+    protected void runDay(LocalDate date, List<TrendingItem> items, Runnable adjust) {
         trending.respondWith(items);
         for (TrendingItem item : items.subList(0, 10)) {
             github.givenRepo(item.fullName());
             llm.forPrompt("- 이름: " + item.fullName() + "\n", Behavior.success(analysis(hookOf(item.fullName()))));
         }
+        adjust.run();
         tick(date, LocalTime.of(5, 0));
         assertThat(status(date)).as("%s 메일 준비 끝", date).isEqualTo("READY");
         jdbc.update("update daily_run set preview = false where run_date = ?", date);
@@ -116,6 +126,36 @@ public abstract class DesignAcceptanceSupport extends AcceptanceTest {
         List<SentMail> mails = mailSender.sentTo(email);
         assertThat(mails).as("인증 메일").hasSize(1);
         return mails.getFirst().mail();
+    }
+
+    /** 신청 → 인증 메일의 링크 → 확인(POST)까지 마친 W4 인증 완료 화면. 환영 메일은 이 응답 전에 이미 나가 있다. */
+    protected Page subscribeAndVerify(String email) throws Exception {
+        Matcher token = MailLinks.VERIFY_URL.matcher(verificationMail(email).text());
+        assertThat(token.find()).as("%s 인증 메일의 인증 주소", email).isTrue();
+        return perform(post("/subscribe/verify").param("token", token.group(1)));
+    }
+
+    /** 그 주소로 간 환영 메일 1통. */
+    protected OutgoingMail welcomeMail(String email) {
+        List<OutgoingMail> mails = mailSender.sentTo(email).stream()
+                .map(SentMail::mail)
+                .filter(m -> m.subject().equals(WELCOME_SUBJECT))
+                .toList();
+        assertThat(mails).as("%s 환영 메일", email).hasSize(1);
+        return mails.getFirst();
+    }
+
+    /** 그날 그 레포의 소개 행: 구분({@code entry_kind})과 최종 분량({@code volume}). */
+    protected Map<String, Object> introductionOn(LocalDate date, String fullName) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select i.rank, i.entry_kind, i.volume
+                from introduction i
+                join daily_run d on d.id = i.run_id
+                join repository r on r.id = i.repo_id
+                where d.run_date = ? and r.full_name = ?
+                """, date, fullName);
+        assertThat(rows).as("%s %s 소개 행", date, fullName).hasSize(1);
+        return rows.getFirst();
     }
 
     private void tick(LocalDate date, LocalTime time) {
