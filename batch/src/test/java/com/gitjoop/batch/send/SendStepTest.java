@@ -185,7 +185,8 @@ class SendStepTest {
                 throw new IllegalStateException("테스트: 내용 조립 실패");
             }
         };
-        SendStep failing = new DefaultSendStep(runs, broken, mail, em, clock, transactionManager, pauser, 5, 3);
+        SendStep failing = new DefaultSendStep(
+                runs, broken, mail, deliveries, subscribers, em, clock, transactionManager, pauser, 5, 3);
 
         assertThatThrownBy(() -> failing.run(run.getId())).isInstanceOf(IllegalStateException.class);
         assertThat(deliveriesOf(run)).isEmpty();
@@ -582,7 +583,8 @@ class SendStepTest {
 
     @Test
     void 초당_2통이면_연속한_두_호출_사이에_500ms_이상_기다린다() {
-        SendStep twoPerSecond = new DefaultSendStep(runs, digests, mail, em, clock, transactionManager, pauser, 2, 3);
+        SendStep twoPerSecond = new DefaultSendStep(
+                runs, digests, mail, deliveries, subscribers, em, clock, transactionManager, pauser, 2, 3);
         List<Long> callTimes = sendThreeWithOneRateLimit(twoPerSecond);
 
         assertGapsAtLeast(callTimes, Duration.ofMillis(500));

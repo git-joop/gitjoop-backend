@@ -631,7 +631,7 @@ class LlmAnalyzeStepTest {
 
     /** {@code brokenRepo}의 전체 소개 저장에서 예외를 던지는 저장기. 던지기 전에 {@code beforeThrow}를 부른다. */
     IntroductionResultWriter failingSaveFor(String brokenRepo, Runnable beforeThrow) {
-        return new IntroductionResultWriter(em, transactionManager, clock) {
+        return new IntroductionResultWriter(em, introductions, transactionManager, clock) {
             @Override
             void saveFull(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
                 if (job.fullName().equals(brokenRepo)) {
@@ -1107,7 +1107,7 @@ class LlmAnalyzeStepTest {
         // r1 저장은 r3 호출이 들어올 때까지 멈춘다. r2 호출은 r1 저장이 시작된 뒤에 끝나므로, r3는 r1 저장 중에 불려야 한다.
         CountDownLatch r1Saving = new CountDownLatch(1);
         AtomicReference<Boolean> r3CalledWhileSaving = new AtomicReference<>();
-        IntroductionResultWriter slowR1 = new IntroductionResultWriter(em, transactionManager, clock) {
+        IntroductionResultWriter slowR1 = new IntroductionResultWriter(em, introductions, transactionManager, clock) {
             @Override
             void saveFull(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
                 if (job.fullName().equals("octo/r1")) {
@@ -1155,7 +1155,7 @@ class LlmAnalyzeStepTest {
         final AtomicReference<Boolean> interruptedAfterPause = new AtomicReference<>();
 
         SlowSaveWriter(String slowRepo) {
-            super(em, transactionManager, clock);
+            super(em, introductions, transactionManager, clock);
             this.slowRepo = slowRepo;
         }
 

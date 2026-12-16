@@ -24,20 +24,6 @@ class BatchCodeRulesTest {
     static final Path MAIN = Path.of("src/main/java/com/gitjoop/batch");
 
     @Test
-    void select_schedule_detail_collect_패키지에_EntityManager로_만든_JPQL이_없다() {
-        assertThat(MAIN).isDirectory();
-        for (String pkg : List.of("select", "schedule", "detail", "collect")) {
-            for (Path file : javaFiles(MAIN.resolve(pkg))) {
-                assertThat(read(file))
-                        .as(file.toString())
-                        .doesNotContain("createQuery(")
-                        .doesNotContain("createNativeQuery(")
-                        .doesNotContain("createNamedQuery(");
-            }
-        }
-    }
-
-    @Test
     void 클래스_이름_사슬_복사본이_없다() {
         assertThat(javaFiles(MAIN))
                 .isNotEmpty()

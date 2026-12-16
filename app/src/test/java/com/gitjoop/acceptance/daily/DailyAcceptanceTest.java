@@ -20,6 +20,7 @@ import com.gitjoop.batch.send.DefaultSendStep;
 import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.OperatorAlertPort;
@@ -107,6 +108,9 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     @Autowired
     private SubscriberRepository subscriberRepository;
+
+    @Autowired
+    private DeliveryRepository deliveryRepository;
 
     @Autowired
     private MailContentRenderer mailContents;
@@ -218,6 +222,8 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 runs,
                 digests,
                 mail,
+                deliveryRepository,
+                subscriberRepository,
                 em,
                 clock,
                 transactionManager,

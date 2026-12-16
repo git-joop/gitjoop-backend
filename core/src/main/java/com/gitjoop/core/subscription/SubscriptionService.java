@@ -262,7 +262,7 @@ public class SubscriptionService {
     }
 
     public int deleteExpiredPending() {
-        Integer deleted = tx.execute(status -> subscribers.deleteExpiredPending(clock.instant()));
+        Integer deleted = tx.execute(status -> subscribers.deleteExpired(SubscriberStatus.PENDING, clock.instant()));
         int count = deleted == null ? 0 : deleted;
         if (count > 0) {
             log.info("만료된 미인증 신청 {}건 삭제", count);

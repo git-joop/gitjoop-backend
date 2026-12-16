@@ -3,6 +3,7 @@ package com.gitjoop.batch.analyze;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -19,11 +20,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 class IntroductionResultWriter {
 
     private final EntityManager em;
+    private final IntroductionRepository introductions;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    IntroductionResultWriter(EntityManager em, PlatformTransactionManager transactionManager, Clock clock) {
+    IntroductionResultWriter(
+            EntityManager em,
+            IntroductionRepository introductions,
+            PlatformTransactionManager transactionManager,
+            Clock clock) {
         this.em = em;
+        this.introductions = introductions;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
@@ -169,13 +176,8 @@ class IntroductionResultWriter {
 
     private int sweepPending(long runId, Consumer<Introduction> change) {
         return Objects.requireNonNull(tx.execute(s -> {
-            List<Introduction> pending = em.createQuery("""
-                            select i from Introduction i where i.run.id = :runId and i.analysisStatus = :pending
-                            order by i.rank""", Introduction.class)
-                    .setParameter("runId", runId)
-                    .setParameter("pending", AnalysisStatus.PENDING)
-                    .setLockMode(LockModeType.PESSIMISTIC_WRITE)
-                    .getResultList();
+            List<Introduction> pending =
+                    introductions.findForUpdateOfRunByAnalysisStatus(runId, AnalysisStatus.PENDING);
             pending.forEach(change);
             return pending.size();
         }));
