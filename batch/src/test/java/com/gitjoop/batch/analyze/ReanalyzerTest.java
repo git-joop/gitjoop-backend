@@ -294,9 +294,7 @@ class ReanalyzerTest {
     void 입력은_AI_분석_단계가_보낸_요청과_같고_상세_수집이_실패한_레포는_빈_값이다() {
         Introduction ok = pending("octo/cat", 1, true);
         Introduction noDetail = pending("octo/dog", 2, false);
-        noDetail.setVolume(IntroVolume.SHORT);
-        noDetail.setShortReason(ShortReason.DETAIL_FAILED);
-        noDetail.setAnalysisStatus(AnalysisStatus.NOT_REQUIRED);
+        noDetail.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, clock.instant());
         introductions.save(noDetail);
         step.run(run.getId());
         LlmRequest sent = llm.requestFor("octo/cat");

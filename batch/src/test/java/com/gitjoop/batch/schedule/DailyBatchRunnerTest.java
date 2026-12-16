@@ -634,10 +634,11 @@ class DailyBatchRunnerTest {
                 intro.recordEntry(kind, TODAY, null, null);
                 if (volume == IntroVolume.SHORT) {
                     intro.downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, clock.instant());
-                } else {
-                    intro.setVolume(volume);
                 }
                 introductions.save(intro);
+                if (intro.getVolume() != volume) {
+                    jdbc.update("update introduction set volume = ? where id = ?", volume.name(), intro.getId());
+                }
             }
         });
     }

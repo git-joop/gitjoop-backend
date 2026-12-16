@@ -161,13 +161,13 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         long runId = data.successfulSnapshot(D2, DailyRunStatus.SENT, TrendingFixtures.normal())
                 .runId();
         data.introduction(runId, repo(1), 1, IntroVolume.FULL, i -> {
-            i.setTop10(true);
-            i.setFinalVolume(IntroVolume.FULL);
-            i.setAnalysisStatus(AnalysisStatus.DONE);
-            i.setHook("이전 형식 hook");
-            i.setOneLiner("이전 형식 한 줄 소개");
-            i.setDetail(OLD_DETAIL);
-            i.setAnalyzedAt(clock.instant());
+            i.top10(true);
+            i.finalVolume(IntroVolume.FULL);
+            i.analysisStatus(AnalysisStatus.DONE);
+            i.hook("이전 형식 hook");
+            i.oneLiner("이전 형식 한 줄 소개");
+            i.detail(OLD_DETAIL);
+            i.analyzedAt(clock.instant());
         });
 
         for (String path : List.of(ARCHIVE, "/repos/" + repo(1))) {

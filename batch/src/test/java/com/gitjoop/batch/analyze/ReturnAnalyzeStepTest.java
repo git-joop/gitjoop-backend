@@ -359,8 +359,10 @@ class ReturnAnalyzeStepTest {
         jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
         Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
         Introduction full = intro(runOn(F), "octo/new", 3, IntroVolume.FULL, EntryKind.FIRST, null);
-        full.setCostUsd(properties.llm().dailyCostLimitUsd().add(BigDecimal.ONE));
-        introductions.save(full);
+        jdbc.update(
+                "update introduction set cost_usd = ? where id = ?",
+                properties.llm().dailyCostLimitUsd().add(BigDecimal.ONE),
+                full.getId());
 
         runF();
 
@@ -481,7 +483,7 @@ class ReturnAnalyzeStepTest {
         runF();
         Introduction failed = reload(changed);
         assertThat(failed.getVolume()).isEqualTo(IntroVolume.SHORT);
-        failed.setFinalVolume(IntroVolume.SHORT);
+        failed.fixFinalVolume(clock.instant());
         introductions.save(failed);
         LlmRequest sent = llm.requestFor("octo/dog");
         llm.reset();

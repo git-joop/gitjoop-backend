@@ -14,6 +14,7 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
@@ -153,21 +154,21 @@ class ArchiveQueryCostTest {
                     case 1 -> IntroVolume.SHORT; // 1위 짧은 소개: hook이 있어도 쓰지 않음
                     default -> rank % 2 == 1 ? IntroVolume.FULL : IntroVolume.SHORT;
                 };
-                Introduction i = new Introduction(run, repo, rank, volume, NOW);
-                i.setTop10(true);
-                i.setHook(shape == 2 && rank == 1 ? "  " : repo.getName() + " hook " + date);
+                IntroductionBuilder i = IntroductionBuilder.introduction(run, repo, rank, volume, NOW)
+                        .top10(true)
+                        .hook(shape == 2 && rank == 1 ? "  " : repo.getName() + " hook " + date);
                 if (shape == 3 && rank == 1) {
                     // final_volume 없이 현재 분량만
-                    i.setFinalVolume(null);
+                    i.finalVolume(null);
                 } else {
-                    i.setFinalVolume(volume);
+                    i.with(x -> x.fixFinalVolume(NOW));
                 }
                 if ((shape == 0 && n % 12 == 0) || rank % 3 == 0) {
-                    i.recordEntry(EntryKind.STAYING, date.minusDays(1), null, null);
+                    i.with(x -> x.recordEntry(EntryKind.STAYING, date.minusDays(1), null, null));
                 } else if (rank % 4 == 0) {
-                    i.recordEntry(EntryKind.RETURNED, date, 2, date.minusDays(10));
+                    i.with(x -> x.recordEntry(EntryKind.RETURNED, date, 2, date.minusDays(10)));
                 }
-                em.persist(i);
+                i.save(em);
             }
         }
         // 공개되지 않는 날: 목록에 나오지 않음
@@ -252,12 +253,12 @@ class ArchiveQueryCostTest {
         em.persist(snapshot);
         Repo repo = repos.getFirst();
         em.persist(new TrendingEntry(snapshot, repo, 1, "desc", "Java", 100, 10));
-        Introduction i = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
-        i.setFinalVolume(IntroVolume.FULL);
-        i.setHook("hook");
-        i.setReason("새 릴리스가 나왔어요");
-        i.setEvidenceIds("[\"release:v2.0.0\",\"readme\"]");
-        em.persist(i);
+        IntroductionBuilder.introduction(run, repo, 1, IntroVolume.FULL, NOW)
+                .with(i -> i.fixFinalVolume(NOW))
+                .hook("hook")
+                .reason("새 릴리스가 나왔어요")
+                .evidenceIds("[\"release:v2.0.0\",\"readme\"]")
+                .save(em);
         em.persist(
                 new Release(repo, "v2.0.0", "v2.0.0", "아주 긴 릴리스 본문", null, Instant.parse("2026-09-30T16:00:00Z"), NOW));
         em.persist(
@@ -281,15 +282,15 @@ class ArchiveQueryCostTest {
         DailyRun run = new DailyRun(FIRST_DAY, DailyRunStatus.SENT, NOW);
         em.persist(run);
         em.persist(new TrendingSnapshot(run, true, 25, NOW));
-        Introduction stored = new Introduction(run, repos.get(0), 1, IntroVolume.FULL, NOW);
-        stored.setReason("이유");
-        stored.setEvidenceText("저장된 근거");
-        stored.setEvidenceIds("[\"release:v9\"]");
-        em.persist(stored);
-        Introduction readmeOnly = new Introduction(run, repos.get(1), 2, IntroVolume.FULL, NOW);
-        readmeOnly.setReason("이유");
-        readmeOnly.setEvidenceIds("[\"readme\"]");
-        em.persist(readmeOnly);
+        IntroductionBuilder.introduction(run, repos.get(0), 1, IntroVolume.FULL, NOW)
+                .reason("이유")
+                .evidenceText("저장된 근거")
+                .evidenceIds("[\"release:v9\"]")
+                .save(em);
+        IntroductionBuilder.introduction(run, repos.get(1), 2, IntroVolume.FULL, NOW)
+                .reason("이유")
+                .evidenceIds("[\"readme\"]")
+                .save(em);
         em.flush();
         em.clear();
 

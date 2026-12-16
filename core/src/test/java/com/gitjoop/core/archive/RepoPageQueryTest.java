@@ -23,6 +23,7 @@ import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
@@ -159,17 +160,16 @@ class RepoPageQueryTest {
         DailyRun run = run(date, status);
         Repo repo = repo(fullName);
         em.persist(new TrendingEntry(snapshots.get(date), repo, rank, null, language, totalStars, 10));
-        Introduction i = new Introduction(run, repo, rank, volume, NOW);
-        i.setFinalVolume(volume);
-        i.setTop10(true);
-        i.setPreviousRank(rank + 1);
+        IntroductionBuilder i = IntroductionBuilder.introduction(run, repo, rank, volume, NOW)
+                .with(x -> x.fixFinalVolume(NOW))
+                .top10(true)
+                .previousRank(rank + 1);
         if (volume == IntroVolume.FULL) {
-            i.setHook(fullName + " hook " + date);
-            i.setOneLiner(fullName + " 한 줄 " + date);
-            i.setDetail(fullName + " 자세한 분석 " + date);
+            i.hook(fullName + " hook " + date)
+                    .oneLiner(fullName + " 한 줄 " + date)
+                    .detail(fullName + " 자세한 분석 " + date);
         }
-        em.persist(i);
-        return i;
+        return i.save(em);
     }
 
     private RepoDescription describe(
@@ -421,7 +421,9 @@ class RepoPageQueryTest {
     @Test
     void 가장_최근_전체_소개에_자세한_분석이_없으면_이전_전체_소개로_거슬러_가지_않고_null이다() {
         intro("acme/lint", day(6), 7, IntroVolume.FULL);
-        intro("acme/lint", day(3), 2, IntroVolume.FULL).setDetail(null);
+        IntroductionBuilder.saved(intro("acme/lint", day(3), 2, IntroVolume.FULL))
+                .detail(null)
+                .save(em);
         flush();
 
         assertThat(page("acme/lint").latestDetail()).isNull();
@@ -430,7 +432,7 @@ class RepoPageQueryTest {
     @Test
     void 소개_기록은_최신순이고_짧은_소개_날은_shortOnly이며_한_줄이_없다() {
         Introduction first = intro("acme/lint", day(6), 7, IntroVolume.FULL);
-        first.setReason("v1이 나왔어요");
+        IntroductionBuilder.saved(first).reason("v1이 나왔어요").save(em);
         intro("acme/lint", day(3), 2, IntroVolume.FULL);
         intro("acme/lint", day(1), 5, IntroVolume.SHORT);
         intro("acme/lint", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
@@ -478,7 +480,7 @@ class RepoPageQueryTest {
     @Test
     void 계속_있는_레포_한_줄로_실린_날은_소개_기록_처음_소개_가장_최근_자세한_분석에_쓰지_않는다() {
         Introduction first = intro("acme/lint", day(6), 7, IntroVolume.FULL);
-        first.setReason("처음 들어왔어요");
+        IntroductionBuilder.saved(first).reason("처음 들어왔어요").save(em);
         Introduction staying = intro("acme/lint", day(5), 2, IntroVolume.LINE);
         staying.recordEntry(EntryKind.STAYING, day(6), null, null);
         flush();
@@ -508,7 +510,7 @@ class RepoPageQueryTest {
         back.recordEntry(EntryKind.RETURNED, day(1), 2, LocalDate.of(2026, 12, 1));
         Introduction noReason = intro("acme/lint", day(10), 4, IntroVolume.RETURN);
         noReason.recordEntry(EntryKind.RETURNED, day(10), 1, LocalDate.of(2026, 11, 20));
-        back.setReason("v2가 나왔어요");
+        IntroductionBuilder.saved(back).reason("v2가 나왔어요").save(em);
         intro("acme/lint", day(20), 5, IntroVolume.FULL);
         flush();
 

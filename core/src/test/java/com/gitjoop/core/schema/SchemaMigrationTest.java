@@ -131,7 +131,7 @@ class SchemaMigrationTest {
         releases.saveAndFlush(
                 new Release(repo, "v2.0.0", "v2.0.0", "notes", "https://github.com/acme/turbo-lint", NOW, NOW));
         Introduction intro = new Introduction(run, repo, 1, IntroVolume.FULL, NOW);
-        intro.setCostUsd(new BigDecimal("0.123456"));
+        intro.recordResponse(0, 0, new BigDecimal("0.123456"), "{}", NOW);
         intros.saveAndFlush(intro);
         Subscriber subscriber = subscribers.saveAndFlush(new Subscriber("reader@example.com", "unsub-token", NOW));
         deliveries.saveAndFlush(Delivery.forSubscriber(run, subscriber, NOW));

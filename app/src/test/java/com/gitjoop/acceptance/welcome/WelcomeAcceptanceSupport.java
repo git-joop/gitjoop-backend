@@ -107,9 +107,9 @@ abstract class WelcomeAcceptanceSupport extends AcceptanceTest {
         for (int rank = 1; rank <= 10; rank++) {
             if (shortRanks.contains(rank)) {
                 data.introduction(runId, repo(owner, rank), rank, IntroVolume.FULL, i -> {
-                    i.setVolume(IntroVolume.SHORT);
-                    i.setShortReason(ShortReason.AI_FAILED);
-                    i.setAnalysisStatus(AnalysisStatus.FAILED);
+                    i.volume(IntroVolume.SHORT);
+                    i.shortReason(ShortReason.AI_FAILED);
+                    i.analysisStatus(AnalysisStatus.FAILED);
                 });
             } else {
                 data.fullIntroduction(runId, repo(owner, rank), rank);
