@@ -359,6 +359,29 @@ class AdminRepoQueryTest {
         assertThat(query.archivedFullName("acme", "not-public")).isEmpty();
     }
 
+    /** BE-096: A7은 A6과 같은 아카이브 레포만 연다. 공개된 새로 들어온 레포 행(FIRST·RETURNED)이 있어야 한다(02 §2.7). */
+    @Test
+    void A7은_계속_있는_레포로만_실린_레포면_없고_새로_들어온_레포_행이_있으면_연다() {
+        Repo onlyStaying = repo("acme/only-staying");
+        staying(onlyStaying, TODAY.minusDays(1));
+        Repo returned = repo("acme/returned");
+        staying(returned, TODAY.minusDays(1));
+        Introduction back =
+                new Introduction(run(TODAY.minusDays(4), DailyRunStatus.SENT), returned, 3, IntroVolume.RETURN, NOW);
+        back.recordEntry(EntryKind.RETURNED, TODAY.minusDays(4), 1, TODAY.minusDays(10));
+        em.persist(back);
+        Repo first = repo("acme/first");
+        intro(first, TODAY.minusDays(2), DailyRunStatus.SENT, 1);
+        em.flush();
+
+        assertThat(query.repoPage("acme", "only-staying")).isEmpty();
+        assertThat(query.archivedFullName("acme", "only-staying")).isEmpty();
+        assertThat(query.repoPage("acme", "returned")).isPresent();
+        assertThat(query.archivedFullName("acme", "returned")).contains("acme/returned");
+        assertThat(query.repoPage("acme", "first")).isPresent();
+        assertThat(query.archivedFullName("acme", "first")).contains("acme/first");
+    }
+
     @Test
     void A7은_현재_설명_칸_전부와_판_목록과_호출_기록을_보인다() {
         Repo repo = archived("Acme/Turbo", TODAY);
