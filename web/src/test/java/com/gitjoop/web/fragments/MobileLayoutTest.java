@@ -68,17 +68,21 @@ class MobileLayoutTest {
         String css = baseCss();
         String all = css();
         assertThat(css).containsPattern("(?s)\\*,\\s*\\*::before,\\s*\\*::after\\s*\\{\\s*box-sizing:\\s*border-box;");
-        assertThat(AccentChangeTest.rule(all, "body")).contains("overflow-wrap: anywhere;");
+        assertThat(AccentChangeTest.rule(all, "body"))
+                .contains("word-break: keep-all;")
+                .contains("overflow-wrap: break-word;");
         assertThat(css).containsPattern("(?s)img,\\s*svg,\\s*video\\s*\\{[^}]*max-width:\\s*100%;");
         assertThat(AccentChangeTest.rule(all, ".field__input"))
                 .contains("width: 100%;")
                 .contains("min-width: 0;");
-        assertThat(AccentChangeTest.rule(all, ".container"))
-                .contains("width: 100%;")
-                .contains("max-width:");
-        // 여러 요소가 한 줄에 놓이는 곳은 줄바꿈을 허용한다
-        for (String selector : List.of(".site-header__inner", ".site-footer__links", ".row")) {
+        assertThat(AccentChangeTest.rule(all, ".wrap"))
+                .contains("box-sizing: content-box;")
+                .contains("max-width: var(--reading-width);")
+                .contains("padding-inline: var(--gutter);");
+        // 여러 요소가 한 줄에 놓이는 곳은 줄바꿈을 허용한다. 머리는 360px에서도 한 줄이다(DESIGN §5.3 "머리").
+        for (String selector : List.of(".site-footer__links", ".row")) {
             assertThat(AccentChangeTest.rule(all, selector)).as(selector).contains("flex-wrap: wrap;");
         }
+        assertThat(AccentChangeTest.rule(all, ".site-header__inner")).contains("flex-wrap: nowrap;");
     }
 }

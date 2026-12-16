@@ -1,8 +1,8 @@
-.container {
-    width: 100%;
+.wrap {
+    box-sizing: content-box;
     max-width: var(--reading-width);
-    margin: 0 auto;
-    padding: 0 var(--space-4);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
 }
 
 .page {
@@ -30,17 +30,18 @@
 
 .site-header__inner {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
-    min-height: 3.5rem;
+    min-height: 2.5rem;
     padding-top: var(--space-3);
     padding-bottom: var(--space-3);
 }
 
 .logo {
     display: inline-flex;
+    flex: none;
     align-items: center;
 }
 
@@ -56,19 +57,31 @@
 
 .site-nav {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-3);
 }
 
 .site-nav__links {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+    flex-wrap: nowrap;
+    gap: var(--space-3);
 }
 
 .site-nav__link {
     color: var(--text);
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.site-nav__link--dates {
+    display: none;
+}
+
+.site-nav .button--small {
+    flex: none;
+    padding: var(--space-1) var(--space-3);
+    white-space: nowrap;
 }
 
 .site-nav__link:hover {
@@ -100,6 +113,7 @@
 
 .site-footer__links a {
     color: var(--text-muted);
+    white-space: nowrap;
 }
 
 .site-footer__note {
@@ -273,6 +287,7 @@
 }
 
 .card__name {
+    overflow-wrap: anywhere;
     font-size: 0.9375rem;
     font-weight: 700;
     text-decoration: none;
@@ -297,6 +312,12 @@
     gap: var(--space-1) var(--space-3);
 }
 
+.short-row a,
+.stay-row a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .stay-row__meta {
     color: var(--text-muted);
 }
@@ -319,10 +340,6 @@
 
 .card__change .rank-change + .tag {
     margin-left: var(--space-2);
-}
-
-.mail-frame__body .tag {
-    margin-right: var(--space-2);
 }
 
 .empty-handed {
@@ -569,6 +586,7 @@
     background: var(--paper);
     color: var(--text);
     font: inherit;
+    line-height: 1.5;
 }
 
 .field__input:focus-visible {
@@ -618,9 +636,33 @@
     outline-offset: 1px;
 }
 
+.field__privacy-link {
+    white-space: nowrap;
+}
+
+.hero__form .field--consent,
+.home-cta .field--consent {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--space-2);
+    row-gap: 2px;
+    text-align: center;
+}
+
+.hero__form .field--consent > .field__error,
+.home-cta .field--consent > .field__error {
+    flex-basis: 100%;
+}
+
 @media (min-width: 40em) {
-    .container {
-        padding: 0 var(--space-5);
+    .site-nav__link {
+        font-size: 1rem;
+    }
+
+    .site-nav__link--dates {
+        display: inline;
     }
 
     .page {
@@ -675,12 +717,32 @@
 }
 
 .hero {
+    position: relative;
     display: flex;
     align-items: center;
     min-height: var(--hero-min-height);
     padding: var(--space-7) 0;
+    overflow: hidden;
+    isolation: isolate;
     background-color: var(--bg);
     text-align: center;
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    left: -1%;
+    right: -1%;
+    bottom: 0;
+    z-index: -1;
+    height: 22%;
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    background: var(--surface);
+}
+
+.hero > .wrap {
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .hero__inner {
@@ -719,7 +781,6 @@
 .hero__form {
     width: 100%;
     max-width: 30rem;
-    text-align: left;
 }
 
 .hero__form .field__input {
@@ -734,16 +795,13 @@
     order: -1;
 }
 
-.hero__form .checkbox {
-    justify-content: center;
-}
-
-.hero__form .field__hint {
-    text-align: center;
+.home-steps {
+    padding: var(--space-7) 0;
+    background: var(--surface);
 }
 
 .home-sections {
-    padding-top: var(--space-7);
+    padding-block: var(--space-7);
 }
 
 .steps {
@@ -788,8 +846,6 @@
 }
 
 .mail-frame {
-    max-width: 36rem;
-    margin: 0 auto;
     overflow: hidden;
     border: var(--border-thick) solid var(--border);
     border-radius: var(--radius-lg);
@@ -836,7 +892,7 @@
 
 .mail-frame__item {
     display: grid;
-    grid-template-columns: auto 2.75rem minmax(0, 1fr);
+    grid-template-columns: 2.75rem minmax(0, 1fr);
     align-items: start;
     gap: var(--space-3);
     padding: var(--space-4) 0;
@@ -848,6 +904,18 @@
 
 .mail-frame__body {
     min-width: 0;
+}
+
+.mail-frame__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin: 0 0 var(--space-1);
+}
+
+.mail-frame__top .rank-chip {
+    width: 2.75rem;
 }
 
 .mail-frame__hook {
@@ -902,7 +970,7 @@
 }
 
 .home-cta {
-    padding: var(--space-7) 0;
+    padding: var(--space-7) var(--space-4);
     border-radius: var(--radius-lg);
     background: var(--surface);
 }
@@ -925,12 +993,16 @@
         font-size: 3rem;
     }
 
+    .home-steps {
+        padding: var(--space-8) 0;
+    }
+
     .home-sections {
-        padding-top: var(--space-8);
+        padding-block: var(--space-8);
     }
 
     .home-cta {
-        padding: var(--space-8) 0;
+        padding: var(--space-8) var(--space-6);
     }
 
     .home-cta__inner {
@@ -1003,6 +1075,7 @@
 .archive-results__count {
     color: var(--text-muted);
     font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .chips {
@@ -1027,7 +1100,6 @@
 
 .chip__count {
     color: var(--text-muted);
-    font-family: var(--font-mono);
     font-size: 0.8125rem;
     font-variant-numeric: tabular-nums;
 }
@@ -1087,13 +1159,17 @@
     color: var(--text-muted);
 }
 
+.repo-row__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .repo-row__repo {
     font-weight: 700;
 }
 
 .repo-row__stars {
     color: var(--text-muted);
-    font-family: var(--font-mono);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
 }
@@ -1245,6 +1321,7 @@
 .repo-head__title h1 {
     min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .tile--head {
@@ -1347,6 +1424,7 @@
 .info-list dd {
     margin: 0;
     color: var(--text);
+    font-variant-numeric: tabular-nums;
 }
 
 .info-list__note {
@@ -1448,6 +1526,7 @@
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .tile--small {

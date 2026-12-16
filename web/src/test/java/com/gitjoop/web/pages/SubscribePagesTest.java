@@ -216,7 +216,7 @@ class SubscribePagesTest {
                         "<form class=\"subscribe-form\" method=\"post\" action=\"/subscribe\">",
                         "[필수] 개인정보 수집·이용에 동의해요",
                         "수집 항목: 이메일 주소, 동의 일시 · 이용 목적: 메일 발송 · 보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)",
-                        "<a href=\"/privacy\">개인정보 처리방침 전체 보기 →</a>",
+                        "<a class=\"field__privacy-link\" href=\"/privacy\">개인정보 처리방침 전체 보기 →</a>",
                         "<button class=\"button button--block\" type=\"submit\">구독하기</button>");
     }
 
