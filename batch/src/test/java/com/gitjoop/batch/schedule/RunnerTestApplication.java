@@ -27,6 +27,10 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EnableConfigurationProperties(GitjoopProperties.class)
 @Import({
     DailyBatchRunner.class,
+    DailySteps.class,
+    DailyRunAlerts.class,
+    BatchTimeRules.class,
+    BatchStartCheck.class,
     DailyRunTransitions.class,
     FakeSteps.class,
     DigestService.class,

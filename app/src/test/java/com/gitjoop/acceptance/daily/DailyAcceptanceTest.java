@@ -11,9 +11,13 @@ import com.gitjoop.batch.analyze.AnalyzeStep;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.detail.DetailStep;
+import com.gitjoop.batch.schedule.BatchStartCheck;
 import com.gitjoop.batch.schedule.BatchStartCheckExecutor;
+import com.gitjoop.batch.schedule.BatchTimeRules;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
+import com.gitjoop.batch.schedule.DailyRunAlerts;
 import com.gitjoop.batch.schedule.DailyRunTransitions;
+import com.gitjoop.batch.schedule.DailySteps;
 import com.gitjoop.batch.select.SelectStep;
 import com.gitjoop.batch.send.DefaultPrepareStep;
 import com.gitjoop.batch.send.DefaultSendStep;
@@ -191,20 +195,12 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
 
     DailyBatchRunner runner(AnalyzeStep analyze, PrepareStep prepare, SendStep send) {
         return new DailyBatchRunner(
-                collectStep,
-                selectStep,
-                detailStep,
-                analyze,
-                prepare,
-                send,
+                new DailySteps(collectStep, selectStep, detailStep, analyze, prepare, send),
                 transitions,
-                alerts,
-                runAlerts,
+                new DailyRunAlerts(alerts, runAlerts, clock),
                 introductions,
-                clock,
-                properties,
-                integrationCheck,
-                startCheckExecutor);
+                new BatchTimeRules(clock, properties),
+                new BatchStartCheck(integrationCheck, startCheckExecutor));
     }
 
     /** 설정의 미리보기 값만 바꾼 {@link DefaultPrepareStep}. 실제 빈처럼 한 트랜잭션에서 돈다. */
