@@ -4,7 +4,6 @@ import static com.gitjoop.core.run.DailyRunStatus.SENDING;
 import static com.gitjoop.core.run.DailyRunStatus.SEND_MISSED;
 import static com.gitjoop.core.run.DailyRunStatus.SENT;
 
-import com.gitjoop.batch.analyze.AnalysisPrompt;
 import com.gitjoop.batch.analyze.Reanalyzer;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
 import com.gitjoop.batch.schedule.DailyBatchRunner.LockOwner;
@@ -163,8 +162,14 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
             return ReanalyzeResult.NOT_ALLOWED_STATUS;
         }
         long introId = Objects.requireNonNull(intro.get().getId());
-        if (reanalyzer.request(introId).isEmpty()) {
-            return ReanalyzeResult.NO_DETAIL;
+        switch (reanalyzer.availability(introId)) {
+            case NO_DETAIL -> {
+                return ReanalyzeResult.NO_DETAIL;
+            }
+            case NOT_ANALYZABLE -> {
+                return ReanalyzeResult.NOT_ANALYZABLE;
+            }
+            case READY -> {}
         }
         if (!runner.tryLock(date, LockOwner.REANALYZE)) {
             return ReanalyzeResult.BATCH_RUNNING;
@@ -221,7 +226,7 @@ public class AdminBatchService implements AdminBatchPort, DisposableBean {
                 .find(date)
                 .flatMap(run -> introOf(run, fullName))
                 .flatMap(intro -> reanalyzer.request(Objects.requireNonNull(intro.getId())))
-                .map(request -> new AdminPrompt(AnalysisPrompt.SYSTEM_PROMPT, request.userPrompt()));
+                .map(request -> new AdminPrompt(request.systemPrompt(), request.userPrompt()));
     }
 
     @Override

@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,5 +57,50 @@ public class DetailHistory {
         return previous(repo, run.getRunDate())
                 .map(previous -> releases.findPublishedBetween(repo, previous.getFetchedAt(), until))
                 .orElseGet(() -> releases.findPublishedUntil(repo, until, Limit.of(FIRST_RELEASE_COUNT)));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<RepoDetailSnapshot> introBase(Repo repo, LocalDate lastIntroDate) {
+        return snapshots.findLatestSuccessWithReadmeBefore(
+                Objects.requireNonNull(repo.getId()), lastIntroDate.plusDays(1));
+    }
+
+    @Transactional(readOnly = true)
+    public ReturnChanges sinceLastIntro(Repo repo, DailyRun run, @Nullable LocalDate lastIntroDate) {
+        if (lastIntroDate == null) {
+            return ReturnChanges.NONE;
+        }
+        Optional<RepoDetailSnapshot> today = of(repo, run).filter(RepoDetailSnapshot::isSuccess);
+        if (today.isEmpty() || today.get().getReadme() == null) {
+            return ReturnChanges.NONE;
+        }
+        Optional<RepoDetailSnapshot> base = introBase(repo, lastIntroDate);
+        if (base.isEmpty()) {
+            return ReturnChanges.NONE;
+        }
+        RepoDetailSnapshot before = base.get();
+        RepoDetailSnapshot after = today.get();
+        String readmeDiff = TextChanges.readmeDiff(before.getReadme(), after.getReadme());
+        String changelogAdded = before.getChangelog() != null && after.getChangelog() != null
+                ? TextChanges.changelogAdded(before.getChangelog(), after.getChangelog())
+                : null;
+        return new ReturnChanges(
+                readmeDiff,
+                changelogAdded,
+                releases.findPublishedBetween(repo, before.getFetchedAt(), after.getFetchedAt()));
+    }
+
+    public record ReturnChanges(
+            @Nullable String readmeDiff, @Nullable String changelogAdded, List<Release> releases) {
+
+        public static final ReturnChanges NONE = new ReturnChanges(null, null, List.of());
+
+        public ReturnChanges {
+            releases = List.copyOf(releases);
+        }
+
+        public boolean any() {
+            return readmeDiff != null || changelogAdded != null || !releases.isEmpty();
+        }
     }
 }

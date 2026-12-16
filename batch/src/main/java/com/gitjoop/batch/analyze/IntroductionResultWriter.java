@@ -47,6 +47,34 @@ class IntroductionResultWriter {
         });
     }
 
+    void saveReturn(AnalysisJob job, ReturnOutput output, AnalysisUsage usage) {
+        List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
+        tx.executeWithoutResult(status -> {
+            Introduction intro = pendingIntro(job.introId(), usage);
+            if (intro == null) {
+                return;
+            }
+            applyUsage(intro, usage);
+            intro.recordReturnAnalysis(
+                    output.hook(),
+                    job.oneLiner(),
+                    evidence.isEmpty() ? null : output.reason(),
+                    AnalysisOutput.toJsonArray(evidence),
+                    clock.instant());
+        });
+    }
+
+    boolean saveNoChange(AnalysisInputLoader.Unchanged unchanged) {
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            Introduction intro = pendingIntro(unchanged.introId(), null);
+            if (intro == null) {
+                return false;
+            }
+            intro.recordNoChange(unchanged.oneLiner(), clock.instant());
+            return true;
+        }));
+    }
+
     void toShort(AnalysisJob job, AnalysisStatus status, ShortReason reason, @Nullable AnalysisUsage usage) {
         tx.executeWithoutResult(s -> {
             Introduction intro = pendingIntro(job.introId(), usage);
@@ -84,6 +112,20 @@ class IntroductionResultWriter {
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
                     DetailDocJson.write(output.detailWithin(job.allowedEvidenceIds())),
+                    clock.instant());
+            addUsage(intro, usage);
+        });
+    }
+
+    void saveReturnReanalysis(AnalysisJob job, ReturnOutput output, AnalysisUsage usage) {
+        List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
+        tx.executeWithoutResult(status -> {
+            Introduction intro = lockedIntro(job.introId());
+            intro.recordReturnReanalysis(
+                    output.hook(),
+                    job.oneLiner(),
+                    evidence.isEmpty() ? null : output.reason(),
+                    AnalysisOutput.toJsonArray(evidence),
                     clock.instant());
             addUsage(intro, usage);
         });

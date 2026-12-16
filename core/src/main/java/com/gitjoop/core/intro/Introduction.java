@@ -178,6 +178,28 @@ public class Introduction {
         this.updatedAt = now;
     }
 
+    public void recordReturnAnalysis(
+            String hook, @Nullable String oneLiner, @Nullable String reason, String evidenceIds, Instant now) {
+        this.hook = hook;
+        this.oneLiner = oneLiner;
+        this.easyExplanation = null;
+        this.reason = reason;
+        this.evidenceIds = evidenceIds;
+        this.detailDoc = null;
+        this.aiFailureReason = null;
+        this.analysisStatus = AnalysisStatus.DONE;
+        this.analyzedAt = now;
+        this.updatedAt = now;
+    }
+
+    public void recordNoChange(@Nullable String oneLiner, Instant now) {
+        this.oneLiner = oneLiner;
+        this.hook = null;
+        this.reason = null;
+        this.analysisStatus = AnalysisStatus.NO_CHANGE;
+        this.updatedAt = now;
+    }
+
     public void recordResponse(int inputTokens, int outputTokens, BigDecimal costUsd, String rawOutput, Instant now) {
         this.inputTokens = inputTokens;
         this.outputTokens = outputTokens;
@@ -201,6 +223,16 @@ public class Introduction {
         }
         this.shortReason = null;
         recordAnalysis(hook, oneLiner, easyExplanation, reason, evidenceIds, detailDoc, now);
+    }
+
+    public void recordReturnReanalysis(
+            String hook, @Nullable String oneLiner, @Nullable String reason, String evidenceIds, Instant now) {
+        this.volume = IntroVolume.RETURN;
+        if (this.finalVolume != null) {
+            this.finalVolume = IntroVolume.RETURN;
+        }
+        this.shortReason = null;
+        recordReturnAnalysis(hook, oneLiner, reason, evidenceIds, now);
     }
 
     public void recordReanalysisFailure(String failureReason, Instant now) {

@@ -7,5 +7,6 @@ public enum ReanalyzeResult {
     BATCH_RUNNING,
     NOT_ALLOWED_STATUS,
     NO_DETAIL,
+    NOT_ANALYZABLE,
     NOT_FOUND
 }

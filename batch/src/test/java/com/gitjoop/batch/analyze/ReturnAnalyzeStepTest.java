@@ -1,0 +1,511 @@
+package com.gitjoop.batch.analyze;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.describe.DescriptionHow;
+import com.gitjoop.core.describe.DescriptionKind;
+import com.gitjoop.core.describe.RepoDescription;
+import com.gitjoop.core.describe.RepoDescriptionContent;
+import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
+import com.gitjoop.core.intro.IntroVolume;
+import com.gitjoop.core.intro.Introduction;
+import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.repo.DetailScope;
+import com.gitjoop.core.repo.Release;
+import com.gitjoop.core.repo.ReleaseRepository;
+import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailSnapshot;
+import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.run.DailyRun;
+import com.gitjoop.core.run.DailyRunRepository;
+import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.MutableClock;
+import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingSnapshot;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZonedDateTime;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * BE-080: 다시 돌아온 소개(02-architecture.md §2.5 "4단계 다시 돌아온 소개", F-022~F-025, F-032, F-038). 비교 기준은 마지막
+ * 소개일의 상세 수집이고, 변화가 없으면 AI를 부르지 않고 {@code NO_CHANGE}, 변화가 있으면 다시 돌아온 소개 형식으로 1번 부른다.
+ */
+@SpringBootTest(
+        classes = LlmAnalyzeStepTest.App.class,
+        properties = {
+            TestGitjoopProperties.PUBLIC_BASE_URL,
+            TestGitjoopProperties.OPERATOR_ADDRESS,
+            TestGitjoopProperties.FROM_ADDRESS,
+            "gitjoop.analyze.concurrency=1"
+        })
+@Import(PostgresContainerConfiguration.class)
+class ReturnAnalyzeStepTest {
+
+    /** 처음 소개(상세 수집 A). */
+    static final LocalDate A = LocalDate.of(2026, 12, 1);
+    /** 계속 있는 레포였던 날(상세 수집 B, C). */
+    static final LocalDate B = LocalDate.of(2026, 12, 2);
+
+    static final LocalDate C = LocalDate.of(2026, 12, 5);
+    /** 다시 돌아온 날(상세 수집 F). */
+    static final LocalDate F = LocalDate.of(2026, 12, 13);
+
+    static final String README_A = "# cat\n\n설치 방법\n";
+    static final String README_C = "# cat\n\n설치 방법\n\n브라우저 확장 지원\n";
+    static final String CHANGELOG_A = "# Changelog\n\n## 1.0.0\n- 첫 버전\n";
+    static final String CHANGELOG_C = "# Changelog\n\n## 2.0.0\n- 브라우저 확장 추가\n\n## 1.0.0\n- 첫 버전\n";
+
+    static final String RETURN_JSON = """
+            {"hook":"v3.0을 내고 탑10에 돌아왔어요","reason":"마지막 소개 뒤 브라우저 확장이 생겼어요.","evidenceIds":["release:v3.0.0","readme","release:v9.9.9"]}""";
+
+    @Autowired
+    LlmAnalyzeStep step;
+
+    @Autowired
+    ScriptedLlmClient llm;
+
+    @Autowired
+    MutableClock clock;
+
+    @Autowired
+    DailyRunRepository runs;
+
+    @Autowired
+    RepoRepository repos;
+
+    @Autowired
+    IntroductionRepository introductions;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @Autowired
+    TrendingEntryRepository entries;
+
+    @Autowired
+    RepoDetailSnapshotRepository details;
+
+    @Autowired
+    ReleaseRepository releases;
+
+    @Autowired
+    RepoDescriptionRepository descriptions;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    GitjoopProperties properties;
+
+    @Autowired
+    AnalysisInputLoader inputs;
+
+    @Autowired
+    IntroductionResultWriter writer;
+
+    @Autowired
+    CostLimitAlerter costs;
+
+    @Autowired
+    LlmAnalyzeStepTest.RecordingAlerts alerts;
+
+    Reanalyzer reanalyzer;
+
+    @BeforeEach
+    void setUp() {
+        new DatabaseCleaner(jdbc).clean();
+        llm.reset();
+        alerts.sent.clear();
+        reanalyzer = new Reanalyzer(llm, inputs, writer, costs, properties);
+    }
+
+    // ── 도우미 ──────────────────────────────────────────────
+
+    DailyRun run(LocalDate date, DailyRunStatus status) {
+        clock.set(date, LocalTime.of(5, 0));
+        DailyRun run = runs.save(new DailyRun(date, status, clock.instant()));
+        snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
+        clock.set(date, LocalTime.of(6, 30));
+        return run;
+    }
+
+    Repo repo(String fullName) {
+        String[] parts = fullName.split("/", -1);
+        return repos.findByFullName(fullName)
+                .orElseGet(() -> repos.save(new Repo(parts[0], parts[1], A, clock.instant())));
+    }
+
+    static Instant at(LocalDate date, int hour) {
+        return ZonedDateTime.of(date.atTime(hour, 0), CoreConfiguration.ZONE).toInstant();
+    }
+
+    /** 그날 목록 항목과 06:00 상세 수집. */
+    void detail(DailyRun run, String fullName, int rank, boolean success, String readme, @Nullable String changelog) {
+        Repo repo = repo(fullName);
+        entries.save(new TrendingEntry(
+                snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go", 20_000 + rank, 300 + rank));
+        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, DetailScope.FULL, success, at(run.getRunDate(), 6));
+        d.setReadme(success ? readme : null);
+        d.setChangelog(success ? changelog : null);
+        details.save(d);
+    }
+
+    Introduction intro(
+            DailyRun run,
+            String fullName,
+            int rank,
+            IntroVolume planned,
+            EntryKind kind,
+            @Nullable LocalDate lastIntro) {
+        Introduction intro = new Introduction(run, repo(fullName), rank, planned, clock.instant());
+        intro.setTop10(true);
+        intro.recordEntry(kind, run.getRunDate(), kind == EntryKind.RETURNED ? 2 : null, lastIntro);
+        return introductions.save(intro);
+    }
+
+    /** 처음 소개(A) → 계속 있는 레포(B, C) → 다시 돌아온 날(F) 대기 행. A·B·C는 공개된 날(SENT). */
+    Introduction returnedWithHistory(String fullName, int rank, String readmeF, String changelogF) {
+        DailyRun a = runOn(A);
+        detail(a, fullName, rank, true, README_A, CHANGELOG_A);
+        Introduction first = intro(a, fullName, rank, IntroVolume.FULL, EntryKind.FIRST, null);
+        first.recordAnalysis("첫 소개", "그때의 한 줄", "쉽게", null, "[]", "{}", clock.instant());
+        introductions.save(first);
+        DailyRun b = runOn(B);
+        detail(b, fullName, rank, true, README_A, CHANGELOG_A);
+        intro(b, fullName, rank, IntroVolume.LINE, EntryKind.STAYING, null);
+        DailyRun c = runOn(C);
+        detail(c, fullName, rank, true, README_C, CHANGELOG_C);
+        intro(c, fullName, rank, IntroVolume.LINE, EntryKind.STAYING, null);
+        DailyRun f = runOn(F);
+        detail(f, fullName, rank, true, readmeF, changelogF);
+        return intro(f, fullName, rank, IntroVolume.RETURN, EntryKind.RETURNED, A);
+    }
+
+    DailyRun runOn(LocalDate date) {
+        return runs.findByRunDate(date)
+                .orElseGet(() -> run(date, date.equals(F) ? DailyRunStatus.ANALYZING : DailyRunStatus.SENT));
+    }
+
+    void release(String fullName, String tag, Instant publishedAt) {
+        releases.save(new Release(repo(fullName), tag, tag, tag + " 릴리스 노트", null, publishedAt, clock.instant()));
+    }
+
+    void describe(String fullName, String summary) {
+        Repo repo = repo(fullName);
+        RepoDetailSnapshot source = details.findAll().stream()
+                .filter(s -> s.getRepo().getId().equals(repo.getId()))
+                .findFirst()
+                .orElseThrow();
+        descriptions.save(new RepoDescription(
+                repo.getId(),
+                DescriptionKind.NEW,
+                A,
+                new RepoDescriptionContent(
+                        summary,
+                        List.of("기능 하나"),
+                        DescriptionCategory.AI_LLM,
+                        List.of("무엇"),
+                        new DescriptionHow(List.of("이렇게 써요."), null),
+                        List.of("누가"),
+                        null),
+                source.getId(),
+                clock.instant()));
+    }
+
+    Introduction reload(Introduction intro) {
+        return introductions.findById(intro.getId()).orElseThrow();
+    }
+
+    long runIdOf(LocalDate date) {
+        return runs.findByRunDate(date).orElseThrow().getId();
+    }
+
+    void runF() {
+        clock.set(F, LocalTime.of(6, 30));
+        step.run(runIdOf(F));
+    }
+
+    // ── 비교 기준 ──────────────────────────────────────────
+
+    @Test
+    void 비교_기준은_마지막_소개일의_상세_수집이고_그사이_계속_있던_날의_수집이_아니다() {
+        Introduction returned = returnedWithHistory("octo/cat", 2, README_C, CHANGELOG_C);
+        release("octo/cat", "v1.0.0", at(A, 3)); // A 수집 전
+        release("octo/cat", "v2.0.0", at(B, 12)); // A 뒤, C 전
+        release("octo/cat", "v3.0.0", at(F, 1)); // C 뒤
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(llm.requests).hasSize(1);
+        LlmRequest request = llm.requestFor("octo/cat");
+        assertThat(request.systemPrompt()).isEqualTo(AnalysisPrompt.RETURN_SYSTEM_PROMPT);
+        assertThat(request.jsonSchema()).isEqualTo(AnalysisPrompt.RETURN_JSON_SCHEMA);
+        assertThat(request.userPrompt())
+                .contains(
+                        "- 마지막 소개일: 2026-12-01 (오늘 기준 12일 전)",
+                        "## README 바뀐 부분 (마지막 소개일의 상세 수집과 비교, unified diff)\n<readme_diff>",
+                        "+브라우저 확장 지원",
+                        "## CHANGELOG 추가분 (마지막 소개일의 상세 수집 이후)\n<changelog_added>",
+                        "- 브라우저 확장 추가",
+                        "### v3.0.0",
+                        "### v2.0.0",
+                        "- release:v3.0.0\n- release:v2.0.0\n- readme\n- changelog\n")
+                .doesNotContain("v1.0.0", "## README\n", "easyExplanation");
+        assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+    }
+
+    @Test
+    void 마지막_소개일의_상세_수집이_실패했으면_그_이전_가장_최근_성공_수집이_바탕이다() {
+        DailyRun before = run(LocalDate.of(2026, 11, 28), DailyRunStatus.SENT);
+        detail(before, "octo/cat", 4, true, "# cat\n\n아주 옛날 README\n", null);
+        DailyRun a = run(A, DailyRunStatus.SENT);
+        detail(a, "octo/cat", 4, false, "", null);
+        intro(a, "octo/cat", 4, IntroVolume.FULL, EntryKind.FIRST, null);
+        DailyRun f = run(F, DailyRunStatus.ANALYZING);
+        detail(f, "octo/cat", 4, true, README_A, null);
+        intro(f, "octo/cat", 4, IntroVolume.RETURN, EntryKind.RETURNED, A);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("-아주 옛날 README", "+설치 방법")
+                .contains("- readme\n");
+    }
+
+    @Test
+    void 바탕_수집이_없으면_변화_없음이라_AI를_부르지_않는다() {
+        DailyRun a = run(A, DailyRunStatus.SENT);
+        detail(a, "octo/cat", 4, false, "", null);
+        intro(a, "octo/cat", 4, IntroVolume.FULL, EntryKind.FIRST, null);
+        DailyRun f = run(F, DailyRunStatus.ANALYZING);
+        detail(f, "octo/cat", 4, true, README_A, null);
+        Introduction returned = intro(f, "octo/cat", 4, IntroVolume.RETURN, EntryKind.RETURNED, A);
+        release("octo/cat", "v3.0.0", at(F, 1));
+
+        runF();
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+    }
+
+    // ── 변화 없음 ──────────────────────────────────────────
+
+    @Test
+    void 변화가_없으면_AI를_부르지_않고_NO_CHANGE이며_한_문장_설명은_레포_설명_요약_없으면_최근_공개_전체_소개다() {
+        Introduction described = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction fallback = returnedWithHistory("octo/dog", 2, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        describe("octo/cat", "회의록을 정리해 주는 도구예요.");
+
+        runF();
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(List.of(reload(described), reload(fallback))).allSatisfy(i -> {
+            assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+            assertThat(i.getVolume()).isEqualTo(IntroVolume.RETURN);
+            assertThat(i.getShortReason()).isNull();
+            assertThat(i.getHook()).isNull();
+            assertThat(i.getReason()).isNull();
+            assertThat(i.getCostUsd()).isNull();
+        });
+        assertThat(reload(described).getOneLiner()).isEqualTo("회의록을 정리해 주는 도구예요.");
+        assertThat(reload(fallback).getOneLiner()).isEqualTo("그때의 한 줄");
+    }
+
+    @Test
+    void 마감이_지났어도_변화_없는_RETURN_행은_짧은_소개가_아니라_NO_CHANGE다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
+        clock.set(F, LocalTime.of(7, 55));
+
+        step.run(runIdOf(F));
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(reload(unchanged).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+        assertThat(reload(unchanged).getVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(reload(changed).getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertThat(reload(changed).getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+    }
+
+    @Test
+    void 비용_한도를_넘었어도_변화_없는_RETURN_행은_NO_CHANGE이고_변화_있는_행은_비용_한도_짧은_소개다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
+        Introduction full = intro(runOn(F), "octo/new", 3, IntroVolume.FULL, EntryKind.FIRST, null);
+        full.setCostUsd(properties.llm().dailyCostLimitUsd().add(BigDecimal.ONE));
+        introductions.save(full);
+
+        runF();
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(reload(unchanged).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+        assertThat(reload(changed).getAnalysisStatus()).isEqualTo(AnalysisStatus.COST_LIMIT);
+        assertThat(reload(changed).getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
+    }
+
+    // ── 변화 있음 ──────────────────────────────────────────
+
+    @Test
+    void 변화가_있으면_다시_돌아온_소개로_저장하고_허용된_근거만_남긴다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
+        release("octo/cat", "v3.0.0", at(F, 1));
+        describe("octo/cat", "회의록을 정리해 주는 도구예요.");
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("## 지금 레포 설명 (JSON)", "\"summary\" : \"회의록을 정리해 주는 도구예요.\"");
+        Introduction saved = reload(returned);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(saved.getHook()).isEqualTo("v3.0을 내고 탑10에 돌아왔어요");
+        assertThat(saved.getReason()).isEqualTo("마지막 소개 뒤 브라우저 확장이 생겼어요.");
+        assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v3.0.0\",\"readme\"]");
+        assertThat(saved.getOneLiner()).isEqualTo("회의록을 정리해 주는 도구예요.");
+        assertThat(saved.getEasyExplanation()).isNull();
+        assertThat(saved.getDetailDoc()).isNull();
+        assertThat(saved.getAiRawOutput()).isEqualTo(RETURN_JSON);
+        assertThat(saved.getCostUsd()).isPositive();
+    }
+
+    @Test
+    void 근거가_모두_걸러지면_reason은_null이다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok("""
+                {"hook":"돌아왔어요","reason":"지어낸 이유","evidenceIds":["release:v9.9.9"]}""");
+
+        runF();
+
+        Introduction saved = reload(returned);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getHook()).isEqualTo("돌아왔어요");
+        assertThat(saved.getReason()).isNull();
+        assertThat(saved.getEvidenceIds()).isEqualTo("[]");
+        assertThat(saved.getOneLiner()).as("레포 설명이 없으면 최근 공개 전체 소개의 한 줄").isEqualTo("그때의 한 줄");
+    }
+
+    @Test
+    void 응답을_읽을_수_없거나_호출이_실패하면_AI_FAILED_짧은_소개이고_다시_요청하지_않는다() {
+        Introduction noHook = returnedWithHistory("octo/a", 1, README_C, CHANGELOG_C);
+        Introduction notObject = returnedWithHistory("octo/b", 2, README_C, CHANGELOG_C);
+        Introduction notJson = returnedWithHistory("octo/c", 3, README_C, CHANGELOG_C);
+        Introduction thrown = returnedWithHistory("octo/d", 4, README_C, CHANGELOG_C);
+        llm.on("octo/a", r -> ScriptedLlmClient.ok("{\"hook\":1,\"reason\":null,\"evidenceIds\":[]}"));
+        llm.on("octo/b", r -> ScriptedLlmClient.ok("[]"));
+        llm.on("octo/c", r -> ScriptedLlmClient.ok("돌아왔어요"));
+        llm.on("octo/d", r -> {
+            throw new LlmClientException("연결 끊김");
+        });
+
+        runF();
+
+        assertThat(llm.requests).hasSize(4);
+        assertThat(List.of(reload(noHook), reload(notObject), reload(notJson), reload(thrown)))
+                .allSatisfy(i -> {
+                    assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+                    assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
+                    assertThat(i.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+                });
+        assertThat(reload(noHook).getAiFailureReason()).isEqualTo("응답을 읽을 수 없음: 문자열 필드가 없음 (hook)");
+        assertThat(reload(notObject).getAiFailureReason()).isEqualTo("응답을 읽을 수 없음: JSON 객체가 아님");
+        assertThat(reload(notJson).getAiFailureReason()).startsWith("응답을 읽을 수 없음: JSON이 아님 (");
+        assertThat(reload(thrown).getAiFailureReason()).isEqualTo("호출 실패: 연결 끊김");
+    }
+
+    @Test
+    void 계속_있는_레포_행은_AI를_부르지_않고_NOT_REQUIRED_그대로이며_대기열은_순위순이다() {
+        DailyRun f = runOn(F);
+        Introduction returned = returnedWithHistory("octo/ret", 2, README_C, CHANGELOG_C);
+        detail(f, "octo/first1", 1, true, README_A, null);
+        intro(f, "octo/first1", 1, IntroVolume.FULL, EntryKind.FIRST, null);
+        detail(f, "octo/first3", 3, true, README_A, null);
+        intro(f, "octo/first3", 3, IntroVolume.FULL, EntryKind.FIRST, null);
+        detail(f, "octo/stay", 4, true, README_A, null);
+        Introduction staying = intro(f, "octo/stay", 4, IntroVolume.LINE, EntryKind.STAYING, null);
+        llm.on("octo/ret", r -> ScriptedLlmClient.ok(RETURN_JSON));
+
+        runF();
+
+        assertThat(llm.requests)
+                .extracting(r -> r.userPrompt()
+                        .lines()
+                        .filter(l -> l.startsWith("- 이름: "))
+                        .findFirst()
+                        .orElseThrow())
+                .containsExactly("- 이름: octo/first1", "- 이름: octo/ret", "- 이름: octo/first3");
+        assertThat(reload(staying).getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
+        assertThat(reload(staying).getVolume()).isEqualTo(IntroVolume.LINE);
+        assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+    }
+
+    // ── 다시 분석·A4 입력 (F-038, §6.5) ─────────────────────
+
+    @Test
+    void 다시_분석은_계속_있는_레포와_변화_없는_RETURN_행이_대상이_아니고_변화_있는_RETURN_행은_다시_돌아온_소개_형식이다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
+        DailyRun f = runOn(F);
+        detail(f, "octo/stay", 3, true, README_A, null);
+        Introduction staying = intro(f, "octo/stay", 3, IntroVolume.LINE, EntryKind.STAYING, null);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok("돌아왔어요");
+        runF();
+        Introduction failed = reload(changed);
+        assertThat(failed.getVolume()).isEqualTo(IntroVolume.SHORT);
+        failed.setFinalVolume(IntroVolume.SHORT);
+        introductions.save(failed);
+        LlmRequest sent = llm.requestFor("octo/dog");
+        llm.reset();
+
+        assertThat(reanalyzer.availability(staying.getId())).isEqualTo(Reanalyzer.Availability.NOT_ANALYZABLE);
+        assertThat(reanalyzer.availability(unchanged.getId())).isEqualTo(Reanalyzer.Availability.NOT_ANALYZABLE);
+        assertThat(reanalyzer.availability(changed.getId())).isEqualTo(Reanalyzer.Availability.READY);
+        assertThat(reanalyzer.request(staying.getId())).isEmpty();
+        assertThat(reanalyzer.request(unchanged.getId())).isEmpty();
+        assertThat(reanalyzer.request(changed.getId())).contains(sent);
+
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+        assertThat(reanalyzer.reanalyze(changed.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(llm.requests.getFirst().systemPrompt()).isEqualTo(AnalysisPrompt.RETURN_SYSTEM_PROMPT);
+        Introduction after = reload(changed);
+        assertThat(after.getVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(after.getFinalVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(after.getShortReason()).isNull();
+        assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(after.getHook()).isEqualTo("v3.0을 내고 탑10에 돌아왔어요");
+        assertThat(after.getEvidenceIds()).isEqualTo("[\"readme\"]");
+        assertThat(after.getOneLiner()).isEqualTo("그때의 한 줄");
+        assertThat(after.getAiFailureReason()).isNull();
+    }
+}

@@ -16,6 +16,12 @@ public class Reanalyzer {
         AI_FAILED
     }
 
+    public enum Availability {
+        READY,
+        NO_DETAIL,
+        NOT_ANALYZABLE
+    }
+
     private final LlmClient llm;
     private final AnalysisInputLoader inputs;
     private final IntroductionResultWriter writer;
@@ -35,8 +41,12 @@ public class Reanalyzer {
         this.properties = properties;
     }
 
+    public Availability availability(long introId) {
+        return inputs.reanalysis(introId).availability();
+    }
+
     public Optional<LlmRequest> request(long introId) {
-        return inputs.jobWithDetail(introId).map(AnalysisJob::request);
+        return Optional.ofNullable(inputs.reanalysis(introId).job()).map(AnalysisJob::request);
     }
 
     public boolean overCostLimit(long runId) {
@@ -44,8 +54,10 @@ public class Reanalyzer {
     }
 
     public Outcome reanalyze(long introId) {
-        AnalysisJob job = inputs.jobWithDetail(introId)
-                .orElseThrow(() -> new IllegalStateException("다시 분석할 입력이 없습니다(상세 수집 실패 또는 소개 행 없음): " + introId));
+        AnalysisInputLoader.Reanalysis target = inputs.reanalysis(introId);
+        AnalysisJob job = Optional.ofNullable(target.job())
+                .orElseThrow(
+                        () -> new IllegalStateException("다시 분석할 입력이 없습니다(" + target.availability() + "): " + introId));
         LlmResponse response;
         try {
             response = llm.complete(job.request());
@@ -55,10 +67,15 @@ public class Reanalyzer {
             return Outcome.AI_FAILED;
         }
         AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
-        return switch (AnalysisVerdict.judge(response)) {
+        return switch (job.judge(response)) {
             case AnalysisVerdict.Full full -> {
                 writer.saveReanalysis(job, full.output(), usage);
                 log.info("다시 분석 성공 {}", job.fullName());
+                yield Outcome.DONE;
+            }
+            case AnalysisVerdict.Returned returned -> {
+                writer.saveReturnReanalysis(job, returned.output(), usage);
+                log.info("다시 분석 성공(다시 돌아온 소개) {}", job.fullName());
                 yield Outcome.DONE;
             }
             case AnalysisVerdict.Failed failed -> {
