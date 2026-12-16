@@ -157,8 +157,10 @@ class DetailPagesTest {
     @Test
     void W9_full_새_형식_카드가_샘플_소제목을_그린다() throws Exception {
         Document doc = Jsoup.parse(render("archive-detail", "full"));
-        RepoCardView first =
-                new DigestSamples("https://gitjoop.test").digestFull().top10().getFirst();
+        RepoCardView first = new DigestSamples("https://gitjoop.test")
+                .digestFull()
+                .newRepos()
+                .getFirst();
         assertThat(first.detailView()).isNotNull();
         assertDetail(doc, card(doc, first.anchorId()), first.detailView());
     }

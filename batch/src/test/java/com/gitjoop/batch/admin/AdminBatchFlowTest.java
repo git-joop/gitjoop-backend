@@ -197,7 +197,7 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
                 .isEqualByComparingTo(((BigDecimal) before.get("cost_usd")).add(newCost));
 
         DailyRun reloaded = run(PAST);
-        Optional<RepoCardView> card = digests.build(reloaded).top10().stream()
+        Optional<RepoCardView> card = digests.build(reloaded).newRepos().stream()
                 .filter(c -> c.fullName().equals(AdminFakes.Trending.name(3)))
                 .findFirst();
         assertThat(card).get().extracting(RepoCardView::hook).isEqualTo("새 훅");

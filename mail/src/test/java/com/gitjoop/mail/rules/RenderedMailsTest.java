@@ -74,12 +74,13 @@ class RenderedMailsTest {
                 new MailContentRenderer(renderer, site, ThemeLoader.load(new ClassPathResource("theme/theme.yml")));
         String unsubscribe = site.baseUrl() + "/unsubscribe?token=sample";
         List<Mail> out = new ArrayList<>();
-        for (String s : List.of("full", "preview", "small")) {
+        for (String s : List.of("full", "preview", "small", "empty-handed")) {
             out.add(new Mail("정기 메일(" + s + ")", contents.daily(samples.digest(s), unsubscribe)));
         }
         out.add(new Mail("정기 메일(레포 없음)", contents.daily(empty(samples.digestFull()), unsubscribe)));
         out.add(new Mail("인증 메일", contents.verification(site.baseUrl() + "/subscribe/verify?token=sample")));
         out.add(new Mail("환영 메일(최근 날)", contents.welcome(samples.digestFull(), unsubscribe, false)));
+        out.add(new Mail("환영 메일(빈손인 날)", contents.welcome(samples.digest("empty-handed"), unsubscribe, false)));
         out.add(new Mail("환영 메일(공개된 날 없음)", contents.welcome(null, unsubscribe, false)));
         out.add(new Mail("환영 메일(미리보기 모드)", contents.welcome(samples.digestPreview(), unsubscribe, true)));
         for (AlertType type : AlertType.values()) {
@@ -102,9 +103,7 @@ class RenderedMailsTest {
                 List.of(),
                 null,
                 d.archiveUrl(),
-                d.pageUrl(),
-                0,
-                List.of());
+                d.pageUrl());
     }
 
     @Test

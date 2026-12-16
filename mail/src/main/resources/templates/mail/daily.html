@@ -50,7 +50,7 @@
                     <tr>
                       <td colspan="2"
                           th:style="|padding-top:4px;font-family:${theme.fontMail};font-size:22px;line-height:1.4;font-weight:bold;color:${theme.light['text']};|"
-                          th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</td>
+                          th:text="${digest.countLabel}">오늘 주운 레포 4개</td>
                     </tr>
                     <tr>
                       <td colspan="2" align="right"
@@ -66,12 +66,12 @@
                     th:attr="bgcolor=${theme.light['paper']}">오늘은 주울 게 없었어요</td>
               </tr>
 
-              <tr th:if="${!#lists.isEmpty(digest.top10)}">
+              <tr th:unless="${digest.empty}">
                 <td th:style="|padding:24px 24px 8px 24px;background-color:${theme.light['paper']};|"
                     th:attr="bgcolor=${theme.light['paper']}">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
-                      <td th:replace="~{mail/fragments/cards.html :: top10(${digest})}">오늘의 탑10</td>
+                      <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 레포 · 계속 있는 레포</td>
                     </tr>
                   </table>
                 </td>

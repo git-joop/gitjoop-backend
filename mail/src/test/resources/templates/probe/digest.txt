@@ -1,2 +1,2 @@
-[(${digest.top10[0].hook})]
+[(${digest.newRepos[0].hook})]
 [(${digest.subject})]

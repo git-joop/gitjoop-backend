@@ -10,7 +10,7 @@ import com.gitjoop.core.view.ThemeView;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** 수용 기준: §3의 record가 메일 템플릿에서 ${digest.top10[0].hook} 형태로 읽힌다. */
+/** 수용 기준: §3의 record가 메일 템플릿에서 ${digest.newRepos[0].hook} 형태로 읽힌다. */
 class MailTemplateRendererTest {
 
     private final MailTemplateRenderer renderer = new MailTemplateRenderer();
@@ -22,8 +22,9 @@ class MailTemplateRendererTest {
     void HTML_템플릿에서_record_필드를_이름으로_읽는다() {
         String html = renderer.render("probe/digest.html", Map.of("digest", digest, "theme", theme));
 
-        assertThat(html).contains("<p id=\"hook\">" + digest.top10().getFirst().hook() + "</p>");
-        assertThat(html).contains("<p id=\"rank\">" + digest.top10().get(2).rankLabel() + "</p>");
+        assertThat(html)
+                .contains("<p id=\"hook\">" + digest.newRepos().getFirst().hook() + "</p>");
+        assertThat(html).contains("<p id=\"rank\">" + digest.newRepos().get(2).rankLabel() + "</p>");
         assertThat(html).contains("<p id=\"accent\">#2f6fed</p>");
     }
 
@@ -31,7 +32,7 @@ class MailTemplateRendererTest {
     void 텍스트_템플릿은_TEXT_모드로_렌더링한다() {
         String text = renderer.render("probe/digest.txt", Map.of("digest", digest));
 
-        assertThat(text).isEqualTo(digest.top10().getFirst().hook() + "\n" + digest.subject() + "\n");
+        assertThat(text).isEqualTo(digest.newRepos().getFirst().hook() + "\n" + digest.subject() + "\n");
     }
 
     @Test

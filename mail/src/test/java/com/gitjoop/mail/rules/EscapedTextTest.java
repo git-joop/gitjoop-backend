@@ -69,7 +69,7 @@ class EscapedTextTest {
     @Test
     void 정기_메일_HTML_카드_한_줄_소개() {
         DigestView d = samples.digestFull();
-        List<RepoCardView> cards = new ArrayList<>(d.top10());
+        List<RepoCardView> cards = new ArrayList<>(d.newRepos());
         cards.set(0, withOneLiner(cards.getFirst(), MARKER));
         DigestView marked = new DigestView(
                 d.date(),
@@ -80,13 +80,11 @@ class EscapedTextTest {
                 d.preheader(),
                 d.newCount(),
                 d.countLabel(),
-                d.newRepos(),
+                cards,
                 d.stayRepos(),
                 d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl(),
-                d.totalCount(),
-                cards);
+                d.pageUrl());
         String html = new MailContentRenderer(
                         new MailTemplateRenderer(), site, ThemeLoader.load(new ClassPathResource("theme/theme.yml")))
                 .daily(marked, site.baseUrl() + "/unsubscribe?token=sample")

@@ -62,9 +62,7 @@ class DailyMailLayoutTest {
                 List.of(),
                 null,
                 d.archiveUrl(),
-                d.pageUrl(),
-                0,
-                List.of());
+                d.pageUrl());
     }
 
     @Test
@@ -78,25 +76,31 @@ class DailyMailLayoutTest {
     @Test
     void 레포가_없는_날은_빈_상태_문구이고_탑10_섹션이_없다() {
         RenderedMail mail = daily(empty(samples.digestFull()));
-        assertThat(mail.html()).contains("오늘은 주울 게 없었어요").doesNotContain("오늘의 탑10");
-        assertThat(mail.text()).contains("오늘은 주울 게 없었어요").doesNotContain("오늘의 탑10");
+        assertThat(mail.html())
+                .contains("오늘은 주울 게 없었어요")
+                .doesNotContain("새로 들어온 레포")
+                .doesNotContain("계속 있는 레포");
+        assertThat(mail.text())
+                .contains("오늘은 주울 게 없었어요")
+                .doesNotContain("새로 들어온 레포")
+                .doesNotContain("계속 있는 레포");
         assertThat(daily(samples.digestFull()).html()).doesNotContain("오늘은 주울 게 없었어요");
     }
 
     @Test
-    void 섹션_제목은_이모지_없는_오늘의_탑10이다() {
+    void 섹션_제목은_이모지_없는_새로_들어온_레포와_계속_있는_레포다() {
         Document html = Jsoup.parse(daily(samples.digestFull()).html());
         List<String> titles = html.select("td").stream()
-                .filter(td -> td.ownText().contains("탑10"))
+                .filter(td -> td.ownText().contains("탑10") || td.ownText().endsWith("레포"))
                 .map(Element::ownText)
                 .toList();
-        assertThat(titles).containsExactly("오늘의 탑10");
+        assertThat(titles).containsExactly("새로 들어온 레포", "계속 있는 레포");
     }
 
     @Test
     void 전체_카드는_hook이_제목이고_레포_이름은_그_아래이며_별_줄은_오늘_총_나이_순이다() {
         DigestView digest = samples.digestFull();
-        RepoCardView card = digest.top10().stream()
+        RepoCardView card = digest.newRepos().stream()
                 .filter(c -> c.kind() == CardKind.FULL && c.hook() != null && c.ageLabel() != null)
                 .findFirst()
                 .orElseThrow();

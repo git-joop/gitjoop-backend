@@ -1,0 +1,9 @@
+
+[[${card.rankLabel}]][# th:if="${card.rankChange != null}"] [[${card.rankChange}]][/][# th:if="${card.entryTag != null}"] [[${card.entryTag}]][/]
+[# th:if="${card.hook != null}"][[${card.hook}]]
+[/][[${card.fullName}]] ↗ [[${card.githubUrl}]]
+★ 오늘 [[${card.todayStars}]] · 총 [[${card.totalStars}]][# th:if="${card.ageLabel != null}"] · [[${card.ageLabel}]][/]
+[# th:if="${card.oneLiner != null}"][[${card.oneLiner}]]
+[/][# th:if="${card.returnNote != null}"][[${card.returnNote}]]
+[/][# th:if="${card.reason != null}"][[${card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}]] [[${card.reason}]]
+[/]자세히 보기 → [[${card.detailUrl}]]

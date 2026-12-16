@@ -25,7 +25,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * 수용 기준: 그날 소개 행을 순위순으로 모두 top10 한 목록에 싣고, 카드 종류는 최종 분량을 따른다.
+ * 수용 기준: 그날 소개 행을 순위순으로 모두 newRepos 한 목록에 싣고, 카드 종류는 최종 분량을 따른다.
  * 순위 변화·제목·미리보기 문구 (BE-016, 02-architecture.md §6.3, 04-ui-design.md §5.2).
  */
 class DigestAssemblerTest {
@@ -76,8 +76,8 @@ class DigestAssemblerTest {
     void 소개_행_10개를_순위순_한_목록에_싣고_3위_7위만_SHORT다() {
         DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7(), null);
 
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.top10())
+        assertThat(d.newRepos()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(d.newRepos())
                 .extracting(RepoCardView::kind)
                 .containsExactly(
                         CardKind.FULL,
@@ -90,7 +90,7 @@ class DigestAssemblerTest {
                         CardKind.FULL,
                         CardKind.FULL,
                         CardKind.FULL);
-        assertThat(d.totalCount()).isEqualTo(10);
+        assertThat(d.newCount()).isEqualTo(10);
         assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
     }
 
@@ -103,8 +103,8 @@ class DigestAssemblerTest {
 
         DigestView d = assembler.assemble(DAY, false, rows, null);
 
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15);
-        assertThat(d.totalCount()).isEqualTo(12);
+        assertThat(d.newRepos()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15);
+        assertThat(d.newCount()).isEqualTo(12);
         assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 12개");
     }
 
@@ -121,20 +121,20 @@ class DigestAssemblerTest {
                         row("none-short", 5, null, IntroVolume.SHORT)),
                 null);
 
-        assertThat(d.top10().get(0).rankChange()).isEqualTo("▲2");
-        assertThat(d.top10().get(0).trend()).isEqualTo(RankTrend.UP);
-        assertThat(d.top10().get(1).rankChange()).isEqualTo("–");
-        assertThat(d.top10().get(1).trend()).isEqualTo(RankTrend.SAME);
-        assertThat(d.top10().get(2).rankChange()).isEqualTo("▼2");
-        assertThat(d.top10().get(2).trend()).isEqualTo(RankTrend.DOWN);
-        assertThat(d.top10().subList(3, 5)).allSatisfy(c -> {
+        assertThat(d.newRepos().get(0).rankChange()).isEqualTo("▲2");
+        assertThat(d.newRepos().get(0).trend()).isEqualTo(RankTrend.UP);
+        assertThat(d.newRepos().get(1).rankChange()).isEqualTo("–");
+        assertThat(d.newRepos().get(1).trend()).isEqualTo(RankTrend.SAME);
+        assertThat(d.newRepos().get(2).rankChange()).isEqualTo("▼2");
+        assertThat(d.newRepos().get(2).trend()).isEqualTo(RankTrend.DOWN);
+        assertThat(d.newRepos().subList(3, 5)).allSatisfy(c -> {
             assertThat(c.rankChange()).isNull();
             assertThat(c.trend()).isNull();
         });
     }
 
     @Test
-    void 제목은_totalCount를_쓰고_미리보기_문구는_1위_hook() {
+    void 제목은_newCount를_쓰고_미리보기_문구는_1위_hook() {
         DigestView d = assembler.assemble(DAY, true, tenRowsShortAt3And7(), null);
 
         assertThat(d.preheader()).isEqualTo("r1 hook");
@@ -178,7 +178,7 @@ class DigestAssemblerTest {
     void 카드는_종류에_맞는_필드만_채운다() {
         DigestView d = assembler.assemble(DAY, false, tenRowsShortAt3And7(), null);
 
-        RepoCardView full = d.top10().getFirst();
+        RepoCardView full = d.newRepos().getFirst();
         assertThat(full.hook()).isEqualTo("r1 hook");
         assertThat(full.oneLiner()).isEqualTo("한 줄");
         assertThat(full.reason()).isEqualTo("이유");
@@ -193,7 +193,7 @@ class DigestAssemblerTest {
         assertThat(full.detailUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25#o--r1");
         assertThat(full.repoPageUrl()).isEqualTo("/repos/o/r1");
 
-        RepoCardView shortLine = d.top10().get(2);
+        RepoCardView shortLine = d.newRepos().get(2);
         assertThat(shortLine.kind()).isEqualTo(CardKind.SHORT);
         assertThat(shortLine.hook()).isNull();
         assertThat(shortLine.oneLiner()).isNull();
@@ -228,8 +228,10 @@ class DigestAssemblerTest {
                 1,
                 null);
 
-        RepoCardView card =
-                assembler.assemble(DAY, false, List.of(noReason), null).top10().getFirst();
+        RepoCardView card = assembler
+                .assemble(DAY, false, List.of(noReason), null)
+                .newRepos()
+                .getFirst();
         assertThat(card.reason()).isNull();
         assertThat(card.evidenceText()).isNull();
         assertThat(card.ageLabel()).isNull();
@@ -238,8 +240,8 @@ class DigestAssemblerTest {
     @Test
     void 소개_행이_없으면_빈_목록이다() {
         DigestView d = assembler.assemble(DAY, false, List.of(), null);
-        assertThat(d.top10()).isEmpty();
-        assertThat(d.totalCount()).isZero();
+        assertThat(d.newRepos()).isEmpty();
+        assertThat(d.newCount()).isZero();
     }
 
     /** 06 §6-2(BE-081): 1위 CHEERING, 1위가 아니면 FIRST SURPRISED·RETURNED RELIEVED. 최종 분량과 직전 순위는 보지 않는다. */
@@ -336,7 +338,7 @@ class DigestAssemblerTest {
     }
 
     private RepoCardView cardOf(DigestRow row) {
-        return assembler.assemble(DAY, false, List.of(row), null).top10().getFirst();
+        return assembler.assemble(DAY, false, List.of(row), null).newRepos().getFirst();
     }
 
     @Test

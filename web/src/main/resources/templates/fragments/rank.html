@@ -3,8 +3,12 @@
 <body>
 <span class="rank-chip" th:fragment="rank(card)" th:classappend="${card.lead} ? 'rank-chip--lead' : ''"><span class="rank-chip__num num" th:text="${card.rank}">3</span><span class="rank-chip__unit">위</span></span>
 
+<span class="rank-chip" th:fragment="stay-rank(line)"><span class="rank-chip__num num" th:text="${line.rank}">2</span><span class="rank-chip__unit">위</span></span>
+
 <span class="rank-change num" th:fragment="rank-change(card)" th:if="${card.rankChange != null}"
       th:classappend="${card.trendClass}"
       th:text="${card.rankChange}">▲3</span>
+
+<span class="tag" th:fragment="tag(label)" th:if="${label != null}" th:text="${label}">다시 왔어요</span>
 </body>
 </html>

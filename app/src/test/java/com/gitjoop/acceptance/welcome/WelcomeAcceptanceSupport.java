@@ -61,7 +61,7 @@ abstract class WelcomeAcceptanceSupport extends AcceptanceTest {
     static final String FIRST_MAIL_LATER = "첫 메일이 나가면 아침 8시에 보내 드릴게요.";
     static final String PREPARING = "지금은 준비 기간이라, 정기 메일은 정식 발송이 시작되면 보내드려요.";
     static final String PREHEADER_WITHOUT_DIGEST = "매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.";
-    static final String TOP10_TITLE = "오늘의 탑10";
+    static final String TOP10_TITLE = "새로 들어온 레포";
 
     @Autowired
     PrepareStep prepareStep;

@@ -32,8 +32,7 @@ public final class ArchiveSamples {
                     String.format(Locale.ROOT, "%d월 %d일 (%s)", date.getMonthValue(), date.getDayOfMonth(), weekdays[i]),
                     "/archive/" + date,
                     headlines[i],
-                    counts[i],
-                    10));
+                    counts[i]));
         }
         return new ArchiveListView(List.copyOf(items), "/archive");
     }

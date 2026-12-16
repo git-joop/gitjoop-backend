@@ -146,14 +146,15 @@ class ArchivePageProbeController {
 
     private DigestView digest(String scenario) {
         return switch (scenario) {
-            case "xss" -> withTop10(samples.digestFull(), List.of(xssCard()));
-            case "no-rows" -> withTop10(samples.digestFull(), List.of());
-            case "detail" -> withTop10(samples.digestFull(), List.of(detailCard(), proseCard(), noDetailCard()));
+            case "xss" -> withNew(samples.digestFull(), List.of(xssCard()));
+            case "no-rows" -> withNew(samples.digestFull(), List.of());
+            case "detail" -> withNew(samples.digestFull(), List.of(detailCard(), proseCard(), noDetailCard()));
             default -> samples.digest(scenario);
         };
     }
 
-    private static DigestView withTop10(DigestView d, List<RepoCardView> top10) {
+    /** 새로 들어온 레포만 {@code cards}인 날(계속 있는 레포 없음). {@code cards}가 비면 소개 행이 하나도 없는 날. */
+    private static DigestView withNew(DigestView d, List<RepoCardView> cards) {
         return new DigestView(
                 d.date(),
                 d.dateLabel(),
@@ -161,15 +162,13 @@ class ArchivePageProbeController {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                d.newCount(),
-                d.countLabel(),
-                d.newRepos(),
-                d.stayRepos(),
-                d.emptyHandedFace(),
+                cards.size(),
+                cards.isEmpty() ? "오늘은 새 레포가 없어요" : "오늘 주운 레포 " + cards.size() + "개",
+                cards,
+                List.of(),
+                null,
                 d.archiveUrl(),
-                d.pageUrl(),
-                top10.size(),
-                top10);
+                d.pageUrl());
     }
 
     static final String DETAIL_ANCHOR = "new--form";

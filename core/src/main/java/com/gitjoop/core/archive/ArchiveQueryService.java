@@ -57,8 +57,7 @@ public class ArchiveQueryService {
                                 s.topNewHook(),
                                 s.topNewFullName(),
                                 s.trendingFirstFullName()),
-                        DisplayText.archiveCountLabel(Math.toIntExact(s.newCount())),
-                        Math.toIntExact(s.introCount())))
+                        DisplayText.archiveCountLabel(Math.toIntExact(s.newCount()))))
                 .toList();
         return new ArchiveListView(items, RepoArchiveQuery.ARCHIVE_URL);
     }

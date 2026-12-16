@@ -72,7 +72,7 @@ class ViewContractTest {
                         "LocalDate date, String dateLabel, String shortDateLabel, "
                                 + "boolean preview, String subject, String preheader, int newCount, String countLabel, "
                                 + "List<RepoCardView> newRepos, List<StayLineView> stayRepos, MoleFace emptyHandedFace, "
-                                + "String archiveUrl, String pageUrl, int totalCount, List<RepoCardView> top10"),
+                                + "String archiveUrl, String pageUrl"),
                 Arguments.of(
                         StayLineView.class,
                         "String fullName, String githubUrl, String anchorId, String detailUrl, int rank, "
@@ -112,7 +112,7 @@ class ViewContractTest {
                 Arguments.of(PageLinkView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         ArchiveItemView.class,
-                        "LocalDate date, String dateLabel, String url, String headline, String countLabel, int totalCount"),
+                        "LocalDate date, String dateLabel, String url, String headline, String countLabel"),
                 Arguments.of(
                         RepoPageView.class,
                         "String fullName, String owner, String name, String githubUrl, TileView tile, "

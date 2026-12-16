@@ -1,13 +1,11 @@
 [# th:if="${digest.preview}"][미리보기 메일이에요 · 구독자에게는 발송되지 않았어요]
 
 [/][[${site.name}]] · [[${digest.dateLabel}]]
-오늘 주운 레포 [[${digest.totalCount}]]개
+[[${digest.countLabel}]]
 수신 거부: [[${unsubscribeUrl}]]
 [# th:if="${digest.empty}"]
 오늘은 주울 게 없었어요
-[/][# th:if="${!#lists.isEmpty(digest.top10)}"]
-━━ 오늘의 탑10 ━━
-[# th:each="card : ${digest.top10}"][# th:insert="~{mail/fragments/card.txt}" /][/][/]
+[/][# th:unless="${digest.empty}"][# th:insert="~{mail/fragments/digest.txt}" /][/]
 
 ──────────
 지난 메일 모아 보기 → [[${digest.archiveUrl}]]

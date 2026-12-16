@@ -69,10 +69,10 @@ class WelcomeMailAcceptanceTest extends WelcomeAcceptanceSupport {
 
         Document doc = Jsoup.parse(mail.html());
         assertThat(doc.text())
-                .contains(THANKS, WITH_DIGEST, "아래는 11월 24일 (화) 메일의 탑10이에요.", TOP10_TITLE)
+                .contains(THANKS, WITH_DIGEST, "아래는 11월 24일 (화) 메일이에요.", TOP10_TITLE)
                 .doesNotContain(WITHOUT_DIGEST, FIRST_MAIL_LATER);
-        assertThat(mail.text()).contains(THANKS, WITH_DIGEST, "아래는 11월 24일 (화) 메일의 탑10이에요.");
-        assertThat(preheader(doc)).isEqualTo("11월 24일 (화) 메일의 탑10을 담았어요. 매일 아침 8시에 이런 메일이 와요.");
+        assertThat(mail.text()).contains(THANKS, WITH_DIGEST, "아래는 11월 24일 (화) 메일이에요.");
+        assertThat(preheader(doc)).isEqualTo("11월 24일 (화) 메일을 담았어요. 매일 아침 8시에 이런 메일이 와요.");
 
         assertThat(doc.text()).as("1위 hook").contains(hookOf("latest", 1));
         assertThat(mail.text()).as("텍스트 본문의 1위 hook").contains(hookOf("latest", 1));
@@ -140,7 +140,7 @@ class WelcomeMailAcceptanceTest extends WelcomeAcceptanceSupport {
         Document doc = Jsoup.parse(mail.html());
         assertThat(doc.text())
                 .contains(THANKS, WITHOUT_DIGEST, FIRST_MAIL_LATER)
-                .doesNotContain(WITH_DIGEST, "메일의 탑10이에요", TOP10_TITLE, "hook");
+                .doesNotContain(WITH_DIGEST, "메일이에요", TOP10_TITLE, "hook");
         assertThat(mail.text())
                 .contains(THANKS, WITHOUT_DIGEST, FIRST_MAIL_LATER)
                 .doesNotContain(WITH_DIGEST, TOP10_TITLE, "hook");
@@ -194,7 +194,7 @@ class WelcomeMailAcceptanceTest extends WelcomeAcceptanceSupport {
 
         OutgoingMail mail = welcomeMails(READER).getFirst().mail();
         assertThat(Jsoup.parse(mail.html()).text())
-                .contains("아래는 11월 24일 (화) 메일의 탑10이에요.")
+                .contains("아래는 11월 24일 (화) 메일이에요.")
                 .doesNotContain(PREPARING);
         assertThat(mail.text()).doesNotContain(PREPARING);
     }

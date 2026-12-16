@@ -5,22 +5,40 @@
     <div class="section">
         <h1 th:if="${standalone}" class="tnum" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
         <h2 th:unless="${standalone}" class="tnum" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
-        <p class="muted tnum" th:text="|오늘 주운 레포 ${digest.totalCount}개|">오늘 주운 레포 10개</p>
+        <p class="muted tnum" th:text="${digest.countLabel}">오늘 주운 레포 4개</p>
     </div>
-    <section class="section" th:if="${!#lists.isEmpty(digest.top10)}">
-        <h2 class="section__title">오늘의 탑10</h2>
+    <section class="section digest__new" th:if="${digest.hasNew}">
+        <h2 class="section__title">새로 들어온 레포</h2>
         <ol class="rank-list">
-            <th:block th:each="card : ${digest.top10}">
+            <th:block th:each="card : ${digest.newRepos}">
                 <th:block th:if="${card.full}">
                     <li th:replace="~{fragments/card :: full-card(${card})}"></li>
                 </th:block>
+                <th:block th:if="${card.returned}">
+                    <li th:replace="~{fragments/card :: full-card(${card})}"></li>
+                </th:block>
                 <th:block th:unless="${card.full}">
-                    <li th:replace="~{fragments/card :: short-line(${card})}"></li>
+                    <th:block th:unless="${card.returned}">
+                        <li th:replace="~{fragments/card :: short-line(${card})}"></li>
+                    </th:block>
                 </th:block>
             </th:block>
         </ol>
     </section>
-    <div class="section" th:if="${#lists.isEmpty(digest.top10)}">
+    <div class="section empty-handed" th:if="${digest.emptyHandedFace != null}">
+        <span th:replace="~{fragments/mascot :: face(${digest.emptyHandedFace.file})}"></span>
+        <p class="empty-handed__title">오늘은 탑10에 새로 들어온 레포가 없어요</p>
+        <p class="muted">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
+    </div>
+    <section class="section digest__stay" th:if="${digest.hasStay}">
+        <h2 class="section__title">계속 있는 레포</h2>
+        <ol class="rank-list">
+            <th:block th:each="line : ${digest.stayRepos}">
+                <li th:replace="~{fragments/card :: stay-line(${line})}"></li>
+            </th:block>
+        </ol>
+    </section>
+    <div class="section" th:if="${digest.empty}">
         <span th:replace="~{fragments/mascot :: face('mole-04-sleepy')}"></span>
         <p class="muted">오늘은 주울 게 없었어요</p>
     </div>

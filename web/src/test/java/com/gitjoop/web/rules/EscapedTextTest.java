@@ -210,10 +210,6 @@ class EscapedTextTest {
     /** 1위 카드의 한 줄 소개에 표지 글자를 넣은 digest(나머지는 공용 샘플 그대로). */
     DigestView markedDigest() {
         DigestView d = new DigestSamples(site.baseUrl()).digestFull();
-        List<RepoCardView> cards = new ArrayList<>();
-        for (RepoCardView c : d.top10()) {
-            cards.add(c.rank() == 1 ? withOneLiner(c, MARKER) : c);
-        }
         List<RepoCardView> newRepos = new ArrayList<>();
         for (RepoCardView c : d.newRepos()) {
             newRepos.add(c.rank() == 1 ? withOneLiner(c, MARKER) : c);
@@ -231,9 +227,7 @@ class EscapedTextTest {
                 d.stayRepos(),
                 d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl(),
-                d.totalCount(),
-                cards);
+                d.pageUrl());
     }
 
     static RepoCardView withOneLiner(RepoCardView c, String oneLiner) {

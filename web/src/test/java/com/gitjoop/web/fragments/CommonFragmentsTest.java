@@ -28,9 +28,8 @@ class CommonFragmentsTest {
     @Autowired
     MockMvc mvc;
 
-    /** probe 페이지의 카드: DigestSamples digest full (FragmentProbeController). */
-    static final List<RepoCardView> CARDS =
-            new DigestSamples("https://gitjoop.test").digestFull().top10();
+    /** probe 페이지의 카드: DigestSamples digest full의 새로 들어온 레포 (FragmentProbeController). */
+    static final List<RepoCardView> CARDS = FragmentProbeController.cards(new DigestSamples("https://gitjoop.test"));
 
     static List<String> changes(RankTrend trend) {
         return CARDS.stream()
@@ -171,10 +170,13 @@ class CommonFragmentsTest {
         assertThat(page("")).doesNotContain("badge");
     }
 
-    /** 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값. 웹 조각이 다시 읽지 않아야 한다. */
-    static final Pattern DELETED_FIELDS = Pattern.compile(
-            "\\b(badges?|releaseLabel|changeSummary|countSummary|top10Count"
-                    + "|newCount|stayingCount|newRepos|unanalyzed|staying|streakLabel|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
+    /**
+     * 05-tickets.md §3에서 "git-joop/gitjoop-docs#41로 삭제"인 필드·값과 FE-027이 지운 옛 필드(top10·totalCount). 웹 조각이 다시 읽지 않아야 한다.
+     * releaseLabel·newCount·newRepos는 DEC-6(gitjoop-docs#217)으로 다시 쓰는 칸이라 뺐다(06 §6-2).
+     */
+    static final Pattern DELETED_FIELDS =
+            Pattern.compile("\\b(badges?|changeSummary|countSummary|top10Count|top10|totalCount"
+                    + "|stayingCount|unanalyzed|staying|streakLabel|BadgeView|CHANGE|UNANALYZED|NEW|REENTRY)\\b");
 
     @Test
     void 웹_조각과_site_css에_삭제된_필드_이름이_없다() throws Exception {

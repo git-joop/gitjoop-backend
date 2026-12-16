@@ -83,8 +83,6 @@ class HomePreviewViewTest {
                 d.stayRepos(),
                 d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl(),
-                d.totalCount(),
-                d.top10());
+                d.pageUrl());
     }
 }

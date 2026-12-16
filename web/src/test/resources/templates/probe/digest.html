@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<p id="hook" th:text="${digest.top10[0].hook}">hook</p>
-<p id="kind" th:text="${digest.top10[5].kind}">kind</p>
-<p id="reason" th:if="${digest.top10[1].reason != null}">숨겨져야 함</p>
+<p id="hook" th:text="${digest.newRepos[0].hook}">hook</p>
+<p id="kind" th:text="${digest.newRepos[3].kind}">kind</p>
+<p id="reason" th:if="${digest.newRepos[2].reason != null}">숨겨져야 함</p>
 <p id="accent" th:text="${theme.light['accent']}">accent</p>
 </body>
 </html>

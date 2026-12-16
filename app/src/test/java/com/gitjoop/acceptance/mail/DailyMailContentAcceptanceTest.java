@@ -67,7 +67,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         String unsubscribeUrl = MailLinks.UNSUBSCRIBE_URL_PREFIX + subscriber.getUnsubscribeToken();
         List<Integer> links = hrefPositions(html, unsubscribeUrl);
         assertThat(links).as("이 구독자의 수신 거부 링크").hasSize(2);
-        int sectionStart = html.indexOf("오늘의 탑10");
+        int sectionStart = html.indexOf("새로 들어온 레포");
         int lastCard = html.lastIndexOf("https://github.com/" + repoAt(10));
         assertThat(sectionStart).isPositive();
         assertThat(links.get(0)).as("머리말: 탑10 섹션보다 앞").isLessThan(sectionStart);
@@ -86,7 +86,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         int last = text.lastIndexOf(line);
         assertThat(first).isNotNegative();
         assertThat(last).isGreaterThan(first);
-        assertThat(first).isLessThan(text.indexOf("오늘의 탑10"));
+        assertThat(first).isLessThan(text.indexOf("새로 들어온 레포"));
         assertThat(last).isGreaterThan(text.lastIndexOf("https://github.com/" + repoAt(10)));
     }
 
@@ -148,10 +148,10 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         }
     }
 
-    // ── 탑10 한 목록 (planning/02 §4.1·§4.2, #41) ───────────────────
+    // ── 새로 들어온 레포 구역 (planning/02 §4.1·§4.2, FE-027) ───────────────────
 
     @Test
-    void 탑10이_순위순_한_목록으로_실리고_섹션은_오늘의_탑10_하나다() {
+    void 처음_들어온_탑10이_순위순으로_실리고_구역은_새로_들어온_레포_하나다() {
         prepareDay(true);
 
         OutgoingMail mail = sendDailyMail();
@@ -169,8 +169,10 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
                 .toList();
         assertThat(textPositions).doesNotContain(-1).isSorted();
 
-        assertThat(count(mail.html(), "오늘의 탑10")).as("섹션 제목 1개 (title 제외 본문)").isEqualTo(1);
-        assertThat(count(text, "오늘의 탑10")).isEqualTo(1);
+        assertThat(count(mail.html(), "새로 들어온 레포")).as("구역 제목 1개 (title 제외 본문)").isEqualTo(1);
+        assertThat(count(text, "새로 들어온 레포")).isEqualTo(1);
+        assertThat(mail.html()).doesNotContain("계속 있는 레포", "오늘의 탑10");
+        assertThat(text).doesNotContain("계속 있는 레포", "오늘의 탑10");
     }
 
     @Test

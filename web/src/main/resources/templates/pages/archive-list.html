@@ -6,12 +6,12 @@
 <main class="page">
     <div class="container">
         <h1>날짜별 소개</h1>
-        <p class="muted">그날 메일로 보낸 탑10과 자세한 분석이에요. 메일의 ‘자세히 보기’도 여기로 와요.</p>
+        <p class="muted">그날 메일로 보낸 레포와 자세한 분석이에요. 메일의 ‘자세히 보기’도 여기로 와요.</p>
 
         <section class="section" th:if="${!#lists.isEmpty(archive.items)}">
             <div class="row" th:each="item : ${archive.items}">
                 <a class="tnum" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a>
-                <span class="muted small tnum" th:text="|레포 ${item.totalCount}개|">레포 10개</span>
+                <span class="muted small tnum" th:text="${item.countLabel}">새 레포 4개</span>
                 <span th:text="${item.headline}">4년 차 린터가 하루 만에 1위로 올라섰어요</span>
             </div>
         </section>

@@ -106,7 +106,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
     // ── F-012 아카이브 날짜별 상세 ────────────────────────────────────
 
     @Test
-    void F012_그날_탑10이_순위순_한_목록으로_모두_나온다() throws Exception {
+    void F012_그날_처음_들어온_탑10이_새로_들어온_레포_구역에_순위순으로_모두_나온다() throws Exception {
         prepareDays();
 
         Page page = open("/archive/" + PREVIEW_DAY);
@@ -117,10 +117,10 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
                 .containsExactlyElementsOf(IntStream.rangeClosed(1, 10)
                         .mapToObj(WebAcceptanceSupport::anchorOf)
                         .toList());
-        assertThat(page.main()).contains("오늘 주운 레포 10개", "오늘의 탑10");
+        assertThat(page.main()).contains("오늘 주운 레포 10개", "새로 들어온 레포");
         assertThat(page.html()).doesNotContain(repoOf(11));
-        // 섹션은 "오늘의 탑10" 하나 (#41로 새로 등장·계속 머무는 섹션 삭제)
-        assertThat(page.main()).doesNotContain("새로 등장한 레포", "계속 머무는 레포");
+        // 모두 처음 들어온 날이라 구역은 "새로 들어온 레포" 하나 (FE-027, 옛 "오늘의 탑10" 제목 없음)
+        assertThat(page.main()).doesNotContain("오늘의 탑10", "계속 있는 레포", "새로 등장한 레포", "계속 머무는 레포");
         // 순위 문구
         for (int rank = 1; rank <= 10; rank++) {
             assertThat(page.blockText(anchorOf(rank), anchorOf(rank + 1))).contains(rank + "위");
