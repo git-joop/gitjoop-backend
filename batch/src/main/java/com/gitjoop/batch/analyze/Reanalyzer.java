@@ -1,6 +1,7 @@
 package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.log.LogSafe;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,7 +63,7 @@ public class Reanalyzer {
         try {
             response = llm.complete(job.request());
         } catch (RuntimeException e) {
-            log.warn("다시 분석 AI 호출 실패 {}: {}", job.fullName(), e.getMessage());
+            log.warn("다시 분석 AI 호출 실패 {}: {}", job.fullName(), LogSafe.describe(e));
             writer.saveReanalysisFailure(job, AnalysisVerdict.callFailure(e), null);
             return Outcome.AI_FAILED;
         }

@@ -2,6 +2,7 @@ package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
+import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRun;
@@ -78,7 +79,7 @@ class CostLimitAlerter {
         try {
             alerts.sendAlert(AlertType.AI_COST_LIMIT, run.getRunDate(), message);
         } catch (RuntimeException e) {
-            log.warn("AI 비용 한도 운영자 알림 실패 (run {}): {}", runId, e.toString());
+            log.warn("AI 비용 한도 운영자 알림 실패 (run {}): {}", runId, LogSafe.describe(e));
         }
     }
 }
