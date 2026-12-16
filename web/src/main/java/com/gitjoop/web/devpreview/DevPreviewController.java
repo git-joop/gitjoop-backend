@@ -103,7 +103,10 @@ public class DevPreviewController {
                 RepoArchiveSamples.SCENARIOS,
                 (s, m) -> m.put("repoArchive", repoArchives.repoArchive(s)));
         add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", archives.archive(s)));
-        add("pages/archive-detail", List.of("full", "preview", "small"), (s, m) -> m.put("digest", samples.digest(s)));
+        add(
+                "pages/archive-detail",
+                List.of("full", "preview", "small", "empty-handed"),
+                (s, m) -> m.put("digest", samples.digest(s)));
         add("pages/repo", RepoPageSamples.SCENARIOS, (s, m) -> m.put("repo", repoPages.repoPage(s)));
         add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
         add("error/404", List.of(DEFAULT), (s, m) -> {});
@@ -134,7 +137,7 @@ public class DevPreviewController {
     }
 
     private void registerMails() {
-        List<String> digestScenarios = List.of("full", "preview", "small");
+        List<String> digestScenarios = List.of("full", "preview", "small", "empty-handed");
         addMail(
                 "mail/daily.html",
                 digestScenarios,

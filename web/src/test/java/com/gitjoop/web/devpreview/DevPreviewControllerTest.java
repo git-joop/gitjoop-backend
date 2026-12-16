@@ -72,7 +72,7 @@ class DevPreviewControllerTest {
     /** §3.1 표: 대상별 시나리오를 그 대상을 쓰는 템플릿마다. */
     static Stream<Arguments> 표의_시나리오() {
         Stream.Builder<Arguments> b = Stream.builder();
-        for (String s : new String[] {"full", "preview", "small"}) { // digest
+        for (String s : new String[] {"full", "preview", "small", "empty-handed"}) { // digest
             b.add(Arguments.of("pages/archive-detail", s));
             b.add(Arguments.of("mail/daily.html", s));
             b.add(Arguments.of("mail/daily.txt", s));
@@ -288,7 +288,7 @@ class DevPreviewControllerTest {
     }
 
     @ParameterizedTest(name = "digest={0}")
-    @ValueSource(strings = {"full", "preview", "small"})
+    @ValueSource(strings = {"full", "preview", "small", "empty-handed"})
     void 정기_메일_미리_보기는_같은_digest로_MailContentRenderer가_만든_HTML_텍스트와_같다(String scenario) throws Exception {
         RenderedMail expected = realRenderer()
                 .daily(
@@ -333,6 +333,18 @@ class DevPreviewControllerTest {
     void 없는_템플릿이나_시나리오는_404다() throws Exception {
         mvc.perform(get("/_dev/preview/pages/nope")).andExpect(status().isNotFound());
         mvc.perform(get("/_dev/preview/pages/repo").param("scenario", "nope")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 목록_페이지에_digest_empty_handed_주소가_있고_빈손_digest로_그려진다() throws Exception {
+        mvc.perform(get("/_dev/preview"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/_dev/preview/pages/archive-detail?scenario=empty-handed")))
+                .andExpect(content().string(containsString("/_dev/preview/mail/daily.html?scenario=empty-handed")))
+                .andExpect(content().string(containsString("/_dev/preview/mail/daily.txt?scenario=empty-handed")));
+        mvc.perform(get("/_dev/preview/pages/archive-detail").param("scenario", "empty-handed"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("digest", samples().digest("empty-handed")));
     }
 
     @Test
