@@ -11,6 +11,7 @@ import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.DetailScope;
@@ -414,7 +415,7 @@ class RepoPageQueryTest {
         assertThat(latest.dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
         assertThat(latest.dayLinkLabel()).isEqualTo("12월 6일 소개 전체 보기 →");
         assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
-        assertThat(latest.card().face()).isEqualTo(MoleFace.BASIC);
+        assertThat(latest.card().face()).isEqualTo(MoleFace.SURPRISED);
     }
 
     @Test
@@ -440,37 +441,83 @@ class RepoPageQueryTest {
         assertThat(log)
                 .containsExactly(
                         new IntroLogView(
-                                "2026년 12월 8일", "5위", MoleFace.BASIC, null, true, "/archive/2026-12-08#acme--lint"),
+                                "2026년 12월 8일", "5위", MoleFace.SURPRISED, null, true, "/archive/2026-12-08#acme--lint"),
                         new IntroLogView(
                                 "2026년 12월 6일",
                                 "2위",
-                                MoleFace.BASIC,
+                                MoleFace.SURPRISED,
                                 "acme/lint hook " + day(3),
                                 false,
                                 "/archive/2026-12-06#acme--lint"),
                         new IntroLogView(
                                 "2026년 12월 3일",
                                 "7위",
-                                MoleFace.BASIC,
+                                MoleFace.SURPRISED,
                                 "v1이 나왔어요",
                                 false,
                                 "/archive/2026-12-03#acme--lint"));
     }
 
+    /** 06 §6-2(BE-081): 표정은 1위 CHEERING, FIRST SURPRISED, RETURNED RELIEVED(짧은 소개도 같음). 첫날 예외 없음. */
     @Test
     void 소개_기록의_표정은_그날_카드의_표정과_같다() {
         intro("acme/lint", day(3), 1, IntroVolume.FULL);
         Introduction fresh = intro("acme/lint", day(2), 4, IntroVolume.FULL);
         fresh.setPreviousRank(null);
         intro("o/other", day(2), 2, IntroVolume.SHORT);
-        Introduction firstDay = intro("acme/lint", day(1), 3, IntroVolume.SHORT);
-        firstDay.setPreviousRank(null);
+        Introduction back = intro("acme/lint", day(1), 3, IntroVolume.SHORT);
+        back.recordEntry(EntryKind.RETURNED, day(1), 2, day(3));
         flush();
 
         assertThat(page("acme/lint").log())
                 .extracting(IntroLogView::face)
-                .as("1위 HAPPY, 직전 순위 없음 SURPRISED, 그날 모두 직전 순위 없음(첫 수집일) BASIC")
-                .containsExactly(MoleFace.BASIC, MoleFace.SURPRISED, MoleFace.HAPPY);
+                .as("RETURNED 짧은 소개 RELIEVED, FIRST SURPRISED, 1위 CHEERING")
+                .containsExactly(MoleFace.RELIEVED, MoleFace.SURPRISED, MoleFace.CHEERING);
+    }
+
+    @Test
+    void 계속_있는_레포_한_줄로_실린_날은_소개_기록_처음_소개_가장_최근_자세한_분석에_쓰지_않는다() {
+        Introduction first = intro("acme/lint", day(6), 7, IntroVolume.FULL);
+        first.setReason("처음 들어왔어요");
+        Introduction staying = intro("acme/lint", day(5), 2, IntroVolume.LINE);
+        staying.recordEntry(EntryKind.STAYING, day(6), null, null);
+        flush();
+
+        RepoPageView page = page("acme/lint");
+
+        assertThat(page.log()).extracting(IntroLogView::dateLabel).containsExactly("2026년 12월 3일");
+        assertThat(page.info().firstIntroLabel()).isEqualTo("2026년 12월 3일");
+        assertThat(page.latestDetail()).isNotNull();
+        assertThat(page.latestDetail().headingNote()).isEqualTo("2026년 12월 3일 7위로 소개");
+    }
+
+    @Test
+    void 계속_있는_레포_한_줄로만_공개된_레포는_W10이_없다() {
+        Introduction staying = intro("o/staying", day(2), 3, IntroVolume.LINE);
+        staying.recordEntry(EntryKind.STAYING, day(9), null, null);
+        Introduction pending = intro("o/staying", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
+        pending.recordEntry(EntryKind.FIRST, day(0), null, null);
+        flush();
+
+        assertThat(query.repoPage("o", "staying")).isEmpty();
+    }
+
+    @Test
+    void 다시_돌아온_소개_날의_한_줄은_그날_카드의_돌아온_안내다() {
+        Introduction back = intro("acme/lint", day(1), 3, IntroVolume.RETURN);
+        back.recordEntry(EntryKind.RETURNED, day(1), 2, LocalDate.of(2026, 12, 1));
+        Introduction noReason = intro("acme/lint", day(10), 4, IntroVolume.RETURN);
+        noReason.recordEntry(EntryKind.RETURNED, day(10), 1, LocalDate.of(2026, 11, 20));
+        back.setReason("v2가 나왔어요");
+        intro("acme/lint", day(20), 5, IntroVolume.FULL);
+        flush();
+
+        assertThat(page("acme/lint").log())
+                .extracting(IntroLogView::line)
+                .containsExactly(
+                        "12/1 이후 2번째로 탑10에 돌아왔어요.",
+                        "11/20 이후 1번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
+                        "acme/lint hook " + day(20));
     }
 
     // ── 비슷한 레포 ───────────────────────────────────────────
@@ -534,6 +581,27 @@ class RepoPageQueryTest {
         assertThat(page("me/self").similar())
                 .extracting(SimilarRepoView::fullName)
                 .containsExactly("cat/same", "topic/one", "lang/new");
+    }
+
+    @Test
+    void 비슷한_레포는_계속_있는_레포_한_줄로_실린_날을_마지막_소개일로_보지_않고_그것만_있는_레포는_뺀다() {
+        intro("me/self", day(1), 1, IntroVolume.FULL);
+        info("me/self", 1, null, List.of(), "TypeScript");
+
+        intro("lang/old", day(6), 2, IntroVolume.FULL);
+        intro("lang/old", day(1), 3, IntroVolume.LINE).recordEntry(EntryKind.STAYING, day(6), null, null);
+        info("lang/old", 1, null, List.of(), "TypeScript");
+
+        intro("lang/new", day(3), 4, IntroVolume.FULL);
+        info("lang/new", 1, null, List.of(), "TypeScript");
+
+        intro("lang/staying", day(0), 5, IntroVolume.LINE).recordEntry(EntryKind.STAYING, day(9), null, null);
+        info("lang/staying", 1, null, List.of(), "TypeScript");
+        flush();
+
+        assertThat(page("me/self").similar())
+                .extracting(SimilarRepoView::fullName)
+                .containsExactly("lang/new", "lang/old");
     }
 
     @Test

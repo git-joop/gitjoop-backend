@@ -75,12 +75,13 @@ class ArchivePageProbeController {
         return new PageMeta("제목 " + page + " · 깃줍", "설명 " + page, false);
     }
 
-    /** W1 {@code latest}. {@code faces}: 표정 셋(웃는·놀란·기본)과 hook 없는 짧은 소개가 섞인 미리보기(FE-011). */
+    /** W1 {@code latest}. {@code faces}: 표정 셋(응원·놀란·안도)과 hook 없는 짧은 소개가 섞인 미리보기(FE-011, BE-081). */
     private @Nullable HomePreviewView latest(String scenario) {
         if (scenario.equals("faces")) {
             DigestView d = samples.digestFull();
-            List<RepoCardView> cards = d.top10();
-            return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(cards.get(0), cards.get(7), cards.get(5)));
+            List<RepoCardView> cards = d.newRepos();
+            RepoCardView returnedShort = samples.digestSmall().newRepos().get(2);
+            return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(cards.get(0), cards.get(3), returnedShort));
         }
         DigestView digest = samples.home(scenario);
         return digest == null ? null : HomePreviewView.from(digest);
@@ -160,10 +161,15 @@ class ArchivePageProbeController {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                top10.size(),
-                top10,
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                top10.size(),
+                top10);
     }
 
     static final String DETAIL_ANCHOR = "new--form";
@@ -240,12 +246,14 @@ class ArchivePageProbeController {
                 rank + "위",
                 null,
                 null,
-                MoleFace.BASIC,
+                MoleFace.SURPRISED,
+                null,
                 "+1",
                 "1",
                 null,
                 "hook " + fullName,
                 "oneLiner " + fullName,
+                null,
                 null,
                 null,
                 null,
@@ -265,12 +273,14 @@ class ArchivePageProbeController {
                 "1위",
                 "▲1",
                 RankTrend.UP,
-                MoleFace.HAPPY,
+                MoleFace.CHEERING,
+                null,
                 "+1",
                 "1",
                 "생긴 지 1일",
                 "hook " + XSS,
                 "oneLiner " + XSS,
+                null,
                 "easy " + XSS,
                 "reason " + XSS,
                 "evidence " + XSS,

@@ -1,7 +1,9 @@
 package com.gitjoop.core.digest;
 
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import java.time.Instant;
+import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 public record DigestRow(
@@ -10,6 +12,11 @@ public record DigestRow(
         int rank,
         @Nullable Integer previousRank,
         IntroVolume volume,
+        EntryKind entryKind,
+        LocalDate streakStartDate,
+        @Nullable Integer returnCount,
+        @Nullable LocalDate lastIntroDate,
+        @Nullable String newReleaseTag,
         @Nullable String hook,
         @Nullable String oneLiner,
         @Nullable String easyExplanation,
@@ -23,5 +30,9 @@ public record DigestRow(
 
     public String fullName() {
         return owner + "/" + name;
+    }
+
+    public boolean newEntry() {
+        return entryKind != EntryKind.STAYING;
     }
 }

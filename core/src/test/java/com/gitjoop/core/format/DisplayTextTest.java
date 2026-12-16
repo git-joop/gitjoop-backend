@@ -89,8 +89,30 @@ class DisplayTextTest {
     void 제목과_미리보기_문구() {
         assertThat(DisplayText.subject("깃줍", DAY, 10)).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
         assertThat(DisplayText.preheader("생긴 지 6일 된 신인이 단숨에 1위로", "a/b")).isEqualTo("생긴 지 6일 된 신인이 단숨에 1위로");
-        assertThat(DisplayText.preheader(null, "owner/repo")).isEqualTo("오늘의 1위: owner/repo");
-        assertThat(DisplayText.preheader(" ", "owner/repo")).isEqualTo("오늘의 1위: owner/repo");
+        assertThat(DisplayText.preheader(null, "owner/repo")).isEqualTo("오늘의 새 레포: owner/repo");
+        assertThat(DisplayText.preheader(" ", "owner/repo")).isEqualTo("오늘의 새 레포: owner/repo");
+        assertThat(DisplayText.subject("깃줍", DAY, 0)).isEqualTo("[깃줍] 11/25 오늘은 새 레포가 없어요");
+        assertThat(DisplayText.countLabel(3)).isEqualTo("오늘 주운 레포 3개");
+        assertThat(DisplayText.countLabel(0)).isEqualTo("오늘은 새 레포가 없어요");
+        assertThat(DisplayText.archiveCountLabel(3)).isEqualTo("새 레포 3개");
+        assertThat(DisplayText.archiveCountLabel(0)).isEqualTo("새 레포 없음");
+    }
+
+    @Test
+    void 계속_있는_레포_한_줄과_돌아온_안내_문구() {
+        LocalDate dec7 = LocalDate.of(2026, 12, 7);
+        assertThat(DisplayText.dayLabel(LocalDate.of(2026, 12, 3), dec7)).isEqualTo("5일째");
+        assertThat(DisplayText.dayLabel(dec7, dec7)).isEqualTo("1일째");
+        assertThat(DisplayText.rankMove(2, 4)).isEqualTo("2위→4위");
+        assertThat(DisplayText.rankMove(4, 4)).isEqualTo("순위 그대로");
+        assertThat(DisplayText.rankMove(null, 4)).isNull();
+        assertThat(DisplayText.releaseLabel("v2.0")).isEqualTo("v2.0 릴리스");
+        assertThat(DisplayText.releaseLabel(null)).isNull();
+        assertThat(DisplayText.releaseLabel(" ")).isNull();
+        LocalDate dec1 = LocalDate.of(2026, 12, 1);
+        assertThat(DisplayText.returnNote(dec1, 2, true)).isEqualTo("12/1 이후 2번째로 탑10에 돌아왔어요.");
+        assertThat(DisplayText.returnNote(dec1, 2, false)).isEqualTo("12/1 이후 2번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.");
+        assertThat(DisplayText.returnNote(null, 2, true)).isNull();
     }
 
     @Test

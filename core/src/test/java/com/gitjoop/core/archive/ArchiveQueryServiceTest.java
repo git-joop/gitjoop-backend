@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
@@ -32,6 +33,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -207,7 +209,7 @@ class ArchiveQueryServiceTest {
         assertThat(item24.url()).isEqualTo("/archive/2026-11-24");
         assertThat(item24.headline()).isEqualTo("b hook 2026-11-24");
         assertThat(item24.totalCount()).isEqualTo(2);
-        assertThat(archive.items().getFirst().headline()).isEqualTo("오늘의 1위: o/b");
+        assertThat(archive.items().getFirst().headline()).isEqualTo("오늘의 새 레포: o/b");
     }
 
     @Test
@@ -386,8 +388,9 @@ class ArchiveQueryServiceTest {
                 .isNull();
     }
 
+    /** 06 §6-2(BE-081): 미리보기 문구는 새로 들어온 레포 중 가장 높은 순위 행 기준이다. 전에는 Trending 1위 이름을 썼다. */
     @Test
-    void 미리보기_문구는_Trending_1위가_실리지_않은_날에도_1위_이름을_쓴다() {
+    void 미리보기_문구는_Trending_1위가_실리지_않은_날에도_새로_들어온_레포_중_최고_순위_hook을_쓴다() {
         // 11/27: Trending 1위 Z는 소개 행이 없고(비정상), 2위 A만 hook과 함께 실림
         Repo z = repo("z", null);
         DailyRun d27 = run(27, DailyRunStatus.SENT, false);
@@ -399,6 +402,74 @@ class ArchiveQueryServiceTest {
         assertThat(service.digest(nov(27)))
                 .get()
                 .extracting(DigestView::preheader)
-                .isEqualTo("오늘의 1위: o/z");
+                .isEqualTo("a hook 2026-11-27");
+    }
+
+    // ── 새로 들어온 레포 / 계속 있는 레포 (BE-081) ─────────────────
+
+    private DailyRun stayingOnlyDay(int day) {
+        DailyRun run = run(day, DailyRunStatus.SENT, false);
+        intro(run, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(day - 1), null, null);
+        intro(run, b, 2, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(day - 2), null, null);
+        return run;
+    }
+
+    @Test
+    void 첫_화면은_새로_들어온_레포가_있는_가장_최근_공개된_날이다() {
+        stayingOnlyDay(27);
+        em.flush();
+        em.clear();
+
+        assertThat(service.latestDigest()).get().extracting(DigestView::date).isEqualTo(nov(25));
+    }
+
+    @Test
+    void 새로_들어온_레포가_있는_공개된_날이_없으면_첫_화면_미리보기가_없다() {
+        new DatabaseCleaner(jdbc).clean();
+        a = repo("a", null);
+        b = repo("b", null);
+        stayingOnlyDay(27);
+        em.flush();
+        em.clear();
+
+        assertThat(service.latestDigest()).isEmpty();
+    }
+
+    @Test
+    void 날짜별_목록은_새로_들어온_레포_수와_미리보기_문구를_새_규칙으로_만든다() {
+        stayingOnlyDay(27);
+        DailyRun d28 = run(28, DailyRunStatus.SENT, false);
+        intro(d28, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(27), null, null);
+        intro(d28, b, 2, IntroVolume.SHORT, true, true, 1, 1);
+        Introduction back = intro(d28, c, 3, IntroVolume.FULL, true, true, 1, 1);
+        back.recordEntry(EntryKind.RETURNED, nov(28), 1, null);
+        em.flush();
+        em.clear();
+
+        List<ArchiveItemView> items = service.archive().items();
+
+        assertThat(items.get(0).date()).isEqualTo(nov(28));
+        assertThat(items.get(0).countLabel()).isEqualTo("새 레포 2개");
+        assertThat(items.get(0).headline()).as("최고 순위 새 레포가 짧은 소개").isEqualTo("오늘의 새 레포: o/b");
+        assertThat(items.get(1).date()).isEqualTo(nov(27));
+        assertThat(items.get(1).countLabel()).isEqualTo("새 레포 없음");
+        assertThat(items.get(1).headline()).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
+        assertThat(items.get(1).totalCount()).isEqualTo(2);
+        assertThat(items.get(2).countLabel()).isEqualTo("새 레포 3개");
+        for (ArchiveItemView item : items) {
+            DigestView digest = service.digest(item.date()).orElseThrow();
+            assertThat(item.headline()).as("digest와 같은 문구 %s", item.date()).isEqualTo(digest.preheader());
+        }
+    }
+
+    @Test
+    void 계속_있는_레포_한_줄로만_공개된_레포는_레포_상세가_없다() {
+        Repo e = repo("e", null);
+        DailyRun d27 = stayingOnlyDay(27);
+        intro(d27, e, 3, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(20), null, null);
+        em.flush();
+        em.clear();
+
+        assertThat(service.repoPage("o", "e")).isEmpty();
     }
 }

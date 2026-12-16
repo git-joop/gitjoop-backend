@@ -212,6 +212,10 @@ class EscapedTextTest {
         for (RepoCardView c : d.top10()) {
             cards.add(c.rank() == 1 ? withOneLiner(c, MARKER) : c);
         }
+        List<RepoCardView> newRepos = new ArrayList<>();
+        for (RepoCardView c : d.newRepos()) {
+            newRepos.add(c.rank() == 1 ? withOneLiner(c, MARKER) : c);
+        }
         return new DigestView(
                 d.date(),
                 d.dateLabel(),
@@ -219,10 +223,15 @@ class EscapedTextTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                d.totalCount(),
-                cards,
+                d.newCount(),
+                d.countLabel(),
+                newRepos,
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                d.totalCount(),
+                cards);
     }
 
     static RepoCardView withOneLiner(RepoCardView c, String oneLiner) {
@@ -238,11 +247,13 @@ class EscapedTextTest {
                 c.rankChange(),
                 c.trend(),
                 c.face(),
+                c.entryTag(),
                 c.todayStars(),
                 c.totalStars(),
                 c.ageLabel(),
                 c.hook(),
                 oneLiner,
+                c.returnNote(),
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),

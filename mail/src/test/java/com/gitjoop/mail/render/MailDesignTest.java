@@ -39,8 +39,15 @@ class MailDesignTest {
     static final ThemeView REAL = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
     static final Pattern FONT_SIZE = Pattern.compile("font-size:\\s*(\\d+)px");
     static final Pattern HASH = Pattern.compile("#[0-9A-Za-z]*");
-    static final Map<MoleFace, String> FACE_ALT =
-            Map.of(MoleFace.HAPPY, "1위", MoleFace.SURPRISED, "새로 들어온 레포", MoleFace.BASIC, "두더지");
+    static final Map<MoleFace, String> FACE_ALT = Map.of(
+            MoleFace.CHEERING,
+            "오늘의 1위",
+            MoleFace.SURPRISED,
+            "처음 들어온 레포",
+            MoleFace.RELIEVED,
+            "다시 돌아온 레포",
+            MoleFace.EMPTY_HANDED,
+            "오늘은 빈손이에요");
 
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
     final DigestSamples samples = new DigestSamples(BASE);
@@ -113,11 +120,13 @@ class MailDesignTest {
                                 x.rankChange(),
                                 x.trend(),
                                 x.face(),
+                                null,
                                 x.todayStars(),
                                 x.totalStars(),
                                 x.ageLabel(),
                                 model.hook(),
                                 model.oneLiner(),
+                                null,
                                 model.easyExplanation(),
                                 model.reason(),
                                 model.evidenceText(),
@@ -131,10 +140,15 @@ class MailDesignTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                d.totalCount(),
-                cards,
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                d.totalCount(),
+                cards);
     }
 
     @Test
@@ -243,13 +257,20 @@ class MailDesignTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"full", "small", "preview"})
-    void 탑10_항목마다_face의_표정이_40px로_있다(String scenario) {
+    void 탑10_항목마다_face의_표정이_40px로_있고_face가_없는_계속_있는_레포에는_없다(String scenario) {
         DigestView digest = samples.digest(scenario);
         Document doc = Jsoup.parse(daily(digest, ROLES));
         Elements faces = doc.select("img[width=40]");
-        assertThat(faces).hasSize(digest.top10().size());
+        assertThat(faces).hasSize(digest.newRepos().size());
         for (RepoCardView card : digest.top10()) {
             Elements own = item(doc, card).select("img");
+            if (card.face() == null) {
+                assertThat(own).as(card.rankLabel()).isEmpty();
+                assertThat(item(doc, card).select("td[width=52]"))
+                        .as("52px 칸은 그대로")
+                        .hasSize(1);
+                continue;
+            }
             assertThat(own).as(card.rankLabel()).hasSize(1);
             Element img = own.getFirst();
             assertThat(img.attr("src")).isEqualTo(PNG + card.face().file() + "-80.png");
@@ -264,21 +285,32 @@ class MailDesignTest {
     }
 
     @Test
-    void digest_full의_1위는_웃는_8위는_놀란_나머지는_기본_얼굴이고_짧은_소개에도_있다() {
+    void digest_full의_1위는_응원_3위_5위는_안도_8위는_놀란_얼굴이고_짧은_소개에도_있고_계속_있는_레포에는_없다() {
         DigestView digest = samples.digestFull();
         assertThat(digest.top10().get(7).rankChange()).isNull();
         Document doc = Jsoup.parse(daily(digest, ROLES));
-        for (RepoCardView card : digest.top10()) {
-            String expected =
-                    card.rank() == 1 ? "mole-09-cheering" : card.rank() == 8 ? "mole-03-surprised" : "mole-01-basic";
-            String alt = card.rank() == 1 ? "1위" : card.rank() == 8 ? "새로 들어온 레포" : "두더지";
+        for (RepoCardView card : digest.newRepos()) {
+            String expected = switch (card.rank()) {
+                case 1 -> "mole-09-cheering";
+                case 3, 5 -> "mole-08-relieved";
+                default -> "mole-03-surprised";
+            };
+            String alt = switch (card.rank()) {
+                case 1 -> "오늘의 1위";
+                case 3, 5 -> "다시 돌아온 레포";
+                default -> "처음 들어온 레포";
+            };
             Element img = item(doc, card).selectFirst("img");
             assertThat(img.attr("src")).isEqualTo(PNG + expected + "-80.png");
             assertThat(img.attr("alt")).isEqualTo(alt);
         }
-        RepoCardView line = digest.top10().get(5);
+        RepoCardView line = digest.top10().get(7);
         assertThat(line.kind()).isEqualTo(CardKind.SHORT);
         assertThat(item(doc, line).select("img")).hasSize(1);
+        RepoCardView stay = digest.top10().get(5);
+        assertThat(stay.kind()).isEqualTo(CardKind.SHORT);
+        assertThat(stay.face()).isNull();
+        assertThat(item(doc, stay).select("img")).isEmpty();
     }
 
     @ParameterizedTest

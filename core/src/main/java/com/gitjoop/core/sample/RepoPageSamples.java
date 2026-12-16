@@ -84,7 +84,7 @@ public final class RepoPageSamples {
                 null,
                 List.of(),
                 null,
-                List.of(log(DATE, 6, MoleFace.BASIC, null), log(DATE.minusDays(3), 9, MoleFace.SURPRISED, null)));
+                List.of(log(DATE, 6, MoleFace.RELIEVED, null), log(DATE.minusDays(3), 9, MoleFace.SURPRISED, null)));
     }
 
     public RepoPageView rewritten() {
@@ -163,21 +163,18 @@ public final class RepoPageSamples {
     }
 
     private RepoCardView latestCard() {
-        return digests.digestFull().top10().getFirst();
+        return digests.digestFull().newRepos().getFirst();
     }
 
     private LatestDetailView latestDetail() {
-        return new LatestDetailView(
-                "2026년 11월 25일 1위로 소개",
-                dayUrl(DATE),
-                "11월 25일 소개 전체 보기 →",
-                SampleCommon.withFace(latestCard(), MoleFace.BASIC));
+        return new LatestDetailView("2026년 11월 25일 1위로 소개", dayUrl(DATE), "11월 25일 소개 전체 보기 →", latestCard());
     }
 
     private List<IntroLogView> fullLog() {
         return List.of(
-                log(DATE, 1, MoleFace.HAPPY, latestCard().reason()),
-                log(DATE.minusDays(1), 3, MoleFace.BASIC, null),
+                log(DATE, 1, MoleFace.CHEERING, latestCard().reason()),
+                log(DATE.minusDays(2), 3, MoleFace.RELIEVED, "11/10 이후 2번째로 탑10에 돌아왔어요."),
+                log(DATE.minusDays(3), 6, MoleFace.RELIEVED, null),
                 log(DATE.minusDays(5), 7, MoleFace.SURPRISED, "처음 탑10에 들어온 날이에요."));
     }
 

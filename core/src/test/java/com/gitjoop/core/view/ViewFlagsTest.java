@@ -10,6 +10,7 @@ import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -237,9 +238,11 @@ class ViewFlagsTest {
                 rank + "위",
                 change,
                 trend,
-                MoleFace.HAPPY,
+                MoleFace.CHEERING,
+                null,
                 "+1,234",
                 "5,678",
+                null,
                 null,
                 null,
                 null,
@@ -251,6 +254,7 @@ class ViewFlagsTest {
     }
 
     private static DigestView digest(int totalCount) {
+        List<RepoCardView> cards = Collections.nCopies(totalCount, card(CardKind.FULL, null, 1));
         return new DigestView(
                 DATE,
                 "12월 3일 (목)",
@@ -259,9 +263,14 @@ class ViewFlagsTest {
                 "제목",
                 "머리말",
                 totalCount,
+                "오늘 주운 레포 " + totalCount + "개",
+                cards,
                 List.of(),
+                null,
                 "/archive",
-                "/archive/2026-12-03");
+                "/archive/2026-12-03",
+                totalCount,
+                cards);
     }
 
     private static ThemeView theme(String fontWeb) {

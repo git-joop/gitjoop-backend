@@ -70,14 +70,20 @@ class ViewContractTest {
                 Arguments.of(
                         DigestView.class,
                         "LocalDate date, String dateLabel, String shortDateLabel, "
-                                + "boolean preview, String subject, String preheader, int totalCount, "
-                                + "List<RepoCardView> top10, String archiveUrl, String pageUrl"),
+                                + "boolean preview, String subject, String preheader, int newCount, String countLabel, "
+                                + "List<RepoCardView> newRepos, List<StayLineView> stayRepos, MoleFace emptyHandedFace, "
+                                + "String archiveUrl, String pageUrl, int totalCount, List<RepoCardView> top10"),
+                Arguments.of(
+                        StayLineView.class,
+                        "String fullName, String githubUrl, String anchorId, String detailUrl, int rank, "
+                                + "String rankLabel, String dayLabel, String rankMove, String releaseLabel"),
                 Arguments.of(
                         RepoCardView.class,
                         "CardKind kind, String fullName, String githubUrl, String anchorId, "
                                 + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
-                                + "RankTrend trend, MoleFace face, String todayStars, String totalStars, String ageLabel, "
-                                + "String hook, String oneLiner, String easyExplanation, String reason, String evidenceText, "
+                                + "RankTrend trend, MoleFace face, String entryTag, String todayStars, String totalStars, "
+                                + "String ageLabel, String hook, String oneLiner, String returnNote, String easyExplanation, "
+                                + "String reason, String evidenceText, "
                                 + "String detail, DetailView detailView"),
                 Arguments.of(DetailView.class, "List<DetailSectionView> sections"),
                 Arguments.of(
@@ -106,7 +112,7 @@ class ViewContractTest {
                 Arguments.of(PageLinkView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         ArchiveItemView.class,
-                        "LocalDate date, String dateLabel, String url, " + "String headline, int totalCount"),
+                        "LocalDate date, String dateLabel, String url, String headline, String countLabel, int totalCount"),
                 Arguments.of(
                         RepoPageView.class,
                         "String fullName, String owner, String name, String githubUrl, TileView tile, "
@@ -149,9 +155,9 @@ class ViewContractTest {
 
     @Test
     void enum_값이_약속과_같다() {
-        assertThat(names(CardKind.values())).containsExactly("FULL", "SHORT");
+        assertThat(names(CardKind.values())).containsExactly("FULL", "RETURN", "SHORT");
         assertThat(names(RankTrend.values())).containsExactly("UP", "DOWN", "SAME");
-        assertThat(names(MoleFace.values())).containsExactly("HAPPY", "SURPRISED", "BASIC");
+        assertThat(names(MoleFace.values())).containsExactly("CHEERING", "SURPRISED", "RELIEVED", "EMPTY_HANDED");
         assertThat(names(InlineKind.values())).containsExactly("TEXT", "BOLD", "CODE");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
         assertThat(names(AlertType.values()))
@@ -175,8 +181,7 @@ class ViewContractTest {
         assertThatThrownBy(() -> Class.forName("com.gitjoop.core.view.BadgeView"))
                 .isInstanceOf(ClassNotFoundException.class);
         assertThat(componentNames(DigestView.class))
-                .doesNotContain(
-                        "top10Count", "newCount", "stayingCount", "countSummary", "newRepos", "unanalyzed", "staying");
+                .doesNotContain("top10Count", "stayingCount", "countSummary", "unanalyzed", "staying");
         assertThat(componentNames(RepoCardView.class))
                 .doesNotContain("badges", "releaseLabel", "changeSummary", "streakLabel");
         assertThat(componentNames(ArchiveItemView.class)).doesNotContain("countSummary");

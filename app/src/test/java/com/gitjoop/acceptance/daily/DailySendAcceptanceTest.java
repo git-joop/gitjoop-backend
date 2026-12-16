@@ -133,6 +133,8 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         LocalDate day1 = today();
 
         runWholeDay(app, day1);
+        // 둘째 날은 첫날과 겹치지 않는 탑10(겹치면 계속 있는 레포만 남아 제목이 바뀜, BE-081)
+        givenNormalDay(TrendingFixtures.items(TrendingFixtures.NORMAL_SIZE, "next"));
         runWholeDay(app, day1.plusDays(1));
 
         List<SentMail> mails = dailyMailsTo("alice@example.com");
@@ -165,7 +167,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
     }
 
     @Test
-    @DisplayName("F-031: 1위가 hook 없이(짧은 소개로) 소개되면 미리보기 문구는 `오늘의 1위: owner/name`이다")
+    @DisplayName("F-031: 1위가 hook 없이(짧은 소개로) 소개되면 미리보기 문구는 `오늘의 새 레포: owner/name`이다")
     void preheaderFallsBackWhenFirstHasNoHook() {
         givenNormalDay();
         String first = TrendingFixtures.item(1).fullName();
@@ -176,8 +178,8 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
 
         SentMail mail = dailyMailsTo("alice@example.com").getFirst();
         assertThat(mail.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
-        assertThat(runRow(today())).containsEntry("preheader", "오늘의 1위: " + first);
-        assertThat(mail.mail().html()).contains("오늘의 1위: " + first);
+        assertThat(runRow(today())).containsEntry("preheader", "오늘의 새 레포: " + first);
+        assertThat(mail.mail().html()).contains("오늘의 새 레포: " + first);
     }
 
     @Test

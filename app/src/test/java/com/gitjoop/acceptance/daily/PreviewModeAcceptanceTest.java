@@ -2,6 +2,7 @@ package com.gitjoop.acceptance.daily;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -43,6 +44,8 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         mailSender.reset();
         DailyBatchRunner previewOff = runner(false);
         previewOff.recoverInterruptedSend();
+        // 둘째 날은 첫날과 겹치지 않는 탑10(겹치면 계속 있는 레포만 남아 제목이 바뀜, BE-081)
+        givenNormalDay(TrendingFixtures.items(TrendingFixtures.NORMAL_SIZE, "next"));
         runWholeDay(previewOff, day2);
 
         assertThat(runRow(day2)).containsEntry("preview", false);

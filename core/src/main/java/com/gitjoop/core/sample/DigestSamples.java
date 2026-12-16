@@ -3,19 +3,23 @@ package com.gitjoop.core.sample;
 import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
-import static com.gitjoop.core.sample.SampleCommon.withoutPreviousRank;
 
+import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.StayLineView;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public final class DigestSamples {
+
+    private static final String RETURNED_TAG = "다시 왔어요";
 
     private final String baseUrl;
 
@@ -24,19 +28,19 @@ public final class DigestSamples {
     }
 
     public DigestView digestFull() {
-        return digest(false, fullDay());
+        return digest(false, fullNew(), fullStay());
     }
 
     public DigestView digestPreview() {
-        return digest(true, fullDay());
+        return digest(true, fullNew(), fullStay());
     }
 
     public DigestView digestSmall() {
-        return digest(false, smallDay());
+        return digest(false, smallNew(), smallStay());
     }
 
-    public DigestView digestFirstDay() {
-        return digest(false, firstDay());
+    public DigestView digestEmptyHanded() {
+        return digest(false, List.of(), emptyHandedStay());
     }
 
     public DigestView digest(String scenario) {
@@ -44,7 +48,7 @@ public final class DigestSamples {
             case "full" -> digestFull();
             case "preview" -> digestPreview();
             case "small" -> digestSmall();
-            case "first-day" -> digestFirstDay();
+            case "empty-handed" -> digestEmptyHanded();
             default -> throw unknown("digest", scenario);
         };
     }
@@ -57,14 +61,14 @@ public final class DigestSamples {
         };
     }
 
-    private List<RepoCardView> fullDay() {
+    private List<RepoCardView> fullNew() {
         return List.of(
                 withDetailView(
                         full(
                                 1,
-                                "▲2",
+                                "▲12",
                                 RankTrend.UP,
-                                MoleFace.HAPPY,
+                                MoleFace.CHEERING,
                                 "+3,412",
                                 "45.2k",
                                 "4년 차",
@@ -76,167 +80,189 @@ public final class DigestSamples {
                                 "v2.0.0 릴리스 (11/24), README 업데이트",
                                 null),
                         turboLintDetail()),
-                withDetailView(
-                        full(
-                                2,
-                                "▼1",
-                                RankTrend.DOWN,
-                                MoleFace.BASIC,
-                                "+2,812",
-                                "88.1k",
-                                "5년 차",
-                                "bigcorp/fast-db",
-                                "백업이 2배 빨라진 데이터베이스",
-                                "작은 서버에서도 가볍게 도는 데이터베이스예요.",
-                                "공책 대신 서랍장에 정리하듯, 데이터를 빨리 찾게 나눠 담아요.",
-                                "v2.1.0에서 백업 속도가 2배 빨라졌어요.",
-                                "v2.1.0 릴리스 (11/24)",
-                                null),
-                        fastDbDetail()),
-                full(
+                returned(
                         3,
-                        "▲4",
+                        null,
+                        null,
+                        "+1,120",
+                        "12.4k",
+                        "2년 차",
+                        "team/doc-gen",
+                        "v3.0에서 한국어 검색이 붙었어요",
+                        "코드 주석으로 문서 사이트를 만들어 주는 도구예요.",
+                        "11/10 이후 2번째로 탑10에 돌아왔어요.",
+                        "마지막 소개 뒤 v3.0이 나오면서 한국어 검색을 지원하기 시작했어요.",
+                        "v3.0.0 릴리스 (11/23), CHANGELOG 업데이트"),
+                returned(
+                        5,
+                        "▲6",
                         RankTrend.UP,
-                        MoleFace.BASIC,
+                        "+760",
+                        "20.0k",
+                        "3년 차",
+                        "web/fast-router",
+                        null,
+                        "웹 화면 사이를 오가는 길을 정해 주는 도구예요.",
+                        "10/30 이후 3번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
+                        null,
+                        null),
+                shortLine(8, null, null, MoleFace.SURPRISED, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
+    }
+
+    private List<Stay> fullStay() {
+        return List.of(
+                new Stay(
+                        2,
+                        "bigcorp/fast-db",
+                        "▼1",
+                        RankTrend.DOWN,
+                        "+2,812",
+                        "88.1k",
+                        "5년 차",
+                        "4일째",
+                        "1위→2위",
+                        "v2.1.0 릴리스"),
+                new Stay(4, "solo/tiny-ui", "–", RankTrend.SAME, "+980", "3,321", "1년 차", "2일째", "순위 그대로", null),
+                new Stay(6, "classic/steady", null, null, "+2,104", "88.1k", "6년 차", "6일째", null, null),
+                new Stay(7, "data/csv-kit", "▲2", RankTrend.UP, "+520", "9,999", "7개월 차", "3일째", "9위→7위", null),
+                new Stay(
+                        9,
+                        "giant/framework",
+                        "▼1",
+                        RankTrend.DOWN,
+                        "+410",
+                        "1000.0k",
+                        "9년 차",
+                        "5일째",
+                        "8위→9위",
+                        "v10.0.0 릴리스"),
+                new Stay(
+                        10,
+                        "newbie/ai-review",
+                        "▼3",
+                        RankTrend.DOWN,
+                        "+380",
+                        "5,678",
+                        "생긴 지 6일",
+                        "2일째",
+                        "7위→10위",
+                        null));
+    }
+
+    private List<RepoCardView> smallNew() {
+        return List.of(
+                full(
+                        1,
+                        "▲11",
+                        RankTrend.UP,
+                        MoleFace.CHEERING,
                         "+1,234",
                         "5,678",
                         "생긴 지 6일",
                         "newbie/ai-review",
-                        "생긴 지 6일 된 신인이 단숨에 3위로",
+                        "생긴 지 6일 된 신인이 단숨에 1위로",
                         "터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.",
                         "동료에게 리뷰를 부탁하듯, 명령 한 줄로 AI가 바뀐 코드를 읽고 의견을 줘요.",
                         null,
                         null,
                         "README에 따르면 사내에서 1년 동안 쓰던 도구를 공개했어요."),
-                full(
-                        4,
-                        "▲3",
-                        RankTrend.UP,
-                        MoleFace.BASIC,
-                        "+1,120",
-                        "12.4k",
-                        "2년 차",
-                        "team/doc-gen",
-                        "코드 주석이 문서 사이트로",
-                        "코드 주석으로 문서 사이트를 만들어 주는 도구예요.",
-                        "메모만 잘 적어 두면 설명서가 저절로 만들어져요.",
-                        "새 버전에서 한국어 검색을 지원하기 시작했어요.",
-                        "v3.0.0 릴리스 (11/23), CHANGELOG 업데이트",
-                        "검색 색인을 미리 만들어 두어서 큰 문서도 빨리 찾아요."),
-                full(
-                        5,
-                        "–",
-                        RankTrend.SAME,
-                        MoleFace.BASIC,
-                        "+980",
-                        "3,321",
-                        "1년 차",
-                        "solo/tiny-ui",
-                        "파일 하나로 끝나는 UI 모음",
-                        "버튼과 입력창을 한 줄로 만드는 UI 모음이에요.",
-                        "레고 블록처럼 필요한 화면 조각을 골라 붙이면 돼요.",
-                        "README에 새 예제 20개가 생겼어요.",
-                        "README 업데이트",
-                        "의존성이 없어서 파일 하나만 넣으면 돼요."),
-                shortLine(6, "▲1", RankTrend.UP, MoleFace.BASIC, "+2,104", "88.1k", "6년 차", "classic/steady"),
-                full(
-                        7,
-                        "▼4",
-                        RankTrend.DOWN,
-                        MoleFace.BASIC,
-                        "+760",
-                        "20.0k",
-                        "3년 차",
-                        "web/fast-router",
-                        "주소만 바꿔도 화면이 바로 바뀌는 라우터",
-                        "웹 화면 사이를 오가는 길을 정해 주는 도구예요.",
-                        "지하철 노선도처럼 어느 주소에서 어느 화면으로 갈지 정해 둬요.",
-                        "v5.0이 나오면서 설정 코드가 절반으로 줄었어요.",
-                        "v5.0.0 릴리스 (11/22)",
-                        "예전 설정도 그대로 읽어서 옮기기 쉬워요."),
-                full(
-                        8,
-                        null,
-                        null,
-                        MoleFace.SURPRISED,
-                        "+640",
-                        "1,250",
-                        "생긴 지 12일",
-                        "maker/pixel-art",
-                        "그림판처럼 쓰는 픽셀 아트 편집기",
-                        "브라우저에서 바로 쓰는 픽셀 아트 편집기예요.",
-                        "모눈종이에 한 칸씩 색을 칠하듯 그림을 그려요.",
-                        "애니메이션 내보내기가 새로 생겼어요.",
-                        "CHANGELOG 업데이트",
-                        "만든 그림을 GIF로 바로 저장할 수 있어요."),
-                full(
-                        9,
-                        "–",
-                        RankTrend.SAME,
-                        MoleFace.BASIC,
-                        "+520",
-                        "9,999",
-                        "7개월 차",
-                        "data/csv-kit",
-                        "엑셀 없이 CSV를 다루는 명령어 모음",
-                        "터미널에서 CSV 파일을 거르고 합치는 도구예요.",
-                        "표 계산기를 열지 않고도 표를 자르고 붙일 수 있어요.",
-                        "큰 파일을 나눠 읽게 되면서 메모리를 덜 써요.",
-                        "README 업데이트",
-                        "1GB 넘는 파일도 한 번에 처리해요."),
-                full(
-                        10,
-                        "▼1",
-                        RankTrend.DOWN,
-                        MoleFace.BASIC,
-                        "+410",
-                        "1000.0k",
-                        "9년 차",
-                        "giant/framework",
-                        "100만 스타 프레임워크의 새 버전",
-                        "웹 서비스를 만드는 데 쓰는 프레임워크예요.",
-                        "집을 지을 때 쓰는 뼈대처럼 기본 구조를 미리 갖춰 줘요.",
-                        "v10.0에서 처음 뜨는 속도가 두 배가 됐어요.",
-                        "v10.0.0 릴리스 (11/25)",
-                        "오래된 API 몇 개가 빠져서 안내를 보고 옮겨야 해요."));
+                shortLine(3, "▲9", RankTrend.UP, MoleFace.SURPRISED, null, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
+                shortLine(6, null, null, MoleFace.RELIEVED, RETURNED_TAG, "+760", "20.0k", "3년 차", "web/fast-router"),
+                shortLine(8, null, null, MoleFace.SURPRISED, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
     }
 
-    private List<RepoCardView> smallDay() {
-        List<RepoCardView> full = fullDay();
+    private List<Stay> smallStay() {
         return List.of(
-                full.get(0),
-                full.get(1),
-                shortLine(3, "▲4", RankTrend.UP, MoleFace.BASIC, "+1,234", "5,678", "생긴 지 6일", "newbie/ai-review"),
-                shortLine(4, "▲3", RankTrend.UP, MoleFace.BASIC, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
-                full.get(4),
-                shortLine(6, "▲1", RankTrend.UP, MoleFace.BASIC, "+2,104", "88.1k", "6년 차", "classic/steady"),
-                shortLine(7, "▼4", RankTrend.DOWN, MoleFace.BASIC, "+760", "20.0k", "3년 차", "web/fast-router"),
-                shortLine(8, null, null, MoleFace.SURPRISED, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"),
-                shortLine(9, "–", RankTrend.SAME, MoleFace.BASIC, "+520", "9,999", "7개월 차", "data/csv-kit"),
-                shortLine(10, "▼1", RankTrend.DOWN, MoleFace.BASIC, "+410", "1000.0k", "9년 차", "giant/framework"));
+                new Stay(2, "acme/turbo-lint", "▼1", RankTrend.DOWN, "+3,412", "45.2k", "4년 차", "2일째", "1위→2위", null),
+                new Stay(
+                        4,
+                        "bigcorp/fast-db",
+                        "▼2",
+                        RankTrend.DOWN,
+                        "+2,812",
+                        "88.1k",
+                        "5년 차",
+                        "5일째",
+                        "2위→4위",
+                        "v2.1.0 릴리스"),
+                new Stay(5, "solo/tiny-ui", "–", RankTrend.SAME, "+980", "3,321", "1년 차", "3일째", "순위 그대로", null),
+                new Stay(7, "classic/steady", null, null, "+2,104", "88.1k", "6년 차", "7일째", null, null),
+                new Stay(9, "data/csv-kit", "▼2", RankTrend.DOWN, "+520", "9,999", "7개월 차", "4일째", "7위→9위", null),
+                new Stay(
+                        10, "giant/framework", "▼1", RankTrend.DOWN, "+410", "1000.0k", "9년 차", "6일째", "9위→10위", null));
     }
 
-    private List<RepoCardView> firstDay() {
-        List<RepoCardView> full = fullDay();
-        List<RepoCardView> day = new ArrayList<>();
-        day.add(withoutPreviousRank(full.getFirst(), MoleFace.HAPPY));
-        full.stream().skip(1).map(c -> withoutPreviousRank(c, MoleFace.BASIC)).forEach(day::add);
-        return List.copyOf(day);
+    private List<Stay> emptyHandedStay() {
+        return List.of(
+                new Stay(1, "acme/turbo-lint", "–", RankTrend.SAME, "+3,012", "48.6k", "4년 차", "3일째", "순위 그대로", null),
+                new Stay(
+                        2,
+                        "bigcorp/fast-db",
+                        "▲2",
+                        RankTrend.UP,
+                        "+2,512",
+                        "90.6k",
+                        "5년 차",
+                        "6일째",
+                        "4위→2위",
+                        "v2.2.0 릴리스"),
+                new Stay(3, "team/doc-gen", "–", RankTrend.SAME, "+1,020", "13.4k", "2년 차", "2일째", "순위 그대로", null),
+                new Stay(4, "solo/tiny-ui", "▲1", RankTrend.UP, "+880", "4,301", "1년 차", "4일째", "5위→4위", null),
+                new Stay(5, "web/fast-router", "–", RankTrend.SAME, "+700", "20.8k", "3년 차", "2일째", "순위 그대로", null),
+                new Stay(6, "classic/steady", "▲1", RankTrend.UP, "+1,904", "90.2k", "6년 차", "8일째", "7위→6위", null),
+                new Stay(7, "maker/pixel-art", "▲1", RankTrend.UP, "+600", "1,890", "생긴 지 13일", "2일째", "8위→7위", null),
+                new Stay(8, "data/csv-kit", "▲1", RankTrend.UP, "+480", "10.5k", "7개월 차", "5일째", "9위→8위", null),
+                new Stay(9, "giant/framework", "▲1", RankTrend.UP, "+400", "1000.4k", "9년 차", "7일째", "10위→9위", null),
+                new Stay(10, "newbie/ai-review", null, null, "+350", "6,028", "생긴 지 7일", "3일째", null, null));
     }
 
-    private DigestView digest(boolean preview, List<RepoCardView> top10) {
-        int total = top10.size();
+    private DigestView digest(boolean preview, List<RepoCardView> newRepos, List<Stay> stays) {
+        List<StayLineView> stayRepos = stays.stream().map(this::line).toList();
+        List<RepoCardView> top10 = new ArrayList<>(
+                newRepos.stream().map(DigestAssembler::top10Card).toList());
+        stays.stream().map(this::stayCard).forEach(top10::add);
+        top10.sort(Comparator.comparingInt(RepoCardView::rank));
+        int newCount = newRepos.size();
+        String head = "[깃줍] 11/25 ";
         return new DigestView(
                 DATE,
                 "11월 25일 (수)",
                 "11/25",
                 preview,
-                "[깃줍] 11/25 오늘 주운 레포 " + total + "개",
-                top10.getFirst().hook(),
-                total,
-                top10,
+                newCount > 0 ? head + "오늘 주운 레포 " + newCount + "개" : head + "오늘은 새 레포가 없어요",
+                newCount > 0 ? preheader(newRepos.getFirst()) : "오늘 탑10은 모두 계속 있던 레포예요",
+                newCount,
+                newCount > 0 ? "오늘 주운 레포 " + newCount + "개" : "오늘은 새 레포가 없어요",
+                newRepos,
+                stayRepos,
+                newCount == 0 && !stayRepos.isEmpty() ? MoleFace.EMPTY_HANDED : null,
                 baseUrl + "/archive/dates",
-                baseUrl + "/archive/" + DATE);
+                baseUrl + "/archive/" + DATE,
+                top10.size(),
+                List.copyOf(top10));
+    }
+
+    private static String preheader(RepoCardView top) {
+        return top.hook() == null ? "오늘의 새 레포: " + top.fullName() : top.hook();
+    }
+
+    private StayLineView line(Stay s) {
+        String anchorId = s.fullName().replace("/", "--");
+        return new StayLineView(
+                s.fullName(),
+                "https://github.com/" + s.fullName(),
+                anchorId,
+                baseUrl + "/archive/" + DATE + "#" + anchorId,
+                s.rank(),
+                s.rank() + "위",
+                s.dayLabel(),
+                s.rankMove(),
+                s.releaseLabel());
+    }
+
+    private RepoCardView stayCard(Stay s) {
+        return shortLine(
+                s.rank(), s.rankChange(), s.trend(), null, null, s.todayStars(), s.totalStars(), s.age(), s.fullName());
     }
 
     private RepoCardView full(
@@ -260,23 +286,47 @@ public final class DigestSamples {
                 rankChange,
                 trend,
                 face,
+                null,
                 todayStars,
                 totalStars,
                 age,
                 fullName,
-                hook,
-                oneLiner,
-                easy,
-                reason,
-                evidence,
-                detail);
+                new Texts(hook, oneLiner, null, easy, reason, evidence, detail));
+    }
+
+    private RepoCardView returned(
+            int rank,
+            @Nullable String rankChange,
+            @Nullable RankTrend trend,
+            @Nullable String todayStars,
+            @Nullable String totalStars,
+            @Nullable String age,
+            String fullName,
+            @Nullable String hook,
+            @Nullable String oneLiner,
+            String returnNote,
+            @Nullable String reason,
+            @Nullable String evidence) {
+        return card(
+                CardKind.RETURN,
+                rank,
+                rankChange,
+                trend,
+                rank == 1 ? MoleFace.CHEERING : MoleFace.RELIEVED,
+                RETURNED_TAG,
+                todayStars,
+                totalStars,
+                age,
+                fullName,
+                new Texts(hook, oneLiner, returnNote, null, reason, evidence, null));
     }
 
     private RepoCardView shortLine(
             int rank,
             @Nullable String rankChange,
             @Nullable RankTrend trend,
-            MoleFace face,
+            @Nullable MoleFace face,
+            @Nullable String entryTag,
             @Nullable String todayStars,
             @Nullable String totalStars,
             @Nullable String age,
@@ -287,16 +337,12 @@ public final class DigestSamples {
                 rankChange,
                 trend,
                 face,
+                entryTag,
                 todayStars,
                 totalStars,
                 age,
                 fullName,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null);
+                new Texts(null, null, null, null, null, null, null));
     }
 
     private RepoCardView card(
@@ -304,17 +350,13 @@ public final class DigestSamples {
             int rank,
             @Nullable String rankChange,
             @Nullable RankTrend trend,
-            MoleFace face,
+            @Nullable MoleFace face,
+            @Nullable String entryTag,
             @Nullable String todayStars,
             @Nullable String totalStars,
             @Nullable String age,
             String fullName,
-            @Nullable String hook,
-            @Nullable String oneLiner,
-            @Nullable String easy,
-            @Nullable String reason,
-            @Nullable String evidence,
-            @Nullable String detail) {
+            Texts t) {
         String anchorId = fullName.replace("/", "--");
         return new RepoCardView(
                 kind,
@@ -328,17 +370,40 @@ public final class DigestSamples {
                 rankChange,
                 trend,
                 face,
+                entryTag,
                 todayStars,
                 totalStars,
                 age,
-                hook,
-                oneLiner,
-                easy,
-                reason,
-                evidence,
-                detail,
+                t.hook(),
+                t.oneLiner(),
+                t.returnNote(),
+                t.easy(),
+                t.reason(),
+                t.evidence(),
+                t.detail(),
                 null);
     }
+
+    private record Texts(
+            @Nullable String hook,
+            @Nullable String oneLiner,
+            @Nullable String returnNote,
+            @Nullable String easy,
+            @Nullable String reason,
+            @Nullable String evidence,
+            @Nullable String detail) {}
+
+    private record Stay(
+            int rank,
+            String fullName,
+            @Nullable String rankChange,
+            @Nullable RankTrend trend,
+            String todayStars,
+            String totalStars,
+            String age,
+            String dayLabel,
+            @Nullable String rankMove,
+            @Nullable String releaseLabel) {}
 
     private static DetailDoc turboLintDetail() {
         return new DetailDoc(List.of(
@@ -358,16 +423,5 @@ public final class DigestSamples {
                 new DetailDoc.Section("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
                 new DetailDoc.Section(
                         "알아 둘 점", List.of("v1의 `.turborc` 설정 파일은 v2에서 읽지 않으니 `turbo.json`으로 옮겨야 해요."), null)));
-    }
-
-    private static DetailDoc fastDbDetail() {
-        return new DetailDoc(List.of(
-                new DetailDoc.Section("어떤 프로젝트인가요", List.of("**fast-db**는 작은 서버에서도 가볍게 도는 데이터베이스예요."), null),
-                new DetailDoc.Section(
-                        "최근에 바뀐 점",
-                        List.of(
-                                "**v2.1.0**부터 백업을 여러 조각으로 나눠 동시에 써요.",
-                                "설정 파일 형식이 바뀌어서 `fast-db migrate-config`로 옮겨야 해요."),
-                        null)));
     }
 }

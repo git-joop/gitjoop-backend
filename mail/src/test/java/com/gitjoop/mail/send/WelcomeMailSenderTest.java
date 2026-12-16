@@ -105,10 +105,15 @@ class WelcomeMailSenderTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                10,
-                ten,
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                10,
+                ten);
     }
 
     @Test

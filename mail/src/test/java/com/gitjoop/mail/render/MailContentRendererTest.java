@@ -86,9 +86,14 @@ class MailContentRendererTest {
                 full.subject(),
                 full.preheader(),
                 0,
+                full.countLabel(),
                 List.of(),
+                List.of(),
+                null,
                 full.archiveUrl(),
-                full.pageUrl());
+                full.pageUrl(),
+                0,
+                List.of());
         assertThat(empty.empty()).isTrue();
         String unsubscribe = BASE_URL + "/unsubscribe?token=t";
 

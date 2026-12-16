@@ -283,7 +283,8 @@ class RepoPageTest {
         String html = html(scenario);
         Element main = Jsoup.parse(html).selectFirst("main");
         assertThat(main.text()).doesNotContain("생긴 지", "소개 횟수", "번 소개", "회 소개");
-        assertThat(main.text()).doesNotContainPattern("[0-9]+번");
+        // BE-081: 다시 돌아온 소개 날의 기록 한 줄(돌아온 안내 "N번째로 탑10에 돌아왔어요.")만 빼고 횟수 글자가 없다
+        assertThat(main.text()).doesNotContainPattern("[0-9]+번(?!째로 탑10에 돌아왔어요)");
         assertThat(Jsoup.parse(html).select("script")).isEmpty();
     }
 }
