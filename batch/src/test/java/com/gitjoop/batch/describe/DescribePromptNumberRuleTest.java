@@ -1,0 +1,24 @@
+package com.gitjoop.batch.describe;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.batch.llm.PromptParts;
+import org.junit.jupiter.api.Test;
+
+/** BE-093: 레포 설명(describe) 시스템 프롬프트에만 숫자 표기 규칙을 넣고, 바뀜 판단(judge)에는 넣지 않는다. */
+class DescribePromptNumberRuleTest {
+
+    @Test
+    void 레포_설명_시스템_프롬프트는_구분자_규칙_다음에_공용_숫자_규칙으로_끝난다() {
+        assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT)
+                .endsWith("레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE);
+        assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT.split("## 숫자 표기", -1)).hasSize(2);
+    }
+
+    @Test
+    void 바뀜_판단_시스템_프롬프트에는_숫자_규칙이_없다() {
+        assertThat(DescribePrompt.JUDGE_SYSTEM_PROMPT)
+                .doesNotContain("## 숫자 표기")
+                .endsWith(PromptParts.DELIMITER_RULE + "\n");
+    }
+}
