@@ -143,8 +143,8 @@ public final class DisplayText {
 
     public static String volumeLabel(IntroVolume volume) {
         return switch (volume) {
-            case FULL -> "전체 소개";
-            case SHORT -> "짧은 소개";
+            case FULL, RETURN -> "전체 소개";
+            case LINE, SHORT -> "짧은 소개";
         };
     }
 

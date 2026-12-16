@@ -5,6 +5,7 @@ import com.gitjoop.core.run.DailyRun;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 @Entity
@@ -31,6 +32,22 @@ public class Introduction {
 
     @Column(name = "is_top10", nullable = false)
     private boolean top10;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entry_kind", nullable = false)
+    private EntryKind entryKind;
+
+    @Column(name = "streak_start_date", nullable = false)
+    private LocalDate streakStartDate;
+
+    @Column(name = "return_count")
+    private @Nullable Integer returnCount;
+
+    @Column(name = "last_intro_date")
+    private @Nullable LocalDate lastIntroDate;
+
+    @Column(name = "new_release_tag")
+    private @Nullable String newReleaseTag;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "planned_volume", nullable = false)
@@ -106,11 +123,27 @@ public class Introduction {
         this.run = run;
         this.repo = repo;
         this.rank = rank;
+        this.entryKind = EntryKind.FIRST;
+        this.streakStartDate = run.getRunDate();
         this.plannedVolume = plannedVolume;
         this.volume = plannedVolume;
-        this.analysisStatus = plannedVolume == IntroVolume.SHORT ? AnalysisStatus.NOT_REQUIRED : AnalysisStatus.PENDING;
+        this.analysisStatus = switch (plannedVolume) {
+            case FULL, RETURN -> AnalysisStatus.PENDING;
+            case LINE, SHORT -> AnalysisStatus.NOT_REQUIRED;
+        };
         this.createdAt = now;
         this.updatedAt = now;
+    }
+
+    public void recordEntry(
+            EntryKind entryKind,
+            LocalDate streakStartDate,
+            @Nullable Integer returnCount,
+            @Nullable LocalDate lastIntroDate) {
+        this.entryKind = entryKind;
+        this.streakStartDate = streakStartDate;
+        this.returnCount = returnCount;
+        this.lastIntroDate = lastIntroDate;
     }
 
     public void downgradeToShort(ShortReason reason, AnalysisStatus status, Instant now) {
@@ -231,6 +264,30 @@ public class Introduction {
 
     public void setTop10(boolean top10) {
         this.top10 = top10;
+    }
+
+    public EntryKind getEntryKind() {
+        return entryKind;
+    }
+
+    public LocalDate getStreakStartDate() {
+        return streakStartDate;
+    }
+
+    public @Nullable Integer getReturnCount() {
+        return returnCount;
+    }
+
+    public @Nullable LocalDate getLastIntroDate() {
+        return lastIntroDate;
+    }
+
+    public @Nullable String getNewReleaseTag() {
+        return newReleaseTag;
+    }
+
+    public void setNewReleaseTag(@Nullable String newReleaseTag) {
+        this.newReleaseTag = newReleaseTag;
     }
 
     public IntroVolume getPlannedVolume() {

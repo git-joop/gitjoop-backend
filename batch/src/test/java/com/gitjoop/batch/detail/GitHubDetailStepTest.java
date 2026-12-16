@@ -497,6 +497,83 @@ class GitHubDetailStepTest {
         assertThat(reloaded.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
     }
 
+    // ── 계속 있는 레포·새 릴리스 태그 (BE-079) ─────────────────
+
+    @Test
+    void 계속_있는_레포_한_줄은_상세_수집이_실패해도_LINE_그대로고_실패_기록만_남는다() {
+        gitHub.repo("octo/broken").fail = true;
+        gitHub.repo("octo/noreadme").readme = null;
+        gitHub.repo("octo/full").fail = true;
+        gitHub.repo("octo/back").fail = true;
+        DailyRun run = runOn(DAY1);
+        Introduction broken = intro(run, "octo/broken", IntroVolume.LINE);
+        Introduction noReadme = intro(run, "octo/noreadme", IntroVolume.LINE);
+        Introduction full = intro(run, "octo/full", IntroVolume.FULL);
+        Introduction back = intro(run, "octo/back", IntroVolume.RETURN);
+
+        step.run(run.getId());
+
+        for (Introduction line : List.of(reload(broken), reload(noReadme))) {
+            assertThat(line.getVolume()).isEqualTo(IntroVolume.LINE);
+            assertThat(line.getShortReason()).isNull();
+            assertThat(line.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
+            assertThat(line.getNewReleaseTag()).isNull();
+        }
+        assertThat(snapshot("octo/broken", run).isSuccess()).isFalse();
+        assertThat(snapshot("octo/noreadme", run).getFailureReason()).isEqualTo(GitHubDetailStep.README_MISSING);
+        for (Introduction failed : List.of(reload(full), reload(back))) {
+            assertThat(failed.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(failed.getShortReason()).isEqualTo(ShortReason.DETAIL_FAILED);
+        }
+    }
+
+    @Test
+    void 직전_상세_수집_뒤_나온_정식_릴리스_중_가장_최근_태그가_새_릴리스_태그다() {
+        FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
+        cat.releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
+        DailyRun day1 = runOn(DAY1);
+        Introduction first = intro(day1, "octo/cat", IntroVolume.FULL);
+        step.run(day1.getId());
+
+        cat.releases.addAll(
+                0,
+                List.of(
+                        draft("v3.0.0"),
+                        prerelease("v2.1.0-rc1", "2026-11-24T20:00:00Z"),
+                        release("v2.0", "2026-11-24T12:00:00Z"),
+                        release("v1.9", "2026-11-24T08:00:00Z")));
+        DailyRun day2 = runOn(DAY2);
+        Introduction line = intro(day2, "octo/cat", IntroVolume.LINE);
+        step.run(day2.getId());
+
+        assertThat(reload(first).getNewReleaseTag()).as("직전 상세 수집이 없으면 null").isNull();
+        assertThat(reload(line).getNewReleaseTag()).isEqualTo("v2.0");
+    }
+
+    @Test
+    void 직전_상세_수집_뒤_새_정식_릴리스가_없거나_오늘_수집이_실패하면_새_릴리스_태그는_null이다() {
+        FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
+        FakeGitHubClient.RepoState dog = gitHub.repo("octo/dog");
+        cat.releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
+        dog.releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
+        DailyRun day1 = runOn(DAY1);
+        intro(day1, "octo/cat", IntroVolume.FULL);
+        intro(day1, "octo/dog", IntroVolume.FULL);
+        step.run(day1.getId());
+
+        cat.releases.add(0, prerelease("v2.0.0-rc1", "2026-11-24T12:00:00Z"));
+        dog.releases.add(0, release("v2.0.0", "2026-11-24T12:00:00Z"));
+        dog.readme = null;
+        DailyRun day2 = runOn(DAY2);
+        Introduction catLine = intro(day2, "octo/cat", IntroVolume.LINE);
+        Introduction dogLine = intro(day2, "octo/dog", IntroVolume.LINE);
+        step.run(day2.getId());
+
+        assertThat(reload(catLine).getNewReleaseTag()).isNull();
+        assertThat(reload(dogLine).getNewReleaseTag()).isNull();
+        assertThat(reload(dogLine).getVolume()).isEqualTo(IntroVolume.LINE);
+    }
+
     // ── 인터럽트(앱 종료) ─────────────────────────────────────
 
     @Test

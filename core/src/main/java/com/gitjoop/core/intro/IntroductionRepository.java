@@ -4,6 +4,7 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +26,20 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     List<IntroCount> countByRunIds(@Param("runIds") Collection<Long> runIds);
 
     boolean existsByRun(DailyRun run);
+
+    default List<LastIntroDate> findLastPublicIntroDates(Collection<Long> repoIds, LocalDate before) {
+        return findLastIntroDates(
+                repoIds, before, DailyRunRepository.PUBLIC_STATUS, List.of(EntryKind.FIRST, EntryKind.RETURNED));
+    }
+
+    @Query("select new com.gitjoop.core.intro.LastIntroDate(i.repo.id, max(i.run.runDate)) from Introduction i"
+            + " where i.repo.id in :repoIds and i.run.status = :status and i.run.runDate < :before"
+            + " and i.entryKind in :kinds group by i.repo.id")
+    List<LastIntroDate> findLastIntroDates(
+            @Param("repoIds") Collection<Long> repoIds,
+            @Param("before") LocalDate before,
+            @Param("status") DailyRunStatus status,
+            @Param("kinds") Collection<EntryKind> kinds);
 
     @Query("select i from Introduction i join fetch i.repo where i.run = :run and i.repo = :repo order by i.rank")
     List<Introduction> findOfRunForRepo(@Param("run") DailyRun run, @Param("repo") Repo repo);

@@ -6,5 +6,6 @@ public enum AnalysisStatus {
     DONE,
     FAILED,
     DEADLINE_PASSED,
-    COST_LIMIT
+    COST_LIMIT,
+    NO_CHANGE
 }
