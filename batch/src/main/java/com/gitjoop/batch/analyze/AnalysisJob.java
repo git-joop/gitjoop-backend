@@ -1,5 +1,26 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.core.intro.IntroVolume;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
-record AnalysisJob(long introId, String fullName, LlmRequest request, Set<String> allowedEvidenceIds) {}
+record AnalysisJob(
+        long introId,
+        String fullName,
+        LlmRequest request,
+        Set<String> allowedEvidenceIds,
+        IntroVolume format,
+        @Nullable String oneLiner) {
+
+    AnalysisJob(long introId, String fullName, LlmRequest request, Set<String> allowedEvidenceIds) {
+        this(introId, fullName, request, allowedEvidenceIds, IntroVolume.FULL, null);
+    }
+
+    boolean returning() {
+        return format == IntroVolume.RETURN;
+    }
+
+    AnalysisVerdict judge(LlmResponse response) {
+        return returning() ? AnalysisVerdict.judgeReturn(response) : AnalysisVerdict.judge(response);
+    }
+}

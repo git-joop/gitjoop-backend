@@ -77,10 +77,15 @@ public record AnalysisOutput(
         } catch (DetailFormatException e) {
             return Read.fail("detail 형식이 아님 (" + e.getMessage() + ")");
         }
+        return Read.ok(new AnalysisOutput(hook, oneLiner, easy, reason(root), evidenceIds(root), detail));
+    }
+
+    static @Nullable String reason(JsonNode root) {
         String reason = string(root, "reason");
-        if (reason != null && reason.isBlank()) {
-            reason = null;
-        }
+        return reason == null || reason.isBlank() ? null : reason;
+    }
+
+    static List<String> evidenceIds(JsonNode root) {
         List<String> ids = new ArrayList<>();
         JsonNode idsNode = root.get("evidenceIds");
         if (idsNode != null && idsNode.isArray()) {
@@ -90,15 +95,19 @@ public record AnalysisOutput(
                 }
             }
         }
-        return Read.ok(new AnalysisOutput(hook, oneLiner, easy, reason, ids, detail));
+        return ids;
     }
 
-    public List<String> evidenceIdsWithin(Set<String> allowed) {
+    static List<String> within(List<String> evidenceIds, Set<String> allowed) {
         return evidenceIds.stream()
                 .map(String::strip)
                 .filter(allowed::contains)
                 .distinct()
                 .toList();
+    }
+
+    public List<String> evidenceIdsWithin(Set<String> allowed) {
+        return within(evidenceIds, allowed);
     }
 
     public DetailDoc detailWithin(Set<String> allowedEvidenceIds) {
@@ -239,7 +248,7 @@ public record AnalysisOutput(
         return JSON.writeValueAsString(values);
     }
 
-    private static @Nullable String string(JsonNode root, String field) {
+    static @Nullable String string(JsonNode root, String field) {
         JsonNode node = root.get(field);
         return node != null && node.isString() ? node.asString() : null;
     }

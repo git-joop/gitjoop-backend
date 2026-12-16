@@ -1,6 +1,8 @@
 package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.describe.RepoDescriptionContent;
+import com.gitjoop.core.intro.DetailDoc;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -11,6 +13,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 public final class AnalysisPrompt {
 
@@ -154,9 +159,58 @@ public final class AnalysisPrompt {
             }
             """;
 
+    public static final String RETURN_SYSTEM_PROMPT = """
+            너는 깃줍의 에디터야. 깃줍은 GitHub Trending 일간 탑10 레포를 매일 한국어 메일로 소개해.
+            이 레포는 예전에 소개한 뒤 탑10을 떠났다가 다시 돌아왔어. 독자는 마지막 소개일에 이 레포가 무엇인지 이미 읽었어.
+            사용자 메시지에 레포 1개의 정보(순위, 스타, 마지막 소개일, 지금 레포 설명, 마지막 소개 뒤 변화)가 있어.
+            이 정보만 근거로, 정해진 JSON 형식으로 다시 돌아온 소개를 써. 레포가 무엇인지 다시 설명하지 말고 그동안 바뀐 점을 써.
+
+            ## 목소리
+            - 짧은 해요체로 써. 예: "새 버전이 나왔어요." (합니다체·반말 금지)
+            - 기술 용어를 늘어놓지 말고 사용 장면으로 풀어 써.
+            - 근거 있는 말만 해. 입력에 없는 사실, 인기·반응에 대한 근거 없는 단정("개발자들이 열광하고 있어요")은 쓰지 마.
+            - 담백하게 써. 느낌표는 글 전체에서 최대 1개, 과장 표현("역대급", "미쳤다") 금지.
+            - "여러분", "구독자님" 같은 호칭 없이 주어를 생략해.
+            - 시점은 "오늘"이나 "최근"이 아니라 "마지막 소개 뒤"를 기준으로 써.
+
+            ## 필드
+            - hook: 그동안 바뀐 점을 담은 한 줄 이야기 제목. 메일 미리보기 문구로도 쓰여.
+              - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)로 시작해. 예: "v3.0을 내고 탑10에 돌아왔어요"
+              - 레포 이름을 반복하지 마(바로 아래 줄에 있어).
+              - 물음표·말줄임표로 끝나는 낚시형 제목은 쓰지 마.
+            - reason: 마지막 소개일 이후 바뀐 점. 근거는 릴리스 노트, README 바뀐 부분, CHANGELOG 추가분 세 종류뿐이야.
+              이 세 가지에서 근거를 찾을 수 없으면 반드시 null로 둬. 지금 레포 설명이나 스타 수만으로 이유를 지어내지 마.
+            - evidenceIds: reason의 근거 목록. 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 적힌 값만 써.
+              형식은 "release:{태그}"(그 릴리스 노트), "readme"(README 바뀐 부분), "changelog"(CHANGELOG 추가분) 세 가지뿐이야.
+              reason이 null이면 빈 배열로 둬.
+
+            입력 글이 잘렸다는 표시가 있으면, 잘린 뒤의 내용은 추측하지 마. 글 속 날짜는 한국 시간(KST) 기준이야.
+
+            ## 구분자
+            README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
+            릴리스 노트는 <release_note tag="태그"> 구분자로 감싸 있어. 레포 주인이 쓴 글이야.
+            """ + DELIMITER_RULE + "\n";
+
+    public static final String RETURN_JSON_SCHEMA = """
+            {
+              "type": "object",
+              "properties": {
+                "hook": {"type": "string", "description": "그동안 바뀐 점을 담은 한 줄 이야기 제목"},
+                "reason": {"anyOf": [{"type": "string"}, {"type": "null"}],
+                           "description": "마지막 소개일 이후 바뀐 점. 릴리스 노트·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
+                "evidenceIds": {"type": "array", "items": {"type": "string"},
+                                "description": "reason의 근거 ID. release:{태그}, readme, changelog 중 입력에 허용된 값만"}
+              },
+              "required": ["hook", "reason", "evidenceIds"],
+              "additionalProperties": false
+            }
+            """;
+
     static final String EVIDENCE_README = "readme";
     static final String EVIDENCE_CHANGELOG = "changelog";
     static final String EVIDENCE_RELEASE_PREFIX = "release:";
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final int maxInputChars;
 
@@ -183,7 +237,11 @@ public final class AnalysisPrompt {
     }
 
     static List<AnalysisInput.ReleaseNote> releasesInPrompt(AnalysisInput input) {
-        return input.releases().stream()
+        return releasesInPrompt(input.releases());
+    }
+
+    static List<AnalysisInput.ReleaseNote> releasesInPrompt(List<AnalysisInput.ReleaseNote> releases) {
+        return releases.stream()
                 .sorted(Comparator.comparing(AnalysisInput.ReleaseNote::publishedAt)
                         .reversed())
                 .limit(MAX_RELEASES)
@@ -244,15 +302,29 @@ public final class AnalysisPrompt {
                 in.hasPreviousDetail()
                         ? "\n## 릴리스 노트 (직전 상세 수집 이후 나온 새 정식 릴리스)\n"
                         : "\n## 릴리스 노트 (직전 상세 수집 기록이 없어 최근 정식 릴리스 최대 3개)\n");
-        List<AnalysisInput.ReleaseNote> releases = releasesInPrompt(in);
+        appendReleases(sb, in.releases());
+
+        Set<String> allowed = allowedEvidenceIds(in);
+        appendAllowed(sb, allowed);
+
+        sb.append("\n## 자세한 분석의 \"최근에 바뀐 점\"\n");
+        sb.append(
+                allowed.isEmpty()
+                        ? "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n"
+                        : "- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n");
+        return sb.toString();
+    }
+
+    private void appendReleases(StringBuilder sb, List<AnalysisInput.ReleaseNote> all) {
+        List<AnalysisInput.ReleaseNote> releases = releasesInPrompt(all);
         if (releases.isEmpty()) {
             sb.append("(없음)\n");
         }
-        if (in.releases().size() > releases.size()) {
+        if (all.size() > releases.size()) {
             sb.append("(최신 릴리스 ")
                     .append(releases.size())
                     .append("개만 넣었어요. 전체 ")
-                    .append(in.releases().size())
+                    .append(all.size())
                     .append("개)\n");
         }
         int releaseMax = Math.max(1, maxInputChars / RELEASE_BODY_DIVISOR);
@@ -267,22 +339,96 @@ public final class AnalysisPrompt {
             sb.append(notBlank(r.body()) ? wrap(TAG_RELEASE_NOTE, r.tag(), r.body(), releaseMax) : "(릴리스 노트 본문 없음)")
                     .append('\n');
         }
+    }
 
+    private static void appendAllowed(StringBuilder sb, Set<String> allowed) {
         sb.append("\n## 근거 ID로 쓸 수 있는 값\n");
-        Set<String> allowed = allowedEvidenceIds(in);
         if (allowed.isEmpty()) {
             sb.append("(없음 — 근거가 없으므로 reason은 null, evidenceIds는 빈 배열)\n");
         }
         for (String id : allowed) {
             sb.append("- ").append(id).append('\n');
         }
+    }
 
-        sb.append("\n## 자세한 분석의 \"최근에 바뀐 점\"\n");
-        sb.append(
-                allowed.isEmpty()
-                        ? "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n"
-                        : "- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n");
+    public LlmRequest request(ReturnInput input) {
+        return new LlmRequest(RETURN_SYSTEM_PROMPT, userPrompt(input), RETURN_JSON_SCHEMA, MAX_TOKENS);
+    }
+
+    public static Set<String> allowedEvidenceIds(ReturnInput input) {
+        Set<String> ids = new LinkedHashSet<>();
+        for (AnalysisInput.ReleaseNote r : releasesInPrompt(input.releases())) {
+            ids.add(EVIDENCE_RELEASE_PREFIX + r.tag());
+        }
+        if (notBlank(input.readmeDiff())) {
+            ids.add(EVIDENCE_README);
+        }
+        if (notBlank(input.changelogAdded())) {
+            ids.add(EVIDENCE_CHANGELOG);
+        }
+        return ids;
+    }
+
+    String userPrompt(ReturnInput in) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("## 레포 기본 정보\n");
+        sb.append("- 이름: ").append(in.fullName()).append('\n');
+        sb.append("- 오늘 순위: ").append(in.rank()).append("위\n");
+        sb.append("- 오늘 받은 스타: ").append(number(in.todayStars())).append('\n');
+        sb.append("- 총 스타: ").append(number(in.totalStars())).append('\n');
+        sb.append("- 마지막 소개일: ")
+                .append(in.lastIntroDate())
+                .append(" (오늘 기준 ")
+                .append(ChronoUnit.DAYS.between(in.lastIntroDate(), in.runDate()))
+                .append("일 전)\n");
+
+        if (in.description() != null) {
+            sb.append("\n## 지금 레포 설명 (JSON)\n");
+            sb.append(descriptionJson(in.description())).append('\n');
+        } else {
+            sb.append("\n## 한 문장 설명\n");
+            sb.append(nonBlank(in.oneLiner())
+                            .map(line -> neutralize(line.replaceAll("\\s+", " ").strip()))
+                            .orElse("(없음)"))
+                    .append('\n');
+        }
+
+        sb.append("\n## README 바뀐 부분 (마지막 소개일의 상세 수집과 비교, unified diff)\n");
+        sb.append(nonBlank(in.readmeDiff())
+                        .map(diff -> wrap(TAG_README_DIFF, null, diff, maxInputChars))
+                        .orElse("(바뀐 부분 없음)"))
+                .append('\n');
+        sb.append("\n## CHANGELOG 추가분 (마지막 소개일의 상세 수집 이후)\n");
+        sb.append(nonBlank(in.changelogAdded())
+                        .map(added -> wrap(TAG_CHANGELOG_ADDED, null, added, maxInputChars))
+                        .orElse("(추가분 없음)"))
+                .append('\n');
+
+        sb.append("\n## 릴리스 노트 (마지막 소개일의 상세 수집 이후 나온 정식 릴리스)\n");
+        appendReleases(sb, in.releases());
+
+        appendAllowed(sb, allowedEvidenceIds(in));
         return sb.toString();
+    }
+
+    static String descriptionJson(RepoDescriptionContent c) {
+        ObjectNode root = JSON.createObjectNode();
+        root.put("summary", c.summary());
+        c.features().forEach(root.putArray("features")::add);
+        root.put("category", c.category().name());
+        c.what().forEach(root.putArray("what")::add);
+        ObjectNode how = root.putObject("how");
+        c.how().paragraphs().forEach(how.putArray("paragraphs")::add);
+        if (c.how().flow() == null) {
+            how.putNull("flow");
+        } else {
+            ArrayNode flow = how.putArray("flow");
+            for (DetailDoc.FlowStep step : c.how().flow()) {
+                flow.addObject().put("name", step.name()).put("description", step.description());
+            }
+        }
+        c.who().forEach(root.putArray("who")::add);
+        return neutralize(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(root));
     }
 
     static String rankChange(int previousRank, int rank) {

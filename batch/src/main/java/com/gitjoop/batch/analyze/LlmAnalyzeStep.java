@@ -93,6 +93,7 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     }
 
     private void runWithCutoff(long runId, @Nullable Instant deadline) {
+        settleUnchangedReturns(runId);
         if (passed(deadline)) {
             int n = writer.sweepDeadlinePassed(runId);
             log.info("07:50 마감 이후라 AI를 부르지 않고 {}개를 짧은 소개로 바꿨습니다 (run {})", n, runId);
@@ -107,6 +108,22 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         Execution execution = new Execution(runId, deadline, costs.spentInDb(runId));
         execution.run(jobs);
         costs.alertIfOverLimit(runId, execution.spent());
+    }
+
+    private void settleUnchangedReturns(long runId) {
+        int settled = 0;
+        for (AnalysisInputLoader.Unchanged unchanged : inputs.unchangedReturns(runId)) {
+            try {
+                if (writer.saveNoChange(unchanged)) {
+                    settled++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("변화 없는 다시 돌아온 레포 저장 중 오류 {}: {}", unchanged.fullName(), e.toString());
+            }
+        }
+        if (settled > 0) {
+            log.info("마지막 소개 뒤 변화가 없는 다시 돌아온 레포 {}개는 AI를 부르지 않았습니다 (run {})", settled, runId);
+        }
     }
 
     private final class Execution {
@@ -276,8 +293,9 @@ public class LlmAnalyzeStep implements AnalyzeStep {
                 writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
                 return;
             }
-            switch (AnalysisVerdict.judge(response)) {
+            switch (job.judge(response)) {
                 case AnalysisVerdict.Full full -> writer.saveFull(job, full.output(), usage);
+                case AnalysisVerdict.Returned returned -> writer.saveReturn(job, returned.output(), usage);
                 case AnalysisVerdict.Failed failed -> {
                     log.warn("AI 실패로 짧은 소개로 저장합니다 {}: {}", job.fullName(), failed.reason());
                     writer.toAiFailed(job, failed.reason(), usage);

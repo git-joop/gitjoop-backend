@@ -20,6 +20,7 @@ public enum AdminNotice {
     REANALYZE_BATCH_RUNNING("이 날짜 배치가 돌고 있어 실행하지 않았어요.", false),
     REANALYZE_NOT_ALLOWED("발송이 끝난 날(발송 끝·발송 놓침)만 다시 분석할 수 있어요.", false),
     REANALYZE_NO_DETAIL("그날 상세 수집이 실패해 다시 분석할 수 없어요.", false),
+    REANALYZE_NOT_ANALYZABLE("AI 분석 대상이 아니에요(계속 있는 레포, 변화 없는 다시 돌아온 레포).", false),
     PREVIEW_SENT("운영자 주소로 미리보기 메일을 보냈어요.", true),
     PREVIEW_NOT_PREPARED("메일 준비가 끝나지 않은 날이에요.", false),
     PREVIEW_FAILED("미리보기 메일을 보내지 못했어요.", false),
@@ -70,6 +71,7 @@ public enum AdminNotice {
             case BATCH_RUNNING -> REANALYZE_BATCH_RUNNING;
             case NOT_ALLOWED_STATUS -> REANALYZE_NOT_ALLOWED;
             case NO_DETAIL -> REANALYZE_NO_DETAIL;
+            case NOT_ANALYZABLE -> REANALYZE_NOT_ANALYZABLE;
             case NOT_FOUND -> throw notFound(result);
         };
     }

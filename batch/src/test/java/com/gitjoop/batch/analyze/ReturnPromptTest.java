@@ -1,0 +1,83 @@
+package com.gitjoop.batch.analyze;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** BE-080: 다시 돌아온 소개 형식의 입력·출력 (02-architecture.md §2.5 "4단계 다시 돌아온 소개"). */
+class ReturnPromptTest {
+
+    static ReturnInput input(String oneLiner, String readmeDiff, List<AnalysisInput.ReleaseNote> releases) {
+        return new ReturnInput(
+                "octo/cat",
+                LocalDate.of(2026, 12, 13),
+                3,
+                321,
+                54_321,
+                LocalDate.of(2026, 12, 1),
+                null,
+                oneLiner,
+                readmeDiff,
+                null,
+                releases);
+    }
+
+    @Test
+    void 레포_설명이_없으면_한_문장_설명을_넣고_그것도_없으면_없음이다() {
+        AnalysisPrompt prompt = new AnalysisPrompt(20_000);
+
+        String withLine = prompt.userPrompt(input("회의록을\n정리해요", "+새 줄", List.of()));
+        String without = prompt.userPrompt(input(null, "+새 줄", List.of()));
+
+        assertThat(withLine)
+                .contains(
+                        "- 이름: octo/cat\n",
+                        "- 오늘 순위: 3위\n",
+                        "- 오늘 받은 스타: 321\n",
+                        "- 총 스타: 54,321\n",
+                        "- 마지막 소개일: 2026-12-01 (오늘 기준 12일 전)\n",
+                        "## 한 문장 설명\n회의록을 정리해요\n",
+                        "## CHANGELOG 추가분 (마지막 소개일의 상세 수집 이후)\n(추가분 없음)",
+                        "## 릴리스 노트 (마지막 소개일의 상세 수집 이후 나온 정식 릴리스)\n(없음)",
+                        "## 근거 ID로 쓸 수 있는 값\n- readme\n")
+                .doesNotContain("지금 레포 설명", "직전 순위", "## README\n");
+        assertThat(without).contains("## 한 문장 설명\n(없음)\n");
+    }
+
+    @Test
+    void 릴리스는_최신_5개만_넣고_근거도_그_5개만_허용한다() {
+        List<AnalysisInput.ReleaseNote> releases = List.of(
+                note("v1", "2026-12-02"),
+                note("v2", "2026-12-03"),
+                note("v3", "2026-12-04"),
+                note("v4", "2026-12-05"),
+                note("v5", "2026-12-06"),
+                note("v6", "2026-12-07"));
+
+        ReturnInput in = input(null, null, releases);
+
+        assertThat(AnalysisPrompt.allowedEvidenceIds(in))
+                .containsExactly("release:v6", "release:v5", "release:v4", "release:v3", "release:v2");
+        assertThat(new AnalysisPrompt(20_000).userPrompt(in)).contains("(최신 릴리스 5개만 넣었어요. 전체 6개)");
+    }
+
+    @Test
+    void 출력은_hook이_문자열이면_읽고_reason과_근거는_없어도_된다() {
+        assertThat(ReturnOutput.read("{\"hook\":\"돌아왔어요\"}").output())
+                .isEqualTo(new ReturnOutput("돌아왔어요", null, List.of()));
+        assertThat(ReturnOutput.read("{\"hook\":\"h\",\"reason\":\" \",\"evidenceIds\":[\"readme\",3]}")
+                        .output())
+                .isEqualTo(new ReturnOutput("h", null, List.of("readme")));
+        assertThat(ReturnOutput.read("").failure()).isEqualTo("본문이 비어 있음");
+        assertThat(ReturnOutput.read("{\"reason\":\"r\"}").failure()).isEqualTo("문자열 필드가 없음 (hook)");
+        assertThat(ReturnOutput.read("\"hook\"").failure()).isEqualTo("JSON 객체가 아님");
+        assertThat(ReturnOutput.read("hook:").failure()).startsWith("JSON이 아님 (");
+    }
+
+    static AnalysisInput.ReleaseNote note(String tag, String date) {
+        return new AnalysisInput.ReleaseNote(tag, tag, Instant.parse(date + "T00:00:00Z"), tag + " 노트");
+    }
+}
