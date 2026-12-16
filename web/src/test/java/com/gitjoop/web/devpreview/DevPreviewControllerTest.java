@@ -230,7 +230,7 @@ class DevPreviewControllerTest {
             case "admin/run?running" -> "<meta http-equiv=\"refresh\" content=\"10\">";
             case "admin/run?none" -> "이 날짜에는 배치 기록이 없어요.";
             case "admin/input?default" -> "지금 설정으로 다시 만든 입력이에요.";
-            case "admin/input?none" -> "그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.";
+            case "admin/input?none" -> "AI에 넘긴 입력이 없어요(그날 상세 수집 실패, 계속 있는 레포, 변화 없는 다시 돌아온 레포).";
             case "admin/settings?production", "admin/settings?development" ->
                 "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.";
             case "admin/confirm?default" -> "운영 앱이고 미리보기 모드가 꺼져 있어요.";

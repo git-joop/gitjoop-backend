@@ -31,7 +31,8 @@
         <th:block th:fragment="summary-head-cells">
         <th scope="col">상태</th>
         <th scope="col">수집</th>
-        <th scope="col">전체/짧은 소개</th>
+        <th scope="col">새로 들어온 레포</th>
+        <th scope="col">계속 있는 레포</th>
         <th scope="col">짧은 소개 사유</th>
         <th scope="col">AI 비용</th>
         <th scope="col">발송</th>
@@ -46,7 +47,9 @@
                 <span class="running" th:if="${row.running}">실행 중</span>
             </td>
             <td th:text="${row.collectSummary}">성공 (25개)</td>
-            <td class="num" th:text="|${row.fullCount} / ${row.shortCount}|">7 / 3</td>
+            <td class="num"
+                th:text="|새 ${row.newCount} (전체 ${row.fullCount} · 다시 돌아온 ${row.returnCount} · 짧은 ${row.shortCount})|">새 10 (전체 7 · 다시 돌아온 2 · 짧은 3)</td>
+            <td class="num" th:text="|계속 ${row.stayCount}|">계속 15</td>
             <td th:text="${row.shortReasons}">AI 실패 1</td>
             <td class="num" th:text="${row.aiCost}">$1.23</td>
             <td th:text="${row.sendSummary}">구독자 12통 보냄</td>

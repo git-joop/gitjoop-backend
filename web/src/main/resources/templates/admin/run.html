@@ -34,7 +34,9 @@
                 <tr>
                     <th scope="col">순위</th>
                     <th scope="col">레포</th>
+                    <th scope="col">구분</th>
                     <th scope="col">분량</th>
+                    <th scope="col">AI를 부르지 않은 이유</th>
                     <th scope="col">짧은 소개 사유</th>
                     <th scope="col">비용</th>
                     <th scope="col">분석 시각</th>
@@ -46,7 +48,9 @@
                 <tr class="repo" th:id="${repo.anchorId}">
                     <td class="num" th:text="${repo.rankLabel}">1위</td>
                     <td><a th:href="${repo.githubUrl}" th:text="${repo.fullName}">owner/name</a></td>
+                    <td th:text="${repo.kindLabel}">새로 들어온</td>
                     <td th:text="${repo.volumeLabel}">전체 소개</td>
+                    <td><span class="text-muted" th:if="${repo.skipLabel != null}" th:text="${repo.skipLabel}">변화 없음</span></td>
                     <td>
                         <span th:text="${repo.shortReasonLabel}">AI 실패</span>
                         <span class="reason-detail" th:if="${repo.shortReasonDetail != null}"
@@ -62,7 +66,7 @@
                     </td>
                 </tr>
                 <tr class="repo-detail">
-                    <td colspan="8">
+                    <td colspan="10">
                         <details>
                             <summary>AI 원본 출력·실패 이유</summary>
                             <h3>AI 원본 출력</h3>

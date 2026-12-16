@@ -91,6 +91,7 @@ thead th { background: var(--admin-table-head-bg); white-space: nowrap; }
 tr.is-running td { background: var(--admin-running-row-bg); }
 
 .alerts { margin: 0; padding-left: 16px; }
+.text-muted { color: var(--admin-text-muted); }
 .reason-detail { display: block; color: var(--admin-text-muted); font-size: 12px; }
 
 .repo-detail td { background: var(--admin-surface); }

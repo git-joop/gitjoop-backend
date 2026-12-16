@@ -14,7 +14,7 @@
         <h2>사용자 프롬프트</h2>
         <pre class="prompt" th:text="${input.userPrompt}">사용자 프롬프트</pre>
     </th:block>
-    <p class="empty" th:unless="${input.hasPrompt}">그날 상세 수집이 실패해 AI에 넘긴 입력이 없어요.</p>
+    <p class="empty" th:unless="${input.hasPrompt}">AI에 넘긴 입력이 없어요(그날 상세 수집 실패, 계속 있는 레포, 변화 없는 다시 돌아온 레포).</p>
 </main>
 </body>
 </html>
