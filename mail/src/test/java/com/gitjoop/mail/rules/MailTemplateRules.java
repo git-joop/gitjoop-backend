@@ -19,7 +19,7 @@ import org.jsoup.nodes.Range;
 import org.jsoup.parser.Parser;
 
 /**
- * 메일 템플릿 검사 (06-code-rules.md §4: FS-1, FS-3, FS-4, FS-6, FS-7, W-1, W-2, W-3, M-1). 검사마다 파일 하나({@code
+ * 메일 템플릿 검사 (06-code-rules.md §4: FS-1, FS-3, FS-4, FS-6, FS-7, W-1, W-2, W-3, W-5, M-1). 검사마다 파일 하나({@code
  * templates/} 아래 경로)와 그 내용을 받아 위반 메시지 목록을 돌려준다.
  */
 final class MailTemplateRules {
@@ -43,6 +43,12 @@ final class MailTemplateRules {
             + " 메일은 theme.light['토큰']을 쓰세요. (design/06-code-rules.md W-3)";
     static final String M1 =
             "[M-1] 메일에는 SVG·웹 글꼴·<style>·<link>를 쓰지 않습니다. 그림은 PNG, 스타일은 인라인입니다." + " (design/06-code-rules.md M-1)";
+
+    static final String W5 = "[W-5] 브랜드 그림 주소는 fragments/mascot.html·로고 조각·head 조각(메일은 메일 그림 조각)에서만 만들고,"
+            + " 페이지는 자리 이름만 넘깁니다. 파일은 static/brand/에 있어야 하고, 웹 그림은 /brand/svg/의 SVG입니다."
+            + " (design/06-code-rules.md W-5)";
+    /** W-5: {@code brand/} 주소를 만들어도 되는 메일 그림 조각(로고·머리 표정·순위 옆 표정). FE-029가 한 파일로 골랐다. */
+    static final Set<String> BRAND_FRAGMENTS = Set.of("mail/fragments/images.html");
 
     static final Pattern COMMENT = Pattern.compile("(?s)<!--.*?-->");
     static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])");
@@ -263,6 +269,15 @@ final class MailTemplateRules {
         String text = withoutComments(content);
         HEX_COLOR.matcher(text).results().forEach(r -> out.add(at(W3, path + " (" + r.group() + ")")));
         COLOR_FUNCTION.matcher(text).results().forEach(r -> out.add(at(W3, path + " (" + r.group() + "…)")));
+        return out;
+    }
+
+    /** W-5 ①: {@code brand/} 주소 글자는 {@link #BRAND_FRAGMENTS}에만 있다. */
+    static List<String> w5(String path, String content) {
+        List<String> out = new ArrayList<>();
+        if (!BRAND_FRAGMENTS.contains(path) && withoutComments(content).contains("brand/")) {
+            out.add(at(W5, path + " (brand/ 주소는 " + BRAND_FRAGMENTS + "에만)"));
+        }
         return out;
     }
 

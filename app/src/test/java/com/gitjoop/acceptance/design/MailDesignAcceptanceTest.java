@@ -125,14 +125,14 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
         Element logo = dailyImages.get(0);
         assertThat(logo.attr("src")).as("[기준7] 정기 메일 첫 그림 = 로고").isEqualTo(PNG_PREFIX + "logo-horizontal-2x.png");
         assertThat(logo.attr("alt")).isEqualTo("깃줍");
-        assertThat(logo.attr("width")).isEqualTo("139");
-        assertThat(logo.attr("height")).isEqualTo("60");
+        assertThat(logo.attr("width")).isEqualTo("105");
+        assertThat(logo.attr("height")).isEqualTo("40");
         Element sleepy = dailyImages.get(1);
-        assertThat(sleepy.attr("src")).as("[기준7] 정기 메일 머리 졸린 얼굴").isEqualTo(PNG_PREFIX + "mole-face-sleepy-240.png");
+        assertThat(sleepy.attr("src")).as("[기준7] 정기 메일 머리 졸린 얼굴").isEqualTo(PNG_PREFIX + "mole-04-sleepy-160.png");
         assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
-        assertThat(sleepy.attr("width")).isEqualTo("60");
-        assertThat(sleepy.attr("height")).isEqualTo("60");
-        assertThat(daily.select("img[src$=mole-face-sleepy-240.png]"))
+        assertThat(sleepy.attr("width")).isEqualTo("80");
+        assertThat(sleepy.attr("height")).isEqualTo("80");
+        assertThat(daily.select("img[src$=mole-04-sleepy-160.png]"))
                 .as("[기준7] 졸린 얼굴은 머리에만")
                 .hasSize(1);
         assertThat(dailyImages.subList(2, dailyImages.size()))
@@ -140,7 +140,7 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
                 .hasSize(10)
                 .allSatisfy(img -> {
                     assertThat(img.attr("src"))
-                            .matches(Pattern.quote(PNG_PREFIX) + "mole-face-(happy|surprised|basic)-240\\.png");
+                            .matches(Pattern.quote(PNG_PREFIX) + "mole-(09-cheering|03-surprised|01-basic)-80\\.png");
                     assertThat(img.attr("width")).isEqualTo("40");
                     assertThat(img.attr("height")).isEqualTo("40");
                 });
@@ -151,8 +151,8 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
                 .satisfies(img -> {
                     assertThat(img.attr("src")).isEqualTo(PNG_PREFIX + "logo-horizontal-2x.png");
                     assertThat(img.attr("alt")).isEqualTo("깃줍");
-                    assertThat(img.attr("width")).isEqualTo("139");
-                    assertThat(img.attr("height")).isEqualTo("60");
+                    assertThat(img.attr("width")).isEqualTo("105");
+                    assertThat(img.attr("height")).isEqualTo("40");
                 });
     }
 

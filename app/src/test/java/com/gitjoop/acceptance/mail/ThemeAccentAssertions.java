@@ -73,7 +73,7 @@ final class ThemeAccentAssertions {
         Matcher root = LIGHT_ROOT.matcher(home);
         assertThat(root.find()).as("공통 <head>의 :root 블록").isTrue();
         assertThat(root.group(1)).contains("--accent: " + accent + ";").doesNotContain("--accent: " + notAccent + ";");
-        assertThat(home).contains("<picture>").contains("src=\"/brand/svg/logo-horizontal.svg\"");
+        assertThat(home).doesNotContain("<picture>").contains("src=\"/brand/svg/logo-horizontal.svg\"");
 
         String css = mvc.perform(get("/site.css"))
                 .andExpect(status().isOk())

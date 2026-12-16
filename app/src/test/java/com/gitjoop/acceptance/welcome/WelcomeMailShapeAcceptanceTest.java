@@ -109,11 +109,11 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         Element logo = images.get(0);
         assertThat(logo.attr("src")).isEqualTo(PNG_PREFIX + "logo-horizontal-2x.png");
         assertThat(logo.attr("alt")).as("로고 alt = site.name").isEqualTo("깃줍");
-        assertThat(logo.attr("width") + "x" + logo.attr("height")).isEqualTo("139x60");
+        assertThat(logo.attr("width") + "x" + logo.attr("height")).isEqualTo("105x40");
         Element happy = images.get(1);
-        assertThat(happy.attr("src")).isEqualTo(PNG_PREFIX + "mole-face-happy-240.png");
+        assertThat(happy.attr("src")).isEqualTo(PNG_PREFIX + "mole-09-cheering-160.png");
         assertThat(happy.attr("alt")).isEqualTo("환영해요");
-        assertThat(happy.attr("width") + "x" + happy.attr("height")).isEqualTo("60x60");
+        assertThat(happy.attr("width") + "x" + happy.attr("height")).isEqualTo("80x80");
         Element head = logo.closest("td[bgcolor]");
         assertThat(head).as("머리 칸").isNotNull();
         assertThat(happy.closest("td[bgcolor]")).as("웃는 얼굴은 로고와 같은 머리 칸에 있다").isEqualTo(head);
@@ -125,7 +125,7 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
             Element row = name.closest("td").parent();
             Element face = row.selectFirst("> td > img");
             assertThat(face).as("%d위 항목의 표정", rank).isNotNull();
-            assertThat(face.attr("src")).startsWith(PNG_PREFIX + "mole-face-");
+            assertThat(face.attr("src")).startsWith(PNG_PREFIX + "mole-").endsWith("-80.png");
             assertThat(face.attr("width") + "x" + face.attr("height")).isEqualTo("40x40");
         }
     }

@@ -141,6 +141,22 @@ class RenderedMailsTest {
         assertThat(violations).isEmpty();
     }
 
+    /** FE-029: 그린 메일의 그림이 모두 web의 static/brand/에 있는 파일이다(06 W-5 ②). */
+    @Test
+    void W_5_메일_그림_파일이_static_brand에_있다() {
+        List<String> violations = new ArrayList<>();
+        int images = 0;
+        for (Mail mail : renderAll(new RecordingRenderer())) {
+            if (mail.rendered().html() != null) {
+                violations.addAll(
+                        brandFiles(mail.name() + " HTML", mail.rendered().html(), site.baseUrl()));
+                images += Jsoup.parse(mail.rendered().html()).select("img").size();
+            }
+        }
+        assertThat(images).isPositive();
+        assertThat(violations).isEmpty();
+    }
+
     @Test
     void 메일_템플릿을_빠짐없이_그린다() throws IOException {
         RecordingRenderer renderer = new RecordingRenderer();
@@ -157,6 +173,23 @@ class RenderedMailsTest {
 
     static String message(String id, String name, String what, String how) {
         return "[" + id + "] " + name + ": " + what + ". " + how + ". (design/06-code-rules.md " + id + ")";
+    }
+
+    /** 메일 그림 파일이 있는 곳: web 모듈의 정적 파일(메일은 공개 주소에서 web이 내주는 PNG를 부른다, DESIGN §8.1). */
+    static final Path BRAND_STATIC = Path.of("../web/src/main/resources/static");
+
+    /** W-5 ②: {@code <img>}가 가리키는 {@code {publicBaseUrl}/brand/} 파일이 web의 {@code static/brand/}에 있다. */
+    static List<String> brandFiles(String name, String html, String publicBaseUrl) {
+        List<String> out = new ArrayList<>();
+        for (Element img : Jsoup.parse(html).select("img[src]")) {
+            String src = img.attr("src");
+            String path = src.startsWith(publicBaseUrl) ? src.substring(publicBaseUrl.length()) : src;
+            if (path.startsWith("/brand/")
+                    && (path.contains("..") || !Files.isRegularFile(BRAND_STATIC.resolve(path.substring(1))))) {
+                out.add(MailTemplateRules.at(MailTemplateRules.W5, name + " (" + path + " 파일이 static/brand/에 없음)"));
+            }
+        }
+        return out;
     }
 
     /** 메일 HTML: R-2, R-3, R-4(M-2), R-6, R-7, M-1. */
@@ -376,6 +409,25 @@ class RenderedMailsTest {
             assertThat(mail(
                             "<title>[깃줍] 제목</title>",
                             "<img src=\"" + BASE + "/brand/png/logo.png\" alt=\"깃줍\" width=\"80\" height=\"24\">"))
+                    .isEmpty();
+        }
+
+        /** FE-029: 없는 자리 이름이나 지운 옛 파일을 부르면 실패하고 있는 PNG는 통과한다(06 W-5 ②). */
+        @Test
+        void W_5() {
+            for (String file : List.of("mole-13-x-80.png", "mole-face-sleepy-240.png")) {
+                assertThat(brandFiles(
+                                "mail/example", "<img src=\"" + BASE + "/brand/png/" + file + "\" alt=\"x\">", BASE))
+                        .singleElement()
+                        .asString()
+                        .startsWith(MailTemplateRules.W5)
+                        .contains(file);
+            }
+            assertThat(brandFiles(
+                            "mail/example",
+                            "<img src=\"" + BASE + "/brand/png/mole-04-sleepy-160.png\" alt=\"x\">" + "<img src=\""
+                                    + BASE + "/brand/png/logo-horizontal-2x.png\" alt=\"x\">",
+                            BASE))
                     .isEmpty();
         }
 

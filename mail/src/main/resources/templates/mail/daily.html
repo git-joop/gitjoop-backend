@@ -33,15 +33,11 @@
                     th:attr="bgcolor=${theme.light['surface']}">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
-                      <td align="left" valign="middle" style="padding:0;"><img
-                          th:src="${site.baseUrl + '/brand/png/logo-horizontal-2x.png'}" th:alt="${site.name}" width="139" height="60"
-                          th:style="|display:block;border:0;outline:none;text-decoration:none;width:139px;height:60px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|"></td>
+                      <td align="left" valign="middle" style="padding:0;"><img th:replace="~{mail/fragments/images.html :: logo}"></td>
                       <td align="right" valign="middle" style="padding:0;">
                         <table role="presentation" align="right" cellpadding="0" cellspacing="0" border="0">
                           <tr>
-                            <td style="padding:0;"><img
-                                th:src="${site.baseUrl + '/brand/png/mole-face-sleepy-240.png'}" alt="좋은 아침이에요" width="60" height="60"
-                                th:style="|display:block;border:0;outline:none;text-decoration:none;width:60px;height:60px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|"></td>
+                            <td style="padding:0;"><img th:replace="~{mail/fragments/images.html :: head-face('mole-04-sleepy', '좋은 아침이에요')}"></td>
                           </tr>
                         </table>
                       </td>

@@ -17,7 +17,7 @@
         </section>
 
         <section class="section" th:if="${#lists.isEmpty(archive.items)}">
-            <span th:replace="~{fragments/mascot :: face('basic')}"></span>
+            <span th:replace="~{fragments/mascot :: face('mole-04-sleepy')}"></span>
             <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
             <a class="button" th:href="@{/subscribe}">구독하기</a>
         </section>

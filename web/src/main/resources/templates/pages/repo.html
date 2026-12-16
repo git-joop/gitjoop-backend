@@ -79,7 +79,7 @@
             <h2 class="section__title">깃줍 소개 기록</h2>
             <ul class="intro-log">
                 <li class="intro-log__row" th:each="entry : ${repo.log}">
-                    <span th:replace="~{fragments/mascot :: face-small(${entry.face.webFile}, ${entry.face.mailAlt})}"></span>
+                    <span th:replace="~{fragments/mascot :: face-small(${entry.face.file}, ${entry.face.alt})}"></span>
                     <span class="intro-log__body">
                         <span class="intro-log__date" th:text="${entry.dateLabel}">2026년 12월 9일</span>
                         <span class="intro-log__rank" th:text="${entry.rankLabel}">2위</span>

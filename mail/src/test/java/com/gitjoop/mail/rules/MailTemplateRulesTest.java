@@ -11,7 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * 메일 템플릿 검사 (06-code-rules.md §2.1, §4: FS-1, FS-3, FS-4, FS-6, FS-7, W-1, W-2, W-3, M-1). 실제 파일은 위반이 0이고,
+ * 메일 템플릿 검사 (06-code-rules.md §2.1, §4: FS-1, FS-3, FS-4, FS-6, FS-7, W-1, W-2, W-3, W-5, M-1). 실제 파일은 위반이 0이고,
  * 규칙마다 일부러 어긴 예시가 그 규칙의 메시지로 실패한다(06 §6-3).
  */
 class MailTemplateRulesTest {
@@ -77,6 +77,12 @@ class MailTemplateRulesTest {
     @Test
     void W_3_색_코드와_색_함수가_없다() {
         assertThat(overTemplates(MailTemplateRules::w3)).isEmpty();
+    }
+
+    @Test
+    void W_5_브랜드_그림_주소는_메일_그림_조각에만_있다() {
+        assertThat(overTemplates(MailTemplateRules::w5)).isEmpty();
+        assertThat(MailTemplateRules.templates()).containsAll(MailTemplateRules.BRAND_FRAGMENTS);
     }
 
     @Test
@@ -334,6 +340,29 @@ class MailTemplateRulesTest {
         void FS_1_프로토타입_전용_주석_안의_식도_보고_파서_주석_안의_식은_보지_않는다() {
             failsWith(MailTemplateRules.fs1("mail/x.html", "<!--/*/ <p th:if=\"${a == b}\"></p> /*/-->"), "[FS-1] ");
             assertThat(MailTemplateRules.fs1("mail/x.html", "<!--/* <p th:if=\"${a == b}\"></p> */-->"))
+                    .isEmpty();
+        }
+
+        /** FE-029: 메일 템플릿이 그림 주소를 직접 쓰면 실패하고, 그림 조각에 자리 이름만 넘기면 통과한다(06 W-5 ①). */
+        @Test
+        void W_5() {
+            failsWith(
+                    MailTemplateRules.w5(
+                            "mail/daily.html",
+                            "<img th:src=\"${site.baseUrl + '/brand/png/mole-04-sleepy-160.png'}\" alt=\"x\">"),
+                    MailTemplateRules.W5);
+            failsWith(
+                    MailTemplateRules.w5(
+                            "mail/fragments/cards.html",
+                            "<img th:src=\"${site.baseUrl + '/brand/png/' + card.face.file + '-80.png'}\" alt=\"x\">"),
+                    MailTemplateRules.W5);
+            assertThat(MailTemplateRules.w5(
+                            "mail/daily.html",
+                            "<img th:replace=\"~{mail/fragments/images.html :: head-face('mole-04-sleepy', 'x')}\">"))
+                    .isEmpty();
+            assertThat(MailTemplateRules.w5(
+                            "mail/fragments/images.html",
+                            "<img th:src=\"${site.baseUrl + '/brand/png/' + file + '-80.png'}\" alt=\"x\">"))
                     .isEmpty();
         }
 

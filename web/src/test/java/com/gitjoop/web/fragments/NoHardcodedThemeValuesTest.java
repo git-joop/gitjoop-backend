@@ -163,7 +163,7 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void FE_008_모서리는_radius_변수와_50퍼센트만_미디어_쿼리는_min_width_40em_하나다() throws Exception {
+    void FE_008_모서리는_radius_변수와_50퍼센트만_미디어_쿼리는_min_width_40em과_어두운_화면뿐이다() throws Exception {
         String css = siteCssWithoutComments();
         Matcher radius = Pattern.compile("border-radius\\s*:\\s*([^;}]+)").matcher(css);
         List<String> values = new ArrayList<>();
@@ -179,7 +179,7 @@ class NoHardcodedThemeValuesTest {
                         .map(r -> r.group(1).trim())
                         .distinct()
                         .toList())
-                .containsExactly("(min-width: 40em)");
+                .containsExactlyInAnyOrder("(min-width: 40em)", "(prefers-color-scheme: dark)");
     }
 
     @ParameterizedTest(name = "{0}")

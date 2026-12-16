@@ -53,7 +53,7 @@
                 </ul>
 
                 <div class="empty-state" th:if="${repoArchive.empty}">
-                    <span th:replace="~{fragments/mascot :: face('basic')}"></span>
+                    <span th:replace="~{fragments/mascot :: face('mole-12-empty')}"></span>
                     <p class="empty-state__title">맞는 레포가 없어요</p>
                     <p class="muted">다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.</p>
                 </div>
@@ -68,7 +68,7 @@
             </div>
 
             <div class="empty-state" th:if="${repoArchive.archiveEmpty}">
-                <span th:replace="~{fragments/mascot :: face('basic')}"></span>
+                <span th:replace="~{fragments/mascot :: face('mole-04-sleepy')}"></span>
                 <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
                 <a class="button" th:href="@{/subscribe}">구독하기</a>
             </div>

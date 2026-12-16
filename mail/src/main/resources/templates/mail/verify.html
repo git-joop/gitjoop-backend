@@ -23,9 +23,7 @@
                    th:attr="bgcolor=${theme.light['paper']}">
               <tr>
                 <td th:style="|padding:20px 24px;background-color:${theme.light['surface']};border-radius:12px 12px 0 0;color:${theme.light['text']};|"
-                    th:attr="bgcolor=${theme.light['surface']}"><img
-                    th:src="${site.baseUrl + '/brand/png/logo-horizontal-2x.png'}" th:alt="${site.name}" width="139" height="60"
-                    th:style="|display:block;border:0;outline:none;text-decoration:none;width:139px;height:60px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-muted']};|"></td>
+                    th:attr="bgcolor=${theme.light['surface']}"><img th:replace="~{mail/fragments/images.html :: logo}"></td>
               </tr>
               <tr>
                 <td th:style="|padding:24px;background-color:${theme.light['paper']};border-radius:0 0 12px 12px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"

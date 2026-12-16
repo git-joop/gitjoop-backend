@@ -247,8 +247,8 @@ class RepoPageTest {
             IntroLogView entry = repo.log().get(i);
             Element row = rows.get(i);
             Element face = row.selectFirst("> .mascot.mascot--small > img");
-            assertThat(face.attr("src")).isEqualTo("/brand/svg/" + entry.face().webFile());
-            assertThat(face.attr("alt")).isEqualTo(entry.face().mailAlt());
+            assertThat(face.attr("src")).isEqualTo("/brand/svg/" + entry.face().file() + ".svg");
+            assertThat(face.attr("alt")).isEqualTo(entry.face().alt());
             assertThat(face.attr("width")).isEqualTo("44");
             assertThat(row.selectFirst(".intro-log__date").text()).isEqualTo(entry.dateLabel());
             assertThat(row.selectFirst(".intro-log__rank").text()).isEqualTo(entry.rankLabel());
