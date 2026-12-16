@@ -127,20 +127,19 @@ class BatchStartCheckTest {
             ObjectProvider<IntegrationCheckService> integrationCheck,
             DailyRunTransitions runTransitions) {
         return new DailyBatchRunner(
-                context.getBean(CollectStep.class),
-                context.getBean(SelectStep.class),
-                context.getBean(DetailStep.class),
-                context.getBean(AnalyzeStep.class),
-                context.getBean(PrepareStep.class),
-                context.getBean(SendStep.class),
+                new DailySteps(
+                        context.getBean(CollectStep.class),
+                        context.getBean(SelectStep.class),
+                        context.getBean(DetailStep.class),
+                        context.getBean(AnalyzeStep.class),
+                        context.getBean(PrepareStep.class),
+                        context.getBean(SendStep.class)),
                 runTransitions,
-                context.getBean(OperatorAlertPort.class),
-                context.getBean(RunAlertRepository.class),
+                new DailyRunAlerts(
+                        context.getBean(OperatorAlertPort.class), context.getBean(RunAlertRepository.class), clock),
                 context.getBean(IntroductionRepository.class),
-                clock,
-                context.getBean(GitjoopProperties.class),
-                integrationCheck,
-                executor);
+                new BatchTimeRules(clock, context.getBean(GitjoopProperties.class)),
+                new BatchStartCheck(integrationCheck, executor));
     }
 
     private DailyBatchRunner runnerWith(BatchStartCheckExecutor executor) {
