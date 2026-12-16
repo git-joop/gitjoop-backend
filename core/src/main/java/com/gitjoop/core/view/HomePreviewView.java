@@ -6,8 +6,7 @@ import java.util.List;
 public record HomePreviewView(String dateLabel, String pageUrl, List<RepoCardView> top3) {
 
     public static HomePreviewView from(DigestView digest) {
-        List<RepoCardView> top3 = digest.top10().stream()
-                .filter(card -> card.rank() >= 1 && card.rank() <= 3)
+        List<RepoCardView> top3 = digest.newRepos().stream()
                 .sorted(Comparator.comparingInt(RepoCardView::rank))
                 .limit(3)
                 .toList();

@@ -162,9 +162,9 @@ class PublicDayQueryTest {
                 .singleElement()
                 .satisfies(summary -> {
                     assertThat(summary.introCount()).isEqualTo(2);
-                    assertThat(summary.firstFullName()).isEqualTo("acme/turbo");
-                    assertThat(summary.firstHook()).isEqualTo("먼저 넣은 hook");
-                    assertThat(summary.firstEffectiveVolume()).isEqualTo(IntroVolume.FULL);
+                    assertThat(summary.topNewFullName()).isEqualTo("acme/turbo");
+                    assertThat(summary.topNewHook()).isEqualTo("먼저 넣은 hook");
+                    assertThat(summary.topNewEffectiveVolume()).isEqualTo(IntroVolume.FULL);
                 });
     }
 }

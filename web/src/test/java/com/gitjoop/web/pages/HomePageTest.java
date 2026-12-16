@@ -167,7 +167,7 @@ class HomePageTest {
     void 메일_모양_틀은_머리와_날짜와_1_3위_항목과_전체_보기_링크다() throws Exception {
         Document doc = render("latest");
         DigestView digest = samples.digestFull();
-        List<RepoCardView> top3 = digest.top10().subList(0, 3);
+        List<RepoCardView> top3 = digest.newRepos().subList(0, 3);
         Element frame = one(doc, ".mail-frame");
 
         Element head = one(frame, ".mail-frame__head");
@@ -194,8 +194,8 @@ class HomePageTest {
             assertThat(face.attr("alt")).isEqualTo(card.face().alt());
             Element title = one(item, "a.mail-frame__hook");
             assertThat(title.attr("href")).isEqualTo(card.detailUrl());
-            assertThat(title.text()).isEqualTo(card.hook());
-            assertThat(item.select(".mail-frame__line").text()).isEqualTo(card.oneLiner());
+            assertThat(title.text()).isEqualTo(card.hook() == null ? card.fullName() : card.hook());
+            assertThat(item.select(".mail-frame__line").text()).isEqualTo(card.hook() == null ? "" : card.oneLiner());
         }
         Element more = one(frame, "a.mail-frame__more-link");
         assertThat(more.text()).isEqualTo(digest.dateLabel() + " 메일 전체 보기 →");
@@ -206,16 +206,17 @@ class HomePageTest {
     @Test
     void 표정은_face_값의_웹_파일과_메일과_같은_대체_글이고_hook이_없으면_레포_이름만_쓴다() throws Exception {
         Elements items = render("faces").select(".mail-frame__item");
-        List<RepoCardView> cards = samples.digestFull().top10();
-        List<RepoCardView> expected = List.of(cards.get(0), cards.get(7), cards.get(5));
+        List<RepoCardView> cards = samples.digestFull().newRepos();
+        List<RepoCardView> expected = List.of(
+                cards.get(0), cards.get(3), samples.digestSmall().newRepos().get(2));
         assertThat(items).hasSize(3);
         assertThat(items)
                 .extracting(
                         i -> i.select("img").attr("src") + " " + i.select("img").attr("alt"))
                 .containsExactly(
-                        "/brand/svg/mole-09-cheering.svg 1위",
-                        "/brand/svg/mole-03-surprised.svg 새로 들어온 레포",
-                        "/brand/svg/mole-01-basic.svg 두더지");
+                        "/brand/svg/mole-09-cheering.svg 오늘의 1위",
+                        "/brand/svg/mole-03-surprised.svg 처음 들어온 레포",
+                        "/brand/svg/mole-08-relieved.svg 다시 돌아온 레포");
         RepoCardView shortCard = expected.get(2);
         assertThat(shortCard.hook()).isNull();
         Element shortItem = items.get(2);

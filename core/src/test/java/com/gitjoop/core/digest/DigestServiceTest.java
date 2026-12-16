@@ -39,6 +39,6 @@ class DigestServiceTest {
 
     @Test
     void 미리보기_문구는_그날_Trending_1위_이름으로_만든다() {
-        assertThat(service.build(run(null)).preheader()).isEqualTo("오늘의 1위: octo/cat");
+        assertThat(service.build(run(null)).preheader()).isEqualTo("오늘의 새 레포: octo/cat");
     }
 }

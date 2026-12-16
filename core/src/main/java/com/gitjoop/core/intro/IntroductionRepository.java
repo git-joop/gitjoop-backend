@@ -7,11 +7,15 @@ import com.gitjoop.core.run.DailyRunStatus;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface IntroductionRepository extends JpaRepository<Introduction, Long> {
+
+    List<EntryKind> NEW_ENTRY_KINDS = List.of(EntryKind.FIRST, EntryKind.RETURNED);
 
     @Query("select i from Introduction i join fetch i.repo where i.run = :run order by i.rank")
     List<Introduction> findByRunOrderByRankAsc(@Param("run") DailyRun run);
@@ -28,8 +32,7 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     boolean existsByRun(DailyRun run);
 
     default List<LastIntroDate> findLastPublicIntroDates(Collection<Long> repoIds, LocalDate before) {
-        return findLastIntroDates(
-                repoIds, before, DailyRunRepository.PUBLIC_STATUS, List.of(EntryKind.FIRST, EntryKind.RETURNED));
+        return findLastIntroDates(repoIds, before, DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
     }
 
     @Query("select new com.gitjoop.core.intro.LastIntroDate(i.repo.id, max(i.run.runDate)) from Introduction i"
@@ -45,29 +48,50 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     List<Introduction> findOfRunForRepo(@Param("run") DailyRun run, @Param("repo") Repo repo);
 
     default List<Introduction> findPublicByRepo(Repo repo) {
-        return findByRepoAndRunStatus(repo, DailyRunRepository.PUBLIC_STATUS);
+        return findByRepoAndRunStatus(repo, DailyRunRepository.PUBLIC_STATUS, List.of(EntryKind.values()));
+    }
+
+    default List<Introduction> findPublicNewEntriesByRepo(Repo repo) {
+        return findByRepoAndRunStatus(repo, DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
     }
 
     @Query("select i from Introduction i join fetch i.run r where i.repo = :repo and r.status = :status"
-            + " order by r.runDate desc")
-    List<Introduction> findByRepoAndRunStatus(@Param("repo") Repo repo, @Param("status") DailyRunStatus status);
+            + " and i.entryKind in :kinds order by r.runDate desc")
+    List<Introduction> findByRepoAndRunStatus(
+            @Param("repo") Repo repo,
+            @Param("status") DailyRunStatus status,
+            @Param("kinds") Collection<EntryKind> kinds);
 
     default List<PublicDaySummary> findPublicDaySummaries() {
-        return findDaySummariesByStatus(DailyRunRepository.PUBLIC_STATUS);
+        return findDaySummariesByStatus(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
     }
 
     @Query("""
             select new com.gitjoop.core.intro.PublicDaySummary(
                 r.runDate,
                 (select count(i) from Introduction i where i.run = r),
+                (select count(i) from Introduction i where i.run = r and i.entryKind in :kinds),
                 f.finalVolume, f.volume, f.hook, fr.owner, fr.name,
                 (select e.repo.fullName from TrendingEntry e where e.snapshot.run = r and e.rank = 1))
             from DailyRun r
                 left join Introduction f on f.run = r and f.id =
-                    (select min(i1.id) from Introduction i1 where i1.run = r and i1.rank = 1)
+                    (select min(i1.id) from Introduction i1 where i1.run = r and i1.entryKind in :kinds
+                        and i1.rank = (select min(i2.rank) from Introduction i2
+                            where i2.run = r and i2.entryKind in :kinds))
                 left join f.repo fr
             where r.status = :status
             order by r.runDate desc
             """)
-    List<PublicDaySummary> findDaySummariesByStatus(@Param("status") DailyRunStatus status);
+    List<PublicDaySummary> findDaySummariesByStatus(
+            @Param("status") DailyRunStatus status, @Param("kinds") Collection<EntryKind> kinds);
+
+    default Optional<DailyRun> findLatestPublicRunWithNewEntries() {
+        return findLatestRunsWithKinds(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS, Limit.of(1)).stream()
+                .findFirst();
+    }
+
+    @Query("select r from DailyRun r where r.status = :status and exists (select 1 from Introduction i"
+            + " where i.run = r and i.entryKind in :kinds) order by r.runDate desc")
+    List<DailyRun> findLatestRunsWithKinds(
+            @Param("status") DailyRunStatus status, @Param("kinds") Collection<EntryKind> kinds, Limit limit);
 }

@@ -97,9 +97,14 @@ class RenderedMailsTest {
                 d.subject(),
                 d.preheader(),
                 0,
+                d.countLabel(),
                 List.of(),
+                List.of(),
+                null,
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                0,
+                List.of());
     }
 
     @Test

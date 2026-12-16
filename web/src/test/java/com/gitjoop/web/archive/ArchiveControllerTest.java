@@ -91,7 +91,7 @@ class ArchiveControllerTest {
     }
 
     @Test
-    void 첫_화면_latest는_공개된_날의_1_2_3위_카드와_날짜_제목_주소다() throws Exception {
+    void 첫_화면_latest는_공개된_날의_새로_들어온_레포_3개와_날짜_제목_주소다() throws Exception {
         DigestView digest = samples.digestFull();
         given(archive.latestDigest()).willReturn(Optional.of(digest));
 
@@ -103,18 +103,18 @@ class ArchiveControllerTest {
                 (HomePreviewView) result.getModelAndView().getModel().get("latest");
         assertThat(latest.top3())
                 .containsExactly(
-                        digest.top10().get(0),
-                        digest.top10().get(1),
-                        digest.top10().get(2));
+                        digest.newRepos().get(0),
+                        digest.newRepos().get(1),
+                        digest.newRepos().get(2));
         assertThat(latest.dateLabel()).isEqualTo(digest.dateLabel());
         assertThat(latest.pageUrl()).isEqualTo(digest.pageUrl());
         verify(archive, times(1)).latestDigest();
     }
 
     @Test
-    void 첫_화면_latest는_소개_행이_2개인_날이면_2개다() throws Exception {
+    void 첫_화면_latest는_새로_들어온_레포가_2개인_날이면_2개다() throws Exception {
         DigestView full = samples.digestFull();
-        List<RepoCardView> two = full.top10().subList(0, 2);
+        List<RepoCardView> two = full.newRepos().subList(0, 2);
         DigestView digest = new DigestView(
                 full.date(),
                 full.dateLabel(),
@@ -123,15 +123,20 @@ class ArchiveControllerTest {
                 full.subject(),
                 full.preheader(),
                 two.size(),
+                full.countLabel(),
                 two,
+                List.of(),
+                full.emptyHandedFace(),
                 full.archiveUrl(),
-                full.pageUrl());
+                full.pageUrl(),
+                two.size(),
+                two);
         given(archive.latestDigest()).willReturn(Optional.of(digest));
 
         MvcResult result = mvc.perform(get("/")).andExpect(status().isOk()).andReturn();
         HomePreviewView latest =
                 (HomePreviewView) result.getModelAndView().getModel().get("latest");
-        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 2);
+        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3);
     }
 
     @Test

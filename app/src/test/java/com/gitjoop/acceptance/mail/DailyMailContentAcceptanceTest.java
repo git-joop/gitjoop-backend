@@ -37,12 +37,12 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
     }
 
     @Test
-    void F031_1위에_hook이_없으면_미리보기_문구는_오늘의_1위_owner_name이다() {
+    void F031_1위에_hook이_없으면_미리보기_문구는_오늘의_새_레포_owner_name이다() {
         prepareDay(false);
 
         OutgoingMail mail = sendDailyMail();
 
-        assertThat(hiddenPreheader(mail.html())).isEqualTo("오늘의 1위: " + repoAt(1));
+        assertThat(hiddenPreheader(mail.html())).isEqualTo("오늘의 새 레포: " + repoAt(1));
         assertThat(mail.html()).as("2위 카드의 hook은 그대로 실린다(미리보기 문구로 쓰지 않을 뿐)").contains(HOOK + 2);
     }
 

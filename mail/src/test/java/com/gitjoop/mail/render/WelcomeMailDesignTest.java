@@ -173,7 +173,7 @@ class WelcomeMailDesignTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"full", "small", "preview", "first-day"})
+    @ValueSource(strings = {"full", "small", "preview", "empty-handed"})
     void 탑10_부분은_같은_digest의_정기_메일_탑10_부분과_같다(String scenario) {
         DigestView digest = samples.digest(scenario);
         Element welcome = top10(Jsoup.parse(html(digest, false, ROLES)));
@@ -181,7 +181,7 @@ class WelcomeMailDesignTest {
         assertThat(welcome).isNotNull();
         assertThat(regular).isNotNull();
         assertThat(welcome.outerHtml()).isEqualTo(regular.outerHtml());
-        assertThat(welcome.select("img[width=40]")).hasSize(digest.top10().size());
+        assertThat(welcome.select("img[width=40]")).hasSize(digest.newRepos().size());
     }
 
     @ParameterizedTest

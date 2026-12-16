@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.Release;
@@ -144,7 +146,7 @@ class ArchiveQueryCostTest {
                 Repo repo = repos.get((n + rank) % repos.size());
                 em.persist(new TrendingEntry(snapshot, repo, rank, "desc", "Java", 1000 + rank, 10 * rank));
                 if (shape == 4 && rank == 1) {
-                    // Trending 1위가 실리지 않은 날(비정상): "오늘의 1위: owner/name"
+                    // Trending 1위가 실리지 않은 날(비정상)
                     continue;
                 }
                 IntroVolume volume = switch (shape) {
@@ -159,6 +161,11 @@ class ArchiveQueryCostTest {
                     i.setFinalVolume(null);
                 } else {
                     i.setFinalVolume(volume);
+                }
+                if ((shape == 0 && n % 12 == 0) || rank % 3 == 0) {
+                    i.recordEntry(EntryKind.STAYING, date.minusDays(1), null, null);
+                } else if (rank % 4 == 0) {
+                    i.recordEntry(EntryKind.RETURNED, date, 2, date.minusDays(10));
                 }
                 em.persist(i);
             }
@@ -184,7 +191,12 @@ class ArchiveQueryCostTest {
                 .stream()
                 .map(digests::build)
                 .map(d -> new ArchiveItemView(
-                        d.date(), d.dateLabel(), "/archive/" + d.date(), d.preheader(), d.totalCount()))
+                        d.date(),
+                        d.dateLabel(),
+                        "/archive/" + d.date(),
+                        d.preheader(),
+                        DisplayText.archiveCountLabel(d.newCount()),
+                        d.totalCount()))
                 .toList();
     }
 
@@ -209,10 +221,12 @@ class ArchiveQueryCostTest {
         assertThat(actual)
                 .extracting(ArchiveItemView::headline)
                 .anyMatch(h -> h == null)
-                .anyMatch(h -> h != null && h.startsWith("오늘의 1위: "))
+                .anyMatch(h -> h != null && h.startsWith("오늘의 새 레포: "))
+                .anyMatch("오늘 탑10은 모두 계속 있던 레포예요"::equals)
                 .anyMatch(h -> h != null && h.contains(" hook "))
                 .noneMatch(h -> h != null && h.startsWith("저장된"));
         assertThat(actual).extracting(ArchiveItemView::totalCount).contains(0, 1, 10);
+        assertThat(actual).extracting(ArchiveItemView::countLabel).contains("새 레포 없음", "새 레포 1개");
     }
 
     @Test

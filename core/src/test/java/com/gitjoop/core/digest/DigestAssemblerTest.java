@@ -2,6 +2,7 @@ package com.gitjoop.core.digest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DetailSectionView;
@@ -34,6 +35,10 @@ class DigestAssemblerTest {
             new DigestAssembler(new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc."));
 
     static DigestRow row(String name, int rank, Integer previousRank, IntroVolume volume) {
+        return row(name, rank, previousRank, volume, EntryKind.FIRST);
+    }
+
+    static DigestRow row(String name, int rank, Integer previousRank, IntroVolume volume, EntryKind entryKind) {
         boolean full = volume == IntroVolume.FULL;
         return new DigestRow(
                 "o",
@@ -41,6 +46,11 @@ class DigestAssemblerTest {
                 rank,
                 previousRank,
                 volume,
+                entryKind,
+                DAY,
+                null,
+                null,
+                null,
                 full ? name + " hook" : null,
                 full ? "한 줄" : null,
                 full ? "쉽게" : null,
@@ -136,23 +146,26 @@ class DigestAssemblerTest {
     }
 
     @Test
-    void 첫째_레포가_짧은_소개면_오늘의_1위_문구() {
+    void 첫째_레포가_짧은_소개면_오늘의_새_레포_문구() {
         DigestView shortFirst = assembler.assemble(
                 DAY,
                 false,
                 List.of(row("first", 1, 1, IntroVolume.SHORT), row("second", 2, 3, IntroVolume.FULL)),
                 null);
-        assertThat(shortFirst.preheader()).isEqualTo("오늘의 1위: o/first");
+        assertThat(shortFirst.preheader()).isEqualTo("오늘의 새 레포: o/first");
     }
 
+    /** 06 §6-2: 1위 행이 없는 날도 새로 들어온 레포 중 가장 높은 순위의 hook을 쓴다(BE-081). Trending 1위 이름은 소개 행이 없는 날만. */
     @Test
-    void 미리보기_문구는_Trending_1위_기준이다_1위가_없으면_다른_레포의_hook을_쓰지_않는다() {
+    void 미리보기_문구는_새로_들어온_레포_중_최고_순위_기준이다_소개_행이_없으면_Trending_1위() {
         List<DigestRow> noFirst =
                 List.of(row("second", 2, null, IntroVolume.FULL), row("third", 3, null, IntroVolume.FULL));
 
         assertThat(assembler.assemble(DAY, false, noFirst, "o/first").preheader())
-                .isEqualTo("오늘의 1위: o/first");
-        assertThat(assembler.assemble(DAY, false, noFirst, null).preheader())
+                .isEqualTo("second hook");
+        assertThat(assembler.assemble(DAY, false, List.of(), "o/first").preheader())
+                .isEqualTo("오늘의 새 레포: o/first");
+        assertThat(assembler.assemble(DAY, false, List.of(), null).preheader())
                 .as("1위 이름을 모르면 문구 없음")
                 .isNull();
 
@@ -199,6 +212,11 @@ class DigestAssemblerTest {
                 base.rank(),
                 base.previousRank(),
                 base.volume(),
+                base.entryKind(),
+                base.streakStartDate(),
+                base.returnCount(),
+                base.lastIntroDate(),
+                base.newReleaseTag(),
                 base.hook(),
                 base.oneLiner(),
                 base.easyExplanation(),
@@ -224,104 +242,61 @@ class DigestAssemblerTest {
         assertThat(d.totalCount()).isZero();
     }
 
-    /** 1위는 직전 순위가 없어도 HAPPY다 (BE-048, 02 §6.3). */
+    /** 06 §6-2(BE-081): 1위 CHEERING, 1위가 아니면 FIRST SURPRISED·RETURNED RELIEVED. 최종 분량과 직전 순위는 보지 않는다. */
     @Test
-    void 표정_1위는_직전_순위가_없어도_HAPPY다() {
+    void 표정은_1위_CHEERING_FIRST_SURPRISED_RETURNED_RELIEVED이고_짧은_소개도_같다() {
         DigestView d = assembler.assemble(
                 DAY,
                 false,
                 List.of(
-                        row("new-first", 1, null, IntroVolume.FULL),
-                        row("second", 2, 1, IntroVolume.FULL),
-                        row("third", 3, 5, IntroVolume.SHORT)),
-                null);
-
-        assertThat(d.top10().getFirst().face()).isEqualTo(MoleFace.HAPPY);
-    }
-
-    /** 직전 순위가 있는 날: 직전 순위가 없는 2위 이하는 SURPRISED, 있는 카드는 BASIC. 짧은 소개 한 줄도 같다 (BE-048). */
-    @Test
-    void 표정_직전_순위가_없는_2위_이하는_SURPRISED_있으면_BASIC이다_짧은_소개도_같다() {
-        DigestView d = assembler.assemble(
-                DAY,
-                false,
-                List.of(
-                        row("first", 1, 2, IntroVolume.FULL),
+                        row("first", 1, 2, IntroVolume.SHORT, EntryKind.RETURNED),
                         row("new-full", 2, null, IntroVolume.FULL),
-                        row("new-short", 3, null, IntroVolume.SHORT),
-                        row("kept-full", 4, 4, IntroVolume.FULL),
-                        row("kept-short", 5, 9, IntroVolume.SHORT)),
+                        row("new-short", 3, 4, IntroVolume.SHORT),
+                        row("back-return", 4, null, IntroVolume.RETURN, EntryKind.RETURNED),
+                        row("back-short", 5, 9, IntroVolume.SHORT, EntryKind.RETURNED)),
                 null);
 
-        assertThat(d.top10())
+        assertThat(d.newRepos())
                 .extracting(RepoCardView::kind)
-                .containsExactly(CardKind.FULL, CardKind.FULL, CardKind.SHORT, CardKind.FULL, CardKind.SHORT);
-        assertThat(d.top10())
+                .containsExactly(CardKind.SHORT, CardKind.FULL, CardKind.SHORT, CardKind.RETURN, CardKind.SHORT);
+        assertThat(d.newRepos())
                 .extracting(RepoCardView::face)
                 .containsExactly(
-                        MoleFace.HAPPY, MoleFace.SURPRISED, MoleFace.SURPRISED, MoleFace.BASIC, MoleFace.BASIC);
+                        MoleFace.CHEERING,
+                        MoleFace.SURPRISED,
+                        MoleFace.SURPRISED,
+                        MoleFace.RELIEVED,
+                        MoleFace.RELIEVED);
     }
 
-    /** 모든 카드의 직전 순위가 없는 날(첫 성공 수집한 날)은 1위 HAPPY, 나머지 모두 BASIC (BE-048). */
+    /** 06 §6-2(BE-081): 첫날 예외가 없어졌다. 첫 성공 수집한 날은 모두 FIRST라 1위 말고 모두 SURPRISED. */
     @Test
-    void 표정_첫_성공_수집한_날은_1위_HAPPY_나머지_BASIC이다() {
+    void 표정_첫_성공_수집한_날은_1위_CHEERING_나머지_SURPRISED다() {
         List<DigestRow> rows = IntStream.rangeClosed(1, 10)
                 .mapToObj(r -> row("r" + r, r, null, r % 2 == 0 ? IntroVolume.SHORT : IntroVolume.FULL))
                 .toList();
 
         DigestView d = assembler.assemble(DAY, false, rows, null);
 
-        assertThat(d.top10()).extracting(RepoCardView::rankChange).containsOnlyNulls();
-        assertThat(d.top10().getFirst().face()).isEqualTo(MoleFace.HAPPY);
-        assertThat(d.top10().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.BASIC);
+        assertThat(d.newRepos().getFirst().face()).isEqualTo(MoleFace.CHEERING);
+        assertThat(d.newRepos().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.SURPRISED);
     }
 
-    /** 1위만 직전 순위가 있고 나머지는 모두 없는 날은 첫 성공 수집한 날이 아니다: 2위 이하 SURPRISED (BE-048). */
-    @Test
-    void 표정_1위만_직전_순위가_있는_날은_2위_이하가_SURPRISED다_짧은_소개도_같다() {
-        DigestView d = assembler.assemble(
-                DAY,
-                false,
-                List.of(
-                        row("new-short", 3, null, IntroVolume.SHORT),
-                        row("new-full", 2, null, IntroVolume.FULL),
-                        row("first", 1, 3, IntroVolume.FULL)),
-                null);
-
-        assertThat(d.top10())
-                .extracting(RepoCardView::kind)
-                .containsExactly(CardKind.FULL, CardKind.FULL, CardKind.SHORT);
-        assertThat(d.top10())
-                .extracting(RepoCardView::face)
-                .containsExactly(MoleFace.HAPPY, MoleFace.SURPRISED, MoleFace.SURPRISED);
-    }
-
-    /** 1위 행이 없는 날도 첫 행의 직전 순위로 첫날 여부를 가른다: (2위, 1) BASIC, (3위, 없음) SURPRISED (BE-048). */
-    @Test
-    void 표정_1위_행이_없는_날은_직전_순위가_있으면_BASIC_없으면_SURPRISED다() {
-        DigestView d = assembler.assemble(
-                DAY, false, List.of(row("new", 3, null, IntroVolume.FULL), row("kept", 2, 1, IntroVolume.FULL)), null);
-
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(2, 3);
-        assertThat(d.top10()).extracting(RepoCardView::face).containsExactly(MoleFace.BASIC, MoleFace.SURPRISED);
-    }
-
-    /** 규칙 한 곳(정적 메서드)의 모든 경우 (BE-048). */
     @Test
     void 표정_규칙() {
-        assertThat(DigestAssembler.face(1, true, false)).isEqualTo(MoleFace.HAPPY);
-        assertThat(DigestAssembler.face(1, false, false)).isEqualTo(MoleFace.HAPPY);
-        assertThat(DigestAssembler.face(1, false, true)).isEqualTo(MoleFace.HAPPY);
-        assertThat(DigestAssembler.face(2, false, false)).isEqualTo(MoleFace.SURPRISED);
-        assertThat(DigestAssembler.face(2, true, false)).isEqualTo(MoleFace.BASIC);
-        assertThat(DigestAssembler.face(2, false, true)).isEqualTo(MoleFace.BASIC);
+        assertThat(DigestAssembler.face(1, EntryKind.FIRST)).isEqualTo(MoleFace.CHEERING);
+        assertThat(DigestAssembler.face(1, EntryKind.RETURNED)).isEqualTo(MoleFace.CHEERING);
+        assertThat(DigestAssembler.face(2, EntryKind.FIRST)).isEqualTo(MoleFace.SURPRISED);
+        assertThat(DigestAssembler.face(2, EntryKind.RETURNED)).isEqualTo(MoleFace.RELIEVED);
     }
 
-    /** digest 조립 밖에서 만든 카드(W10 가장 최근 소개 등)는 BASIC이다 (BE-048). */
+    /** 06 §6-2(BE-081): 조립 밖에서 만든 카드(W10 가장 최근 소개)도 같은 표정 규칙을 쓴다. */
     @Test
-    void 표정_조립_밖에서_만든_카드는_BASIC이다() {
-        RepoCardView card = assembler.card(row("solo", 1, null, IntroVolume.FULL), DAY, CardKind.FULL);
-        assertThat(card.face()).isEqualTo(MoleFace.BASIC);
+    void 표정_조립_밖에서_만든_카드도_같은_규칙이다() {
+        RepoCardView card = assembler.card(row("solo", 1, null, IntroVolume.FULL), DAY);
+        assertThat(card.face()).isEqualTo(MoleFace.CHEERING);
+        assertThat(assembler.card(row("solo", 4, null, IntroVolume.FULL), DAY).face())
+                .isEqualTo(MoleFace.SURPRISED);
     }
 
     // ── 자세한 분석 새 형식 (BE-044, 02-architecture.md §6.6 ⑤) ──
@@ -343,6 +318,11 @@ class DigestAssemblerTest {
                 base.rank(),
                 base.previousRank(),
                 base.volume(),
+                base.entryKind(),
+                base.streakStartDate(),
+                base.returnCount(),
+                base.lastIntroDate(),
+                base.newReleaseTag(),
                 base.hook(),
                 base.oneLiner(),
                 base.easyExplanation(),

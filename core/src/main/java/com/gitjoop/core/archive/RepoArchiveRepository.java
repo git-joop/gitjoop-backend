@@ -13,7 +13,8 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
 
     String ARCHIVE_ROWS = "with pub as (select i.id, i.repo_id, r.run_date, coalesce(i.final_volume, i.volume) as vol,"
             + " i.one_liner, i.reason, i.hook"
-            + " from introduction i join daily_run r on r.id = i.run_id where r.status = 'SENT'),"
+            + " from introduction i join daily_run r on r.id = i.run_id where r.status = 'SENT'"
+            + " and i.entry_kind in ('FIRST', 'RETURNED')),"
             + " last_intro as (select repo_id, max(run_date) as last_date from pub group by repo_id),"
             + " last_entry as (select distinct on (e.repo_id) e.repo_id, e.total_stars, e.language, e.description"
             + " from trending_entry e join trending_snapshot s on s.id = e.snapshot_id"

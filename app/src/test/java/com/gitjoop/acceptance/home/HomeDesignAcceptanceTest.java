@@ -105,9 +105,9 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
         Elements items = preview.select("li");
         assertThat(items).as("[기준9] 항목 3개").hasSize(3);
         String[][] expected = {
-            {"1", "mole-09-cheering.svg", "1위"},
-            {"2", "mole-01-basic.svg", "두더지"},
-            {"3", "mole-03-surprised.svg", "새로 들어온 레포"},
+            {"1", "mole-09-cheering.svg", "오늘의 1위"},
+            {"2", "mole-03-surprised.svg", "처음 들어온 레포"},
+            {"3", "mole-03-surprised.svg", "처음 들어온 레포"},
         };
         for (int i = 0; i < 3; i++) {
             Element item = items.get(i);

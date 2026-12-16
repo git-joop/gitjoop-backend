@@ -8,23 +8,26 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** BE-046 수용 기준: 첫 화면 메일 미리보기는 그날 1~3위 카드만 순위순으로 담는다 (02-architecture.md §6.3). */
+/**
+ * BE-046·BE-081 수용 기준: 첫 화면 메일 미리보기는 그날 새로 들어온 레포 카드를 순위순으로 최대 3개 담는다 (02-architecture.md §6.3). 06 §6-2:
+ * BE-081 전에는 그날 1~3위 카드였다.
+ */
 class HomePreviewViewTest {
 
     final DigestSamples samples = new DigestSamples("https://gitjoop.test");
 
     @Test
-    void 그날_1_2_3위_카드를_순위순으로_담고_날짜_제목과_주소는_digest_그대로다() {
+    void 새로_들어온_레포_카드를_순위순으로_3개까지_담고_날짜_제목과_주소는_digest_그대로다() {
         DigestView digest = samples.digestFull();
 
         HomePreviewView latest = HomePreviewView.from(digest);
 
         assertThat(latest.top3())
                 .containsExactly(
-                        digest.top10().get(0),
-                        digest.top10().get(1),
-                        digest.top10().get(2));
-        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 2, 3);
+                        digest.newRepos().get(0),
+                        digest.newRepos().get(1),
+                        digest.newRepos().get(2));
+        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3, 5);
         assertThat(latest.dateLabel()).isEqualTo(digest.dateLabel());
         assertThat(latest.pageUrl()).isEqualTo(digest.pageUrl());
     }
@@ -35,41 +38,38 @@ class HomePreviewViewTest {
 
         assertThat(HomePreviewView.from(digest).top3())
                 .containsExactly(
-                        digest.top10().get(0),
-                        digest.top10().get(1),
-                        digest.top10().get(2));
+                        digest.newRepos().get(0),
+                        digest.newRepos().get(1),
+                        digest.newRepos().get(2));
     }
 
     @Test
-    void 소개_행이_2개인_날은_2개만_담는다() {
+    void 새로_들어온_레포가_2개인_날은_2개만_담는다() {
         DigestView digest =
-                withTop10(samples.digestFull(), samples.digestFull().top10().subList(0, 2));
+                withNew(samples.digestFull(), samples.digestFull().newRepos().subList(0, 2));
 
         assertThat(HomePreviewView.from(digest).top3())
                 .extracting(RepoCardView::rank)
-                .containsExactly(1, 2);
+                .containsExactly(1, 3);
     }
 
     @Test
-    void 카드_순서가_섞여_있어도_순위순이고_4위_이하는_들어가지_않는다() {
+    void 카드_순서가_섞여_있어도_순위순이다() {
         DigestView full = samples.digestFull();
-        List<RepoCardView> shuffled = new ArrayList<>(full.top10());
+        List<RepoCardView> shuffled = new ArrayList<>(full.newRepos());
         Collections.reverse(shuffled);
 
-        HomePreviewView latest = HomePreviewView.from(withTop10(full, shuffled));
+        HomePreviewView latest = HomePreviewView.from(withNew(full, shuffled));
 
-        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 2, 3);
-        assertThat(latest.top3()).allSatisfy(card -> assertThat(card.rank()).isLessThanOrEqualTo(3));
+        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3, 5);
     }
 
     @Test
-    void 카드가_없는_날은_빈_목록이다() {
-        DigestView digest = withTop10(samples.digestFull(), List.of());
-
-        assertThat(HomePreviewView.from(digest).top3()).isEmpty();
+    void 계속_있는_레포만_있는_날은_빈_목록이다() {
+        assertThat(HomePreviewView.from(samples.digest("empty-handed")).top3()).isEmpty();
     }
 
-    static DigestView withTop10(DigestView d, List<RepoCardView> top10) {
+    static DigestView withNew(DigestView d, List<RepoCardView> newRepos) {
         return new DigestView(
                 d.date(),
                 d.dateLabel(),
@@ -77,9 +77,14 @@ class HomePreviewViewTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                top10.size(),
-                top10,
+                newRepos.size(),
+                d.countLabel(),
+                newRepos,
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                d.totalCount(),
+                d.top10());
     }
 }

@@ -123,10 +123,15 @@ class MailTemplatesTest {
                 d.preview(),
                 d.subject(),
                 preheader,
-                d.totalCount(),
-                d.top10(),
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                d.totalCount(),
+                d.top10());
     }
 
     /** n위 카드 (rank는 1부터). */
@@ -233,10 +238,10 @@ class MailTemplatesTest {
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
         void easyExplanation_근거_문구_detail이_없다(String ext) {
-            for (String scenario : List.of("full", "preview")) {
+            for (String scenario : List.of("full", "preview", "small")) {
                 DigestView digest = samples.digest(scenario);
                 String out = ext.equals("html") ? visibleText(daily(digest, ext)) : daily(digest, ext);
-                List<RepoCardView> full = allCards(digest).stream()
+                List<RepoCardView> full = digest.newRepos().stream()
                         .filter(c -> c.kind() == CardKind.FULL)
                         .toList();
                 assertThat(full).isNotEmpty();
@@ -459,16 +464,16 @@ class MailTemplatesTest {
         @Test
         void 순위_변화_색은_UP_DOWN_SAME으로_고른다() {
             // 04-ui-design.md §8.3: UP → up, DOWN → down, SAME → text-muted
-            // digest full: 1위 ▲2(UP), 2위 ▼1(DOWN), 5위 –(SAME), 6위 짧은 소개 ▲1(UP)
+            // digest full(BE-081 샘플): 1위 ▲12(UP), 2위 ▼1(DOWN), 4위 –(SAME), 7위 짧은 소개 ▲2(UP)
             DigestView digest = samples.digestFull();
-            assertThat(card(digest, 6).kind()).isEqualTo(CardKind.SHORT);
-            assertThat(card(digest, 6).rankChange()).isEqualTo("▲1");
+            assertThat(card(digest, 7).kind()).isEqualTo(CardKind.SHORT);
+            assertThat(card(digest, 7).rankChange()).isEqualTo("▲2");
             String html = daily(digest, "html");
             Map<String, String> c = THEME.light();
-            assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲2<");
+            assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲12<");
             assertThat(html).containsPattern("color:" + c.get("down") + ";\">▼1<");
             assertThat(html).containsPattern("color:" + c.get("text-muted") + ";\">–<");
-            assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲1<"); // 짧은 소개 한 줄도 같은 색
+            assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲2<"); // 짧은 소개 한 줄도 같은 색
         }
     }
 
@@ -640,10 +645,10 @@ class MailTemplatesTest {
 
         @Test
         void rankChange가_null이면_카드와_한_줄에_변화_표기가_없다() {
-            // 전체 소개 카드: digest full 8위, 짧은 소개 한 줄: digest small 8위 (둘 다 rankChange = null)
+            // 전체 소개 카드: digest full 3위, 짧은 소개 한 줄: digest small 8위 (둘 다 rankChange = null)
             DigestView full = samples.digestFull();
             DigestView small = samples.digestSmall();
-            RepoCardView fullCard = card(full, 8);
+            RepoCardView fullCard = card(full, 3);
             RepoCardView line = card(small, 8);
             RepoCardView lineBefore = card(small, 7);
             assertThat(fullCard.kind()).isEqualTo(CardKind.FULL);
@@ -657,21 +662,21 @@ class MailTemplatesTest {
             // 순위 칸이 순위 글자로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
             String muted = "color:" + THEME.light().get("text-muted") + ";\"></span>";
             assertThat(fullHtml)
-                    .containsPattern(">8</span>위</span></p>")
+                    .containsPattern(">3</span>위</span></p>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(smallHtml)
                     .containsPattern(">8</span>위</span></p>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
-            assertThat(flatText(fullHtml)).contains("자세히 보기 → 8위 " + fullCard.hook());
+            assertThat(flatText(fullHtml)).contains("총 " + card(full, 2).totalStars() + " 3위 " + fullCard.hook());
             assertThat(flatText(smallHtml))
                     .contains("총 " + lineBefore.totalStars() + " 8위 " + line.fullName() + " ★ 오늘 " + line.todayStars()
                             + " · 총 " + line.totalStars() + " 9위");
 
             String fullText = daily(full, "txt");
             String smallText = daily(small, "txt");
-            assertThat(fullText).contains("\n8위\n").doesNotContain("()").doesNotContain("8위 ·  ");
+            assertThat(fullText).contains("\n3위\n").doesNotContain("()").doesNotContain("3위 ·  ");
             assertThat(smallText)
                     .contains("\n8위 " + line.fullName() + " · ★ 오늘 " + line.todayStars() + " · 총 " + line.totalStars()
                             + "\n")
@@ -682,16 +687,16 @@ class MailTemplatesTest {
         @Test
         void 짧은_소개_한_줄은_순위_변화_이름_오늘_스타_총_스타만_있다() {
             DigestView digest = samples.digestFull();
-            RepoCardView line = card(digest, 6);
+            RepoCardView line = card(digest, 2);
             assertThat(line.kind()).isEqualTo(CardKind.SHORT);
-            assertThat(card(digest, 5).kind()).isEqualTo(CardKind.FULL);
-            assertThat(card(digest, 7).kind()).isEqualTo(CardKind.FULL);
+            assertThat(card(digest, 1).kind()).isEqualTo(CardKind.FULL);
+            assertThat(card(digest, 3).kind()).isEqualTo(CardKind.FULL);
             String row = line.rankLabel() + " " + line.rankChange() + " " + line.fullName();
             String stars = "★ 오늘 " + line.todayStars() + " · 총 " + line.totalStars();
             String html = daily(digest, "html");
             String flat = flatText(html);
-            // 5위 카드의 "자세히 보기 →" 바로 뒤가 6위 한 줄, 그 바로 뒤가 7위 카드
-            assertThat(flat).contains("자세히 보기 → " + row + " " + stars + " 7위 ");
+            // 1위 카드의 "자세히 보기 →" 바로 뒤가 2위 한 줄, 그 바로 뒤가 3위 카드
+            assertThat(flat).contains("자세히 보기 → " + row + " " + stars + " 3위 ");
             assertThat(html)
                     .containsPattern("<a\\s+href=\"" + Pattern.quote(esc(line.githubUrl())) + "\"[^>]*>"
                             + Pattern.quote(esc(line.fullName())) + "</a>");

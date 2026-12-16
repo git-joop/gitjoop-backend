@@ -41,11 +41,13 @@ class EscapedTextTest {
                 c.rankChange(),
                 c.trend(),
                 c.face(),
+                null,
                 c.todayStars(),
                 c.totalStars(),
                 c.ageLabel(),
                 c.hook(),
                 oneLiner,
+                null,
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
@@ -76,10 +78,15 @@ class EscapedTextTest {
                 d.preview(),
                 d.subject(),
                 d.preheader(),
-                d.totalCount(),
-                cards,
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                d.stayRepos(),
+                d.emptyHandedFace(),
                 d.archiveUrl(),
-                d.pageUrl());
+                d.pageUrl(),
+                d.totalCount(),
+                cards);
         String html = new MailContentRenderer(
                         new MailTemplateRenderer(), site, ThemeLoader.load(new ClassPathResource("theme/theme.yml")))
                 .daily(marked, site.baseUrl() + "/unsubscribe?token=sample")

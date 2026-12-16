@@ -8,6 +8,7 @@ import com.gitjoop.core.describe.DescriptionKind;
 import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.repo.DetailScope;
@@ -58,6 +59,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   <li>레포 설명이 없는 레포는 분류로 거를 때 나오지 않고 "전체"에만 나온다. 분류 칩은 레포가 있는 분류만, 개수는 전체 기준이다.</li>
  *   <li>정렬 세 가지가 §6.7 순서이고, 별 수 없는 레포는 별 많은 순에서 맨 뒤다.</li>
  *   <li>레포 200개에서 W13 한 번에 도는 SQL 수가 레포 20개일 때와 같다(Hibernate 통계).</li>
+ *   <li>BE-081: 계속 있는 레포({@code STAYING}) 한 줄로만 공개된 레포는 목록·검색에 없고, 마지막 소개일·소개 기록은
+ *       새로 들어온 날({@code FIRST}·{@code RETURNED})만 센다.</li>
  * </ul>
  */
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
@@ -231,6 +234,58 @@ class RepoArchiveQueryTest {
         assertThat(view.archiveEmpty()).isFalse();
         assertThat(view.datesUrl()).isEqualTo("/archive/dates");
         assertThat(view.pager()).isNull();
+    }
+
+    /** 공개된 날 계속 있는 레포 한 줄({@code STAYING}). */
+    private Introduction staying(String fullName, LocalDate date, int rank) {
+        Introduction i = intro(fullName, date, rank);
+        i.setFinalVolume(IntroVolume.LINE);
+        i.recordEntry(EntryKind.STAYING, date.minusDays(1), null, null);
+        return i;
+    }
+
+    @Test
+    void 계속_있는_레포_한_줄로만_공개된_레포는_목록과_검색에_없다() {
+        intro("o/new", day(1), 1);
+        staying("o/stay-only", day(1), 2);
+        staying("o/stay-only", day(0), 3);
+        flush();
+
+        assertThat(names(view(null, null, null, null, null))).containsExactly("o/new");
+        assertThat(view(null, null, null, null, null).countLabel()).isEqualTo("레포 1개");
+        assertThat(names(search("stay-only"))).isEmpty();
+        assertThat(names(search("o/"))).containsExactly("o/new");
+    }
+
+    @Test
+    void 마지막_소개일과_정렬은_새로_들어온_날만_센다() {
+        intro("o/early", day(5), 1);
+        staying("o/early", day(0), 1);
+        intro("o/middle", day(2), 2);
+        flush();
+
+        Map<String, RepoRowView> rows = view(null, null, null, null, null).rows().stream()
+                .collect(Collectors.toMap(RepoArchiveQueryTest::fullName, r -> r));
+
+        assertThat(rows.get("o/early").lastIntroLabel())
+                .as("STAYING 날(12월 9일)이 아니라 FIRST 날")
+                .isEqualTo("마지막 소개 2026년 12월 4일");
+        assertThat(names(view(null, null, null, null, null)))
+                .as("recent: 마지막 소개일 최신순")
+                .containsExactly("o/middle", "o/early");
+    }
+
+    @Test
+    void 계속_있는_레포_한_줄의_글은_소개_기록으로_찾지_않는다() {
+        intro("o/kept", day(3), 1).setReason("처음이유");
+        Introduction line = staying("o/kept", day(1), 1);
+        line.setReason("계속이유");
+        line.setHook("계속훅");
+        flush();
+
+        assertThat(names(search("처음이유"))).containsExactly("o/kept");
+        assertThat(names(search("계속이유"))).isEmpty();
+        assertThat(names(search("계속훅"))).isEmpty();
     }
 
     @Test

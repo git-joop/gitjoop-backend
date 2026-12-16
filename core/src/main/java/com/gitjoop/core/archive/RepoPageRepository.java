@@ -12,13 +12,6 @@ import org.springframework.data.repository.query.Param;
 public interface RepoPageRepository extends Repository<Repo, Long> {
 
     @Query(
-            value = "select distinct i.run_id from introduction i where i.previous_rank is not null"
-                    + " and i.run_id in (select p.run_id from introduction p join daily_run r on r.id = p.run_id"
-                    + " where p.repo_id = :repoId and r.status = 'SENT')",
-            nativeQuery = true)
-    List<Long> findPublicRunIdsWithPreviousRank(@Param("repoId") long repoId);
-
-    @Query(
             value = "select e.total_stars as \"totalStars\", r.run_date as \"runDate\", e.language as \"language\""
                     + " from trending_entry e join trending_snapshot s on s.id = e.snapshot_id"
                     + " join daily_run r on r.id = s.run_id where e.repo_id = :repoId and r.status = 'SENT'"
@@ -28,7 +21,8 @@ public interface RepoPageRepository extends Repository<Repo, Long> {
 
     @Query(
             value = "with pub as (select i.repo_id, max(r.run_date) as last_date from introduction i"
-                    + " join daily_run r on r.id = i.run_id where r.status = 'SENT' group by i.repo_id),"
+                    + " join daily_run r on r.id = i.run_id where r.status = 'SENT'"
+                    + " and i.entry_kind in ('FIRST', 'RETURNED') group by i.repo_id),"
                     + " last_entry as (select distinct on (e.repo_id) e.repo_id, e.language"
                     + " from trending_entry e join trending_snapshot s on s.id = e.snapshot_id"
                     + " join daily_run r on r.id = s.run_id where r.status = 'SENT'"

@@ -13,12 +13,14 @@ public record RepoCardView(
         String rankLabel,
         @Nullable String rankChange,
         @Nullable RankTrend trend,
-        MoleFace face,
+        @Nullable MoleFace face,
+        @Nullable String entryTag,
         @Nullable String todayStars,
         @Nullable String totalStars,
         @Nullable String ageLabel,
         @Nullable String hook,
         @Nullable String oneLiner,
+        @Nullable String returnNote,
         @Nullable String easyExplanation,
         @Nullable String reason,
         @Nullable String evidenceText,
@@ -27,6 +29,10 @@ public record RepoCardView(
 
     public boolean full() {
         return kind == CardKind.FULL;
+    }
+
+    public boolean returned() {
+        return kind == CardKind.RETURN;
     }
 
     public boolean hasDetail() {

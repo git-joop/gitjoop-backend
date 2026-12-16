@@ -16,11 +16,9 @@ import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.repoimage.RepoImageQuery;
-import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.LatestDetailView;
-import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoDescriptionView;
@@ -29,11 +27,9 @@ import com.gitjoop.core.view.RepoInfoView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SimilarRepoView;
 import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,7 +72,7 @@ public class RepoPageQuery {
             return Optional.empty();
         }
         Repo repo = found.get();
-        List<Introduction> intros = introductions.findPublicByRepo(repo);
+        List<Introduction> intros = introductions.findPublicNewEntriesByRepo(repo);
         if (intros.isEmpty()) {
             return Optional.empty();
         }
@@ -87,7 +83,6 @@ public class RepoPageQuery {
         RepoDescription current =
                 versions.stream().filter(RepoDescription::isCurrent).findFirst().orElse(null);
         LastEntry lastEntry = pages.findLastPublicEntry(repoId).orElse(null);
-        Set<Long> runsWithPreviousRank = new HashSet<>(pages.findPublicRunIdsWithPreviousRank(repoId));
         Introduction latestFull = intros.stream()
                 .filter(i -> i.effectiveVolume() == IntroVolume.FULL)
                 .findFirst()
@@ -118,7 +113,7 @@ public class RepoPageQuery {
                 info(repo, lastEntry, language, intros.getLast(), current),
                 current == null ? List.of() : changes(versions),
                 latestFull == null ? null : latestDetail(latestFull, repo, anchorId),
-                intros.stream().map(i -> log(i, anchorId, runsWithPreviousRank)).toList(),
+                intros.stream().map(i -> log(i, anchorId)).toList(),
                 similar(repoId, current, repo.getTopics(), language)));
     }
 
@@ -176,7 +171,7 @@ public class RepoPageQuery {
             return null;
         }
         LocalDate date = intro.getRun().getRunDate();
-        RepoCardView card = assembler.card(row, date, CardKind.FULL);
+        RepoCardView card = assembler.card(row, date);
         if (!card.hasDetail()) {
             return null;
         }
@@ -187,28 +182,25 @@ public class RepoPageQuery {
                 card);
     }
 
-    private static IntroLogView log(Introduction intro, String anchorId, Set<Long> runsWithPreviousRank) {
+    private static IntroLogView log(Introduction intro, String anchorId) {
         LocalDate date = intro.getRun().getRunDate();
-        boolean shortOnly = intro.effectiveVolume() == IntroVolume.SHORT;
-        String line = null;
-        if (!shortOnly) {
-            line = blankToNull(intro.getReason());
-            if (line == null) {
-                line = blankToNull(intro.getHook());
-            }
-        }
+        IntroVolume volume = intro.effectiveVolume();
+        boolean shortOnly = volume == IntroVolume.SHORT;
         return new IntroLogView(
                 DisplayText.fullDateLabel(date),
                 DisplayText.rankLabel(intro.getRank()),
-                face(intro, runsWithPreviousRank),
-                line,
+                DigestAssembler.face(intro.getRank(), intro.getEntryKind()),
+                shortOnly ? null : logLine(intro, volume),
                 shortOnly,
                 dayUrl(date, anchorId));
     }
 
-    private static MoleFace face(Introduction intro, Set<Long> runsWithPreviousRank) {
-        boolean firstDay = !runsWithPreviousRank.contains(intro.getRun().getId());
-        return DigestAssembler.face(intro.getRank(), intro.getPreviousRank() != null, firstDay);
+    private static @Nullable String logLine(Introduction intro, IntroVolume volume) {
+        String reason = blankToNull(intro.getReason());
+        if (volume == IntroVolume.RETURN) {
+            return DisplayText.returnNote(intro.getLastIntroDate(), intro.getReturnCount(), reason != null);
+        }
+        return reason == null ? blankToNull(intro.getHook()) : reason;
     }
 
     private List<SimilarRepoView> similar(

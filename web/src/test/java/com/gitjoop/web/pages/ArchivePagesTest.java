@@ -213,8 +213,10 @@ class ArchivePagesTest {
         assertThat(block).contains("<summary>자세한 분석 펼치기</summary>");
         assertThat(Jsoup.parseBodyFragment(block).select("details.intro-detail nav.detail-toc"))
                 .hasSize(1);
-        RepoCardView third = samples.digestFull().top10().get(2);
-        assertThat(cardBlock(html, third.anchorId())).contains("<summary>자세한 분석 펼치기</summary>");
+        RepoCardView prose = samples.digestSmall().newRepos().getFirst();
+        assertThat(prose.detail()).isNotNull();
+        assertThat(cardBlock(render("archive-detail", "small"), prose.anchorId()))
+                .contains("<summary>자세한 분석 펼치기</summary>");
         assertThat(html).containsPattern("<details class=\"intro-detail\">");
         assertThat(html).doesNotContain("<details open", "open=\"open\"");
     }

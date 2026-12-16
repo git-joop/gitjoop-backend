@@ -148,12 +148,48 @@ public final class DisplayText {
         };
     }
 
-    public static String subject(String siteName, LocalDate date, int totalCount) {
-        return "[" + siteName + "] " + shortDateLabel(date) + " 오늘 주운 레포 " + totalCount + "개";
+    public static final String NO_NEW_PREHEADER = "오늘 탑10은 모두 계속 있던 레포예요";
+    public static final String ENTRY_TAG_RETURNED = "다시 왔어요";
+
+    public static String subject(String siteName, LocalDate date, int newCount) {
+        String head = "[" + siteName + "] " + shortDateLabel(date);
+        return newCount > 0 ? head + " 오늘 주운 레포 " + newCount + "개" : head + " 오늘은 새 레포가 없어요";
     }
 
     public static String preheader(@Nullable String firstHook, @Nullable String firstFullName) {
-        return firstHook == null || firstHook.isBlank() ? "오늘의 1위: " + firstFullName : firstHook;
+        return firstHook == null || firstHook.isBlank() ? "오늘의 새 레포: " + firstFullName : firstHook;
+    }
+
+    public static String countLabel(int newCount) {
+        return newCount > 0 ? "오늘 주운 레포 " + newCount + "개" : "오늘은 새 레포가 없어요";
+    }
+
+    public static String archiveCountLabel(int newCount) {
+        return newCount > 0 ? "새 레포 " + newCount + "개" : "새 레포 없음";
+    }
+
+    public static String dayLabel(LocalDate streakStartDate, LocalDate date) {
+        return (ChronoUnit.DAYS.between(streakStartDate, date) + 1) + "일째";
+    }
+
+    public static @Nullable String rankMove(@Nullable Integer previousRank, int rank) {
+        if (previousRank == null) {
+            return null;
+        }
+        return previousRank == rank ? "순위 그대로" : previousRank + "위→" + rank + "위";
+    }
+
+    public static @Nullable String releaseLabel(@Nullable String tag) {
+        return isBlank(tag) ? null : tag + " 릴리스";
+    }
+
+    public static @Nullable String returnNote(
+            @Nullable LocalDate lastIntroDate, @Nullable Integer returnCount, boolean hasReason) {
+        if (lastIntroDate == null || returnCount == null) {
+            return null;
+        }
+        String note = shortDateLabel(lastIntroDate) + " 이후 " + returnCount + "번째로 탑10에 돌아왔어요.";
+        return hasReason ? note : note + " 이번에 돌아온 이유는 확인하지 못했어요.";
     }
 
     public static final String EVIDENCE_README = "readme";

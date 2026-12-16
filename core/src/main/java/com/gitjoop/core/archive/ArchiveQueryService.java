@@ -36,7 +36,7 @@ public class ArchiveQueryService {
 
     @Transactional(readOnly = true)
     public Optional<DigestView> latestDigest() {
-        return runs.findLatestPublic().map(digests::build);
+        return introductions.findLatestPublicRunWithNewEntries().map(digests::build);
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +52,12 @@ public class ArchiveQueryService {
                         DisplayText.dateLabel(s.runDate()),
                         "/archive/" + s.runDate(),
                         DigestAssembler.preheader(
-                                s.firstEffectiveVolume(), s.firstHook(), s.firstFullName(), s.trendingFirstFullName()),
+                                s.introCount(),
+                                s.topNewEffectiveVolume(),
+                                s.topNewHook(),
+                                s.topNewFullName(),
+                                s.trendingFirstFullName()),
+                        DisplayText.archiveCountLabel(Math.toIntExact(s.newCount())),
                         Math.toIntExact(s.introCount())))
                 .toList();
         return new ArchiveListView(items, RepoArchiveQuery.ARCHIVE_URL);

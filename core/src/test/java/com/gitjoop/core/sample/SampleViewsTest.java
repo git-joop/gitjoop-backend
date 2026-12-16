@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
@@ -14,6 +15,7 @@ import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.SubscribeError;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -27,61 +29,85 @@ class SampleViewsTest {
     private final FormSamples forms = new FormSamples();
     private final AlertSamples alerts = new AlertSamples();
 
+    /** 02 §6.3 표 `full`: 새로 들어온 레포 4개(1위 처음 들어온 전체 소개, 3위·5위 다시 돌아온 소개, 8위 짧은 소개)와 계속 있는 레포 6개 (BE-081). */
     @Test
-    void full은_1위부터_10위까지_전체_소개_9개와_짧은_소개_한_줄_1개다() {
+    void full은_새로_들어온_레포_4개와_계속_있는_레포_6개다() {
         DigestView d = samples.digest("full");
 
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL).hasSize(9);
-        assertThat(d.top10())
-                .filteredOn(c -> c.kind() == CardKind.SHORT)
-                .singleElement()
-                .satisfies(c -> {
-                    assertThat(c.rank()).isBetween(2, 9); // 중간 순위
-                    assertThat(c.hook()).isNull();
-                    assertThat(c.reason()).isNull();
-                });
+        assertThat(d.newRepos()).extracting(RepoCardView::rank).containsExactly(1, 3, 5, 8);
+        assertThat(d.newRepos())
+                .extracting(RepoCardView::kind)
+                .containsExactly(CardKind.FULL, CardKind.RETURN, CardKind.RETURN, CardKind.SHORT);
+        assertThat(d.stayRepos()).extracting(StayLineView::rank).containsExactly(2, 4, 6, 7, 9, 10);
+        assertThat(d.newCount()).isEqualTo(4);
         assertThat(d.preview()).isFalse();
+        assertThat(d.emptyHandedFace()).isNull();
+        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(d.totalCount()).isEqualTo(10);
     }
 
     @Test
-    void full에는_reason_없는_카드와_순위_변화_없는_카드가_있다() {
-        DigestView d = samples.digestFull();
+    void full의_다시_돌아온_소개는_AI를_부른_카드와_변화_없는_카드다() {
+        List<RepoCardView> back = samples.digestFull().newRepos().stream()
+                .filter(RepoCardView::returned)
+                .toList();
 
-        assertThat(d.top10())
-                .filteredOn(c -> c.kind() == CardKind.FULL && c.reason() == null)
-                .singleElement()
-                .satisfies(c -> {
-                    assertThat(c.evidenceText()).isNull();
-                    assertThat(c.hook()).isNotNull();
-                    assertThat(c.rankChange())
-                            .as("reason 없는 카드와 순위 변화 없는 카드는 다른 카드")
-                            .isNotNull();
-                });
-        assertThat(d.top10())
-                .filteredOn(c -> c.rankChange() == null)
-                .singleElement()
-                .satisfies(c -> assertThat(c.trend()).isNull());
-        assertThat(d.top10()).allSatisfy(c -> assertThat(c.trend() == null).isEqualTo(c.rankChange() == null));
+        assertThat(back.get(0).hook()).isNotNull();
+        assertThat(back.get(0).reason()).isNotNull();
+        assertThat(back.get(0).returnNote()).isEqualTo("11/10 이후 2번째로 탑10에 돌아왔어요.");
+        assertThat(back.get(1).hook()).isNull();
+        assertThat(back.get(1).reason()).isNull();
+        assertThat(back.get(1).returnNote()).endsWith(" 이번에 돌아온 이유는 확인하지 못했어요.");
+        assertThat(back).allSatisfy(c -> {
+            assertThat(c.entryTag()).isEqualTo("다시 왔어요");
+            assertThat(c.face()).isEqualTo(MoleFace.RELIEVED);
+            assertThat(c.easyExplanation()).isNull();
+            assertThat(c.hasDetail()).isFalse();
+        });
+    }
+
+    @Test
+    void full의_계속_있는_레포는_직전_순위_없음_순위_그대로_릴리스_태그를_담는다() {
+        List<StayLineView> stays = samples.digestFull().stayRepos();
+
+        assertThat(stays).filteredOn(l -> l.rankMove() == null).hasSize(1);
+        assertThat(stays).extracting(StayLineView::rankMove).contains("순위 그대로");
+        assertThat(stays)
+                .extracting(StayLineView::releaseLabel)
+                .anySatisfy(r -> assertThat(r).endsWith(" 릴리스"));
+        assertThat(stays).allSatisfy(l -> assertThat(l.dayLabel()).endsWith("일째"));
+    }
+
+    @Test
+    void 표정은_1위_CHEERING_FIRST_SURPRISED_RETURNED_RELIEVED이다() {
+        assertThat(samples.digestFull().newRepos())
+                .extracting(RepoCardView::face)
+                .containsExactly(MoleFace.CHEERING, MoleFace.RELIEVED, MoleFace.RELIEVED, MoleFace.SURPRISED);
+        assertThat(samples.digestSmall().newRepos())
+                .extracting(RepoCardView::face)
+                .containsExactly(MoleFace.CHEERING, MoleFace.SURPRISED, MoleFace.RELIEVED, MoleFace.SURPRISED);
+        assertThat(samples.digestSmall().newRepos())
+                .extracting(RepoCardView::entryTag)
+                .containsExactly(null, null, "다시 왔어요", null);
     }
 
     @Test
     void 개수와_문구가_목록과_맞다() {
         DigestView d = samples.digestFull();
 
-        assertThat(d.totalCount()).isEqualTo(d.top10().size()).isEqualTo(10);
-        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
-        assertThat(d.preheader()).isEqualTo(d.top10().getFirst().hook());
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 4개");
+        assertThat(d.countLabel()).isEqualTo("오늘 주운 레포 4개");
+        assertThat(d.preheader()).isEqualTo(d.newRepos().getFirst().hook());
         assertThat(d.pageUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25");
-        assertThat(d.top10().getFirst().detailUrl())
+        assertThat(d.newRepos().getFirst().detailUrl())
                 .isEqualTo("https://gitjoop.test/archive/2026-11-25#"
-                        + d.top10().getFirst().anchorId());
+                        + d.newRepos().getFirst().anchorId());
     }
 
-    /** full의 자세한 분석: 1위·2위는 새 형식, 3위는 이전 줄글, 나머지는 그대로 (BE-044). */
+    /** full의 1위는 새 형식 자세한 분석(흐름 있음) (BE-044). */
     @Test
     void full의_1위는_소제목_5개와_흐름_4단계_새_형식이다() {
-        List<RepoCardView> cards = samples.digestFull().top10();
+        List<RepoCardView> cards = samples.digestFull().newRepos();
         RepoCardView first = cards.get(0);
 
         assertThat(first.detail()).isNull();
@@ -109,23 +135,7 @@ class SampleViewsTest {
         assertThat(spans)
                 .filteredOn(sp -> sp.kind() == InlineKind.TEXT)
                 .anySatisfy(sp -> assertThat(sp.text()).contains("<b>태그 글자</b>"));
-    }
-
-    @Test
-    void full의_2위는_흐름_없는_소제목_2개_3위는_줄글이다() {
-        List<RepoCardView> cards = samples.digestFull().top10();
-
-        RepoCardView second = cards.get(1);
-        assertThat(second.detail()).isNull();
-        assertThat(second.detailView()).isNotNull();
-        assertThat(second.detailView().sections())
-                .hasSize(2)
-                .allSatisfy(s -> assertThat(s.flow()).isEmpty());
-
-        RepoCardView third = cards.get(2);
-        assertThat(third.detailView()).isNull();
-        assertThat(third.detail()).isNotBlank();
-        assertThat(cards.subList(3, 10))
+        assertThat(cards.subList(1, 4))
                 .allSatisfy(c -> assertThat(c.detailView()).isNull());
     }
 
@@ -149,53 +159,39 @@ class SampleViewsTest {
         assertThat(preview).usingRecursiveComparison().ignoringFields("preview").isEqualTo(full);
     }
 
+    /** small: 처음 들어온 전체 소개 1개(reason 없음, 이전 줄글 자세한 분석)와 짧은 소개 3개, 계속 있는 레포 6개. */
     @Test
-    void small은_전체_소개_3개와_짧은_소개_7개다() {
+    void small은_전체_소개_1개와_짧은_소개_3개_계속_있는_레포_6개다() {
         DigestView d = samples.digest("small");
 
-        assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.top10()).filteredOn(c -> c.kind() == CardKind.FULL).hasSize(3);
-        assertThat(d.top10())
-                .filteredOn(c -> c.kind() == CardKind.SHORT)
-                .hasSize(7)
+        assertThat(d.newRepos())
+                .extracting(RepoCardView::kind)
+                .containsExactly(CardKind.FULL, CardKind.SHORT, CardKind.SHORT, CardKind.SHORT);
+        RepoCardView full = d.newRepos().getFirst();
+        assertThat(full.reason()).isNull();
+        assertThat(full.evidenceText()).isNull();
+        assertThat(full.detailView()).isNull();
+        assertThat(full.detail()).isNotBlank();
+        assertThat(d.newRepos().subList(1, 4))
                 .allSatisfy(c -> assertThat(c.hook()).isNull());
-        assertThat(d.totalCount()).isEqualTo(10);
-    }
-
-    /** full·small의 표정: 1위 HAPPY, 순위 변화 없는 8위 SURPRISED, 나머지 BASIC (BE-048). */
-    @Test
-    void full과_small의_표정은_1위_HAPPY_8위_SURPRISED_나머지_BASIC이다() {
-        for (String scenario : List.of("full", "preview", "small")) {
-            List<RepoCardView> cards = samples.digest(scenario).top10();
-            assertThat(cards.get(7).rankChange()).isNull();
-            assertThat(cards)
-                    .as(scenario)
-                    .extracting(RepoCardView::face)
-                    .containsExactly(
-                            MoleFace.HAPPY,
-                            MoleFace.BASIC,
-                            MoleFace.BASIC,
-                            MoleFace.BASIC,
-                            MoleFace.BASIC,
-                            MoleFace.BASIC,
-                            MoleFace.BASIC,
-                            MoleFace.SURPRISED,
-                            MoleFace.BASIC,
-                            MoleFace.BASIC);
-        }
-    }
-
-    /** first-day: 모든 카드의 직전 순위가 없고, 1위 HAPPY·나머지 BASIC (BE-048). */
-    @Test
-    void first_day는_모든_카드_순위_변화가_없고_1위만_HAPPY다() {
-        DigestView d = samples.digest("first-day");
-
+        assertThat(d.stayRepos()).hasSize(6);
         assertThat(d.top10()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(d.top10()).extracting(RepoCardView::rankChange).containsOnlyNulls();
-        assertThat(d.top10()).extracting(RepoCardView::trend).containsOnlyNulls();
-        assertThat(d.top10().getFirst().face()).isEqualTo(MoleFace.HAPPY);
-        assertThat(d.top10().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.BASIC);
-        assertThat(d).usingRecursiveComparison().ignoringFields("top10").isEqualTo(samples.digestFull());
+    }
+
+    @Test
+    void empty_handed는_새로_들어온_레포가_없고_계속_있는_레포_10개다() {
+        DigestView d = samples.digest("empty-handed");
+
+        assertThat(d.newRepos()).isEmpty();
+        assertThat(d.stayRepos()).extracting(StayLineView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(d.newCount()).isZero();
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘은 새 레포가 없어요");
+        assertThat(d.preheader()).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
+        assertThat(d.countLabel()).isEqualTo("오늘은 새 레포가 없어요");
+        assertThat(d.emptyHandedFace()).isEqualTo(MoleFace.EMPTY_HANDED);
+        assertThat(d.empty()).isFalse();
+        assertThat(d.hasNew()).isFalse();
+        assertThat(d.top10()).hasSize(10);
     }
 
     @Test
@@ -208,7 +204,13 @@ class SampleViewsTest {
                 .containsOnly(true, false);
         assertThat(archives.archive("empty").items()).isEmpty();
         assertThat(repoPages.repoPage("repo").latestDetail().card().kind()).isEqualTo(CardKind.FULL);
-        assertThat(repoPages.repoPage("repo").latestDetail().card().face()).isEqualTo(MoleFace.BASIC);
+        assertThat(repoPages.repoPage("repo").latestDetail().card().face()).isEqualTo(MoleFace.CHEERING);
+        assertThat(repoPages.repoPage("repo").log())
+                .extracting(IntroLogView::line)
+                .anySatisfy(line -> assertThat(line).contains("번째로 탑10에 돌아왔어요."));
+        assertThat(archives.archive("list").items())
+                .extracting(ArchiveItemView::countLabel)
+                .contains("새 레포 없음");
         assertThat(repoPages.repoPage("repo-short-only").latestDetail()).isNull();
         assertThat(repoPages.repoPage("repo-short-only").log()).isNotEmpty();
         assertThat(forms.formErrors("blank")).isEmpty();
