@@ -1,6 +1,8 @@
 package com.gitjoop.batch.send;
 
 import com.gitjoop.core.delivery.Delivery;
+import com.gitjoop.core.delivery.DeliveryRecipient;
+import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
 import com.gitjoop.core.digest.DigestService;
@@ -8,6 +10,7 @@ import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.subscription.Subscriber;
+import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.send.DailyMailService;
@@ -49,6 +52,8 @@ public class DefaultSendStep implements SendStep {
     private final DailyRunRepository runs;
     private final DigestService digests;
     private final DailyMailService mail;
+    private final DeliveryRepository deliveries;
+    private final SubscriberRepository subscribers;
     private final EntityManager em;
     private final Clock clock;
     private final TransactionTemplate tx;
@@ -62,6 +67,8 @@ public class DefaultSendStep implements SendStep {
             DailyRunRepository runs,
             DigestService digests,
             DailyMailService mail,
+            DeliveryRepository deliveries,
+            SubscriberRepository subscribers,
             EntityManager em,
             Clock clock,
             PlatformTransactionManager transactionManager,
@@ -72,6 +79,8 @@ public class DefaultSendStep implements SendStep {
                 runs,
                 digests,
                 mail,
+                deliveries,
+                subscribers,
                 em,
                 clock,
                 transactionManager,
@@ -84,6 +93,8 @@ public class DefaultSendStep implements SendStep {
             DailyRunRepository runs,
             DigestService digests,
             DailyMailService mail,
+            DeliveryRepository deliveries,
+            SubscriberRepository subscribers,
             EntityManager em,
             Clock clock,
             PlatformTransactionManager transactionManager) {
@@ -91,6 +102,8 @@ public class DefaultSendStep implements SendStep {
                 runs,
                 digests,
                 mail,
+                deliveries,
+                subscribers,
                 em,
                 clock,
                 transactionManager,
@@ -103,6 +116,8 @@ public class DefaultSendStep implements SendStep {
             DailyRunRepository runs,
             DigestService digests,
             DailyMailService mail,
+            DeliveryRepository deliveries,
+            SubscriberRepository subscribers,
             EntityManager em,
             Clock clock,
             PlatformTransactionManager transactionManager,
@@ -118,6 +133,8 @@ public class DefaultSendStep implements SendStep {
         this.runs = runs;
         this.digests = digests;
         this.mail = mail;
+        this.deliveries = deliveries;
+        this.subscribers = subscribers;
         this.em = em;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
@@ -262,10 +279,7 @@ public class DefaultSendStep implements SendStep {
 
     private void fixRecipients(long runId) {
         DailyRun run = em.find(DailyRun.class, runId);
-        Long existing = em.createQuery("select count(d) from Delivery d where d.run = :run", Long.class)
-                .setParameter("run", run)
-                .getSingleResult();
-        if (existing > 0) {
+        if (deliveries.countOfRun(run) > 0) {
             return;
         }
         Instant now = clock.instant();
@@ -273,14 +287,7 @@ public class DefaultSendStep implements SendStep {
         if (Boolean.TRUE.equals(run.getPreview())) {
             rows.add(Delivery.forOperator(run, now));
         } else {
-            List<Subscriber> active = em.createQuery(
-                            "select s from Subscriber s where s.status = :active"
-                                    + " and (s.welcomeRunId is null or s.welcomeRunId <> :runId) order by s.id",
-                            Subscriber.class)
-                    .setParameter("active", SubscriberStatus.ACTIVE)
-                    .setParameter("runId", runId)
-                    .getResultList();
-            for (Subscriber s : active) {
+            for (Subscriber s : subscribers.findRecipientsOfRun(SubscriberStatus.ACTIVE, runId)) {
                 rows.add(Delivery.forSubscriber(run, s, now));
             }
         }
@@ -289,46 +296,25 @@ public class DefaultSendStep implements SendStep {
     }
 
     private List<Long> pendingIds(long runId) {
-        return em.createQuery(
-                        "select d.id from Delivery d where d.run.id = :runId and d.status = :pending"
-                                + " order by d.id",
-                        Long.class)
-                .setParameter("runId", runId)
-                .setParameter("pending", DeliveryStatus.PENDING)
-                .getResultList();
+        return deliveries.findIdsOfRunByStatus(runId, DeliveryStatus.PENDING);
     }
 
     private Optional<Recipient> claim(long deliveryId) {
         // 갱신이 행을 잠가 커밋 전에는 수신 거부 삭제가 끼어들지 못한다.
-        int updated = em.createQuery("update Delivery d set d.status = :sending, d.sendingAt = :now"
-                        + " where d.id = :id and d.status = :pending")
-                .setParameter("sending", DeliveryStatus.SENDING)
-                .setParameter("now", clock.instant())
-                .setParameter("id", deliveryId)
-                .setParameter("pending", DeliveryStatus.PENDING)
-                .executeUpdate();
+        int updated = deliveries.markSendingIfStatus(
+                deliveryId, DeliveryStatus.PENDING, DeliveryStatus.SENDING, clock.instant());
         if (updated == 0) {
             return Optional.empty();
         }
-        Object[] row = em.createQuery(
-                        "select d.recipientKind, s.id, s.email, s.unsubscribeToken"
-                                + " from Delivery d left join d.subscriber s where d.id = :id",
-                        Object[].class)
-                .setParameter("id", deliveryId)
-                .getSingleResult();
-        return Optional.of(
-                new Recipient(row[0] == RecipientKind.OPERATOR, (Long) row[1], (String) row[2], (String) row[3]));
+        DeliveryRecipient row = deliveries.findRecipient(deliveryId).orElseThrow();
+        return Optional.of(new Recipient(
+                row.kind() == RecipientKind.OPERATOR, row.subscriberId(), row.email(), row.unsubscribeToken()));
     }
 
     private void markSent(long deliveryId, @Nullable String messageId) {
         try {
-            tx.executeWithoutResult(status -> em.createQuery("update Delivery d set d.status = :sent,"
-                            + " d.sentAt = :now, d.messageId = :messageId where d.id = :id")
-                    .setParameter("sent", DeliveryStatus.SENT)
-                    .setParameter("now", clock.instant())
-                    .setParameter("messageId", messageId)
-                    .setParameter("id", deliveryId)
-                    .executeUpdate());
+            tx.executeWithoutResult(
+                    status -> deliveries.markSent(deliveryId, DeliveryStatus.SENT, clock.instant(), messageId));
         } catch (RuntimeException e) {
             log.error("발송 행 {} 보냄 기록 실패: {}", deliveryId, LogSafe.describe(e));
         }
@@ -336,12 +322,10 @@ public class DefaultSendStep implements SendStep {
 
     private void markFailed(long deliveryId, @Nullable Recipient recipient, Exception cause) {
         try {
-            tx.executeWithoutResult(status -> em.createQuery(
-                            "update Delivery d set d.status = :failed," + " d.failureReason = :reason where d.id = :id")
-                    .setParameter("failed", DeliveryStatus.FAILED)
-                    .setParameter("reason", failureReason(recipient != null && recipient.operator(), cause))
-                    .setParameter("id", deliveryId)
-                    .executeUpdate());
+            tx.executeWithoutResult(status -> deliveries.markFailed(
+                    deliveryId,
+                    DeliveryStatus.FAILED,
+                    failureReason(recipient != null && recipient.operator(), cause)));
         } catch (RuntimeException e) {
             log.error("발송 행 {} 실패 기록 실패: {}", deliveryId, LogSafe.describe(e));
         }

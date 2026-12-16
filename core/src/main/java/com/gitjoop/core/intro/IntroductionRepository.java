@@ -5,12 +5,14 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,6 +26,11 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
     @Query("select i from Introduction i join fetch i.repo"
             + " where i.run = :run and i.analysisStatus = :status order by i.rank")
     List<Introduction> findOfRunByAnalysisStatus(@Param("run") DailyRun run, @Param("status") AnalysisStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Introduction i where i.run.id = :runId and i.analysisStatus = :status order by i.rank")
+    List<Introduction> findForUpdateOfRunByAnalysisStatus(
+            @Param("runId") long runId, @Param("status") AnalysisStatus status);
 
     @Query("select new com.gitjoop.core.intro.IntroCount(i.run.id, i.entryKind, i.finalVolume, i.volume,"
             + " i.shortReason, count(i), sum(i.costUsd)) from Introduction i where i.run.id in :runIds"
