@@ -5,6 +5,7 @@ import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
 import com.gitjoop.core.digest.DigestAssembler;
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
@@ -18,8 +19,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public final class DigestSamples {
-
-    private static final String RETURNED_TAG = "다시 왔어요";
 
     private final String baseUrl;
 
@@ -167,7 +166,16 @@ public final class DigestSamples {
                         null,
                         "README에 따르면 사내에서 1년 동안 쓰던 도구를 공개했어요."),
                 shortLine(3, "▲9", RankTrend.UP, MoleFace.SURPRISED, null, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
-                shortLine(6, null, null, MoleFace.RELIEVED, RETURNED_TAG, "+760", "20.0k", "3년 차", "web/fast-router"),
+                shortLine(
+                        6,
+                        null,
+                        null,
+                        MoleFace.RELIEVED,
+                        DisplayText.ENTRY_TAG_RETURNED,
+                        "+760",
+                        "20.0k",
+                        "3년 차",
+                        "web/fast-router"),
                 shortLine(8, null, null, MoleFace.SURPRISED, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
     }
 
@@ -313,7 +321,7 @@ public final class DigestSamples {
                 rankChange,
                 trend,
                 rank == 1 ? MoleFace.CHEERING : MoleFace.RELIEVED,
-                RETURNED_TAG,
+                DisplayText.ENTRY_TAG_RETURNED,
                 todayStars,
                 totalStars,
                 age,
