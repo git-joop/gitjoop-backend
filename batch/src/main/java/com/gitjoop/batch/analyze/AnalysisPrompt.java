@@ -26,8 +26,6 @@ import org.jspecify.annotations.Nullable;
 
 public final class AnalysisPrompt {
 
-    public static final int MAX_TOKENS = PromptParts.MAX_TOKENS;
-
     static final int RELEASE_BODY_DIVISOR = 4;
 
     static final int MAX_RELEASES = 5;
@@ -215,7 +213,7 @@ public final class AnalysisPrompt {
     }
 
     public LlmRequest request(AnalysisInput input) {
-        return new LlmRequest(SYSTEM_PROMPT, userPrompt(input), JSON_SCHEMA, MAX_TOKENS);
+        return new LlmRequest(SYSTEM_PROMPT, userPrompt(input), JSON_SCHEMA, PromptParts.MAX_TOKENS);
     }
 
     public static Set<String> allowedEvidenceIds(AnalysisInput input) {
@@ -348,7 +346,7 @@ public final class AnalysisPrompt {
     }
 
     public LlmRequest request(ReturnInput input) {
-        return new LlmRequest(RETURN_SYSTEM_PROMPT, userPrompt(input), RETURN_JSON_SCHEMA, MAX_TOKENS);
+        return new LlmRequest(RETURN_SYSTEM_PROMPT, userPrompt(input), RETURN_JSON_SCHEMA, PromptParts.MAX_TOKENS);
     }
 
     public static Set<String> allowedEvidenceIds(ReturnInput input) {
