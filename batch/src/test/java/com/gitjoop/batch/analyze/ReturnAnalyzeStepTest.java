@@ -2,6 +2,8 @@ package com.gitjoop.batch.analyze;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.DescriptionCategory;

@@ -1,5 +1,6 @@
 package com.gitjoop.batch.send;
 
+import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRecipient;

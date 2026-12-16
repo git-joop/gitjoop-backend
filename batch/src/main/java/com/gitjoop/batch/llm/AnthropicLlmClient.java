@@ -1,4 +1,4 @@
-package com.gitjoop.batch.analyze;
+package com.gitjoop.batch.llm;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.JsonValue;

@@ -1,5 +1,6 @@
 package com.gitjoop.batch.send;
 
+import com.gitjoop.batch.support.Pauser;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;

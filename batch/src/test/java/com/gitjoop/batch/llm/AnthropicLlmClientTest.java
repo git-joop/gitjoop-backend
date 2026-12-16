@@ -1,9 +1,13 @@
-package com.gitjoop.batch.analyze;
+package com.gitjoop.batch.llm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.gitjoop.batch.analyze.AnalysisInput;
+import com.gitjoop.batch.analyze.AnalysisOutput;
+import com.gitjoop.batch.analyze.AnalysisPrompt;
+import com.gitjoop.batch.analyze.ScriptedLlmClient;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -111,7 +115,7 @@ class AnthropicLlmClientTest {
 
         JsonNode body = JSON.readTree(bodies.getFirst());
         assertThat(body.get("model").asString()).isEqualTo("claude-opus-5-5");
-        assertThat(body.get("max_tokens").asInt()).isEqualTo(AnalysisPrompt.MAX_TOKENS);
+        assertThat(body.get("max_tokens").asInt()).isEqualTo(PromptParts.MAX_TOKENS);
         assertThat(body.get("output_config").get("effort").asString()).isEqualTo("low");
         JsonNode format = body.get("output_config").get("format");
         assertThat(format.get("type").asString()).isEqualTo("json_schema");

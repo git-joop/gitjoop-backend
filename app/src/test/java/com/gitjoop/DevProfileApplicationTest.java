@@ -3,11 +3,11 @@ package com.gitjoop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import com.gitjoop.batch.analyze.AnthropicLlmClient;
-import com.gitjoop.batch.analyze.LlmClient;
 import com.gitjoop.batch.collect.JsoupTrendingClient;
 import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.detail.GitHubClient;
+import com.gitjoop.batch.llm.AnthropicLlmClient;
+import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.batch.schedule.DailyBatchScheduler;
 import com.gitjoop.batch.schedule.LocalBatchCommand;
 import com.gitjoop.core.config.RunEnvironment;

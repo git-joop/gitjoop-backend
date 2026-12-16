@@ -1,6 +1,6 @@
 package com.gitjoop.acceptance.support;
 
-import com.gitjoop.batch.send.Pauser;
+import com.gitjoop.batch.support.Pauser;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;

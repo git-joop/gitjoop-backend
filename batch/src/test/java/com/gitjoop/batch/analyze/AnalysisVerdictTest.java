@@ -2,6 +2,8 @@ package com.gitjoop.batch.analyze;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmResponse;
 import org.junit.jupiter.api.Test;
 
 /** AI 응답 판정과 실패 이유 문구 (F-024, F-036, 02-architecture.md §6.5). */

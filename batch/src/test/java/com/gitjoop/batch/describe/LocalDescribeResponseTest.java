@@ -2,8 +2,8 @@ package com.gitjoop.batch.describe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.batch.analyze.LlmRequest;
-import com.gitjoop.batch.analyze.LocalLlmClient;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LocalLlmClient;
 import org.junit.jupiter.api.Test;
 
 /** BE-069: local 가짜 AI는 레포 설명·판단 요청에 읽을 수 있는 응답을 돌려준다(관리 페이지에서 돌려 볼 수 있게). */

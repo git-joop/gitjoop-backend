@@ -1,5 +1,9 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.llm.AnalysisUsage;
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.log.LogSafe;
 import java.util.Optional;

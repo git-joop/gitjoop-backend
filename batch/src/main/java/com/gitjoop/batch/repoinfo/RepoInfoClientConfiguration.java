@@ -1,6 +1,6 @@
 package com.gitjoop.batch.repoinfo;
 
-import com.gitjoop.batch.detail.GitHubClientConfiguration;
+import com.gitjoop.batch.support.GitHubApi;
 import com.gitjoop.core.config.GitjoopProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,11 +13,7 @@ public class RepoInfoClientConfiguration {
 
     @Bean
     public RepoInfoClient repoInfoClient(GitjoopProperties properties, RestClient.Builder builder) {
-        String token =
-                GitHubClientConfiguration.requireToken(properties.secrets().githubToken());
-        return new GraphQlRepoInfoClient(
-                builder.requestFactory(GitHubClientConfiguration.requestFactory()),
-                GitHubClientConfiguration.BASE_URL,
-                token);
+        String token = GitHubApi.requireToken(properties.secrets().githubToken());
+        return new GraphQlRepoInfoClient(builder.requestFactory(GitHubApi.requestFactory()), GitHubApi.BASE_URL, token);
     }
 }

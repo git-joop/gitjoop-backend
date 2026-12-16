@@ -1,5 +1,9 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmRequest;
+import com.gitjoop.batch.llm.LlmResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -11,9 +15,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 
 /** 테스트용 LLM. 사용자 프롬프트에 레포 이름이 들어 있으면 그 레포의 동작을 쓰고, 받은 요청과 부른 스레드를 기록한다. */
-class ScriptedLlmClient implements LlmClient {
+public class ScriptedLlmClient implements LlmClient {
 
-    static final String VALID = """
+    public static final String VALID = """
             {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""";
 
     final List<LlmRequest> requests = new CopyOnWriteArrayList<>();
