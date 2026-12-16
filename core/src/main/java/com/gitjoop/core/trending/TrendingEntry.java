@@ -62,55 +62,27 @@ public class TrendingEntry {
         return snapshot;
     }
 
-    public void setSnapshot(TrendingSnapshot snapshot) {
-        this.snapshot = snapshot;
-    }
-
     public Repo getRepo() {
         return repo;
-    }
-
-    public void setRepo(Repo repo) {
-        this.repo = repo;
     }
 
     public int getRank() {
         return rank;
     }
 
-    public void setRank(int rank) {
-        this.rank = rank;
-    }
-
     public @Nullable String getDescription() {
         return description;
-    }
-
-    public void setDescription(@Nullable String description) {
-        this.description = description;
     }
 
     public @Nullable String getLanguage() {
         return language;
     }
 
-    public void setLanguage(@Nullable String language) {
-        this.language = language;
-    }
-
     public int getTotalStars() {
         return totalStars;
     }
 
-    public void setTotalStars(int totalStars) {
-        this.totalStars = totalStars;
-    }
-
     public int getTodayStars() {
         return todayStars;
-    }
-
-    public void setTodayStars(int todayStars) {
-        this.todayStars = todayStars;
     }
 }

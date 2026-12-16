@@ -73,71 +73,35 @@ public class Delivery {
         return run;
     }
 
-    public void setRun(DailyRun run) {
-        this.run = run;
-    }
-
     public RecipientKind getRecipientKind() {
         return recipientKind;
-    }
-
-    public void setRecipientKind(RecipientKind recipientKind) {
-        this.recipientKind = recipientKind;
     }
 
     public Subscriber getSubscriber() {
         return subscriber;
     }
 
-    public void setSubscriber(Subscriber subscriber) {
-        this.subscriber = subscriber;
-    }
-
     public DeliveryStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(DeliveryStatus status) {
-        this.status = status;
     }
 
     public String getMessageId() {
         return messageId;
     }
 
-    public void setMessageId(String messageId) {
-        this.messageId = messageId;
-    }
-
     public String getFailureReason() {
         return failureReason;
-    }
-
-    public void setFailureReason(String failureReason) {
-        this.failureReason = failureReason;
     }
 
     public Instant getSendingAt() {
         return sendingAt;
     }
 
-    public void setSendingAt(Instant sendingAt) {
-        this.sendingAt = sendingAt;
-    }
-
     public Instant getSentAt() {
         return sentAt;
     }
 
-    public void setSentAt(Instant sentAt) {
-        this.sentAt = sentAt;
-    }
-
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 }

@@ -54,16 +54,8 @@ public class Release {
         return repo;
     }
 
-    public void setRepo(Repo repo) {
-        this.repo = repo;
-    }
-
     public String getTag() {
         return tag;
-    }
-
-    public void setTag(String tag) {
-        this.tag = tag;
     }
 
     public String getName() {
@@ -100,9 +92,5 @@ public class Release {
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 }

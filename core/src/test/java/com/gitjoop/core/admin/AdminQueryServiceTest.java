@@ -3,7 +3,6 @@ package com.gitjoop.core.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.config.CoreConfiguration;
-import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
@@ -21,6 +20,7 @@ import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.site.SiteViewConfiguration;
 import com.gitjoop.core.subscription.Subscriber;
+import com.gitjoop.core.testsupport.DeliveryBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
@@ -158,9 +158,7 @@ class AdminQueryServiceTest {
         for (int n = 0; n < count; n++) {
             Subscriber s = new Subscriber("s" + subscriberSeq++ + "@example.com", "token-" + subscriberSeq, NOW);
             em.persist(s);
-            Delivery d = Delivery.forSubscriber(run, s, NOW);
-            d.setStatus(status);
-            em.persist(d);
+            DeliveryBuilder.forSubscriber(run, s, NOW).status(status).save(em);
         }
     }
 
@@ -277,9 +275,7 @@ class AdminQueryServiceTest {
     void 미리보기로_보낸_날과_수집_전인_날() {
         DailyRun preview = run(DAY, DailyRunStatus.SENT);
         preview.setPreview(true);
-        Delivery operator = Delivery.forOperator(preview, NOW);
-        operator.setStatus(DeliveryStatus.SENT);
-        em.persist(operator);
+        DeliveryBuilder.forOperator(preview, NOW).status(DeliveryStatus.SENT).save(em);
         run(DAY.minusDays(1), DailyRunStatus.MISSED);
         flush();
 

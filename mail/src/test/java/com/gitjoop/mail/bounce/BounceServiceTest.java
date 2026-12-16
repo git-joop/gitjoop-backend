@@ -3,7 +3,6 @@ package com.gitjoop.mail.bounce;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.run.DailyRun;
@@ -13,8 +12,10 @@ import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.DeliveryBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -34,6 +35,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * BE-009 반송 처리 수용 기준을 실제 DB(postgres:18, Flyway)로 확인한다. 웹훅마다 커밋하므로 테스트 트랜잭션을 쓰지 않는다.
@@ -68,6 +70,12 @@ class BounceServiceTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
+    TransactionTemplate tx;
 
     private final AtomicInteger seq = new AtomicInteger();
 
@@ -204,10 +212,10 @@ class BounceServiceTest {
         String operatorEmail = "operator@gitjoop.test";
         Subscriber a = active(operatorEmail);
         DailyRun run = runs.save(new DailyRun(DAY1, DailyRunStatus.SENT, NOW));
-        Delivery operator = Delivery.forOperator(run, NOW);
-        operator.setMessageId("preview-msg");
-        operator.setStatus(DeliveryStatus.SENT);
-        deliveries.save(operator);
+        tx.executeWithoutResult(s -> DeliveryBuilder.forOperator(run, NOW)
+                .messageId("preview-msg")
+                .status(DeliveryStatus.SENT)
+                .save(em));
 
         assertThat(service.handle(nextId(), bounced("preview-msg", operatorEmail, "Permanent")))
                 .isEqualTo(WebhookResult.RECORDED);
@@ -426,11 +434,11 @@ class BounceServiceTest {
                 .filter(r -> r.getRunDate().equals(day))
                 .findFirst()
                 .orElseGet(() -> runs.save(new DailyRun(day, DailyRunStatus.SENT, NOW)));
-        Delivery d = Delivery.forSubscriber(run, subscriber, NOW);
         String messageId = "re-" + day + "-" + subscriber.getId() + "-" + seq.incrementAndGet();
-        d.setMessageId(messageId);
-        d.setStatus(DeliveryStatus.SENT);
-        deliveries.save(d);
+        tx.executeWithoutResult(s -> DeliveryBuilder.forSubscriber(run, subscriber, NOW)
+                .messageId(messageId)
+                .status(DeliveryStatus.SENT)
+                .save(em));
         return messageId;
     }
 
