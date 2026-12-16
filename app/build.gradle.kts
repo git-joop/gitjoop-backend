@@ -27,3 +27,10 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     // compose.yaml이 레포 루트에 있으므로 작업 폴더를 루트로 둔다.
     workingDir = rootProject.projectDir
 }
+
+// AgentGuideRulesTest가 레포 루트 CLAUDE.md를 읽으므로 그 파일만 바뀌어도 test가 다시 돈다 (01-backend-setup.md §7, BE-092).
+tasks.test {
+    inputs.file("../CLAUDE.md")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("agentGuide")
+}

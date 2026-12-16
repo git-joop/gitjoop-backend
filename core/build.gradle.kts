@@ -101,3 +101,16 @@ val checkMigrationsUnchanged = tasks.register<CheckMigrationsUnchanged>("checkMi
 tasks.named("check") {
     dependsOn(checkMigrationsUnchanged)
 }
+
+// 다른 모듈의 파일을 읽는 테스트의 입력 (01-backend-setup.md §7, BE-092). 그 파일만 바뀌어도 test가 다시 돈다.
+// MigrationNamingTest는 app/src/main/resources, QueryPlacementTest는 모든 모듈의 src를 읽는다(core 자신은 이미 입력).
+tasks.test {
+    inputs.dir("../app/src/main/resources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("appResources")
+    for (module in listOf("mail", "batch", "web", "app")) {
+        inputs.dir("../$module/src")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
+            .withPropertyName("${module}Sources")
+    }
+}

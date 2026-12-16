@@ -17,3 +17,10 @@ dependencies {
 
     testImplementation(testFixtures(project(":core")))
 }
+
+// LocalBatchCommandTest가 app의 application-local.yml을 읽으므로 그 파일만 바뀌어도 test가 다시 돈다 (01-backend-setup.md §7, BE-092).
+tasks.test {
+    inputs.file("../app/src/main/resources/application-local.yml")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("appLocalConfig")
+}

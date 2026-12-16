@@ -9,3 +9,10 @@ dependencies {
     testImplementation(testFixtures(project(":core")))
     testImplementation("org.jsoup:jsoup:1.21.2")
 }
+
+// RenderedMailsTest가 web의 static을 읽으므로 그 폴더만 바뀌어도 test가 다시 돈다 (01-backend-setup.md §7, BE-092).
+tasks.test {
+    inputs.dir("../web/src/main/resources/static")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("webStatic")
+}
