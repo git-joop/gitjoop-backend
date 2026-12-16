@@ -153,6 +153,7 @@
 
 .mascot__img {
     display: block;
+    max-width: none;
     width: 5.5rem;
     height: 5.5rem;
 }
@@ -785,7 +786,7 @@
 
 .mail-frame__item {
     display: grid;
-    grid-template-columns: 2.75rem 2.75rem minmax(0, 1fr);
+    grid-template-columns: auto 2.75rem minmax(0, 1fr);
     align-items: start;
     gap: var(--space-3);
     padding: var(--space-4) 0;
@@ -883,7 +884,7 @@
 
     .home-cta__inner {
         display: grid;
-        grid-template-columns: 5.5rem minmax(0, 1fr);
+        grid-template-columns: auto minmax(0, 1fr);
         gap: var(--space-5);
         align-items: start;
     }
