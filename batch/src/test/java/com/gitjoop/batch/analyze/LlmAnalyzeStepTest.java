@@ -1065,9 +1065,9 @@ class LlmAnalyzeStepTest {
             }
             interruptFlag.set(Thread.currentThread().isInterrupted());
         });
-        while (llm.requests.size() < 4) {
-            Thread.sleep(10);
-        }
+        assertThat(llm.awaitRequests(4, Duration.ofSeconds(10)))
+                .as("동시 호출 4개가 시작됨")
+                .isTrue();
 
         caller.interrupt(); // 예: 앱 종료 때 스케줄러 스레드풀의 shutdownNow
         caller.join(TimeUnit.SECONDS.toMillis(20));
@@ -1075,7 +1075,9 @@ class LlmAnalyzeStepTest {
         assertThat(caller.isAlive()).isFalse();
         assertThat(thrown.get()).isInstanceOf(CancellationException.class);
         assertThat(interruptFlag.get()).isTrue();
-        Thread.sleep(200); // 단계가 끝난 뒤 새 호출이 없는지
+        assertThat(llm.joinCallers(Duration.ofSeconds(10)))
+                .as("LLM을 부른 작업자가 모두 끝남")
+                .isTrue();
         assertThat(llm.requests).hasSize(4);
         Introduction r1 = reload(intros.getFirst());
         assertThat(r1.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
@@ -1222,7 +1224,9 @@ class LlmAnalyzeStepTest {
             assertThat(left.getVolume()).isEqualTo(IntroVolume.FULL);
             assertThat(left.getShortReason()).isNull();
         }
-        Thread.sleep(200); // 단계가 끝난 뒤 새 호출이 없는지
+        assertThat(llm.joinCallers(Duration.ofSeconds(10)))
+                .as("LLM을 부른 작업자가 모두 끝남")
+                .isTrue();
         assertThat(llm.requests).hasSize(1);
     }
 
@@ -1245,9 +1249,9 @@ class LlmAnalyzeStepTest {
         assertThat(reload(late).getAiRawOutput()).isNull();
 
         release.countDown(); // 정리가 끝난 뒤 응답 도착
-        while (reload(late).getCostUsd() == null) {
-            Thread.sleep(20);
-        }
+        assertThat(llm.joinCallers(Duration.ofSeconds(10)))
+                .as("늦은 응답을 저장한 작업자가 끝남")
+                .isTrue();
         Introduction saved = reload(late);
         assertThat(saved.getCostUsd()).isEqualByComparingTo("0.04"); // 10000 × $4/M
         assertThat(saved.getInputTokens()).isEqualTo(10_000);
