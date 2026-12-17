@@ -1,14 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header(datesCurrent=true)}"></header>
-<main class="page">
-    <div class="wrap">
-        <section th:replace="~{fragments/digest :: digest(${digest}, true)}"></section>
-    </div>
+<body class="burrow burrow--read">
+<header th:replace="~{fragments/header :: header(datesCurrent=true, burrow=true)}"></header>
+<main>
+    <section th:replace="~{fragments/digest :: digest(${digest})}"></section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
-
+<script th:src="@{/js/detail.js}" defer></script>
 </body>
 </html>

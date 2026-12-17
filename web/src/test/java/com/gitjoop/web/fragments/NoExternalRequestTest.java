@@ -61,6 +61,8 @@ class NoExternalRequestTest {
                 "pages/repo-archive.html | <script src=\"https://cdn.example.com/x.js\" defer></script>",
                 "pages/repo-archive.html | <script th:src=\"@{/js/archive.js}\"></script>",
                 "pages/home.html | <script th:src=\"@{/js/archive.js}\" defer></script>",
+                "pages/archive-detail.html | <script th:src=\"@{/js/archive.js}\" defer></script>",
+                "pages/repo-archive.html | <script th:src=\"@{/js/detail.js}\" defer></script>",
                 "pages/repo-archive.html | <script th:src=\"@{/js/other.js}\" defer></script>"
             })
     void 스크립트_파일_표_밖의_script는_FS_7로_실패한다(String path, String script) {
@@ -69,10 +71,10 @@ class NoExternalRequestTest {
                 .allSatisfy(m -> assertThat(m).startsWith("[FS-7] "));
     }
 
-    @Test
-    void 표의_짝인_repo_archive의_archive_js는_통과한다() {
-        assertThat(ScriptTable.violations(
-                        "pages/repo-archive.html", "<body><script th:src=\"@{/js/archive.js}\" defer></script></body>"))
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"pages/repo-archive.html, archive.js", "pages/archive-detail.html, detail.js"})
+    void 표의_짝은_통과한다(String path, String file) {
+        assertThat(ScriptTable.violations(path, "<body><script th:src=\"@{/js/" + file + "}\" defer></script></body>"))
                 .isEmpty();
     }
 

@@ -144,7 +144,6 @@ public class DigestAssembler {
                 "https://github.com/" + row.fullName(),
                 anchorId,
                 pageUrl(date) + "#" + anchorId,
-                "/repos/" + row.fullName(),
                 row.rank(),
                 DisplayText.rankLabel(row.rank()),
                 change == null ? null : change.label(),

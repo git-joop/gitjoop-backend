@@ -281,7 +281,7 @@ class HomePageTest {
     void 첫_화면_CSS는_DESIGN_11_3과_11_4_값이다() throws Exception {
         String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
         assertThat(RenderedCss.rootVariables(css)).doesNotContainKey("--hero-min-height");
-        assertThat(RenderedCss.declaration(css, ".intro-reason", "padding")).isEqualTo("var(--space-3) var(--space-4)");
+        assertThat(RenderedCss.declaration(css, ".intro-reason", "padding")).isEqualTo("var(--space-4) 1.25rem");
         assertThat(RenderedCss.declaration(css, ".checkbox__input", "margin")).isEqualTo("var(--space-1) 0 0");
         assertThat(RenderedCss.declaration(css, ".home-hero::before", "background"))
                 .isEqualTo("linear-gradient(var(--sky-top), var(--sky-mid) 45%, var(--sky-low) 72%)");

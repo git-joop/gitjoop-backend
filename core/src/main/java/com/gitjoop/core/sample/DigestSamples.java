@@ -306,7 +306,6 @@ public final class DigestSamples {
                 "https://github.com/" + fullName,
                 anchorId,
                 baseUrl + "/archive/" + DATE + "#" + anchorId,
-                "/repos/" + fullName,
                 rank,
                 rank + "위",
                 rankChange,

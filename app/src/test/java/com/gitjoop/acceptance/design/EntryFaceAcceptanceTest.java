@@ -129,7 +129,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오1 (DEC-33, F-012, F-029, F-042): 정기·환영 메일에서 표정은 1위 응원뿐이고, W1은 탑10의 순위별 줍더지에 태그가 없고, W10 소개 기록은 응원·놀람·놀람·안도·안도·안도이며, 다시 왔어요 태그는 메일·W9의 4·5·6번째에만, 메일·W9의 계속 있는 레포에는 그림이 없다")
+            "TE-024 시나리오1 (DEC-33, F-012, F-029, F-042): 정기·환영 메일과 W9에서 표정은 1위 응원뿐이고, W1은 탑10의 순위별 줍더지에 태그가 없고, W10 소개 기록은 응원·놀람·놀람·안도·안도·안도이며, 다시 왔어요 태그는 메일·W9의 4·5·6번째에만, 메일·W9의 계속 있는 레포에는 그림이 없다")
     void scenario1FacesAndTags() throws Exception {
         scenario1Day();
         subscribeAndVerify(WELCOME_READER);
@@ -138,19 +138,19 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         List<String> stays = STAYS.subList(0, 4);
         Document daily = Jsoup.parse(dailyMailOn(DEC_9).html());
         Map<String, Seen> dailyRows = mailRows(daily, repos(SCENARIO1, stays));
-        assertRows(soft, "12/9 정기 메일", dailyRows, SCENARIO1, true, true);
+        assertRows(soft, "12/9 정기 메일", dailyRows, SCENARIO1);
         assertNothingOn(soft, "12/9 정기 메일", dailyRows, stays);
 
         Map<String, Seen> welcomeRows =
                 mailRows(Jsoup.parse(welcomeMail(WELCOME_READER).html()), repos(SCENARIO1, stays));
-        assertRows(soft, "환영 메일(12/9)", welcomeRows, SCENARIO1, true, true);
+        assertRows(soft, "환영 메일(12/9)", welcomeRows, SCENARIO1);
         assertNothingOn(soft, "환영 메일(12/9)", welcomeRows, stays);
 
         Document home = open("/").doc();
         assertHomeMoles(soft, home, repos(SCENARIO1, stays));
 
         Map<String, Seen> w9Rows = archiveRows(open("/archive/" + DEC_9).doc(), repos(SCENARIO1, stays));
-        assertRows(soft, "W9 /archive/2026-12-09", w9Rows, SCENARIO1, false, true);
+        assertRows(soft, "W9 /archive/2026-12-09", w9Rows, SCENARIO1);
         assertNothingOn(soft, "W9 /archive/2026-12-09", w9Rows, stays);
 
         for (Expected e : SCENARIO1) {
@@ -195,15 +195,13 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         }
         List<String> all = repos(expected, List.of());
         SoftAssertions soft = new SoftAssertions();
-        assertRows(soft, "12/9 정기 메일", mailRows(Jsoup.parse(dailyMailOn(DEC_9).html()), all), expected, true, true);
+        assertRows(soft, "12/9 정기 메일", mailRows(Jsoup.parse(dailyMailOn(DEC_9).html()), all), expected);
         assertHomeMoles(soft, open("/").doc(), all);
         assertRows(
                 soft,
                 "W9 /archive/2026-12-09",
                 archiveRows(open("/archive/" + DEC_9).doc(), all),
-                expected,
-                false,
-                true);
+                expected);
         soft.assertAll();
     }
 
@@ -380,37 +378,25 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         return found.getFirst();
     }
 
-    /** 기대 줄을 순서대로 본다: 카드 표정(그림 파일·대체 글, 1위 말고는 없음)과 태그. {@code faces}가 거짓이면 표정은 보지 않는다(W9). */
-    private static void assertRows(
-            SoftAssertions soft,
-            String where,
-            Map<String, Seen> rows,
-            List<Expected> expected,
-            boolean faces,
-            boolean tags) {
-        if (faces) {
-            soft.assertThat(rows.entrySet().stream()
-                            .filter(e -> e.getValue().face() != null)
-                            .map(Map.Entry::getKey)
-                            .toList())
-                    .as("%s 표정이 붙은 줄(문서 순서)", where)
-                    .containsExactlyElementsOf(expected.stream()
-                            .filter(e -> e.cardFace() != null)
-                            .map(Expected::repo)
-                            .toList());
-        }
+    /** 기대 줄을 순서대로 본다: 카드 표정(그림 파일·대체 글, 1위 말고는 없음)과 태그. */
+    private static void assertRows(SoftAssertions soft, String where, Map<String, Seen> rows, List<Expected> expected) {
+        soft.assertThat(rows.entrySet().stream()
+                        .filter(e -> e.getValue().face() != null)
+                        .map(Map.Entry::getKey)
+                        .toList())
+                .as("%s 표정이 붙은 줄(문서 순서)", where)
+                .containsExactlyElementsOf(expected.stream()
+                        .filter(e -> e.cardFace() != null)
+                        .map(Expected::repo)
+                        .toList());
         for (Expected e : expected) {
             Seen seen = rows.getOrDefault(e.repo(), new Seen(null, 0));
-            if (faces) {
-                soft.assertThat(seen.face())
-                        .as("%s %d번째(%s %s) 표정 그림 파일·대체 글", where, e.order(), e.repo(), e.what())
-                        .isEqualTo(e.cardFace());
-            }
-            if (tags) {
-                soft.assertThat(seen.tags())
-                        .as("%s %d번째(%s %s) '%s' 태그 수", where, e.order(), e.repo(), e.what(), RETURN_TAG)
-                        .isEqualTo(e.tag() ? 1 : 0);
-            }
+            soft.assertThat(seen.face())
+                    .as("%s %d번째(%s %s) 표정 그림 파일·대체 글", where, e.order(), e.repo(), e.what())
+                    .isEqualTo(e.cardFace());
+            soft.assertThat(seen.tags())
+                    .as("%s %d번째(%s %s) '%s' 태그 수", where, e.order(), e.repo(), e.what(), RETURN_TAG)
+                    .isEqualTo(e.tag() ? 1 : 0);
         }
     }
 

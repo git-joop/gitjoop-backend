@@ -194,7 +194,6 @@ class DigestAssemblerTest {
         assertThat(full.githubUrl()).isEqualTo("https://github.com/o/r1");
         assertThat(full.anchorId()).isEqualTo("o--r1");
         assertThat(full.detailUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25#o--r1");
-        assertThat(full.repoPageUrl()).isEqualTo("/repos/o/r1");
 
         RepoCardView shortLine = d.newRepos().get(2);
         assertThat(shortLine.kind()).isEqualTo(CardKind.SHORT);

@@ -80,7 +80,7 @@ class ViewContractTest {
                 Arguments.of(
                         RepoCardView.class,
                         "CardKind kind, String fullName, String githubUrl, String anchorId, "
-                                + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
+                                + "String detailUrl, int rank, String rankLabel, String rankChange, "
                                 + "RankTrend trend, MoleFace face, String entryTag, String todayStars, String totalStars, "
                                 + "String ageLabel, String hook, String label, String oneLiner, String returnNote, String easyExplanation, "
                                 + "String reason, String evidenceText, "

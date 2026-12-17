@@ -30,20 +30,20 @@ class CardStyleTest {
     final DigestSamples samples = new DigestSamples("https://gitjoop.test");
 
     @Test
-    void FE_008_왜_주목받나요_상자는_surface_면이고_라벨은_star_text다() throws Exception {
+    void 왜_주목받나요_상자는_surface_면이고_라벨은_1rem_본문_색이다() throws Exception {
         assertThat(rule(".intro-reason"))
                 .containsPattern("(?m)^\\s*background:\\s*var\\(--surface\\);")
-                .containsPattern("(?m)^\\s*border-radius:\\s*var\\(--radius-md\\);")
-                .containsPattern("(?m)^\\s*padding:[^;]*;")
+                .containsPattern("(?m)^\\s*border-radius:\\s*var\\(--radius-inner\\);")
+                .contains("padding: var(--space-4) 1.25rem;")
                 .doesNotContain("border-left");
-        assertThat(rule(".intro-reason > h4")).containsPattern("(?m)^\\s*color:\\s*var\\(--star-text\\);");
+        assertThat(rule(".intro-reason > h4")).contains("color: var(--text);", "font-size: 1rem;", "font-weight: 700;");
         assertThat(css()).as("왼쪽 굵은 선 없음").doesNotContainPattern("border-left:\\s*([2-9]|[0-9.]+rem)");
     }
 
     @Test
     void 카드_안_소제목과_블록_간격_규칙이_있다() throws Exception {
         String css = css();
-        assertThat(css).containsPattern("(?m)^\\.intro-easy h4,\\s*\\.intro-reason h4\\s*\\{[^}]*font-size:");
+        assertThat(rule(".intro-easy p")).contains("margin: 0 0 0.875rem;", "line-height: 1.75;");
         assertThat(css)
                 .containsPattern("(?m)^\\.intro-easy,\\s*\\.intro-reason,\\s*\\.intro-detail\\s*\\{[^}]*margin:");
         assertThat(rule(".card > :last-child")).contains("margin-bottom: 0;");
@@ -74,16 +74,15 @@ class CardStyleTest {
         String css = css();
         assertThat(RenderedCss.declaration(css, "body", "line-height")).isEqualTo("1.7");
         assertThat(css).doesNotContainPattern("(?m)^\\.card\\s*\\{");
-        assertThat(RenderedCss.declaration(css, ".rank-item__body", "border-bottom"))
+        assertThat(RenderedCss.declaration(css, ".rank-item + .rank-item", "border-top"))
                 .isEqualTo("var(--border-thin) solid var(--divider)");
         assertThat(CssColorRules.misplacedDecorations(css)).isEmpty();
     }
 
     @Test
-    void FE_008_순위_세로줄과_두더지_판() throws Exception {
-        assertThat(RenderedCss.declaration(css(), ".rank-item::before", "border-left"))
-                .isEqualTo("var(--border-thin) solid var(--border)");
-        assertThat(RenderedCss.declaration(css(), ".rank-chip", "background")).isEqualTo("var(--paper)");
+    void 순위_세로줄은_없고_순위_표시는_알약이며_두더지_판은_어두운_화면에만_있다() throws Exception {
+        assertThat(css()).doesNotContainPattern("\\.rank-item[^{,]*::before");
+        assertThat(RenderedCss.declaration(css(), ".rank-chip", "background")).isEqualTo("var(--ink)");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "border-radius"))
                 .isEqualTo("var(--radius-pill)");
         assertThat(RenderedCss.rule(css(), ".mascot")).doesNotContain("background", "border-radius", "overflow");

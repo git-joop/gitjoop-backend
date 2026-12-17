@@ -3,6 +3,7 @@ package com.gitjoop.web.rules;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 
@@ -12,8 +13,10 @@ import org.jsoup.nodes.Element;
  */
 public final class ScriptTable {
 
-    /** {@code static/js/}의 파일 이름 → 그 파일을 부르는 템플릿({@code templates/} 기준 경로). */
-    public static final Map<String, String> FILES = Map.of("archive.js", "pages/repo-archive.html");
+    /** {@code static/js/}의 파일 이름 → 그 파일을 부르는 템플릿들({@code templates/} 기준 경로). */
+    public static final Map<String, Set<String>> FILES = Map.of(
+            "archive.js", Set.of("pages/repo-archive.html"),
+            "detail.js", Set.of("pages/archive-detail.html"));
 
     static final String ADVICE = "은 스크립트 파일 표에 없습니다. 새 스크립트는 설계에 물어 표에 더한 뒤 쓰세요. (design/06-code-rules.md FS-7)";
 
@@ -45,7 +48,7 @@ public final class ScriptTable {
                 continue;
             }
             String file = src.startsWith("/js/") ? src.substring("/js/".length()) : src;
-            if (!src.startsWith("/js/") || !path.equals(FILES.get(file))) {
+            if (!src.startsWith("/js/") || !FILES.getOrDefault(file, Set.of()).contains(path)) {
                 out.add("[FS-7] " + path + ": " + src + ADVICE);
             }
         }

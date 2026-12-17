@@ -12,9 +12,11 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -55,8 +57,7 @@ class MoleFacePagesTest {
                 Arguments.of("W4", subscribePage("pages/verify-done"), CHEERING, "h1"),
                 Arguments.of("W12", subscribePage("error/404"), CONFUSED, "h1"),
                 Arguments.of("500", subscribePage("error/500"), CRYING, "h1"),
-                Arguments.of("W8 빈 목록", archivePage("archive-list", "empty"), SLEEPY, "p"),
-                Arguments.of("W9 레포 0개", archivePage("archive-detail", "no-rows"), SLEEPY, "p"));
+                Arguments.of("W8 빈 목록", archivePage("archive-list", "empty"), SLEEPY, "p"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -78,10 +79,38 @@ class MoleFacePagesTest {
         assertThat(after.tagName()).isEqualTo(next);
     }
 
+    @Test
+    void W9_소개_행이_없는_날은_줍더지_칸_안의_졸린_꾸밈_그림이_글_위에_있다() throws Exception {
+        Elements faces = render(archivePage("archive-detail", "no-rows")).select("main img[src^=/brand/svg/mole-]");
+        assertThat(faces).hasSize(1);
+        Element img = faces.first();
+        assertThat(img.attr("src")).isEqualTo(SLEEPY);
+        assertThat(img.hasAttr("alt")).isTrue();
+        assertThat(img.attr("alt")).isEmpty();
+        assertThat(img.attr("width")).isEqualTo("88");
+        assertThat(img.attr("height")).isEqualTo("88");
+        assertThat(img.parent().hasClass("seat")).isTrue();
+        assertThat(img.parent().nextElementSibling().tagName()).isEqualTo("p");
+    }
+
+    /** 1위인 새로 들어온 레포에만 응원 얼굴이 순위 표시 바로 앞에 있다(DEC-33·DEC-43). */
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small"})
+    void W9_표정은_1위인_새로_들어온_레포의_순위_표시_앞에만_있다(String scenario) throws Exception {
+        Document day = render(archivePage("archive-detail", scenario));
+        Elements faces = day.select("main li.rank-item img");
+        boolean leadIsNew = !day.select(".digest__new .rank-chip--lead").isEmpty();
+        assertThat(faces).hasSize(leadIsNew ? 1 : 0);
+        for (Element img : faces) {
+            assertThat(img.attr("src")).isEqualTo(CHEERING);
+            assertThat(img.attr("alt")).isEqualTo("오늘의 1위");
+            assertThat(img.parent().classNames()).contains("seat", "seat--lead");
+            assertThat(img.parent().nextElementSibling().text()).isEqualTo("1위");
+        }
+    }
+
     static Stream<Arguments> 표정이_없는_화면() {
         return Stream.of(
-                Arguments.of(archivePage("archive-detail", "full")),
-                Arguments.of(archivePage("archive-detail", "small")),
                 Arguments.of(archivePage("repo", "repo-no-image")),
                 Arguments.of(archivePage("repo", "repo-short-only")),
                 Arguments.of(archivePage("archive-list", "list")));
@@ -89,7 +118,7 @@ class MoleFacePagesTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("표정이_없는_화면")
-    void W9_W10_W8_목록에는_표정_그림이_없다(String path) throws Exception {
+    void W8_목록에는_표정이_없고_W10은_소개_기록에만_있다(String path) throws Exception {
         String w10 = archivePage("repo", "");
         if (!path.startsWith(w10)) {
             assertThat(render(path).select("main img")).isEmpty();
@@ -117,6 +146,9 @@ class MoleFacePagesTest {
                 Stream.concat(얼굴이_있는_화면().map(a -> Arguments.of(a.get()[1])), 표정이_없는_화면()),
                 Stream.of(
                         Arguments.of(SubscribePageProbeController.PATH + "pages/subscribe?scenario=no-errors"),
+                        Arguments.of(archivePage("archive-detail", "full")),
+                        Arguments.of(archivePage("archive-detail", "small")),
+                        Arguments.of(archivePage("archive-detail", "no-rows")),
                         Arguments.of(archivePage("home", "latest"))));
     }
 

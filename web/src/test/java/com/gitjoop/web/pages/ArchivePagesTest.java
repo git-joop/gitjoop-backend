@@ -127,16 +127,22 @@ class ArchivePagesTest {
                     .isLessThan(stayAt);
         }
 
-        // 짧은 소개 한 줄: 순위 · 이름(GitHub 링크) · ★ 오늘 · 총. 소개 글·카드 링크는 없다.
+        // 짧은 소개: 순위 줄, 이름(GitHub 링크), 스타, 준비하지 못했다는 안내. 소개 글은 없다.
         for (RepoCardView c : digest.newRepos()) {
             String block = cardBlock(html, c.anchorId());
             assertThat(rankChipText(block)).isEqualTo(c.rankLabel());
             assertThat(block)
-                    .contains("href=\"" + c.githubUrl() + "\"", "★ 오늘 " + c.todayStars() + " · 총 " + c.totalStars());
+                    .contains(
+                            "href=\"" + c.githubUrl() + "\"",
+                            ">오늘 " + c.todayStars() + "</span>",
+                            ">총 " + c.totalStars() + "</span>")
+                    .doesNotContain("★", "→", "↗", "이 레포의 지난 소개");
             if (c.kind() == CardKind.SHORT) {
-                assertThat(block).doesNotContain("왜 주목받나요?", "쉽게 설명하면", "<details", "지난 소개");
+                assertThat(block)
+                        .contains("오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.")
+                        .doesNotContain("왜 주목받나요?", "쉽게 설명하면", "<details");
             } else {
-                assertThat(block).contains("href=\"" + c.repoPageUrl() + "\"", "이 레포의 지난 소개 →");
+                assertThat(block).doesNotContain("소개 글을 준비하지 못해");
             }
         }
         // 계속 있는 레포 한 줄: 순위 · 이름(GitHub 링크) · n일째 · 순위 변화 · 릴리스. 표정·스타 없음
@@ -237,15 +243,17 @@ class ArchivePagesTest {
         RepoCardView first = samples.digestFull().newRepos().getFirst();
         String block = cardBlock(html, first.anchorId());
         assertThat(block)
-                .contains(first.hook(), first.oneLiner(), "쉽게 설명하면", first.easyExplanation(), first.ageLabel());
-        assertThat(block).contains("<summary>자세한 분석 펼치기</summary>");
+                .contains(first.hook(), "쉽게 설명하면", first.ageLabel())
+                .contains(first.easyParagraphs())
+                .doesNotContain(first.oneLiner());
+        assertThat(block).contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>");
         assertThat(Jsoup.parseBodyFragment(block).select("details.intro-detail nav.detail-toc"))
                 .hasSize(1);
         RepoCardView prose = samples.digestSmall().newRepos().getFirst();
         assertThat(prose.detail()).isNotNull();
         assertThat(cardBlock(render("archive-detail", "small"), prose.anchorId()))
-                .contains("<summary>자세한 분석 펼치기</summary>");
-        assertThat(html).containsPattern("<details class=\"intro-detail\">");
+                .contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>");
+        assertThat(html).containsPattern("<details class=\"intro-detail\" id=\"[^\"]+:detail\">");
         assertThat(html).doesNotContain("<details open", "open=\"open\"");
     }
 
