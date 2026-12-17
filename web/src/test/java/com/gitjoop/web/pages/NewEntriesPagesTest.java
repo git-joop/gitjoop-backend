@@ -155,8 +155,10 @@ class NewEntriesPagesTest {
         Document doc = render("archive-list", "list");
         String text = doc.select("main").text();
         assertThat(text).contains("새 레포 4개", "새 레포 없음");
-        for (var item : archives.archiveList().items()) {
-            assertThat(text).contains(item.countLabel());
+        for (var month : archives.archiveList().months()) {
+            for (var item : month.items()) {
+                assertThat(text).contains(item.countLabel());
+            }
         }
     }
 

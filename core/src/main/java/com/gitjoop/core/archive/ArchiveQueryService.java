@@ -59,7 +59,7 @@ public class ArchiveQueryService {
         LocalDate latest = days.isEmpty() ? null : days.getFirst().runDate();
         List<ArchiveItemView> items =
                 days.stream().map(s -> item(s, s.runDate().equals(latest))).toList();
-        return new ArchiveListView(items, months(items), RepoArchiveQuery.ARCHIVE_URL);
+        return new ArchiveListView(months(items), RepoArchiveQuery.ARCHIVE_URL);
     }
 
     private static ArchiveItemView item(PublicDaySummary s, boolean latest) {

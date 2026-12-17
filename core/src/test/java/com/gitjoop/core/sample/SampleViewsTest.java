@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.ArchiveItemView;
+import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
@@ -223,17 +224,20 @@ class SampleViewsTest {
     void 나머지_시나리오() {
         assertThat(samples.home("latest")).isEqualTo(samples.digestFull());
         assertThat(samples.home("none")).isNull();
-        assertThat(archives.archive("list").items()).hasSize(5);
+        assertThat(archives.archive("list").months())
+                .flatExtracting(ArchiveMonthView::items)
+                .hasSize(5);
         assertThat(repoPages.repoPage("repo").log())
                 .extracting(IntroLogView::shortOnly)
                 .containsOnly(true, false);
-        assertThat(archives.archive("empty").items()).isEmpty();
+        assertThat(archives.archive("empty").months()).isEmpty();
         assertThat(repoPages.repoPage("repo").latest().card().kind()).isEqualTo(CardKind.FULL);
         assertThat(repoPages.repoPage("repo").latest().card().face()).isEqualTo(MoleFace.CHEERING);
         assertThat(repoPages.repoPage("repo").log())
                 .extracting(IntroLogView::line)
                 .anySatisfy(line -> assertThat(line).contains("번째로 탑10에 돌아왔어요."));
-        assertThat(archives.archive("list").items())
+        assertThat(archives.archive("list").months())
+                .flatExtracting(ArchiveMonthView::items)
                 .extracting(ArchiveItemView::countLabel)
                 .contains("새 레포 없음");
         assertThat(repoPages.repoPage("repo-short-only").latest()).isNull();

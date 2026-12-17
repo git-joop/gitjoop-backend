@@ -142,7 +142,7 @@ class EarthStarThemeTest {
                 ".site-footer|border-top",
                 ".rank-item + .rank-item|border-top",
                 ".detail-body|border-top",
-                ".row|border-bottom",
+                ".policy-item + .policy-item|border-top",
                 ".repo-list|border-top",
                 ".repo-row|border-bottom",
                 ".info-list__row + .info-list__row|border-top",
