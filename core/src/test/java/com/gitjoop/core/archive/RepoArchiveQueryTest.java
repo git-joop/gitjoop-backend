@@ -332,7 +332,7 @@ class RepoArchiveQueryTest {
 
         RepoRowView described = rows.get("Octo/described");
         assertThat(described.pageUrl()).isEqualTo("/repos/Octo/described");
-        assertThat(described.tile()).isEqualTo(new TileView("O", 4));
+        assertThat(described.tile()).isEqualTo(new TileView("O"));
         assertThat(text(described.summary())).isEqualTo("레포 설명 한 문장");
         assertThat(described.categoryLabel()).isEqualTo("문서·글");
         assertThat(described.language()).as("레포 정보 칸").isEqualTo("Rust");

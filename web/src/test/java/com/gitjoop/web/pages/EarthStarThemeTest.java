@@ -71,7 +71,7 @@ class EarthStarThemeTest {
     }
 
     @Test
-    void 렌더링한_W9의_주_버튼_순위_칩_글자_태그와_W13_분류_칩은_알약이다() throws Exception {
+    void 렌더링한_W9의_주_버튼_순위_칩_글자_태그는_알약이고_W13_분류와_쪽_번호는_md다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         Document day = render("archive-detail", "full");
 
@@ -80,20 +80,22 @@ class EarthStarThemeTest {
         classes.addAll(firstClasses(day, ".rank-chip"));
         classes.addAll(firstClasses(day, ".tag"));
         assertThat(classes).as("렌더링한 W9의 부품 클래스").contains("button", "rank-chip", "tag");
-        for (String cls : List.of("button", "rank-chip", "tag", "chip")) {
+        for (String cls : List.of("button", "rank-chip", "tag")) {
             assertThat(RenderedCss.declaration(css, "." + cls, "border-radius"))
                     .as(".%s 모서리", cls)
                     .isEqualTo("var(--radius-pill)");
         }
-        assertThat(RenderedCss.declaration(css, ".pager__item", "border-radius"))
-                .isEqualTo("var(--radius-pill)");
+        for (String cls : List.of("chip", "pager__item")) {
+            assertThat(RenderedCss.declaration(css, "." + cls, "border-radius"))
+                    .as(".%s 모서리", cls)
+                    .isEqualTo("var(--radius-md)");
+        }
     }
 
     @Test
     void 부품의_색과_선_두께가_DESIGN_5_3_표와_같다() throws Exception {
         String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
         String thick = "var(--border-thick) solid var(--border)";
-        String thin = "var(--border-thin) solid var(--border)";
         String divider = "var(--border-thin) solid var(--divider)";
 
         assertThat(RenderedCss.declaration(css, ".button", "background")).isEqualTo("var(--accent)");
@@ -125,8 +127,8 @@ class EarthStarThemeTest {
         assertThat(css).containsPattern("(?m)^code \\{[^}]*background: var\\(--surface\\);");
         assertThat(css).doesNotContainPattern("(?m)^code \\{[^}]*border(-color|-width|-style)?:");
         assertThat(RenderedCss.declaration(css, ".archive-search__select", "border"))
-                .isEqualTo(thin);
-        assertThat(RenderedCss.declaration(css, ".chip", "border")).isEqualTo(thin);
+                .isEqualTo("var(--border-field) solid var(--field-line)");
+        assertThat(RenderedCss.rule(css, ".chip")).doesNotContain("border:");
         assertThat(RenderedCss.declaration(css, ".repo-image", "border")).isEqualTo(divider);
 
         assertThat(RenderedCss.rule(css, ".site-nav__link[aria-current=\"page\"]"))
@@ -143,8 +145,7 @@ class EarthStarThemeTest {
                 ".rank-item + .rank-item|border-top",
                 ".detail-body|border-top",
                 ".policy-item + .policy-item|border-top",
-                ".repo-list|border-top",
-                ".repo-row|border-bottom",
+                ".repo-row + .repo-row|border-top",
                 ".info-list__row + .info-list__row|border-top",
                 ".change-list__row + .change-list__row|border-top",
                 ".intro-log__row + .intro-log__row|border-top",

@@ -27,7 +27,7 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
 
     /** 땅굴 디자인으로 옮긴 화면(gitjoop-docs#311). 화면을 옮기는 티켓이 자기 화면을 더한다. */
     private static final List<String> BURROW_SCREENS =
-            List.of("W1 첫 화면", "W8 날짜별 목록", "W9 날짜별 상세", "W10 레포 상세", "W11 개인정보 처리방침");
+            List.of("W1 첫 화면", "W8 날짜별 목록", "W9 날짜별 상세", "W10 레포 상세", "W11 개인정보 처리방침", "W13 레포 아카이브");
 
     /** DESIGN.md §3.3 서버에 올린 글꼴 파일. */
     private static final List<String> FONTS = List.of(

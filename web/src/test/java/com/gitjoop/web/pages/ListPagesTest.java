@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -161,8 +162,13 @@ class ListPagesTest {
 
     @Test
     void W8과_W11의_본문_폭은_list_column_하나가_최대_50rem으로_좁힌다() throws Exception {
-        assertThat(RenderedCss.declaration(RenderedCss.publicPage(mvc), ".list-column", "max-width"))
-                .isEqualTo("50rem");
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.declaration(css, ".list-column", "max-width")).isEqualTo("50rem");
+        assertThat(Pattern.compile("\\.list-column[^{}]*\\{[^}]*max-width")
+                        .matcher(css)
+                        .results())
+                .as("40em·60em 블록에서 폭을 다시 정하지 않는다")
+                .hasSize(1);
         for (Document doc : List.of(dates(samples.archiveList()), dates(samples.archiveEmpty()), open("/privacy"))) {
             assertThat(doc.select("main .list-column")).hasSize(1);
         }
@@ -249,6 +255,12 @@ class ListPagesTest {
                         "제3자에게 제공하지 않아요.",
                         "언제든 받으신 메일의 수신 거부 링크로 이메일 주소를 삭제할 수 있어요.",
                         "운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.");
+    }
+
+    @Test
+    void W11의_항목_이름은_자간이_보통이다() throws Exception {
+        assertThat(RenderedCss.declaration(RenderedCss.publicPage(mvc), ".policy-item__title", "letter-spacing"))
+                .isEqualTo("normal");
     }
 
     @Test
