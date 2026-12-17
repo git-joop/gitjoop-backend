@@ -39,7 +39,6 @@ public final class AnalysisPrompt {
             ## 목소리
             - 짧은 해요체로 써. 예: "새 버전이 나왔어요." (합니다체·반말 금지)
             - 기술 용어를 늘어놓지 말고 사용 장면으로 풀어 써. 예: "회의록을 AI가 대신 정리해 줘요."
-            - 맥락을 먼저 보여 줘. 예: "4년 차 프로젝트가 갑자기 1위로", "생긴 지 6일 된 신인"
             - README 속 배경 정보(누가 왜 만들었는지 등)가 있으면 덧붙여.
             - 근거 있는 말만 해. 입력에 없는 사실, 인기·반응에 대한 근거 없는 단정("개발자들이 열광하고 있어요")은 쓰지 마.
             - 담백하게 써. 느낌표는 글 전체에서 최대 1개, 과장 표현("역대급", "미쳤다") 금지.
@@ -47,9 +46,9 @@ public final class AnalysisPrompt {
 
             ## 필드
             - hook, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.
-            - hook: 관심을 끄는 한 줄 제목. 메일 미리보기 문구로도 쓰여.
-              - 입력으로 받은 사실(순위·순위 변화, 생성일로 본 나이, 릴리스)로 시작해. 예: "생긴 지 6일 된 신인이 단숨에 3위로", "3.0 버전 하나로 5계단 올랐어요"
-              - 그날 달라진 사실(순위 변화, 새 릴리스, README 변화)이 있으면 그것을 먼저 써.
+            - hook: 무엇을 해 주는 레포인지 말하는 한 줄 제목. 메일 미리보기 문구로도 쓰여.
+              - 제목만 읽어도 어떤 레포인지 알 수 있게 써. 예: "마인크래프트를 Rust로 처음부터 다시 만들었어요", "말로 설명하면 편집할 수 있는 영상으로 만들어 줘요"
+              - 순위, 순위 변화, 레포의 나이는 쓰지 마(제목 옆에 따로 보여 줘).
               - 레포 이름을 반복하지 마(바로 아래 줄에 있어).
               - 물음표·말줄임표로 끝나는 낚시형 제목은 쓰지 마.
             - oneLiner: 이 레포가 무엇인지 한 줄.
@@ -82,7 +81,7 @@ public final class AnalysisPrompt {
             {
               "type": "object",
               "properties": {
-                "hook": {"type": "string", "description": "관심을 끄는 한 줄 제목"},
+                "hook": {"type": "string", "description": "무엇을 해 주는 레포인지 말하는 한 줄 제목. 순위·나이는 쓰지 않음"},
                 "oneLiner": {"type": "string", "description": "이 레포가 무엇인지 한 줄"},
                 "easyExplanation": {"type": "string", "description": "일상적인 사용 장면으로 풀어 쓴 설명"},
                 "reason": {"anyOf": [{"type": "string"}, {"type": "null"}],
@@ -173,8 +172,10 @@ public final class AnalysisPrompt {
 
             ## 필드
             - hook, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.
-            - hook: 그동안 바뀐 점을 담은 한 줄 이야기 제목. 메일 미리보기 문구로도 쓰여.
-              - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)로 시작해. 예: "3.0 버전을 내고 탑10에 돌아왔어요"
+            - hook: 그동안 바뀐 점을 말하는 한 줄 제목. 메일 미리보기 문구로도 쓰여.
+              - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)을 써. 예: "3.0 버전에서 플러그인이 붙었어요"
+              - 바뀐 점이 새 OS·플랫폼 지원 추가뿐이면 그것을 제목에 써도 돼. 예: "이제 Windows에서도 쓸 수 있어요"
+              - 순위, 순위 변화, 레포의 나이는 쓰지 마(제목 옆에 따로 보여 줘).
               - 레포 이름을 반복하지 마(바로 아래 줄에 있어).
               - 물음표·말줄임표로 끝나는 낚시형 제목은 쓰지 마.
             - reason: 마지막 소개일 이후 바뀐 점. 근거는 릴리스 노트, README 바뀐 부분, CHANGELOG 추가분 세 종류뿐이야.
@@ -194,7 +195,7 @@ public final class AnalysisPrompt {
             {
               "type": "object",
               "properties": {
-                "hook": {"type": "string", "description": "그동안 바뀐 점을 담은 한 줄 이야기 제목"},
+                "hook": {"type": "string", "description": "그동안 바뀐 점을 말하는 한 줄 제목. 순위·나이는 쓰지 않음"},
                 "reason": {"anyOf": [{"type": "string"}, {"type": "null"}],
                            "description": "마지막 소개일 이후 바뀐 점. 릴리스 노트·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
                 "evidenceIds": {"type": "array", "items": {"type": "string"},

@@ -18,11 +18,11 @@ public final class ArchiveSamples {
         String[] weekdays = {"수", "화", "월", "일", "토"};
         String[] counts = {"새 레포 4개", "새 레포 없음", "새 레포 2개", "새 레포 1개", "새 레포 3개"};
         String[] headlines = {
-            "4년 차 린터가 하루 만에 1위로 올라섰어요",
+            "코드를 저장할 때마다 실수를 바로 짚어 줘요",
             "오늘 탑10은 모두 계속 있던 레포예요",
-            "브라우저를 조종하는 AI가 1위에",
+            "AI가 브라우저를 대신 조종해 줘요",
             "주말에도 꾸준한 데이터베이스",
-            "생긴 지 3일 된 신인의 질주"
+            "회의록을 AI가 대신 정리해 줘요"
         };
         List<ArchiveItemView> items = new ArrayList<>();
         for (int i = 0; i < 5; i++) {

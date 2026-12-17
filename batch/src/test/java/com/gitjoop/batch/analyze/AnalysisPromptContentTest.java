@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.batch.describe.DescribePrompt;
 import com.gitjoop.batch.llm.PromptParts;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
@@ -49,5 +50,23 @@ class AnalysisPromptContentTest {
         assertThat(PromptParts.CONTENT_RULE).doesNotContain(news);
         assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT).doesNotContain(news);
         assertThat(DescribePrompt.JUDGE_SYSTEM_PROMPT).doesNotContain(news);
+    }
+
+    /** DEC-42: 제목은 무엇을 해 주는 레포인지(돌아온 소개는 바뀐 점)를 말하고 순위·나이는 쓰지 않는다. */
+    @Test
+    void 제목은_무엇을_해_주는_레포인지_쓰고_순위와_나이는_쓰지_말라고_한다() {
+        String osTitle = "바뀐 점이 새 OS·플랫폼 지원 추가뿐이면 그것을 제목에 써도 돼.";
+
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .contains("- hook: 무엇을 해 주는 레포인지 말하는 한 줄 제목.")
+                .doesNotContain("순위·순위 변화, 생성일로 본 나이", "그날 달라진 사실", "맥락을 먼저 보여 줘", osTitle);
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT).contains("- hook: 그동안 바뀐 점을 말하는 한 줄 제목.", osTitle);
+        for (String prompt : List.of(AnalysisPrompt.SYSTEM_PROMPT, AnalysisPrompt.RETURN_SYSTEM_PROMPT)) {
+            assertThat(prompt)
+                    .containsOnlyOnce("순위, 순위 변화, 레포의 나이는 쓰지 마")
+                    .doesNotContain("신인", "년 차", "생긴 지", "계단", "1위로", "3위로", "탑10에 돌아왔어요");
+        }
+        assertThat(AnalysisPrompt.JSON_SCHEMA).contains("\"무엇을 해 주는 레포인지 말하는 한 줄 제목. 순위·나이는 쓰지 않음\"");
+        assertThat(AnalysisPrompt.RETURN_JSON_SCHEMA).contains("\"그동안 바뀐 점을 말하는 한 줄 제목. 순위·나이는 쓰지 않음\"");
     }
 }

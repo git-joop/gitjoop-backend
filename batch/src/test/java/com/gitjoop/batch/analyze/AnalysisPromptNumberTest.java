@@ -65,12 +65,12 @@ class AnalysisPromptNumberTest {
     @Test
     void hook_예시는_버전_표기를_쓴다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
-                .contains("  - 입력으로 받은 사실(순위·순위 변화, 생성일로 본 나이, 릴리스)로 시작해."
-                        + " 예: \"생긴 지 6일 된 신인이 단숨에 3위로\", \"3.0 버전 하나로 5계단 올랐어요\"\n")
+                .contains("  - 제목만 읽어도 어떤 레포인지 알 수 있게 써."
+                        + " 예: \"마인크래프트를 Rust로 처음부터 다시 만들었어요\", \"말로 설명하면 편집할 수 있는 영상으로 만들어 줘요\"\n")
                 .doesNotContain("v3.0 하나로");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
-                .contains("  - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)로 시작해."
-                        + " 예: \"3.0 버전을 내고 탑10에 돌아왔어요\"\n")
+                .contains(
+                        "  - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)을 써." + " 예: \"3.0 버전에서 플러그인이 붙었어요\"\n")
                 .doesNotContain("v3.0을 내고");
     }
 
