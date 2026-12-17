@@ -12,9 +12,11 @@ import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.PageMeta;
+import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.mail.render.MailContentRenderer;
@@ -77,7 +79,7 @@ class DevPreviewControllerTest {
             b.add(Arguments.of("mail/daily.html", s));
             b.add(Arguments.of("mail/daily.txt", s));
         }
-        for (String s : new String[] {"latest", "none"}) { // W1
+        for (String s : new String[] {"latest", "older", "no-sample", "none"}) { // W1 (BE-104)
             b.add(Arguments.of("pages/home", s));
         }
         for (String s : new String[] {"repos", "search", "empty-result", "empty-archive", "no-description"
@@ -272,11 +274,12 @@ class DevPreviewControllerTest {
 
     @Test
     void W1_latest는_샘플_digest의_1_2_3위로_만든_latest가_있다() throws Exception {
-        DigestView digest = samples().home("latest");
+        HomePreviewView latest = new HomeSamples(site.baseUrl()).home("latest");
+        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3, 5);
         mvc.perform(get("/_dev/preview/pages/home").param("scenario", "latest"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeDoesNotExist("digest"))
-                .andExpect(model().attribute("latest", HomePreviewView.from(digest)));
+                .andExpect(model().attribute("latest", latest));
     }
 
     @Test

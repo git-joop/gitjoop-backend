@@ -10,6 +10,7 @@ import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestRow;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -112,6 +113,7 @@ public class RepoPageQuery {
                 hook == null ? summary : hook,
                 summary,
                 language,
+                LanguageTone.of(language),
                 current == null ? null : DisplayText.categoryLabel(current.getCategory()),
                 repo.getTopics(),
                 current == null ? null : description(current),

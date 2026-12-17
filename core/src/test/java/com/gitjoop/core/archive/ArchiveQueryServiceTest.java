@@ -22,6 +22,7 @@ import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
@@ -60,6 +61,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
     DigestService.class,
     RepoImageQuery.class,
     RepoPageQuery.class,
+    HomePreviewQuery.class,
     ArchiveQueryService.class
 })
 class ArchiveQueryServiceTest {
@@ -214,7 +216,10 @@ class ArchiveQueryServiceTest {
 
     @Test
     void 첫_화면은_가장_최근_공개된_날() {
-        assertThat(service.latestDigest()).get().extracting(DigestView::date).isEqualTo(nov(25));
+        assertThat(service.home())
+                .get()
+                .extracting(HomePreviewView::pageUrl)
+                .isEqualTo("https://gitjoop.test/archive/" + nov(25));
     }
 
     @Test
@@ -420,7 +425,10 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.latestDigest()).get().extracting(DigestView::date).isEqualTo(nov(25));
+        assertThat(service.home())
+                .get()
+                .extracting(HomePreviewView::pageUrl)
+                .isEqualTo("https://gitjoop.test/archive/" + nov(25));
     }
 
     @Test
@@ -432,7 +440,7 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.latestDigest()).isEmpty();
+        assertThat(service.home()).isEmpty();
     }
 
     @Test

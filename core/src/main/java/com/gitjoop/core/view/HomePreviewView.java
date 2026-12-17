@@ -1,15 +1,13 @@
 package com.gitjoop.core.view;
 
-import java.util.Comparator;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-public record HomePreviewView(String dateLabel, String pageUrl, List<RepoCardView> top3) {
-
-    public static HomePreviewView from(DigestView digest) {
-        List<RepoCardView> top3 = digest.newRepos().stream()
-                .sorted(Comparator.comparingInt(RepoCardView::rank))
-                .limit(3)
-                .toList();
-        return new HomePreviewView(digest.dateLabel(), digest.pageUrl(), top3);
-    }
-}
+public record HomePreviewView(
+        String boardTitle,
+        String dateLabel,
+        String pageUrl,
+        List<HomeRepoView> board,
+        List<HomeRepoView> more,
+        @Nullable HomeSampleView sample,
+        List<RepoCardView> top3) {}

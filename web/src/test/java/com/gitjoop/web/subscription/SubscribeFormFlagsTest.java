@@ -86,7 +86,7 @@ class SubscribeFormFlagsTest {
 
     @Test
     void 첫_화면_모델의_폼은_공개된_날이_없어도_null이_아니다() throws Exception {
-        given(archive.latestDigest()).willReturn(Optional.empty());
+        given(archive.home()).willReturn(Optional.empty());
 
         SubscribeForm form = form(mvc.perform(get("/").accept(MediaType.TEXT_HTML))
                 .andExpect(status().isOk())

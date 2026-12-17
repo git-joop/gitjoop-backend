@@ -13,6 +13,7 @@ public record RepoPageView(
         @Nullable String headline,
         @Nullable String summary,
         @Nullable String language,
+        @Nullable String languageTone,
         @Nullable String categoryLabel,
         List<String> topics,
         @Nullable RepoDescriptionView description,

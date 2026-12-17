@@ -11,6 +11,7 @@ import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.digest.HomePreviews;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.DigestSamples;
@@ -270,7 +271,8 @@ class EscapedTextTest {
 
     @Test
     void W1_메일_미리보기_한_줄_소개() throws Exception {
-        given(archive.latestDigest()).willReturn(Optional.of(markedDigest()));
+        DigestView digest = markedDigest();
+        given(archive.home()).willReturn(Optional.of(HomePreviews.of(digest, digest.date(), Map.of())));
 
         String html = render(get("/"));
 

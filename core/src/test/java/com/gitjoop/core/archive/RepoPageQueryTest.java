@@ -251,6 +251,7 @@ class RepoPageQueryTest {
                 .containsExactly(1280, 640, "acme/lint 레포 이미지");
         assertThat(page.summary()).as("현재 설명 summary").isEqualTo("acme/lint 설명 " + day(3));
         assertThat(page.language()).isEqualTo("TypeScript");
+        assertThat(page.languageTone()).isEqualTo("ts");
         assertThat(page.categoryLabel()).isEqualTo("개발 도구");
         assertThat(page.topics()).containsExactly("lint", "js");
         assertThat(page.info().starsLabel()).isEqualTo("213,894");
@@ -323,6 +324,7 @@ class RepoPageQueryTest {
         assertThat(page.info().starsLabel()).isEqualTo("1,234");
         assertThat(page.info().starsAsOfLabel()).isEqualTo("2026년 12월 7일 기준");
         assertThat(page.language()).isEqualTo("Rust");
+        assertThat(page.languageTone()).isEqualTo("rust");
         assertThat(page.info().language()).isEqualTo("Rust");
         assertThat(page.info().licenseLabel()).isNull();
     }
@@ -335,6 +337,7 @@ class RepoPageQueryTest {
         RepoPageView page = page("o/plain");
 
         assertThat(page.language()).isNull();
+        assertThat(page.languageTone()).isNull();
         assertThat(page.info().language()).isNull();
         assertThat(page.topics()).isEmpty();
     }

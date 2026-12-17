@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 public record DigestRow(
+        long repoId,
         String owner,
         String name,
         int rank,
@@ -25,6 +26,7 @@ public record DigestRow(
         @Nullable String evidenceText,
         @Nullable String detail,
         @Nullable String detailDoc,
+        @Nullable String language,
         @Nullable Integer todayStars,
         @Nullable Integer totalStars,
         @Nullable Instant githubCreatedAt) {

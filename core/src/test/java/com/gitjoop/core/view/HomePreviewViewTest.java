@@ -2,10 +2,12 @@ package com.gitjoop.core.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.digest.HomePreviews;
 import com.gitjoop.core.sample.DigestSamples;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -20,7 +22,7 @@ class HomePreviewViewTest {
     void 새로_들어온_레포_카드를_순위순으로_3개까지_담고_날짜_제목과_주소는_digest_그대로다() {
         DigestView digest = samples.digestFull();
 
-        HomePreviewView latest = HomePreviewView.from(digest);
+        HomePreviewView latest = home(digest);
 
         assertThat(latest.top3())
                 .containsExactly(
@@ -36,7 +38,7 @@ class HomePreviewViewTest {
     void 한_줄_카드여도_순위만_보고_담는다() {
         DigestView digest = samples.digestSmall();
 
-        assertThat(HomePreviewView.from(digest).top3())
+        assertThat(home(digest).top3())
                 .containsExactly(
                         digest.newRepos().get(0),
                         digest.newRepos().get(1),
@@ -48,9 +50,7 @@ class HomePreviewViewTest {
         DigestView digest =
                 withNew(samples.digestFull(), samples.digestFull().newRepos().subList(0, 2));
 
-        assertThat(HomePreviewView.from(digest).top3())
-                .extracting(RepoCardView::rank)
-                .containsExactly(1, 3);
+        assertThat(home(digest).top3()).extracting(RepoCardView::rank).containsExactly(1, 3);
     }
 
     @Test
@@ -59,14 +59,18 @@ class HomePreviewViewTest {
         List<RepoCardView> shuffled = new ArrayList<>(full.newRepos());
         Collections.reverse(shuffled);
 
-        HomePreviewView latest = HomePreviewView.from(withNew(full, shuffled));
+        HomePreviewView latest = home(withNew(full, shuffled));
 
         assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3, 5);
     }
 
     @Test
     void 계속_있는_레포만_있는_날은_빈_목록이다() {
-        assertThat(HomePreviewView.from(samples.digest("empty-handed")).top3()).isEmpty();
+        assertThat(home(samples.digest("empty-handed")).top3()).isEmpty();
+    }
+
+    static HomePreviewView home(DigestView digest) {
+        return HomePreviews.of(digest, digest.date(), Map.of());
     }
 
     static DigestView withNew(DigestView d, List<RepoCardView> newRepos) {
