@@ -518,7 +518,7 @@ class RepoPageQueryTest {
                 .extracting(IntroLogView::line)
                 .containsExactly(
                         "12/1 이후 2번째로 탑10에 돌아왔어요.",
-                        "11/20 이후 1번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
+                        "11/20 이후 처음으로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
                         "acme/lint hook " + day(20));
     }
 

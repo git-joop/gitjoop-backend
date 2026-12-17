@@ -188,7 +188,8 @@ public final class DisplayText {
         if (lastIntroDate == null || returnCount == null) {
             return null;
         }
-        String note = shortDateLabel(lastIntroDate) + " 이후 " + returnCount + "번째로 탑10에 돌아왔어요.";
+        String order = returnCount == 1 ? "처음으로" : returnCount + "번째로";
+        String note = shortDateLabel(lastIntroDate) + " 이후 " + order + " 탑10에 돌아왔어요.";
         return hasReason ? note : note + " 이번에 돌아온 이유는 확인하지 못했어요.";
     }
 

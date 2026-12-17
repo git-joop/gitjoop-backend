@@ -286,14 +286,14 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
                 .contains("1위", RETURN_TAG)
                 .contains("브라우저 확장을 들고 돌아왔어요")
                 .contains(oneLinerOf(changed))
-                .contains("12/1 이후 1번째로 탑10에 돌아왔어요.")
+                .contains("12/1 이후 처음으로 탑10에 돌아왔어요.")
                 .contains("그동안 바뀐 점 마지막 소개 뒤 브라우저 확장이 생겼어요.")
                 .doesNotContain(NO_REASON.strip());
         assertThat(newCard(mail.text(), same))
                 .as("12/10 메일 %s 카드", same)
                 .contains("6위", RETURN_TAG)
                 .contains(oneLinerOf(same))
-                .contains("12/1 이후 1번째로 탑10에 돌아왔어요." + NO_REASON)
+                .contains("12/1 이후 처음으로 탑10에 돌아왔어요." + NO_REASON)
                 .doesNotContain(hookOf(same))
                 .doesNotContain("그동안 바뀐 점");
         List<String> faces = cardFaceAlts(mail.html());
@@ -438,6 +438,6 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
         assertThat(newCard(days.mailOn(DEC_10).text(), late.getLast()))
                 .as("12/10 메일 %s 카드", late.getLast())
                 .contains("10위", RETURN_TAG)
-                .contains("12/1 이후 1번째로 탑10에 돌아왔어요." + NO_REASON);
+                .contains("12/1 이후 처음으로 탑10에 돌아왔어요." + NO_REASON);
     }
 }
