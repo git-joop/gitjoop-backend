@@ -4,6 +4,7 @@ import com.gitjoop.core.archive.RepoArchiveRepository.ArchiveDetail;
 import com.gitjoop.core.archive.RepoArchiveRepository.ArchiveEntry;
 import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HitView;
 import com.gitjoop.core.view.OptionView;
@@ -240,7 +241,7 @@ public class RepoArchiveQuery {
     }
 
     private static RepoRowView row(ArchiveDetail d, ArchiveSearch search) {
-        String summary = ArchiveSearch.stripMarks(d.getSummary());
+        String summary = Objects.requireNonNullElse(InlineMarks.strip(d.getSummary()), "");
         String fullName = d.getOwner() + "/" + d.getName();
         int slash = d.getOwner().length();
         return new RepoRowView(
@@ -282,8 +283,8 @@ public class RepoArchiveQuery {
             return "";
         }
         return Arrays.stream(pieces.split(PIECE, -1))
-                .map(ArchiveSearch::stripMarks)
-                .filter(p -> !p.isBlank())
+                .map(InlineMarks::strip)
+                .filter(Objects::nonNull)
                 .collect(Collectors.joining(ArchiveSearch.JOIN));
     }
 

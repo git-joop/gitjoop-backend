@@ -53,8 +53,9 @@ class AnalysisPromptNumberTest {
     }
 
     @Test
-    void 새_소개와_돌아온_소개_시스템_프롬프트는_구분자_규칙_다음에_공용_숫자_규칙으로_끝난다() {
-        String tail = "레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE;
+    void 새_소개와_돌아온_소개_시스템_프롬프트는_구분자_규칙_숫자_규칙_쓰지_않는_것_순서로_끝난다() {
+        String tail = "레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE + "\n"
+                + PromptParts.CONTENT_RULE;
         assertThat(AnalysisPrompt.SYSTEM_PROMPT).endsWith(tail);
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT).endsWith(tail);
         assertThat(AnalysisPrompt.SYSTEM_PROMPT.split("## 숫자 표기", -1)).hasSize(2);

@@ -350,13 +350,13 @@ public final class DigestSamples {
                         List.of("**turbo-lint**는 코드를 저장할 때마다 실수를 찾아 주는 린터예요.", "설정 파일 없이 `turbo-lint .` 한 줄로 바로 검사해요."),
                         null),
                 new DetailDoc.Section(
-                        "어떻게 쓰나요",
-                        List.of("설치부터 결과 확인까지 네 단계예요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
+                        "어떻게 동작하나요",
+                        List.of("저장부터 결과 표시까지 네 단계로 움직여요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
                         List.of(
-                                new DetailDoc.FlowStep("패키지 설치", "`npm i -D turbo-lint`로 설치해요"),
-                                new DetailDoc.FlowStep("규칙 파일 쓰기", "필요하면 `turbo.json`에 규칙을 적어요"),
-                                new DetailDoc.FlowStep("폴더 검사 실행", "`turbo-lint .`으로 폴더 전체를 검사해요"),
-                                new DetailDoc.FlowStep("자동 고치기", "**--fix**를 붙이면 고칠 수 있는 것은 바로 고쳐요"))),
+                                new DetailDoc.FlowStep("저장 알아채기", "파일을 저장하면 **turbo-lint**가 바로 알아채요"),
+                                new DetailDoc.FlowStep("규칙 읽기", "기본 규칙에 `turbo.json`의 규칙을 더해요"),
+                                new DetailDoc.FlowStep("바뀐 파일 검사", "바뀐 파일만 골라 한꺼번에 검사해요"),
+                                new DetailDoc.FlowStep("고칠 곳 표시", "실수한 줄과 고칠 방법을 편집기에 보여 줘요"))),
                 new DetailDoc.Section("무엇이 들어 있나요", List.of("기본 규칙 **120개**와 편집기 확장, CI용 명령이 함께 들어 있어요."), null),
                 new DetailDoc.Section("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
                 new DetailDoc.Section(

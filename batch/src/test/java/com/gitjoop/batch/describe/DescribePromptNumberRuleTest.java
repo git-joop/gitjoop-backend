@@ -9,9 +9,10 @@ import org.junit.jupiter.api.Test;
 class DescribePromptNumberRuleTest {
 
     @Test
-    void 레포_설명_시스템_프롬프트는_구분자_규칙_다음에_공용_숫자_규칙으로_끝난다() {
+    void 레포_설명_시스템_프롬프트는_구분자_규칙_숫자_규칙_쓰지_않는_것_순서로_끝난다() {
         assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT)
-                .endsWith("레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE);
+                .endsWith("레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE + "\n"
+                        + PromptParts.CONTENT_RULE);
         assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT.split("## 숫자 표기", -1)).hasSize(2);
     }
 

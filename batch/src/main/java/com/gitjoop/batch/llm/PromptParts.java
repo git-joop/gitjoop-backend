@@ -31,6 +31,12 @@ public final class PromptParts {
             - 사용자 메시지에 "글에 쓸 때는 45.2k"처럼 서버 표기가 있으면 셈하지 말고 그 표기를 그대로 옮겨 써.
             """;
 
+    public static final String CONTENT_RULE = """
+            ## 쓰지 않는 것
+            - 이 레포가 무엇이고 어떤 기능을 어떻게 제공하는지만 써. 설명서처럼 쓰지 마.
+            - 설치 방법, 지원 OS·플랫폼, 다운로드 파일 형식, 요구 버전, 따라 하는 사용 순서는 입력에 있어도 쓰지 마. 예: "Windows, Linux, macOS에서 모두 돌아가요", "Homebrew로 설치해요" 같은 문장은 쓰지 않아. 예외는 필드 설명에 따로 적은 것뿐이야.
+            """;
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private PromptParts() {}

@@ -16,7 +16,7 @@
                    "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
                    "required": ["name", "description"], "additionalProperties": false}},
                   {"type": "null"}],
-                 "description": "쓰는 순서·동작 순서 3~5단계. 순서가 없으면 null"}
+                 "description": "동작 순서 3~5단계. 입력에 동작 순서가 없으면 null"}
       },
       "required": ["paragraphs", "flow"],
       "additionalProperties": false

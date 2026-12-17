@@ -14,12 +14,12 @@
     },
     "sections": [
       {
-        "title": "어떻게 쓰나요",
-        "paragraphs": ["`./gradlew :app:bootRun --args='--spring.profiles.active=local'`로 앱을 띄우면 이 응답으로 소개가 만들어져요."],
+        "title": "어떻게 동작하나요",
+        "paragraphs": ["분석 단계가 AI를 부르면 `local/analyze/response.json`에 적힌 글을 그대로 돌려줘요."],
         "flow": [
-          {"name": "앱 띄우기", "description": "local 프로필로 앱을 띄워요"},
-          {"name": "배치 돌리기", "description": "관리 페이지에서 하루 배치를 돌려요"},
-          {"name": "결과 보기", "description": "웹 아카이브에서 자세한 분석을 봐요"}
+          {"name": "입력 모으기", "description": "레포 정보와 README를 모아 입력을 만들어요"},
+          {"name": "가짜 응답 받기", "description": "Claude 대신 정해진 응답을 받아요"},
+          {"name": "소개 저장", "description": "응답을 검사하고 그날 소개로 저장해요"}
         ]
       },
       {

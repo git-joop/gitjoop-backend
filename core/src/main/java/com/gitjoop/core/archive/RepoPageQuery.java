@@ -92,9 +92,10 @@ public class RepoPageQuery {
         if (language == null && lastEntry != null) {
             language = blankToNull(lastEntry.getLanguage());
         }
-        String summary = current != null
-                ? current.getSummary()
-                : latestFull == null ? null : blankToNull(latestFull.getOneLiner());
+        String summary = current == null ? null : InlineMarks.strip(current.getSummary());
+        if (summary == null && latestFull != null) {
+            summary = InlineMarks.strip(latestFull.getOneLiner());
+        }
 
         return Optional.of(new RepoPageView(
                 repo.getFullName(),
@@ -119,7 +120,10 @@ public class RepoPageQuery {
 
     private static RepoDescriptionView description(RepoDescription d) {
         return new RepoDescriptionView(
-                d.getFeatures(),
+                d.getFeatures().stream()
+                        .map(InlineMarks::strip)
+                        .filter(Objects::nonNull)
+                        .toList(),
                 paragraphs(d.getWhat()),
                 paragraphs(d.getHow().paragraphs()),
                 DetailViews.flow(d.getHow().flow()),
@@ -161,7 +165,7 @@ public class RepoPageQuery {
         if (version.getKind() == DescriptionKind.NEW) {
             return FIRST_WRITTEN;
         }
-        String note = blankToNull(version.getChangeNote());
+        String note = InlineMarks.strip(version.getChangeNote());
         return note == null ? REWRITTEN : note;
     }
 
@@ -196,11 +200,11 @@ public class RepoPageQuery {
     }
 
     private static @Nullable String logLine(Introduction intro, IntroVolume volume) {
-        String reason = blankToNull(intro.getReason());
+        String reason = InlineMarks.strip(intro.getReason());
         if (volume == IntroVolume.RETURN) {
             return DisplayText.returnNote(intro.getLastIntroDate(), intro.getReturnCount(), reason != null);
         }
-        return reason == null ? blankToNull(intro.getHook()) : reason;
+        return reason == null ? InlineMarks.strip(intro.getHook()) : reason;
     }
 
     private List<SimilarRepoView> similar(

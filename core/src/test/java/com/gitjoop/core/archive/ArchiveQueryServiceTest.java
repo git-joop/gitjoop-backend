@@ -471,4 +471,37 @@ class ArchiveQueryServiceTest {
 
         assertThat(service.repoPage("o", "e")).isEmpty();
     }
+
+    /** BE-101: 꾸밈 기호는 화면 값을 만들 때만 지우고 DB 값은 AI가 준 글 그대로다 (02-architecture.md §6.3). */
+    @Test
+    void 꾸밈_기호는_그날_제목과_카드에서_지워지고_DB_값은_그대로다() {
+        DailyRun d28 = run(28, DailyRunStatus.SENT, false);
+        em.persist(new TrendingEntry(snapshots.get(nov(28)), a, 1, "desc", "Java", 1, 1));
+        Introduction saved = IntroductionBuilder.introduction(d28, a, 1, IntroVolume.FULL, NOW)
+                .with(x -> x.fixFinalVolume(NOW))
+                .top10(true)
+                .hook("**Codex** hook `plugins`")
+                .oneLiner("**Codex** 한 줄 `plugins`")
+                .easyExplanation("**Codex** 쉽게 `plugins`")
+                .reason("**Codex** 이유 `plugins`")
+                .save(em);
+        em.flush();
+        em.clear();
+
+        DigestView digest = service.digest(nov(28)).orElseThrow();
+        RepoCardView card = digest.newRepos().getFirst();
+        assertThat(List.of(card.hook(), card.oneLiner(), card.easyExplanation(), card.reason()))
+                .containsExactly("Codex hook plugins", "Codex 한 줄 plugins", "Codex 쉽게 plugins", "Codex 이유 plugins");
+        assertThat(digest.preheader()).isEqualTo("Codex hook plugins");
+        assertThat(service.archive().items().getFirst().headline()).isEqualTo("Codex hook plugins");
+
+        em.flush();
+        assertThat(jdbc.queryForMap(
+                        "select hook, one_liner, easy_explanation, reason from introduction where id = ?",
+                        saved.getId()))
+                .containsEntry("hook", "**Codex** hook `plugins`")
+                .containsEntry("one_liner", "**Codex** 한 줄 `plugins`")
+                .containsEntry("easy_explanation", "**Codex** 쉽게 `plugins`")
+                .containsEntry("reason", "**Codex** 이유 `plugins`");
+    }
 }

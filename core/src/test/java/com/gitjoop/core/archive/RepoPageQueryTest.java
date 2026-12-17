@@ -661,4 +661,56 @@ class RepoPageQueryTest {
         assertThat(page("o/many").changes()).hasSize(9);
         assertThat(many).as("소개 30번·판 9개(%d) = 소개 3번·판 2개(%d)", many, few).isEqualTo(few);
     }
+
+    // ── 꾸밈 기호 지우기 (BE-101, 02-architecture.md §6.3) ───────
+
+    private void describeMarked(DescriptionKind kind, LocalDate date, String summary, @Nullable String changeNote) {
+        RepoDescription base = describe("acme/lint", kind, date, DescriptionCategory.DEV_TOOLS, changeNote);
+        jdbc.update(
+                "update repo_description set summary = ?, features = ?::jsonb where id = ?",
+                summary,
+                "[\"**빠른** `lint`\", \"****\", \"기능 둘\"]",
+                base.getId());
+        em.clear();
+    }
+
+    @Test
+    void 한_문장_설명과_주요_기능과_변경_내역에는_꾸밈_기호가_없다() {
+        intro("acme/lint", day(5), 2, IntroVolume.FULL);
+        describeMarked(DescriptionKind.NEW, day(5), "**옛** 설명", null);
+        describeMarked(DescriptionKind.REWRITE, day(3), "**옛** 설명", "`--fix`가 **추가**됐어요");
+        describeMarked(DescriptionKind.REWRITE, day(1), "**린트** 도구 `lint`예요", "****");
+
+        RepoPageView page = page("acme/lint");
+
+        assertThat(page.summary()).isEqualTo("린트 도구 lint예요");
+        assertThat(page.description()).isNotNull();
+        assertThat(page.description().features()).containsExactly("빠른 lint", "기능 둘");
+        assertThat(page.changes())
+                .extracting(DescriptionChangeView::text)
+                .containsExactly(RepoPageQuery.REWRITTEN, "--fix가 추가됐어요", RepoPageQuery.FIRST_WRITTEN);
+    }
+
+    @Test
+    void 레포_설명이_없으면_쓰는_한_줄_소개에도_꾸밈_기호가_없다() {
+        Introduction intro = intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        em.flush();
+        jdbc.update("update introduction set one_liner = ? where id = ?", "**린트** `도구`", intro.getId());
+        em.clear();
+
+        assertThat(page("acme/lint").summary()).isEqualTo("린트 도구");
+    }
+
+    @Test
+    void 소개_기록_한_줄에는_꾸밈_기호가_없고_이유가_기호뿐이면_hook을_쓴다() {
+        Introduction withReason = intro("acme/lint", day(1), 2, IntroVolume.FULL);
+        Introduction onlyMarks = intro("acme/lint", day(5), 3, IntroVolume.FULL);
+        em.flush();
+        String sql = "update introduction set reason = ?, hook = ? where id = ?";
+        jdbc.update(sql, "**v2.0** `릴리스`", "hook", withReason.getId());
+        jdbc.update(sql, "****", "**신인** `lint`", onlyMarks.getId());
+        em.clear();
+
+        assertThat(page("acme/lint").log()).extracting(IntroLogView::line).containsExactly("v2.0 릴리스", "신인 lint");
+    }
 }

@@ -260,7 +260,7 @@ class AnalysisPromptTest {
                              "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
                              "required": ["name", "description"], "additionalProperties": false}},
                            {"type": "null"}],
-                 "description": "쓰는 순서·동작 순서 3~5단계. 순서가 없으면 null. 글 전체에서 하나만"}""";
+                 "description": "동작 순서 3~5단계. 입력에 동작 순서가 없으면 null. 글 전체에서 하나만"}""";
         String expected = """
                 {
                   "type": "object",
