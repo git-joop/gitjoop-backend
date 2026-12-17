@@ -1,6 +1,7 @@
 package com.gitjoop.core.archive;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
@@ -20,6 +21,7 @@ import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
+import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
@@ -467,6 +469,54 @@ class ArchiveQueryServiceTest {
             DigestView digest = service.digest(item.date()).orElseThrow();
             assertThat(item.headline()).as("digest와 같은 문구 %s", item.date()).isEqualTo(digest.preheader());
         }
+    }
+
+    private void publicDay(LocalDate date, EntryKind kind) {
+        DailyRun run = new DailyRun(date, DailyRunStatus.SENT, NOW);
+        em.persist(run);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+        em.persist(snapshot);
+        snapshots.put(date, snapshot);
+        intro(run, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(kind, date, null, null);
+    }
+
+    @Test
+    void 날짜별_목록은_달마다_최신순으로_묶고_해가_바뀌면_다른_달이다() {
+        publicDay(LocalDate.of(2026, 12, 8), EntryKind.FIRST);
+        publicDay(LocalDate.of(2026, 12, 17), EntryKind.STAYING);
+        publicDay(LocalDate.of(2027, 1, 1), EntryKind.STAYING);
+        publicDay(LocalDate.of(2025, 12, 31), EntryKind.RETURNED);
+        em.flush();
+        em.clear();
+
+        ArchiveListView archive = service.archive();
+
+        assertThat(archive.months())
+                .extracting(ArchiveMonthView::label)
+                .containsExactly("2027년 1월", "2026년 12월", "2026년 11월", "2025년 12월");
+        assertThat(archive.months().get(1).items())
+                .extracting(ArchiveItemView::date, ArchiveItemView::dayLabel, ArchiveItemView::weekdayLabel)
+                .containsExactly(
+                        tuple(LocalDate.of(2026, 12, 17), "17", "목"), tuple(LocalDate.of(2026, 12, 8), "8", "화"));
+        assertThat(archive.months().get(2).items())
+                .extracting(ArchiveItemView::date)
+                .containsExactly(nov(25), nov(24), nov(20));
+        assertThat(archive.months()).flatExtracting(ArchiveMonthView::items).containsExactlyElementsOf(archive.items());
+        assertThat(archive.items())
+                .filteredOn(ArchiveItemView::latest)
+                .extracting(ArchiveItemView::date)
+                .containsExactly(LocalDate.of(2027, 1, 1));
+        assertThat(archive.items())
+                .filteredOn(i -> !i.hasNew())
+                .extracting(ArchiveItemView::date)
+                .containsExactly(LocalDate.of(2027, 1, 1), LocalDate.of(2026, 12, 17));
+    }
+
+    @Test
+    void 공개된_날이_없으면_달이_없다() {
+        new DatabaseCleaner(jdbc).clean();
+
+        assertThat(service.archive().months()).isEmpty();
     }
 
     @Test

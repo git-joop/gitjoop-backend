@@ -10,6 +10,7 @@ public record RepoRowView(
         List<HighlightSpan> name,
         List<HighlightSpan> summary,
         @Nullable String language,
+        @Nullable String languageTone,
         @Nullable String categoryLabel,
         @Nullable String starsLabel,
         String lastIntroLabel,

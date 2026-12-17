@@ -4,15 +4,21 @@ import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.intro.PublicDaySummary;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
+import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.RepoPageView;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,20 +55,38 @@ public class ArchiveQueryService {
 
     @Transactional(readOnly = true)
     public ArchiveListView archive() {
-        List<ArchiveItemView> items = introductions.findPublicDaySummaries().stream()
-                .map(s -> new ArchiveItemView(
-                        s.runDate(),
-                        DisplayText.dateLabel(s.runDate()),
-                        "/archive/" + s.runDate(),
-                        DigestAssembler.preheader(
-                                s.introCount(),
-                                s.topNewEffectiveVolume(),
-                                s.topNewHook(),
-                                s.topNewFullName(),
-                                s.trendingFirstFullName()),
-                        DisplayText.archiveCountLabel(Math.toIntExact(s.newCount()))))
+        List<PublicDaySummary> days = introductions.findPublicDaySummaries();
+        LocalDate latest = days.isEmpty() ? null : days.getFirst().runDate();
+        List<ArchiveItemView> items =
+                days.stream().map(s -> item(s, s.runDate().equals(latest))).toList();
+        return new ArchiveListView(items, months(items), RepoArchiveQuery.ARCHIVE_URL);
+    }
+
+    private static ArchiveItemView item(PublicDaySummary s, boolean latest) {
+        return new ArchiveItemView(
+                s.runDate(),
+                DisplayText.dateLabel(s.runDate()),
+                "/archive/" + s.runDate(),
+                DisplayText.dayOfMonthLabel(s.runDate()),
+                DisplayText.weekdayLabel(s.runDate()),
+                latest,
+                DigestAssembler.preheader(
+                        s.introCount(),
+                        s.topNewEffectiveVolume(),
+                        s.topNewHook(),
+                        s.topNewFullName(),
+                        s.trendingFirstFullName()),
+                DisplayText.archiveCountLabel(Math.toIntExact(s.newCount())),
+                s.newCount() > 0);
+    }
+
+    private static List<ArchiveMonthView> months(List<ArchiveItemView> items) {
+        Map<YearMonth, List<ArchiveItemView>> byMonth = items.stream()
+                .collect(Collectors.groupingBy(
+                        i -> YearMonth.from(i.date()), LinkedHashMap::new, Collectors.toUnmodifiableList()));
+        return byMonth.entrySet().stream()
+                .map(e -> new ArchiveMonthView(DisplayText.monthLabel(e.getKey()), e.getValue()))
                 .toList();
-        return new ArchiveListView(items, RepoArchiveQuery.ARCHIVE_URL);
     }
 
     public Optional<RepoPageView> repoPage(String owner, String name) {
