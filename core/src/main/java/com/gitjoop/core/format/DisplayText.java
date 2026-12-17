@@ -10,6 +10,7 @@ import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
+import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -72,8 +73,19 @@ public final class DisplayText {
     }
 
     public static String dateLabel(LocalDate date) {
-        return date.getMonthValue() + "월 " + date.getDayOfMonth() + "일 ("
-                + date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.KOREAN) + ")";
+        return date.getMonthValue() + "월 " + date.getDayOfMonth() + "일 (" + weekdayLabel(date) + ")";
+    }
+
+    public static String weekdayLabel(LocalDate date) {
+        return date.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.KOREAN);
+    }
+
+    public static String dayOfMonthLabel(LocalDate date) {
+        return Integer.toString(date.getDayOfMonth());
+    }
+
+    public static String monthLabel(YearMonth month) {
+        return month.getYear() + "년 " + month.getMonthValue() + "월";
     }
 
     public static String shortDateLabel(LocalDate date) {

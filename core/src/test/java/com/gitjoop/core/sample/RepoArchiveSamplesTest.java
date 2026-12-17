@@ -3,6 +3,7 @@ package com.gitjoop.core.sample;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.HighlightSpan;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.RepoRowView;
@@ -85,6 +86,15 @@ class RepoArchiveSamplesTest {
             assertThat(r.starsLabel()).isNull();
         });
         assertThat(v.rows()).extracting(RepoRowView::hit).containsOnlyNulls();
+    }
+
+    @Test
+    void 언어가_있는_줄만_언어_점이_있다() {
+        for (String scenario : RepoArchiveSamples.SCENARIOS) {
+            assertThat(samples.repoArchive(scenario).rows())
+                    .as(scenario)
+                    .allSatisfy(r -> assertThat(r.languageTone()).isEqualTo(LanguageTone.of(r.language())));
+        }
     }
 
     @Test

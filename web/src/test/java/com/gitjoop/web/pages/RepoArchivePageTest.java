@@ -92,6 +92,7 @@ class RepoArchivePageTest {
                                 new HighlightSpan("PDF", true),
                                 new HighlightSpan("로", false)),
                         "Go",
+                        "go",
                         "문서·글",
                         "5,678",
                         "마지막 소개 2026년 11월 24일",

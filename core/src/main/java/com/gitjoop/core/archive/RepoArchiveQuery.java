@@ -5,6 +5,7 @@ import com.gitjoop.core.archive.RepoArchiveRepository.ArchiveEntry;
 import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HitView;
 import com.gitjoop.core.view.OptionView;
@@ -244,13 +245,15 @@ public class RepoArchiveQuery {
         String summary = Objects.requireNonNullElse(InlineMarks.strip(d.getSummary()), "");
         String fullName = d.getOwner() + "/" + d.getName();
         int slash = d.getOwner().length();
+        String language = blankToNull(d.getLanguage());
         return new RepoRowView(
                 "/repos/" + d.getOwner() + "/" + d.getName(),
                 DisplayText.tile(d.getOwner()),
                 search.highlight(fullName, 0, slash),
                 search.highlight(fullName, slash + 1, fullName.length()),
                 search.highlight(summary),
-                blankToNull(d.getLanguage()),
+                language,
+                LanguageTone.of(language),
                 Optional.ofNullable(d.getCategory())
                         .map(c -> DisplayText.categoryLabel(DescriptionCategory.valueOf(c)))
                         .orElse(null),

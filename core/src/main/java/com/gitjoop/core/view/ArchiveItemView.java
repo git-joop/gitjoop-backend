@@ -7,5 +7,9 @@ public record ArchiveItemView(
         LocalDate date,
         String dateLabel,
         String url,
+        String dayLabel,
+        String weekdayLabel,
+        boolean latest,
         @Nullable String headline,
-        String countLabel) {}
+        String countLabel,
+        boolean hasNew) {}

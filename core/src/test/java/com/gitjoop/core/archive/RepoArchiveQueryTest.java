@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.assertj.core.groups.Tuple;
 import org.hibernate.SessionFactory;
@@ -335,6 +336,7 @@ class RepoArchiveQueryTest {
         assertThat(text(described.summary())).isEqualTo("레포 설명 한 문장");
         assertThat(described.categoryLabel()).isEqualTo("문서·글");
         assertThat(described.language()).as("레포 정보 칸").isEqualTo("Rust");
+        assertThat(described.languageTone()).isEqualTo("rust");
         assertThat(described.starsLabel()).as("레포 정보 칸").isEqualTo("213.8k");
         assertThat(described.lastIntroLabel()).isEqualTo("마지막 소개 2026년 12월 9일");
         assertThat(described.hit()).isNull();
@@ -343,6 +345,7 @@ class RepoArchiveQueryTest {
         assertThat(text(plain.summary())).as("가장 최근 공개 전체 소개의 oneLiner").isEqualTo("최근 전체 소개");
         assertThat(plain.categoryLabel()).isNull();
         assertThat(plain.language()).as("마지막 공개된 날의 Trending 언어(없음)").isNull();
+        assertThat(plain.languageTone()).isNull();
         assertThat(plain.starsLabel()).as("가장 최근 공개된 날의 총 스타").isEqualTo("46.0k");
         assertThat(plain.lastIntroLabel()).isEqualTo("마지막 소개 2026년 12월 8일");
 
@@ -350,6 +353,26 @@ class RepoArchiveQueryTest {
         assertThat(bare.summary()).isEmpty();
         assertThat(bare.starsLabel()).isEqualTo("5,678");
         assertThat(bare.language()).isNull();
+        assertThat(bare.languageTone()).isNull();
+    }
+
+    @Test
+    void 언어_점은_표의_값이고_표에_없는_언어는_other_언어가_없거나_비면_null이다() {
+        intro("o/csharp", day(1), 1, DailyRunStatus.SENT, 10, "C#", null);
+        intro("o/elixir", day(1), 2, DailyRunStatus.SENT, 10, "Elixir", null);
+        intro("o/none", day(1), 3, DailyRunStatus.SENT, 10, null, null);
+        intro("o/blank", day(1), 4, DailyRunStatus.SENT, 10, " ", null);
+        flush();
+
+        Map<String, Optional<String>> tones = view(null, null, null, null, null).rows().stream()
+                .collect(Collectors.toMap(RepoArchiveQueryTest::fullName, r -> Optional.ofNullable(r.languageTone())));
+
+        assertThat(tones)
+                .containsOnly(
+                        Map.entry("o/csharp", Optional.of("csharp")),
+                        Map.entry("o/elixir", Optional.of("other")),
+                        Map.entry("o/none", Optional.empty()),
+                        Map.entry("o/blank", Optional.empty()));
     }
 
     @Test

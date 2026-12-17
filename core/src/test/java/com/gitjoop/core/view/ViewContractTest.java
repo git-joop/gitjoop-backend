@@ -92,7 +92,10 @@ class ViewContractTest {
                 Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
                 Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
                 Arguments.of(InlineSpan.class, "InlineKind kind, String text"),
-                Arguments.of(ArchiveListView.class, "List<ArchiveItemView> items, String repoArchiveUrl"),
+                Arguments.of(
+                        ArchiveListView.class,
+                        "List<ArchiveItemView> items, List<ArchiveMonthView> months, String repoArchiveUrl"),
+                Arguments.of(ArchiveMonthView.class, "String label, List<ArchiveItemView> items"),
                 Arguments.of(
                         RepoArchiveView.class,
                         "String countLabel, String query, String language, String sort, String category, List<ChipView> categories, "
@@ -103,7 +106,7 @@ class ViewContractTest {
                 Arguments.of(
                         RepoRowView.class,
                         "String pageUrl, TileView tile, List<HighlightSpan> owner, List<HighlightSpan> name, "
-                                + "List<HighlightSpan> summary, String language, String categoryLabel, String starsLabel, "
+                                + "List<HighlightSpan> summary, String language, String languageTone, String categoryLabel, String starsLabel, "
                                 + "String lastIntroLabel, HitView hit"),
                 Arguments.of(HitView.class, "String label, List<HighlightSpan> spans"),
                 Arguments.of(HighlightSpan.class, "String text, boolean mark"),
@@ -112,7 +115,8 @@ class ViewContractTest {
                 Arguments.of(PageLinkView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         ArchiveItemView.class,
-                        "LocalDate date, String dateLabel, String url, String headline, String countLabel"),
+                        "LocalDate date, String dateLabel, String url, String dayLabel, String weekdayLabel, "
+                                + "boolean latest, String headline, String countLabel, boolean hasNew"),
                 Arguments.of(
                         RepoPageView.class,
                         "String fullName, String owner, String name, String githubUrl, TileView tile, "
