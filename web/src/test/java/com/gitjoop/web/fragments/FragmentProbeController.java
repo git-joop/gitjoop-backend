@@ -52,7 +52,6 @@ class FragmentProbeController {
                 c.githubUrl(),
                 c.anchorId(),
                 c.detailUrl(),
-                c.repoPageUrl(),
                 c.rank(),
                 c.rankLabel(),
                 label,

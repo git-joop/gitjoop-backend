@@ -102,8 +102,9 @@ class EarthStarThemeTest {
                 .isEqualTo("var(--paper)");
         assertThat(RenderedCss.declaration(css, ".button--neutral", "border")).isEqualTo(thick);
         assertThat(RenderedCss.declaration(css, ".field__input", "border")).isEqualTo(thick);
-        assertThat(RenderedCss.declaration(css, ".rank-chip", "border")).isEqualTo(thick);
-        assertThat(RenderedCss.declaration(css, ".rank-chip", "color")).isEqualTo("var(--text)");
+        assertThat(RenderedCss.rule(css, ".rank-chip"))
+                .contains("background: var(--ink);", "color: var(--page);", "height: 1.875rem;")
+                .doesNotContain("border:");
         assertThat(RenderedCss.rule(css, ".rank-chip--lead"))
                 .contains("background: var(--star);", "color: var(--on-star);")
                 .doesNotContain("border");
@@ -111,16 +112,18 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.declaration(css, ".tag", "color")).isEqualTo("var(--on-tag)");
         assertThat(RenderedCss.declaration(css, ".tag", "font-size")).isEqualTo("0.75rem");
         assertThat(RenderedCss.declaration(css, ".tag", "font-weight")).isEqualTo("700");
-        assertThat(RenderedCss.declaration(css, ".detail-body", "border")).isEqualTo(thick);
-        assertThat(RenderedCss.declaration(css, ".repo-latest .detail-body", "border-width"))
-                .isEqualTo("var(--border-thin)");
+        assertThat(RenderedCss.rule(css, ".detail-body"))
+                .contains("border-top: " + divider + ";")
+                .doesNotContain("border-radius", "background", "border:");
+        assertThat(RenderedCss.declaration(css, ".repo-latest .detail-body", "border"))
+                .as("아직 옮기지 않은 W10의 상자")
+                .isEqualTo(thin);
         assertThat(RenderedCss.declaration(css, ".detail-flow__num", "border")).isEqualTo(thick);
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))
                 .isEqualTo(divider);
         assertThat(RenderedCss.declaration(css, ".site-footer", "border-top")).isEqualTo(divider);
-        assertThat(RenderedCss.declaration(css, ".rank-item::before", "border-left"))
-                .isEqualTo(thin);
+        assertThat(css).as("순위 세로줄 없음").doesNotContain(".rank-item::before", ".rank-item:first-child::before");
         assertThat(css).containsPattern("(?m)^code \\{[^}]*background: var\\(--surface\\);");
         assertThat(css).doesNotContainPattern("(?m)^code \\{[^}]*border(-color|-width|-style)?:");
         assertThat(RenderedCss.declaration(css, ".archive-search__select", "border"))
@@ -139,7 +142,8 @@ class EarthStarThemeTest {
             value = {
                 ".site-header|border-bottom",
                 ".site-footer|border-top",
-                ".rank-item__body|border-bottom",
+                ".rank-item + .rank-item|border-top",
+                ".detail-body|border-top",
                 ".row|border-bottom",
                 ".repo-list|border-top",
                 ".repo-row|border-bottom",

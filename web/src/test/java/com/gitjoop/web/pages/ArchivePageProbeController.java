@@ -152,7 +152,6 @@ class ArchivePageProbeController {
                 c.githubUrl(),
                 c.anchorId(),
                 c.detailUrl(),
-                c.repoPageUrl(),
                 c.rank(),
                 c.rankLabel(),
                 c.rankChange(),
@@ -247,7 +246,13 @@ class ArchivePageProbeController {
 
     private DigestView digest(String scenario) {
         return switch (scenario) {
-            case "xss" -> withNew(samples.digestFull(), List.of(xssCard()));
+            case "xss" -> withNew(samples.digestFull(), List.of(xssCard(), xssReturnedCard()));
+            case "one" ->
+                withNew(samples.digestFull(), samples.digestFull().newRepos().subList(0, 1));
+            case "no-lead" -> {
+                List<RepoCardView> cards = samples.digestFull().newRepos();
+                yield withNew(samples.digestFull(), cards.subList(1, cards.size()));
+            }
             case "no-rows" -> withNew(samples.digestFull(), List.of());
             case "detail" -> withNew(samples.digestFull(), List.of(detailCard(), proseCard(), noDetailCard()));
             default -> samples.digest(scenario);
@@ -341,7 +346,6 @@ class ArchivePageProbeController {
                 "https://github.com/" + fullName,
                 anchor,
                 "https://gitjoop.test/archive/2026-11-25#" + anchor,
-                "/repos/" + fullName,
                 rank,
                 rank + "위",
                 null,
@@ -369,7 +373,6 @@ class ArchivePageProbeController {
                 "https://github.com/evil/repo",
                 "evil--repo",
                 "https://gitjoop.test/archive/2026-11-25#evil--repo",
-                "/repos/evil/repo",
                 1,
                 "1위",
                 "▲1",
@@ -381,12 +384,40 @@ class ArchivePageProbeController {
                 "생긴 지 1일",
                 "hook " + XSS,
                 "label " + XSS,
-                "oneLiner " + XSS,
+                null,
                 null,
                 "easy " + XSS,
                 "reason " + XSS,
                 "evidence " + XSS,
                 "detail " + XSS,
+                null);
+    }
+
+    /** 쉬운 설명이 없어 한 문장 설명이 나오는 다시 돌아온 소개. */
+    private static RepoCardView xssReturnedCard() {
+        return new RepoCardView(
+                CardKind.RETURN,
+                "evil/back",
+                "https://github.com/evil/back",
+                "evil--back",
+                "https://gitjoop.test/archive/2026-11-25#evil--back",
+                2,
+                "2위",
+                null,
+                null,
+                null,
+                "다시 왔어요",
+                "+1",
+                "1",
+                null,
+                "hook " + XSS,
+                null,
+                "oneLiner " + XSS,
+                "돌아온 안내",
+                null,
+                null,
+                null,
+                null,
                 null);
     }
 }

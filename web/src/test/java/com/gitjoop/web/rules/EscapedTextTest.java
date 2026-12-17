@@ -212,12 +212,12 @@ class EscapedTextTest {
                 .isEmpty();
     }
 
-    /** 1위 카드의 한 줄 소개에 표지 글자를 넣은 digest(나머지는 공용 샘플 그대로). */
+    /** 쉬운 설명이 없어 한 줄 소개가 나오는 첫 카드의 한 줄 소개와, 1위의 목차 이름·쉬운 설명에 표지 글자를 넣은 digest. */
     DigestView markedDigest() {
         DigestView d = new DigestSamples(site.baseUrl()).digestFull();
         List<RepoCardView> newRepos = new ArrayList<>();
         for (RepoCardView c : d.newRepos()) {
-            newRepos.add(c.rank() == 1 ? withOneLiner(c, MARKER) : c);
+            newRepos.add(c.rank() == 1 ? markedSample(c) : c.showOneLiner() ? withOneLiner(c, MARKER) : c);
         }
         return new DigestView(
                 d.date(),
@@ -242,7 +242,6 @@ class EscapedTextTest {
                 c.githubUrl(),
                 c.anchorId(),
                 c.detailUrl(),
-                c.repoPageUrl(),
                 c.rank(),
                 c.rankLabel(),
                 c.rankChange(),
@@ -269,7 +268,13 @@ class EscapedTextTest {
 
         String html = render(get("/archive/2025-11-25"));
 
-        assertThat(violations("W9 날짜별", html, List.of(new Place("카드 한 줄 소개", "article.card p.pre-line"))))
+        assertThat(violations(
+                        "W9 날짜별",
+                        html,
+                        List.of(
+                                new Place("카드 한 줄 소개", "article.card > p.pre-line"),
+                                new Place("쉬운 설명", ".intro-easy p"),
+                                new Place("목차 이름", ".digest-contents__label"))))
                 .isEmpty();
     }
 
@@ -326,7 +331,6 @@ class EscapedTextTest {
                 c.githubUrl(),
                 c.anchorId(),
                 c.detailUrl(),
-                c.repoPageUrl(),
                 c.rank(),
                 c.rankLabel(),
                 c.rankChange(),
@@ -337,7 +341,7 @@ class EscapedTextTest {
                 c.totalStars(),
                 c.ageLabel(),
                 c.hook(),
-                c.label(),
+                MARKER,
                 c.oneLiner(),
                 c.returnNote(),
                 MARKER,

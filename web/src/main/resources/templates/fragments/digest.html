@@ -1,46 +1,60 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<section class="digest" th:fragment="digest(digest, standalone)">
-    <div class="section">
-        <h1 th:if="${standalone}" class="tnum" th:text="${digest.dateLabel}">11월 25일 (수)</h1>
-        <h2 th:unless="${standalone}" class="tnum" th:text="${digest.dateLabel}">11월 25일 (수)</h2>
-        <p class="muted tnum" th:text="${digest.countLabel}">오늘 주운 레포 4개</p>
+<section class="digest" th:fragment="digest(digest)">
+    <div class="burrow-head">
+        <div class="wrap">
+            <h1 class="tnum" th:text="${digest.dateLabel}">12월 17일 (목)</h1>
+            <p class="burrow-head__lead tnum" th:text="${digest.countLabel}">오늘 주운 레포 4개</p>
+        </div>
     </div>
-    <section class="section digest__new" th:if="${digest.hasNew}">
-        <h2 class="section__title">새로 들어온 레포</h2>
-        <ol class="rank-list">
-            <th:block th:each="card : ${digest.newRepos}">
-                <th:block th:if="${card.full}">
-                    <li th:replace="~{fragments/card :: full-card(${card})}"></li>
-                </th:block>
-                <th:block th:if="${card.returned}">
-                    <li th:replace="~{fragments/card :: full-card(${card})}"></li>
-                </th:block>
-                <th:block th:unless="${card.full}">
-                    <th:block th:unless="${card.returned}">
-                        <li th:replace="~{fragments/card :: short-line(${card})}"></li>
-                    </th:block>
-                </th:block>
-            </th:block>
-        </ol>
-    </section>
-    <div class="section empty-handed" th:if="${digest.emptyHandedFace != null}">
-        <span th:replace="~{fragments/mascot :: face(${digest.emptyHandedFace.file})}"></span>
-        <p class="empty-handed__title">오늘은 탑10에 새로 들어온 레포가 없어요</p>
-        <p class="muted">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
-    </div>
-    <section class="section digest__stay" th:if="${digest.hasStay}">
-        <h2 class="section__title">계속 있는 레포</h2>
-        <ol class="rank-list">
-            <th:block th:each="line : ${digest.stayRepos}">
-                <li th:replace="~{fragments/card :: stay-line(${line})}"></li>
-            </th:block>
-        </ol>
-    </section>
-    <div class="section" th:if="${digest.empty}">
-        <span th:replace="~{fragments/mascot :: face('mole-04-sleepy')}"></span>
-        <p class="muted">오늘은 주울 게 없었어요</p>
+    <div th:replace="~{fragments/scene :: strip}"></div>
+    <div class="wrap">
+        <div class="digest__body" th:classappend="${digest.hasContents} ? 'digest__body--split'">
+            <nav class="digest-contents" aria-label="한눈에 보기" th:if="${digest.hasContents}">
+                <h2>한눈에 보기</h2>
+                <ol role="list">
+                    <li th:each="card : ${digest.newRepos}"><a th:href="|#${card.anchorId}|"><span class="digest-contents__rank" th:classappend="${card.lead} ? 'digest-contents__rank--lead'" th:text="${card.rank}">1</span> <span class="digest-contents__label" th:text="${card.contentsLabel}">Codex 플러그인 예제 모음</span></a></li>
+                </ol>
+            </nav>
+            <div class="digest__list">
+                <section class="digest__new" th:if="${digest.hasNew}">
+                    <h2>새로 들어온 레포</h2>
+                    <ol class="rank-list" role="list">
+                        <th:block th:each="card : ${digest.newRepos}">
+                            <th:block th:if="${card.full}">
+                                <li th:replace="~{fragments/card :: full-card(${card})}"></li>
+                            </th:block>
+                            <th:block th:if="${card.returned}">
+                                <li th:replace="~{fragments/card :: full-card(${card})}"></li>
+                            </th:block>
+                            <th:block th:unless="${card.full}">
+                                <th:block th:unless="${card.returned}">
+                                    <li th:replace="~{fragments/card :: short-line(${card})}"></li>
+                                </th:block>
+                            </th:block>
+                        </th:block>
+                    </ol>
+                </section>
+                <div class="empty-handed" th:if="${digest.emptyHandedFace != null}">
+                    <span th:replace="~{fragments/mascot :: seat-large(${digest.emptyHandedFace.file})}"></span>
+                    <p class="empty-handed__title">오늘은 탑10에 새로 들어온 레포가 없어요</p>
+                    <p class="muted">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
+                </div>
+                <section class="digest__stay" th:if="${digest.hasStay}">
+                    <h2>계속 있는 레포</h2>
+                    <ol class="rank-list" role="list">
+                        <th:block th:each="line : ${digest.stayRepos}">
+                            <li th:replace="~{fragments/card :: stay-line(${line})}"></li>
+                        </th:block>
+                    </ol>
+                </section>
+                <div class="empty-handed" th:if="${digest.empty}">
+                    <span th:replace="~{fragments/mascot :: seat-large('mole-04-sleepy')}"></span>
+                    <p class="empty-handed__title">오늘은 주울 게 없었어요</p>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 </body>

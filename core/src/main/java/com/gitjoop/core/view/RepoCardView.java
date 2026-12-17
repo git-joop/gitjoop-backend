@@ -10,7 +10,6 @@ public record RepoCardView(
         String githubUrl,
         String anchorId,
         String detailUrl,
-        String repoPageUrl,
         int rank,
         String rankLabel,
         @Nullable String rankChange,
@@ -31,6 +30,14 @@ public record RepoCardView(
         @Nullable DetailView detailView) {
 
     private static final Pattern BLANK_LINE = Pattern.compile("\\n\\s*\\n");
+
+    public String owner() {
+        return fullName.substring(0, fullName.indexOf('/'));
+    }
+
+    public String name() {
+        return fullName.substring(fullName.indexOf('/') + 1);
+    }
 
     public boolean full() {
         return kind == CardKind.FULL;

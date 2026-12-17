@@ -137,9 +137,9 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         assertThat(card)
                 .contains(
                         repoOf(2) + " hook " + DAY_3,
-                        repoOf(2) + " 한 줄 소개 " + DAY_3,
                         "https://github.com/" + repoOf(2),
-                        "★ 오늘 +980 · 총 9,800",
+                        ">오늘 +980</span>",
+                        ">총 9,800</span>",
                         // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 자세한 분석(접힘)
                         "쉽게 설명하면",
                         repoOf(2) + " 쉬운 설명 " + DAY_3,
@@ -148,9 +148,14 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
                         "근거: README 업데이트, CHANGELOG 업데이트",
                         "<details",
                         "자세한 분석 펼치기",
-                        repoOf(2) + " 자세한 분석 " + DAY_3,
+                        "자세한 분석 접기",
+                        repoOf(2) + " 자세한 분석 " + DAY_3);
+        // 쉬운 설명이 있으면 한 줄 소개는 없고, 레포 상세로 가는 링크는 없다 (DEC-43)
+        assertThat(card)
+                .doesNotContain(
+                        "<details class=\"intro-detail\" open",
+                        repoOf(2) + " 한 줄 소개 " + DAY_3,
                         "href=\"/repos/" + repoOf(2) + "\"");
-        assertThat(card).doesNotContain("<details class=\"intro-detail\" open");
     }
 
     @Test
@@ -162,7 +167,12 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
         assertThat(page.indexOfId(anchorOf(3))).isLessThan(page.indexOfId(anchorOf(4)));
         assertThat(page.indexOfId(anchorOf(4))).isLessThan(page.indexOfId(anchorOf(5)));
-        assertThat(line).contains("href=\"https://github.com/" + repoOf(4) + "\"", "★ 오늘 +960 · 총 9,600");
+        assertThat(line)
+                .contains(
+                        "href=\"https://github.com/" + repoOf(4) + "\"",
+                        ">오늘 +960</span>",
+                        ">총 9,600</span>",
+                        "오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.");
         assertThat(page.blockText(anchorOf(4), anchorOf(5))).contains("4위");
         assertThat(line).doesNotContain("쉽게 설명하면", "왜 주목받나요?", "<details");
     }

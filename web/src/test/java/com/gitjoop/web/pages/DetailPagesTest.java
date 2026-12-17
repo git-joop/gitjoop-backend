@@ -30,6 +30,10 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebSliceTest
 class DetailPagesTest {
 
+    /** 04 §7.6: 요약에 두 문구와 꺾쇠. 문구 하나만 보이는 것은 CSS가 한다. */
+    private static final String FOLD_SUMMARY = "<summary><span class=\"intro-detail__open\">자세한 분석 펼치기</span>"
+            + "<span class=\"intro-detail__close\">자세한 분석 접기</span><svg class=\"icon icon--chevron\"";
+
     private static final Pattern FLOW_RULE = Pattern.compile("([^{}]*\\.detail-flow[^{}]*)\\{([^{}]*)}");
 
     @Autowired
@@ -68,7 +72,7 @@ class DetailPagesTest {
         String html = render("archive-detail", "detail");
         assertThat(html).contains("<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
         Document doc = Jsoup.parse(html);
-        assertThat(doc.select("script")).isEmpty();
+        assertThat(doc.select("script").eachAttr("src")).containsExactly("/js/detail.js");
         Elements inParagraphs = doc.select("section.detail-section p *");
         assertThat(inParagraphs).isNotEmpty();
         assertThat(inParagraphs.stream().map(Element::tagName).distinct().toList())
@@ -124,7 +128,7 @@ class DetailPagesTest {
     }
 
     @Test
-    void 펼친_안쪽은_summary_다음의_detail_body_하나다() throws Exception {
+    void 펼친_안쪽은_summary_다음의_detail_body와_글_끝_접기다() throws Exception {
         Document doc = Jsoup.parse(render("archive-detail", "detail"));
         Elements details = doc.select("details.intro-detail");
         assertThat(details).hasSize(2);
@@ -145,6 +149,11 @@ class DetailPagesTest {
         assertThat(RenderedCss.declaration(css, selector, "font-family")).isEqualTo("var(--font-mono)");
         assertThat(RenderedCss.declaration(css, selector, "font-weight")).isEqualTo("700");
         assertThat(RenderedCss.declaration(css, selector, "color")).isEqualTo("var(--star-text)");
+        assertThat(RenderedCss.declaration(
+                        css, ".burrow .detail-toc__num,\n.burrow .detail-section__num", "font-family"))
+                .as("땅굴 화면은 본문 글꼴")
+                .isEqualTo("inherit");
+        assertThat(RenderedCss.declaration(css, ".burrow", "--star-text")).isEqualTo("var(--ink)");
     }
 
     @Test
@@ -155,6 +164,8 @@ class DetailPagesTest {
         assertThat(RenderedCss.declaration(css, num, "border-radius")).isEqualTo("var(--radius-pill)");
         assertThat(RenderedCss.declaration(css, num, "width")).isEqualTo("1.75rem");
         assertThat(RenderedCss.declaration(css, num, "height")).isEqualTo("1.75rem");
+        assertThat(RenderedCss.rule(css, ".burrow .detail-flow__num"))
+                .contains("border: 0;", "background: var(--seat);", "color: var(--on-paper);");
         assertThat(flowRules(css).get(".detail-flow__step")).isNotNull().doesNotContain("border", "background");
     }
 
@@ -166,9 +177,13 @@ class DetailPagesTest {
                 .as("@media 안 흐름 규칙 없음")
                 .isEqualTo(rules);
         assertThat(rules.keySet().stream().filter(s -> s.contains("::")).toList())
-                .containsExactly(".detail-flow__step:not(:last-child)::after");
+                .containsExactly(
+                        ".detail-flow__step:not(:last-child)::after",
+                        ".burrow .detail-flow__step:not(:last-child)::after");
         assertThat(rules.get(".detail-flow__step:not(:last-child)::after"))
                 .contains("content: \"\";", "width: var(--border-thick);", "background: var(--border);");
+        assertThat(rules.get(".burrow .detail-flow__step:not(:last-child)::after"))
+                .contains("width: var(--border-flow);", "background: var(--seat);");
         assertThat(String.join("\n", rules.values())).doesNotContain("↓", "→", "flex-direction: row");
     }
 
@@ -208,14 +223,14 @@ class DetailPagesTest {
 
     /** 목차 링크 수·href·목적지, 소제목 h4 글자와 문단 글자. */
     void assertDetail(Document doc, Element card, DetailView view) {
-        assertDetail(doc, card, view, "<summary>자세한 분석 펼치기</summary>", false);
+        assertDetail(doc, card, view, FOLD_SUMMARY, false);
     }
 
     /** W10은 요약 문구가 다르고 상자 뒤에 그날 소개 링크가 있다(04 §7.7, FE-018). */
     void assertDetail(Document doc, Element card, DetailView view, String summary, boolean dayLink) {
         Element details = card.selectFirst("details.intro-detail");
         assertThat(details).isNotNull();
-        assertThat(details.child(0).outerHtml()).isEqualTo(summary);
+        assertThat(details.child(0).outerHtml().replaceAll("\\s*\\n\\s*", "")).startsWith(summary);
         Element body = dayLink ? bodyThenDayLink(details) : onlyBody(details);
         Element toc = body.selectFirst("> nav.detail-toc");
         assertThat(toc).isNotNull();
@@ -245,9 +260,14 @@ class DetailPagesTest {
         }
     }
 
-    /** summary 다음 요소가 div.detail-body 하나뿐이다. */
+    /** W9: summary, div.detail-body, 요약 줄로 가는 접기 링크 셋. */
     Element onlyBody(Element details) {
-        assertThat(details.children()).hasSize(2);
+        assertThat(details.children()).hasSize(3);
+        assertThat(details.id()).endsWith(":detail");
+        Element end = details.child(2);
+        assertThat(end.is("p.detail-end")).isTrue();
+        assertThat(end.select("> a[data-detail-close]").eachText()).containsExactly("접기");
+        assertThat(end.select("> a").attr("href")).isEqualTo("#" + details.id());
         assertThat(details.child(0).tagName()).isEqualTo("summary");
         Element body = details.child(1);
         assertThat(body.is("div.detail-body")).isTrue();

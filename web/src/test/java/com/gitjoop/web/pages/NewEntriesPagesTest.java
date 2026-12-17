@@ -63,7 +63,7 @@ class NewEntriesPagesTest {
     }
 
     @Test
-    void W9_다시_돌아온_카드는_돌아온_안내와_그동안_바뀐_점과_지난_소개_링크가_있고_hook이_없으면_이름이_한_번만_나온다() throws Exception {
+    void W9_다시_돌아온_카드는_돌아온_안내와_그동안_바뀐_점과_한_문장_설명이_있고_hook이_없으면_이름이_한_번만_나온다() throws Exception {
         Document doc = render("archive-detail", "full");
         List<RepoCardView> returned = samples.digestFull().newRepos().stream()
                 .filter(c -> c.kind() == CardKind.RETURN)
@@ -71,16 +71,16 @@ class NewEntriesPagesTest {
         assertThat(returned).anyMatch(c -> c.hook() == null).anyMatch(c -> c.hook() != null);
         for (RepoCardView c : returned) {
             Element li = item(doc, c.anchorId());
-            assertThat(li.text()).contains(c.returnNote(), "이 레포의 지난 소개 →").doesNotContain("왜 주목받나요?");
+            assertThat(li.text()).contains(c.returnNote(), c.oneLiner()).doesNotContain("왜 주목받나요?", "지난 소개");
             assertThat(li.select(".tag").eachText()).containsExactly("다시 왔어요");
-            assertThat(li.select("img")).isEmpty(); // W9는 순위 세로줄 목록이라 표정이 없다 (04 §7.6)
+            assertThat(li.select("img")).isEmpty(); // 표정은 1위에만 (DESIGN §5.2)
             assertThat(li.select("details.intro-detail")).isEmpty();
             if (c.reason() != null) {
                 assertThat(li.select(".intro-reason h4").text()).isEqualTo("그동안 바뀐 점");
             }
-            assertThat(li.select("a.card__name").eachText()).containsExactly(c.fullName() + " ↗");
+            assertThat(li.select("a.repo-link").eachText()).containsExactly(c.fullName());
             if (c.hook() == null) {
-                assertThat(li.select("h3").eachText()).containsExactly(c.fullName() + " ↗");
+                assertThat(li.select("h3").eachText()).containsExactly(c.fullName());
             }
         }
         RepoCardView first = samples.digestFull().newRepos().getFirst();

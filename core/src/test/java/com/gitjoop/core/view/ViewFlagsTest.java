@@ -85,6 +85,14 @@ class ViewFlagsTest {
             assertThat(card(null, null, null).contentsLabel()).isEqualTo("owner/name");
         }
 
+        /** FE-035 (gitjoop-docs#314): 레포 이름에서 name만 굵게 그리려고 나눈다. */
+        @Test
+        void owner와_name은_fullName을_빗금에서_나눈_값() {
+            RepoCardView card = named("openai/plugins");
+            assertThat(card.owner()).isEqualTo("openai");
+            assertThat(card.name()).isEqualTo("plugins");
+        }
+
         static Stream<Arguments> easy() {
             return Stream.of(
                     Arguments.of("가\n\n나", List.of("가", "나")),
@@ -115,6 +123,33 @@ class ViewFlagsTest {
             RepoCardView card = ViewFlagsTest.card(CardKind.FULL, null, 1, null, null, null, reason, detail);
             assertThat(new LatestIntroView(card, "안내", "/archive/2026-12-03", "보기").hasBody())
                     .isEqualTo(expected);
+        }
+
+        private static RepoCardView named(String fullName) {
+            return new RepoCardView(
+                    CardKind.SHORT,
+                    fullName,
+                    "https://github.com/" + fullName,
+                    fullName.replace("/", "--"),
+                    "https://gitjoop.example/archive/2026-12-03",
+                    1,
+                    "1위",
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
         }
 
         private static RepoCardView card(String label, String oneLiner, String easy) {
@@ -305,7 +340,6 @@ class ViewFlagsTest {
                 "https://github.com/owner/name",
                 "owner--name",
                 "https://gitjoop.example/archive/2026-12-03#owner--name",
-                "/repos/owner/name",
                 rank,
                 rank + "위",
                 change,

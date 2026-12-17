@@ -152,7 +152,7 @@ class ScreenAlignmentTest {
     }
 
     @Test
-    void 스타_수와_개수는_본문_글꼴에_tabular_nums이고_순위_칩_숫자는_고정폭이다() throws Exception {
+    void 스타_수와_개수는_본문_글꼴에_tabular_nums이고_땅굴_화면의_순위_숫자도_본문_글꼴이다() throws Exception {
         String css = css();
         for (String selector :
                 List.of(".repo-row__stars", ".chip__count", ".archive-results__count", ".info-list dd", ".tnum")) {
@@ -167,6 +167,7 @@ class ScreenAlignmentTest {
         assertThat(chip).isNotNull();
         assertThat(chip.hasClass("num")).isTrue();
         assertThat(RenderedCss.declaration(css, ".num", "font-family")).isEqualTo("var(--font-mono)");
+        assertThat(RenderedCss.declaration(css, ".burrow .num", "font-family")).isEqualTo("inherit");
     }
 
     @Test
