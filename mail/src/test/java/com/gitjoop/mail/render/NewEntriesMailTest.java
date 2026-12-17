@@ -77,10 +77,10 @@ class NewEntriesMailTest {
         for (RepoCardView c : returned) {
             assertThat(html).contains(c.returnNote());
             assertThat(text).contains(c.returnNote());
-            assertThat(MailTemplatesTest.count(html, c.fullName() + " ↗"))
+            assertThat(MailTemplatesTest.count(html, ">" + c.fullName() + "</a>"))
                     .as(c.fullName())
                     .isEqualTo(1);
-            assertThat(MailTemplatesTest.count(text, c.fullName() + " ↗"))
+            assertThat(MailTemplatesTest.count(text, "\n" + c.fullName() + " " + c.githubUrl()))
                     .as(c.fullName())
                     .isEqualTo(1);
         }
@@ -171,7 +171,7 @@ class NewEntriesMailTest {
         DigestView d = samples.digest("empty-handed");
         Document doc = Jsoup.parse(render("mail/daily.html", d));
         String star = MailTemplatesTest.THEME.light().get("star");
-        String paper = MailTemplatesTest.THEME.light().get("paper");
+        String ink = MailTemplatesTest.THEME.light().get("ink");
         StayLineView first = d.stayRepos().getFirst();
         assertThat(first.rank()).isEqualTo(1);
         for (StayLineView l : d.stayRepos()) {
@@ -180,7 +180,7 @@ class NewEntriesMailTest {
             assertThat(chip.attr("style"))
                     .as(l.rankLabel())
                     .doesNotContain(star)
-                    .contains(paper);
+                    .contains("background-color:" + ink + ";");
         }
         Document full = Jsoup.parse(render("mail/daily.html", samples.digestFull()));
         assertThat(full.select("span[style*=" + star + "]")).isNotEmpty();

@@ -75,7 +75,7 @@ class MailTemplatesTest {
     }
 
     /** 모든 색 토큰(04-ui-design.md §6, DESIGN.md)에 서로 다른 값을 넣은 테마. */
-    static ThemeView theme(String accent, String link) {
+    static ThemeView theme(String accent, String inkLink) {
         String[] tokens = {
             "bg",
             "surface",
@@ -96,14 +96,22 @@ class MailTemplatesTest {
             "preview-text",
             "preview-bg",
             "tag",
-            "on-tag"
+            "on-tag",
+            "mail-page",
+            "card",
+            "card-line",
+            "ink",
+            "text-soft",
+            "ink-link",
+            "story",
+            "sky-read"
         };
         Map<String, String> light = new LinkedHashMap<>();
         for (int i = 0; i < tokens.length; i++) {
             light.put(tokens[i], String.format("#0000%02x", i + 1));
         }
         light.put("accent", accent);
-        light.put("link", link);
+        light.put("ink-link", inkLink);
         return new ThemeView(
                 light, Map.of(), "display-font", "web-font", "mono-font", "mail-font", "mail-mono-font", "깃줍");
     }
@@ -442,13 +450,13 @@ class MailTemplatesTest {
                 if (card.kind() != CardKind.SHORT) {
                     detailCards++;
                     Pattern detail = Pattern.compile(
-                            "<a\\s+href=\"" + Pattern.quote(esc(card.detailUrl())) + "\"[^>]*>자세히 보기 →</a>");
+                            "<a\\s+href=\"" + Pattern.quote(esc(card.detailUrl())) + "\"[^>]*>자세히 보기</a>");
                     assertThat(detail.matcher(html).find())
                             .as(card.fullName() + " 자세히 보기")
                             .isTrue();
                 }
             }
-            assertThat(count(html, "자세히 보기 →")).isEqualTo(detailCards);
+            assertThat(count(html, "자세히 보기")).isEqualTo(detailCards);
             // 계속 있는 레포 한 줄의 이름은 그날 날짜별 상세의 그 줄(detailUrl, 앵커 #owner--name)로 간다(04 §4.6)
             for (StayLineView line : digest.stayRepos()) {
                 assertThat(line.detailUrl())
@@ -473,13 +481,13 @@ class MailTemplatesTest {
             for (RepoCardView card : allCards(digest)) {
                 assertThat(text).contains(card.githubUrl());
                 if (card.kind() != CardKind.SHORT) {
-                    assertThat(text).contains("자세히 보기 → " + card.detailUrl());
+                    assertThat(text).contains("자세히 보기: " + card.detailUrl());
                 }
             }
             for (StayLineView line : digest.stayRepos()) {
                 assertThat(text).contains(line.detailUrl()).doesNotContain(line.githubUrl());
             }
-            assertThat(text).contains("지난 메일 모아 보기 → " + digest.archiveUrl());
+            assertThat(text).contains("지난 메일 모아 보기: " + digest.archiveUrl());
         }
 
         @Test
@@ -487,7 +495,7 @@ class MailTemplatesTest {
             DigestView digest = samples.digestFull();
             assertThat(daily(digest, "html"))
                     .containsPattern(
-                            "<a\\s+href=\"" + Pattern.quote(esc(digest.archiveUrl())) + "\"[^>]*>지난 메일 모아 보기 →</a>");
+                            "<a\\s+href=\"" + Pattern.quote(esc(digest.archiveUrl())) + "\"[^>]*>지난 메일 모아 보기</a>");
         }
     }
 
@@ -537,12 +545,13 @@ class MailTemplatesTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"mail/daily.html", "mail/verify.html"})
-        void 표_레이아웃_600px_lang_ko_presentation(String template) {
+        void 표_레이아웃_640px_lang_ko_presentation(String template) {
             String html = template.contains("daily")
                     ? daily(samples.digestFull(), "html")
                     : renderer.render(template, Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", THEME));
             assertThat(html).contains("<html lang=\"ko\">");
-            assertThat(html).containsPattern("<table role=\"presentation\" width=\"600\"[^>]*max-width:600px");
+            assertThat(html)
+                    .containsPattern("<table role=\"presentation\" width=\"640\"[^>]*width:100%;max-width:640px");
             assertThat(count(html, "<table ")).isEqualTo(count(html, "<table role=\"presentation\""));
             assertThat(html)
                     .doesNotContainPattern("<(div|td|table|p)[^>]*(?<!max-)width:\\s*(6[0-9]{2}|[7-9][0-9]{2})px");
@@ -553,15 +562,15 @@ class MailTemplatesTest {
             String html = daily(samples.digestFull(), "html");
             Map<String, String> c = THEME.light();
             assertThat(html)
-                    .containsPattern("<body style=\"[^\"]*background-color:" + c.get("bg") + ";color:" + c.get("text")
-                            + ";font-family:mail-font;");
-            assertThat(html).contains("background-color:" + c.get("surface"));
+                    .containsPattern("<body style=\"[^\"]*background-color:" + c.get("mail-page") + ";color:"
+                            + c.get("ink") + ";font-family:mail-font;");
+            assertThat(html).contains("background-color:" + c.get("sky-read"));
             assertThat(html).doesNotContain("web-font");
         }
 
         @Test
         void 순위_변화_색은_UP_DOWN_SAME으로_고른다() {
-            // 04-ui-design.md §8.3: UP → up, DOWN → down, SAME → text-muted
+            // 04-ui-design.md §8.3: UP → up, DOWN → down, SAME → text-soft
             // digest full에서 순위 변화만 바꿈: 1위 ▲12(UP), 3위 ▼1(DOWN), 5위 –(SAME), 8위 짧은 소개 ▲2(UP)
             DigestView digest =
                     withChanges(samples.digestFull(), Map.of(3, RankTrend.DOWN, 5, RankTrend.SAME, 8, RankTrend.UP));
@@ -571,7 +580,7 @@ class MailTemplatesTest {
             Map<String, String> c = THEME.light();
             assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲12<");
             assertThat(html).containsPattern("color:" + c.get("down") + ";\">▼1<");
-            assertThat(html).containsPattern("color:" + c.get("text-muted") + ";\">–<");
+            assertThat(html).containsPattern("color:" + c.get("text-soft") + ";\">–<");
             assertThat(html).containsPattern("color:" + c.get("up") + ";\">▲2<"); // 짧은 소개 한 줄도 같은 색
         }
     }
@@ -580,10 +589,10 @@ class MailTemplatesTest {
     class 테마 {
 
         @Test
-        void link를_바꾸면_정기_메일의_글자_링크_색이_바뀌고_accent는_쓰지_않는다() {
+        void ink_link를_바꾸면_정기_메일의_글자_링크_색이_바뀌고_accent는_쓰지_않는다() {
             String before = daily(samples.digestFull(), "html", theme("#0000aa", "#a00001"));
             String after = daily(samples.digestFull(), "html", theme("#0000aa", "#b00002"));
-            int links = Jsoup.parse(before).select("a").size();
+            int links = Jsoup.parse(before).select("a").size() - 1; // 머리의 수신 거부는 text-soft
             assertThat(links).isGreaterThan(3);
             assertThat(count(before, "color:#a00001;")).isEqualTo(links);
             assertThat(after).doesNotContain("#a00001");
@@ -592,7 +601,7 @@ class MailTemplatesTest {
         }
 
         @Test
-        void accent와_link를_바꾸면_인증_메일의_버튼과_주소_링크_색이_바뀐다() {
+        void accent와_ink_link를_바꾸면_인증_메일의_버튼과_주소_링크_색이_바뀐다() {
             Map<String, Object> before =
                     Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", theme("#a00001", "#c00001"));
             Map<String, Object> after =
@@ -611,8 +620,8 @@ class MailTemplatesTest {
             ThemeView real = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
             String html = daily(samples.digestPreview(), "html", real);
             assertThat(html)
-                    .contains("background-color:" + real.light().get("bg"))
-                    .contains("color:" + real.light().get("link"));
+                    .contains("background-color:" + real.light().get("mail-page"))
+                    .contains("color:" + real.light().get("ink-link"));
             String verify =
                     renderer.render("mail/verify.html", Map.of("verifyUrl", VERIFY_URL, "site", SITE, "theme", real));
             assertThat(verify).contains(esc(VERIFY_URL));
@@ -746,9 +755,9 @@ class MailTemplatesTest {
         void 머리말에는_countLabel만_있고_섹션별_개수_요약이_없다() {
             DigestView digest = samples.digestFull();
             String html = flatText(daily(digest, "html"));
-            String header = html.substring(html.indexOf(digest.dateLabel()), html.indexOf("새로 들어온 레포"))
+            String header = html.substring(html.indexOf("수신 거부"), html.indexOf("새로 들어온 레포"))
                     .trim();
-            assertThat(header).isEqualTo(digest.dateLabel() + " 오늘 주운 레포 4개 수신 거부");
+            assertThat(header).isEqualTo("수신 거부 " + digest.dateLabel() + " 오늘 주운 레포 4개");
 
             String text = daily(digest, "txt");
             assertThat(text.substring(0, text.indexOf("━━ 새로 들어온 레포")))
@@ -776,26 +785,26 @@ class MailTemplatesTest {
             String fullHtml = daily(full, "html");
             String smallHtml = daily(small, "html");
             // 순위 칸이 순위 글자(다시 돌아온 레포는 태그)로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
-            String muted = "color:" + THEME.light().get("text-muted") + ";\"></span>";
+            String muted = "color:" + THEME.light().get("text-soft") + ";\"></span>";
             assertThat(fullHtml)
-                    .containsPattern(">3</span>위</span></td>\\s*" + "<td[^>]*><span[^>]*>다시 왔어요</span></td>\\s*</tr>")
+                    .containsPattern(">3위</span></td>\\s*<td[^>]*><span[^>]*>다시 왔어요</span></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(smallHtml)
-                    .containsPattern(">8</span>위</span></td>\\s*</tr>")
+                    .containsPattern(">8위</span></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
-            assertThat(flatText(fullHtml)).contains("자세히 보기 → 3위 다시 왔어요 " + fullCard.hook());
+            assertThat(flatText(fullHtml)).contains("자세히 보기 3위 다시 왔어요 " + fullCard.hook());
             assertThat(flatText(smallHtml))
-                    .contains("총 " + lineBefore.totalStars() + " 8위 " + line.fullName() + " ★ 오늘 " + line.todayStars()
-                            + " · 총 " + line.totalStars() + " 계속 있는 레포");
+                    .contains("총 " + lineBefore.totalStars() + " 8위 " + line.fullName() + " 오늘 " + line.todayStars()
+                            + " 총 " + line.totalStars() + " 계속 있는 레포");
 
             String fullText = daily(full, "txt");
             String smallText = daily(small, "txt");
             assertThat(fullText).contains("\n3위 다시 왔어요\n").doesNotContain("()").doesNotContain("3위 ·  ");
             assertThat(smallText)
-                    .contains("\n8위 " + line.fullName() + " · ★ 오늘 " + line.todayStars() + " · 총 " + line.totalStars()
-                            + "\n")
+                    .contains(
+                            "\n8위 " + line.fullName() + "  오늘 " + line.todayStars() + "  총 " + line.totalStars() + "\n")
                     .doesNotContain("()")
                     .doesNotContain("8위  ");
         }
@@ -809,17 +818,18 @@ class MailTemplatesTest {
             assertThat(card(digest, 1).kind()).isEqualTo(CardKind.FULL);
             assertThat(card(digest, 6).kind()).isEqualTo(CardKind.SHORT);
             String row = line.rankLabel() + " " + line.rankChange() + " " + line.fullName();
-            String stars = "★ 오늘 " + line.todayStars() + " · 총 " + line.totalStars();
+            String stars = "오늘 " + line.todayStars() + " 총 " + line.totalStars();
+            String textStars = "오늘 " + line.todayStars() + "  총 " + line.totalStars();
             String html = daily(digest, "html");
             String flat = flatText(html);
-            // 1위 카드의 "자세히 보기 →" 바로 뒤가 3위 한 줄, 그 바로 뒤가 6위 한 줄
-            assertThat(flat).contains("자세히 보기 → " + row + " " + stars + " 6위 ");
+            // 1위 카드의 "자세히 보기" 바로 뒤가 3위 한 줄, 그 바로 뒤가 6위 한 줄
+            assertThat(flat).contains("자세히 보기 " + row + " " + stars + " 6위 ");
             assertThat(html)
                     .containsPattern("<a\\s+href=\"" + Pattern.quote(esc(line.githubUrl())) + "\"[^>]*>"
                             + Pattern.quote(esc(line.fullName())) + "</a>");
 
             String text = daily(digest, "txt");
-            assertThat(text).contains("\n" + row + " · " + stars + "\n  " + line.githubUrl() + "\n");
+            assertThat(text).contains("\n" + row + "  " + textStars + "\n  " + line.githubUrl() + "\n");
             // 한 줄 레포의 나이·자세히 보기는 없다 (연속 탑10 문구는 아래 테스트)
             assertThat(line.ageLabel()).isNotNull();
             for (String out : List.of(flat, text)) {

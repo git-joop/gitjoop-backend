@@ -49,16 +49,20 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
     };
 
     @Test
-    @DisplayName("TE-015 ⑨모양(F-043): 글자 링크 색이 theme.light.link이고 DESIGN.md §8 \"없음\" 목록이 없다")
+    @DisplayName("TE-015 ⑨모양(F-043): 글자 링크 색이 theme.light.ink-link(머리의 수신 거부는 text-soft)이고 DESIGN.md §8 \"없음\" 목록이 없다")
     void linkColorAndAbsentList() throws Exception {
         OutgoingMail mail = welcomeMail();
-        String link = theme.light().get("link");
-        assertThat(link).as("theme.yml의 colors.light.link").matches("#[0-9a-fA-F]{6}");
+        String link = theme.light().get("ink-link");
+        assertThat(link).as("theme.yml의 colors.light.ink-link").matches("#[0-9a-fA-F]{6}");
         Document doc = Jsoup.parse(mail.html());
 
         Elements links = doc.select("a");
         assertThat(links).as("글자 링크(수신 거부·레포 이름·아카이브)").hasSizeGreaterThanOrEqualTo(10 + 3);
-        for (Element a : links) {
+        assertThat(links.getFirst().text()).isEqualTo("수신 거부");
+        assertThat(links.getFirst().attr("style"))
+                .as("머리의 수신 거부")
+                .contains("color:" + theme.light().get("text-soft") + ";");
+        for (Element a : links.subList(1, links.size())) {
             assertThat(a.attr("style")).as("글자 링크 %s", a.text()).contains("color:" + link + ";");
         }
         assertThat(mail.html()).as("DESIGN.md §8 없음 목록").doesNotContain(ABSENT);
@@ -69,7 +73,7 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-015 ⑨모양(DEC-33): 머리에 로고와 웃는 얼굴(alt=\"환영해요\"), 모든 <img>는 {site.baseUrl}/brand/png/…png + 비어 있지 않은 alt + width·height, 표정은 1위 항목에만")
+            "TE-015 ⑨모양(DEC-33): 머리에 로고, 그 아래 응원 땅굴 그림(alt=\"환영해요\"), 모든 <img>는 {site.baseUrl}/brand/png/…png + 비어 있지 않은 alt + width·height, 표정은 1위 항목에만")
     void imagesFollowMailImageRules() throws Exception {
         publishDay(LATEST, "latest");
         assertImagesFollowRules(subscribeAndReceiveWelcome(READER).mail(), "latest");
@@ -82,9 +86,7 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         OutgoingMail mail = subscribeAndReceiveWelcome(READER).mail();
         for (int rank = 1; rank <= 10; rank++) {
             String name = repo("mixed", rank);
-            assertThat(mail.html())
-                    .as("%d위 카드: 짧은 소개는 이름 한 줄, 전체 소개는 이름 ↗", rank)
-                    .contains(SHORT_RANKS.contains(rank) ? ">" + name + "</a>" : ">" + name + " ↗</a>");
+            assertThat(mail.html()).as("%d위 카드: 이름 링크는 이름만", rank).contains(">" + name + "</a>");
         }
         assertImagesFollowRules(mail, "mixed");
     }
@@ -93,7 +95,7 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         Document doc = Jsoup.parse(mail.html());
 
         Elements images = doc.select("img");
-        assertThat(images).as("머리 2개 + 1위 표정 1개").hasSize(2 + 1);
+        assertThat(images).as("로고·땅굴 그림 + 1위 표정 1개").hasSize(2 + 1);
         for (Element img : images) {
             String src = img.attr("src");
             assertThat(src).as("이미지 주소").startsWith(PNG_PREFIX).endsWith(".png");
@@ -110,13 +112,15 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         assertThat(logo.attr("src")).isEqualTo(PNG_PREFIX + "logo-horizontal-2x.png");
         assertThat(logo.attr("alt")).as("로고 alt = site.name").isEqualTo("깃줍");
         assertThat(logo.attr("width") + "x" + logo.attr("height")).isEqualTo("105x40");
-        Element happy = images.get(1);
-        assertThat(happy.attr("src")).isEqualTo(PNG_PREFIX + "mole-09-cheering-160.png");
-        assertThat(happy.attr("alt")).isEqualTo("환영해요");
-        assertThat(happy.attr("width") + "x" + happy.attr("height")).isEqualTo("80x80");
+        Element scene = images.get(1);
+        assertThat(scene.attr("src")).isEqualTo(PNG_PREFIX + "scene-mail-cheering.png");
+        assertThat(scene.attr("alt")).isEqualTo("환영해요");
+        assertThat(scene.attr("width") + "x" + scene.attr("height")).isEqualTo("640x196");
         Element head = logo.closest("td[bgcolor]");
         assertThat(head).as("머리 칸").isNotNull();
-        assertThat(happy.closest("td[bgcolor]")).as("웃는 얼굴은 로고와 같은 머리 칸에 있다").isEqualTo(head);
+        assertThat(scene.closest("tr").previousElementSibling())
+                .as("땅굴 그림은 머리 칸 바로 아래에 있다")
+                .isEqualTo(head.parent());
         assertThat(head.text()).contains("구독을 환영해요");
 
         for (int rank = 1; rank <= 10; rank++) {

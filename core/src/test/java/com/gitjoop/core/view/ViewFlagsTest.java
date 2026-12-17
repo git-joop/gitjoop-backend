@@ -57,20 +57,20 @@ class ViewFlagsTest {
         }
 
         @ParameterizedTest
-        @CsvSource({"UP, up", "DOWN, down", "SAME, text-muted"})
+        @CsvSource({"UP, up", "DOWN, down", "SAME, text-soft"})
         void trendToken은_추세별_테마_토큰(RankTrend trend, String expected) {
             assertThat(card(CardKind.SHORT, trend).trendToken()).isEqualTo(expected);
         }
 
         @Test
-        void trendToken은_추세가_없으면_text_muted() {
-            assertThat(card(CardKind.SHORT, null).trendToken()).isEqualTo("text-muted");
+        void trendToken은_추세가_없으면_text_soft() {
+            assertThat(card(CardKind.SHORT, null).trendToken()).isEqualTo("text-soft");
         }
 
         @ParameterizedTest
         @EnumSource(RankTrend.class)
         void trendToken은_테마에_있는_토큰_이름(RankTrend trend) {
-            assertThat(List.of("up", "down", "text-muted"))
+            assertThat(List.of("up", "down", "text-soft"))
                     .contains(card(CardKind.FULL, trend).trendToken());
         }
     }

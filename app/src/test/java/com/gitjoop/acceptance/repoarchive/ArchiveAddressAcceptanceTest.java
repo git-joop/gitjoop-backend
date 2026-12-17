@@ -79,7 +79,7 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .containsExactly(
                         MailLinks.BASE_URL + "/archive/2026-11-25#mail--first",
                         MailLinks.BASE_URL + "/archive/2026-11-25#mail--second");
-        assertThat(mail.text()).contains("자세히 보기 → " + htmlLinks.getFirst());
+        assertThat(mail.text()).contains("자세히 보기: " + htmlLinks.getFirst());
 
         for (String link : htmlLinks) {
             String path = link.substring(MailLinks.BASE_URL.length());

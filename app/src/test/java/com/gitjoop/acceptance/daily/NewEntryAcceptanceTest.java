@@ -147,7 +147,7 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
                 .containsEntry("short_reason", "AI_FAILED");
         assertThat(newCard(mail.text(), top.get(2)))
                 .as("12/1 메일 3위 짧은 소개 한 줄")
-                .contains("★ 오늘")
+                .contains("  오늘 ")
                 .doesNotContain(hookOf(top.get(2)));
         assertThat(cardFaceAlts(mail.html())).as("12/1 메일 카드 표정은 1위 응원뿐").containsExactly(MoleFace.CHEERING.alt());
         assertThat(stayLines(mail.text())).as("12/1 계속 있는 레포 없음").isEmpty();
@@ -399,7 +399,7 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
         OutgoingMail mail9 = days.mailOn(DEC_9);
         assertThat(newCard(mail9.text(), early.getFirst()))
                 .as("12/9 메일 %s 짧은 소개 한 줄", early.getFirst())
-                .startsWith("1위 – " + RETURN_TAG + " " + early.getFirst() + " · ★ 오늘");
+                .startsWith("1위 – " + RETURN_TAG + " " + early.getFirst() + "  오늘 ");
         assertThat(cardFaceAlts(mail9.html()).getFirst()).as("12/9 1위 표정").isEqualTo(MoleFace.CHEERING.alt());
 
         // 12/10: late 묶음의 마지막 레포가 8일 만에 10위로 돌아옴(변화 없음). 1위 응답이 오는 동안 07:50을 넘긴다

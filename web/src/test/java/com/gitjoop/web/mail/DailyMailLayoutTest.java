@@ -66,11 +66,11 @@ class DailyMailLayoutTest {
     }
 
     @Test
-    void 본문_표는_600px이고_좁은_화면에서는_폭을_다_쓴다() {
+    void 본문_표는_640px이고_좁은_화면에서는_폭을_다_쓴다() {
         Document html = Jsoup.parse(daily(samples.digestFull()).html());
-        Element body = html.selectFirst("table[width=600]");
+        Element body = html.selectFirst("table[width=640]");
         assertThat(body).isNotNull();
-        assertThat(body.attr("style")).contains("width:100%;max-width:600px;");
+        assertThat(body.attr("style")).contains("width:100%;max-width:640px;");
     }
 
     @Test
@@ -111,13 +111,13 @@ class DailyMailLayoutTest {
                 .orElseThrow();
         Element name = hook.nextElementSibling();
         assertThat(name).isNotNull();
-        assertThat(name.text()).isEqualTo(card.fullName() + " ↗");
-        assertThat(hook.attr("style")).contains("font-size:19px;", "font-weight:bold;");
+        assertThat(name.text()).isEqualTo(card.fullName());
+        assertThat(hook.attr("style")).contains("font-size:22px;", "font-weight:bold;");
         assertThat(name.attr("style")).contains("font-size:15px;");
         Element stars = name.nextElementSibling();
         assertThat(stars).isNotNull();
-        assertThat(stars.text())
-                .isEqualTo("★ 오늘 " + card.todayStars() + " · 총 " + card.totalStars() + " · " + card.ageLabel());
+        assertThat(stars.text().replace("\u00a0", ""))
+                .isEqualTo("오늘 " + card.todayStars() + " 총 " + card.totalStars() + " " + card.ageLabel());
     }
 
     @Test
@@ -130,7 +130,7 @@ class DailyMailLayoutTest {
                 used.add(m.group(1));
             }
         }
-        assertThat(used).isNotEmpty().contains("bg", "text", "accent");
+        assertThat(used).isNotEmpty().contains("mail-page", "ink", "accent");
         assertThat(theme.light().keySet()).containsAll(used);
     }
 

@@ -26,7 +26,7 @@ class ArchiveDatesLinkTest {
         RenderedMail mail = contents.daily(samples.digestFull(), BASE_URL + "/unsubscribe?token=t");
 
         assertThat(htmlLink(mail.html())).isEqualTo(DATES);
-        assertThat(mail.text()).contains("지난 메일 모아 보기 → " + DATES + "\n");
+        assertThat(mail.text()).contains("지난 메일 모아 보기: " + DATES + "\n");
     }
 
     @Test
@@ -35,7 +35,7 @@ class ArchiveDatesLinkTest {
             RenderedMail mail = contents.welcome(digest, BASE_URL + "/unsubscribe?token=t", false);
 
             assertThat(htmlLink(mail.html())).isEqualTo(DATES);
-            assertThat(mail.text()).contains("지난 메일 모아 보기 → " + DATES + "\n");
+            assertThat(mail.text()).contains("지난 메일 모아 보기: " + DATES + "\n");
         }
     }
 }

@@ -8,52 +8,30 @@
 <meta name="supported-color-schemes" content="light">
 <title th:text="|[${site.name}] 구독을 환영해요|">[깃줍] 구독을 환영해요</title>
 </head>
-<body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['bg']};color:${theme.light['text']};font-family:${theme.fontMail};|"><div
-      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['bg']};|"
+<body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['mail-page']};color:${theme.light['ink']};font-family:${theme.fontMail};|"><div
+      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['mail-page']};|"
       ><th:block th:if="${digest != null}" th:text="|${digest.dateLabel} 메일을 담았어요. 매일 아침 8시에 이런 메일이 와요.|">숨은 미리보기 문구</th:block><th:block
       th:if="${digest == null}">매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.</th:block></div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-       th:style="|width:100%;background-color:${theme.light['bg']};|" th:attr="bgcolor=${theme.light['bg']}">
+       th:style="|width:100%;background-color:${theme.light['mail-page']};|" th:attr="bgcolor=${theme.light['mail-page']}">
   <tr>
     <td align="center" style="padding:16px 8px;">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
-             th:style="|width:100%;max-width:600px;background-color:${theme.light['bg']};font-family:${theme.fontMail};color:${theme.light['text']};|">
-
+      <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0"
+             th:style="|width:100%;max-width:640px;background-color:${theme.light['mail-page']};font-family:${theme.fontMail};color:${theme.light['ink']};|">
         <tr>
           <td style="padding:0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['paper']};border:2px solid ${theme.light['border']};border-radius:18px;border-collapse:separate;|"
-                   th:attr="bgcolor=${theme.light['paper']}">
+                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px 16px 0 0;|"
+                   th:attr="bgcolor=${theme.light['card']}">
               <tr>
-                <td th:style="|padding:20px 24px;background-color:${theme.light['surface']};border-radius:16px 16px 0 0;color:${theme.light['text']};|"
-                    th:attr="bgcolor=${theme.light['surface']}">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
-                    <tr>
-                      <td align="left" valign="middle" style="padding:0;"><img th:replace="~{mail/fragments/images.html :: logo}"></td>
-                      <td align="right" valign="middle" style="padding:0;">
-                        <table role="presentation" align="right" cellpadding="0" cellspacing="0" border="0">
-                          <tr>
-                            <td style="padding:0;"><img th:replace="~{mail/fragments/images.html :: head-face('mole-09-cheering', '환영해요')}"></td>
-                          </tr>
-                        </table>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colspan="2"
-                          th:style="|padding-top:16px;font-family:${theme.fontMail};font-size:22px;line-height:1.4;font-weight:bold;color:${theme.light['text']};|">구독을 환영해요</td>
-                    </tr>
-                    <tr>
-                      <td colspan="2" align="right"
-                          th:style="|padding-top:4px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:right;|"><a
-                          th:href="${unsubscribeUrl}" th:style="|color:${theme.light['link']};text-decoration:underline;|">수신 거부</a></td>
-                    </tr>
-                  </table>
-                </td>
+                <td th:replace="~{mail/fragments/cards.html :: head(null, '구독을 환영해요', ${unsubscribeUrl})}">머리말</td>
               </tr>
-
               <tr>
-                <td th:style="|padding:24px;background-color:${theme.light['paper']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"
-                    th:attr="bgcolor=${theme.light['paper']}">
+                <td th:replace="~{mail/fragments/cards.html :: scene('scene-mail-cheering', '환영해요')}">땅굴 그림</td>
+              </tr>
+              <tr>
+                <td th:style="|padding:32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|"
+                    th:attr="bgcolor=${theme.light['card']}">
                   <p style="margin:0;">구독해 주셔서 고마워요.</p>
                   <th:block th:if="${digest != null}">
                   <p style="margin:0;">매일 아침 8시(KST)에 아래와 같은 메일이 와요.</p>
@@ -66,10 +44,9 @@
                   <p style="margin:0;" th:if="${previewMode}">지금은 준비 기간이라, 정기 메일은 정식 발송이 시작되면 보내드려요.</p>
                 </td>
               </tr>
-
               <tr th:if="${digest != null}">
-                <td th:style="|padding:0 24px 8px 24px;background-color:${theme.light['paper']};|"
-                    th:attr="bgcolor=${theme.light['paper']}">
+                <td th:style="|padding:0 6% 32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};|"
+                    th:attr="bgcolor=${theme.light['card']}">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
                     <tr>
                       <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 레포 · 계속 있는 레포</td>
@@ -77,7 +54,6 @@
                   </table>
                 </td>
               </tr>
-
               <tr>
                 <td th:replace="~{mail/fragments/cards.html :: footer(${site.baseUrl + '/archive/dates'}, ${unsubscribeUrl})}">꼬리말</td>
               </tr>

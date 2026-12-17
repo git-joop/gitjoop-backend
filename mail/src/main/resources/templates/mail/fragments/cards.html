@@ -3,8 +3,31 @@
 <body>
 <table role="presentation">
   <tr>
+    <td th:fragment="head(dateLabel, title, unsubscribeUrl)"
+        th:style="|padding:16px 6% 24px 6%;background-color:${theme.light['sky-read']};border-radius:16px 16px 0 0;font-family:${theme.fontMail};color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|"
+        th:attr="bgcolor=${theme.light['sky-read']}">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+        <tr>
+          <td align="left" valign="middle" style="padding:0;"><img th:replace="~{mail/fragments/images.html :: logo}"></td>
+          <td th:if="${unsubscribeUrl != null}" align="right" valign="middle"
+              th:style="|padding:0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:right;white-space:nowrap;color:${theme.light['text-soft']};|"><a
+              th:href="${unsubscribeUrl}" th:style="|color:${theme.light['text-soft']};text-decoration:underline;|">수신 거부</a></td>
+        </tr>
+      </table>
+      <p th:if="${dateLabel != null}"
+         th:style="|margin:16px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-soft']};|"
+         th:text="${dateLabel}">11월 25일 (수)</p>
+      <p th:style="|margin:${dateLabel != null ? '0' : '16px'} 0 0 0;font-family:${theme.fontMail};font-size:30px;line-height:1.35;font-weight:bold;color:${theme.light['ink']};|"
+         th:text="${title}">오늘 주운 레포 4개</p>
+    </td>
+  </tr>
+  <tr>
+    <td th:fragment="scene(file, alt)" th:style="|padding:0;background-color:${theme.light['sky-read']};|"
+        th:attr="bgcolor=${theme.light['sky-read']}"><img th:replace="~{mail/fragments/images.html :: scene(${file}, ${alt})}"></td>
+  </tr>
+  <tr>
     <td th:fragment="sectionTitle(title, top)"
-        th:style="|padding:${top} 0 12px 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;color:${theme.light['text-muted']};|"
+        th:style="|padding:${top} 0 0 0;font-family:${theme.fontMail};font-size:21px;line-height:1.4;font-weight:bold;color:${theme.light['ink']};|"
         th:text="${title}">섹션 제목</td>
   </tr>
   <tr>
@@ -14,120 +37,119 @@
         <tr>
           <td th:replace="~{mail/fragments/cards.html :: sectionTitle('새로 들어온 레포', '0')}">새로 들어온 레포</td>
         </tr>
-        <tr th:each="card : ${digest.newRepos}">
-          <td th:replace="~{mail/fragments/cards.html :: card(${card})}">카드</td>
+        <tr th:each="card, row : ${digest.newRepos}">
+          <td th:replace="~{mail/fragments/cards.html :: card(${card}, ${row.first})}">카드</td>
         </tr>
         </th:block>
         <tr th:if="${digest.emptyHandedFace != null}">
           <td align="center"
-              th:style="|padding:8px 0 24px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};text-align:center;word-break:keep-all;overflow-wrap:break-word;|">
+              th:style="|padding:0 0 32px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};text-align:center;word-break:keep-all;overflow-wrap:break-word;|">
             <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
               <tr>
                 <td style="padding:0;"><img th:replace="~{mail/fragments/images.html :: empty-face(${digest.emptyHandedFace.file}, ${digest.emptyHandedFace.alt})}"></td>
               </tr>
             </table>
-            <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:17px;line-height:1.5;font-weight:bold;color:${theme.light['text']};|">오늘은 탑10에 새로 들어온 레포가 없어요</p>
-            <p th:style="|margin:0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-muted']};|">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
+            <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:19px;line-height:1.45;font-weight:bold;color:${theme.light['ink']};|">오늘은 탑10에 새로 들어온 레포가 없어요</p>
+            <p th:style="|margin:0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-soft']};|">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
           </td>
         </tr>
         <th:block th:if="${digest.hasStay}">
         <tr>
           <td th:replace="~{mail/fragments/cards.html :: sectionTitle('계속 있는 레포', ${digest.hasNew ? '24px' : '0'})}">계속 있는 레포</td>
         </tr>
-        <tr th:each="line : ${digest.stayRepos}">
-          <td th:replace="~{mail/fragments/cards.html :: stay(${line})}">계속 있는 레포 한 줄</td>
+        <tr th:each="line, row : ${digest.stayRepos}">
+          <td th:replace="~{mail/fragments/cards.html :: stay(${line}, ${row.first})}">계속 있는 레포 한 줄</td>
         </tr>
         </th:block>
       </table>
     </td>
   </tr>
   <tr>
-    <td th:fragment="card(card)"
-        th:style="|padding:16px 0;border-top:1px solid ${theme.light['divider']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|">
+    <td th:fragment="card(card, first)"
+        th:style="|padding:24px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
         <tr>
-          <td valign="middle" th:style="|padding:0 8px 0 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text']};|"><th:block th:replace="~{mail/fragments/cards.html :: rank(${card.rank}, ${card.lead})}">3위</th:block></td>
-          <td th:if="${card.face != null}" width="40" valign="middle" style="width:40px;padding:0 8px 0 0;"><img th:replace="~{mail/fragments/images.html :: face(${card.face.file}, ${card.face.alt})}"></td>
-          <td th:if="${card.rankChange != null}" valign="middle" th:style="|padding:0 8px 0 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text']};|"><span
-              th:style="|font-family:${theme.fontMailMono};font-size:13px;line-height:1.6;color:${theme.light[card.trendToken]};|"
+          <td th:if="${card.face != null}" width="40" valign="middle" style="width:40px;padding:0 12px 0 0;"><img th:replace="~{mail/fragments/images.html :: face(${card.face.file}, ${card.face.alt})}"></td>
+          <td valign="middle" style="padding:0 12px 0 0;"><span th:replace="~{mail/fragments/cards.html :: rank(${card.rankLabel}, ${card.lead})}">3위</span></td>
+          <td th:if="${card.rankChange != null}" valign="middle" style="padding:0 12px 0 0;"><span
+              th:style="|font-family:${theme.fontMail};font-size:14px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light[card.trendToken]};|"
               th:text="${card.rankChange}">▲4</span></td>
-          <td th:if="${card.entryTag != null}" valign="middle" th:style="|padding:0 8px 0 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text']};|"><span th:replace="~{mail/fragments/cards.html :: tag(${card.entryTag})}">다시 왔어요</span></td>
+          <td th:if="${card.entryTag != null}" valign="middle" style="padding:0;"><span th:replace="~{mail/fragments/cards.html :: tag(${card.entryTag})}">다시 왔어요</span></td>
         </tr>
       </table>
       <th:block th:if="${card.full}"><th:block th:replace="~{mail/fragments/cards.html :: intro(${card})}"></th:block></th:block>
       <th:block th:if="${card.returned}"><th:block th:replace="~{mail/fragments/cards.html :: intro(${card})}"></th:block></th:block>
 
-      <th:block th:unless="${card.full}"><p th:unless="${card.returned}"
-         th:style="|margin:4px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.6;color:${theme.light['text-muted']};|"><a
-         th:href="${card.githubUrl}"
-         th:style="|color:${theme.light['link']};text-decoration:none;font-weight:bold;word-break:break-all;|"
-         th:text="${card.fullName}">owner/repo-a</a><br><span
-         th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|">★ 오늘 <span
-         th:style="|font-family:${theme.fontMailMono};|" th:text="${card.todayStars}">+2,104</span> · 총 <span
-         th:style="|font-family:${theme.fontMailMono};|" th:text="${card.totalStars}">45.2k</span></span></p></th:block>
+      <th:block th:unless="${card.full}"><th:block th:unless="${card.returned}">
+      <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.6;font-weight:bold;word-break:break-all;|"><a
+         th:replace="~{mail/fragments/cards.html :: name(${card})}">owner/repo-a</a></p>
+      <p th:replace="~{mail/fragments/cards.html :: stars(${card}, null)}">오늘 +2,104&nbsp; 총 45.2k</p>
+      </th:block></th:block>
     </td>
   </tr>
   <tr>
     <td>
+      <a th:fragment="name(card)" th:href="${card.githubUrl}"
+         th:style="|color:${theme.light['ink-link']};text-decoration:underline;|"
+         th:text="${card.fullName}">owner/repo-name</a>
+      <p th:fragment="stars(card, ageLabel)"
+         th:style="|margin:0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};|">오늘 <span
+         th:text="${card.todayStars}">+1,234</span>&nbsp; 총 <span
+         th:text="${card.totalStars}">5,678</span><th:block
+         th:if="${ageLabel != null}">&nbsp; <th:block th:text="${ageLabel}">생긴 지 6일</th:block></th:block></p>
       <th:block th:fragment="intro(card)">
               <p th:if="${card.hook != null}"
-                 th:style="|margin:8px 0 2px 0;font-family:${theme.fontMail};font-size:${card.lead ? '19px' : '17px'};line-height:${card.lead ? '1.45' : '1.5'};font-weight:bold;color:${theme.light['text']};|"
-                 th:text="${card.hook}">생긴 지 6일 된 신인이 단숨에 3위로</p>
-              <p th:style="|margin:${card.hook != null ? '0' : '8px'} 0 2px 0;font-family:${theme.fontMail};font-size:${card.hook != null ? '15px' : '17px'};line-height:1.6;font-weight:bold;word-break:break-all;|"><a
-                 th:href="${card.githubUrl}"
-                 th:style="|color:${theme.light['link']};text-decoration:none;|"
-                 th:text="|${card.fullName} ↗|">owner/repo-name ↗</a></p>
-
-              <p th:style="|margin:0 0 8px 0;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|">★ 오늘 <span
-                 th:style="|font-family:${theme.fontMailMono};|" th:text="${card.todayStars}">+1,234</span> · 총 <span
-                 th:style="|font-family:${theme.fontMailMono};|" th:text="${card.totalStars}">5,678</span><th:block
-                 th:if="${card.ageLabel != null}" th:text="| · ${card.ageLabel}|"> · 생긴 지 6일</th:block></p>
+                 th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:${card.lead ? '22px' : '19px'};line-height:1.45;font-weight:bold;color:${theme.light['ink']};|"
+                 th:text="${card.hook}">터미널에서 코드 리뷰를 맡길 수 있어요</p>
+              <p th:style="|margin:${card.hook != null ? '0' : '12px'} 0 4px 0;font-family:${theme.fontMail};font-size:${card.hook != null ? '15px' : '19px'};line-height:1.6;font-weight:bold;word-break:break-all;|"><a
+                 th:replace="~{mail/fragments/cards.html :: name(${card})}">owner/repo-name</a></p>
+              <p th:replace="~{mail/fragments/cards.html :: stars(${card}, ${card.ageLabel})}">오늘 +1,234&nbsp; 총 5,678&nbsp; 생긴 지 6일</p>
 
               <p th:if="${card.oneLiner != null}"
-                 th:style="|margin:0 0 12px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};|"
+                 th:style="|margin:12px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};|"
                  th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
 
               <p th:if="${card.returnNote != null}"
-                 th:style="|margin:0 0 12px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};|"
+                 th:style="|margin:12px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};|"
                  th:text="${card.returnNote}">12/1 이후 2번째로 탑10에 돌아왔어요.</p>
 
               <table th:if="${card.reason != null}"
                      role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                     th:style="|width:100%;margin:0 0 12px 0;background-color:${theme.light['surface']};border-radius:12px;|"
-                     th:attr="bgcolor=${theme.light['surface']}">
+                     th:style="|width:100%;margin:16px 0 0 0;background-color:${theme.light['story']};border-radius:14px;|"
+                     th:attr="bgcolor=${theme.light['story']}">
                 <tr>
-                  <td th:style="|padding:12px 16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|">
-                    <strong th:style="|display:block;font-size:14px;line-height:1.6;color:${theme.light['star-text']};|"
+                  <td th:style="|padding:16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
+                    <strong th:style="|display:block;font-size:14px;line-height:1.6;color:${theme.light['ink']};|"
                             th:text="${card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</strong>
                     <span th:text="${card.reason}">어제 v2.0이 나오면서 ...</span>
                   </td>
                 </tr>
               </table>
 
-              <p style="margin:0;text-align:right;" align="right"><a th:href="${card.detailUrl}"
-                 th:style="|font-family:${theme.fontMail};font-size:15px;line-height:1.6;color:${theme.light['link']};text-decoration:none;font-weight:bold;|">자세히 보기 →</a></p>
+              <p style="margin:16px 0 0 0;"><a th:href="${card.detailUrl}"
+                 th:style="|font-family:${theme.fontMail};font-size:15px;line-height:1.6;font-weight:bold;color:${theme.light['ink-link']};text-decoration:underline;|">자세히 보기</a></p>
       </th:block>
     </td>
   </tr>
   <tr>
-    <td th:fragment="stay(line)"
-        th:style="|padding:12px 0;border-top:1px solid ${theme.light['divider']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|">
-      <p style="margin:0;"><th:block th:replace="~{mail/fragments/cards.html :: rank(${line.rank}, false)}">2위</th:block>&nbsp;&nbsp;<a
+    <td th:fragment="stay(line, first)"
+        th:style="|padding:16px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
+      <p style="margin:0;"><span th:replace="~{mail/fragments/cards.html :: rank(${line.rankLabel}, false)}">2위</span>&nbsp; <a
          th:href="${line.detailUrl}"
-         th:style="|color:${theme.light['link']};text-decoration:none;font-weight:bold;word-break:break-all;|"
-         th:text="${line.fullName}">owner/repo-a</a>&nbsp;&nbsp;<span
-         th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-muted']};|"><th:block
+         th:style="|color:${theme.light['ink-link']};text-decoration:underline;font-weight:bold;word-break:break-all;|"
+         th:text="${line.fullName}">owner/repo-a</a>&nbsp; <span
+         th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};|"><th:block
          th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block
          th:if="${line.releaseLabel != null}"> · <span th:replace="~{mail/fragments/cards.html :: tag(${line.releaseLabel})}">v2.0 릴리스</span></th:block></span></p>
     </td>
   </tr>
   <tr>
     <td>
-      <th:block th:fragment="rank(rank, lead)"><span th:if="${lead}"
-            th:style="|display:inline-block;padding:0 8px;border:2px solid ${theme.light['border']};border-radius:999px;background-color:${theme.light['star']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['on-star']};|"><span
-            th:style="|font-family:${theme.fontMailMono};|" th:text="${rank}">1</span>위</span><span th:unless="${lead}"
-            th:style="|display:inline-block;padding:0 8px;border:2px solid ${theme.light['border']};border-radius:999px;background-color:${theme.light['paper']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['text']};|"><span
-            th:style="|font-family:${theme.fontMailMono};|" th:text="${rank}">3</span>위</span></th:block>
+      <th:block th:fragment="rank(label, lead)"><span th:if="${lead}"
+            th:style="|display:inline-block;padding:4px 12px;border-radius:999px;background-color:${theme.light['star']};font-family:${theme.fontMail};font-size:14px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['on-star']};|"
+            th:text="${label}">1위</span><span th:unless="${lead}"
+            th:style="|display:inline-block;padding:4px 12px;border-radius:999px;background-color:${theme.light['ink']};font-family:${theme.fontMail};font-size:14px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['card']};|"
+            th:text="${label}">3위</span></th:block>
       <span th:fragment="tag(label)"
             th:style="|display:inline-block;padding:1px 8px;border-radius:999px;background-color:${theme.light['tag']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['on-tag']};|"
             th:text="${label}">다시 왔어요</span>
@@ -135,13 +157,13 @@
   </tr>
   <tr>
     <td th:fragment="footer(archiveUrl, unsubscribeUrl)"
-        th:style="|padding:20px 24px;border-top:1px solid ${theme.light['divider']};border-radius:0 0 16px 16px;background-color:${theme.light['paper']};font-family:${theme.fontMail};font-size:13px;line-height:1.7;color:${theme.light['text-muted']};|"
-        th:attr="bgcolor=${theme.light['paper']}">
-      <p style="margin:0 0 8px 0;"><a th:href="${archiveUrl}"
-          th:style="|color:${theme.light['link']};text-decoration:none;font-weight:bold;|">지난 메일 모아 보기 →</a></p>
-      <p style="margin:0 0 8px 0;" th:text="|이 메일은 ${site.name}을 구독한 분께 보내요.|">이 메일은 깃줍을 구독한 분께 보내요.</p>
+        th:style="|padding:24px 6%;background-color:${theme.light['story']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};word-break:keep-all;overflow-wrap:break-word;|"
+        th:attr="bgcolor=${theme.light['story']}">
+      <p style="margin:0 0 12px 0;"><a th:href="${archiveUrl}"
+          th:style="|font-weight:bold;color:${theme.light['ink-link']};text-decoration:underline;|">지난 메일 모아 보기</a></p>
+      <p style="margin:0 0 12px 0;" th:text="|이 메일은 ${site.name}을 구독한 분께 보내요.|">이 메일은 깃줍을 구독한 분께 보내요.</p>
       <p style="margin:0;"><a th:href="${unsubscribeUrl}"
-          th:style="|color:${theme.light['link']};text-decoration:underline;|">수신 거부</a></p>
+          th:style="|color:${theme.light['ink-link']};text-decoration:underline;|">수신 거부</a></p>
     </td>
   </tr>
 </table>

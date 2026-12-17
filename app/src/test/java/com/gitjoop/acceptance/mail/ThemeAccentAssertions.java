@@ -25,8 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * <ul>
  *   <li>웹: 공통 {@code <head>}의 {@code :root}(라이트)에 {@code --accent: 값}이 있고, {@code site.css}는 색 코드 없이
  *       {@code var(--accent)}로 로고 점·링크·주 버튼을 칠한다.</li>
- *   <li>메일: {@code accent} 자리는 인증 메일의 버튼 칸뿐이다(gitjoop-docs#168). 정기 메일은 새 역할(글자 링크 {@code link}, 1위 칩
- *       {@code star}, 왜 주목받나요? {@code surface} 상자, 로고 PNG)로 칠하고 바꾼 {@code accent} 값을 쓰지 않는다. 메일은 라이트
+ *   <li>메일: {@code accent} 자리는 인증 메일의 버튼 칸뿐이다(gitjoop-docs#168). 정기 메일은 새 역할(글자 링크 {@code ink-link}, 1위 표시
+ *       {@code star}, 왜 주목받나요? {@code story} 상자, 로고 PNG)로 칠하고 바꾼 {@code accent} 값을 쓰지 않는다. 메일은 라이트
  *       색만 쓴다(03 §4 다크 보정 없음).</li>
  * </ul>
  */
@@ -95,38 +95,38 @@ final class ThemeAccentAssertions {
     }
 
     /**
-     * 정기 메일이 새 역할로 칠해진다(DESIGN.md §8): 글자 링크 = {@code link}, 1위 칩 = {@code star}·{@code on-star}, 왜
-     * 주목받나요? = {@code surface} 상자, 머리 = 로고 PNG. 정기 메일에는 {@code accent} 자리(버튼)가 없어 그 자리에
+     * 정기 메일이 새 역할로 칠해진다(DESIGN.md §8): 글자 링크 = {@code ink-link}(머리의 수신 거부는 {@code text-soft}), 1위 표시 = {@code star}·{@code on-star}, 왜
+     * 주목받나요? = {@code story} 상자, 머리 = 로고 PNG. 정기 메일에는 {@code accent} 자리(버튼)가 없어 그 자리에
      * {@code accent}(새 값·원래 값)가 없다.
      */
     static void assertMailUsesAccent(OutgoingMail mail, String accent, String notAccent) {
         String yaml = realThemeYaml();
-        String link = lightToken(yaml, "link");
+        String link = lightToken(yaml, "ink-link");
         String star = lightToken(yaml, "star");
         String onStar = lightToken(yaml, "on-star");
-        String surface = lightToken(yaml, "surface");
+        String story = lightToken(yaml, "story");
+        String soft = lightToken(yaml, "text-soft");
         Document doc = Jsoup.parse(mail.html());
 
         Elements links = doc.select("a");
         assertThat(links).as("글자 링크").isNotEmpty();
-        for (Element a : links) {
+        assertThat(links.getFirst().text()).isEqualTo("수신 거부");
+        assertThat(links.getFirst().attr("style")).as("머리의 수신 거부").contains("color:" + soft + ";");
+        for (Element a : links.subList(1, links.size())) {
             assertThat(a.attr("style")).as("글자 링크 " + a.text()).contains("color:" + link + ";");
             for (String v : List.of(accent, notAccent)) {
-                // 토큰끼리 값이 같을 수 있어(라이트 link = accent) link와 다른 값만 본다 (gitjoop-docs#147·#266)
+                // 토큰끼리 값이 같을 수 있어(라이트 ink-link = accent) ink-link와 다른 값만 본다 (gitjoop-docs#147·#266)
                 if (!v.equalsIgnoreCase(link)) {
                     assertThat(a.attr("style")).as("글자 링크 " + a.text()).doesNotContain("color:" + v + ";");
                 }
             }
         }
-        Element lead = doc.select("span:matchesOwn(^위$)").stream()
-                .filter(s -> s.text().equals("1위"))
-                .findFirst()
-                .orElse(null);
+        Element lead = doc.selectFirst("span:matchesOwn(^1위$)");
         assertThat(lead).as("1위 칩").isNotNull();
         assertThat(lead.attr("style")).contains("background-color:" + star + ";", "color:" + onStar + ";");
         Element why = doc.selectFirst("strong:matchesOwn(^왜 주목받나요\\?$)");
         assertThat(why).as("왜 주목받나요?").isNotNull();
-        assertThat(why.closest("table").attr("bgcolor")).isEqualTo(surface);
+        assertThat(why.closest("table").attr("bgcolor")).isEqualTo(story);
         assertThat(why.closest("table").outerHtml()).doesNotContain("border-left");
         Element logo = doc.selectFirst("img");
         assertThat(logo).as("머리 로고 그림").isNotNull();

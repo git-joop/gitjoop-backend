@@ -85,6 +85,6 @@ public record RepoCardView(
         if (trend == RankTrend.DOWN) {
             return "down";
         }
-        return "text-muted";
+        return "text-soft";
     }
 }

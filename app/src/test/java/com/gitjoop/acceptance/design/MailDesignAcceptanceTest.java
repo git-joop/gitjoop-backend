@@ -114,7 +114,7 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     @Test
-    void 기준7_정기_메일_머리에는_로고와_졸린_얼굴_인증_메일_머리에는_로고만_있다() throws Exception {
+    void 기준7_정기_메일_그림은_로고와_졸린_땅굴_그림_인증_메일은_로고와_기본_땅굴_그림이다() throws Exception {
         data.activeSubscriber(SUBSCRIBER);
         runDay(TODAY, normalDay());
         Document daily = Jsoup.parse(dailyMailOn(TODAY).html());
@@ -128,13 +128,11 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
         assertThat(logo.attr("width")).isEqualTo("105");
         assertThat(logo.attr("height")).isEqualTo("40");
         Element sleepy = dailyImages.get(1);
-        assertThat(sleepy.attr("src")).as("[기준7] 정기 메일 머리 졸린 얼굴").isEqualTo(PNG_PREFIX + "mole-04-sleepy-160.png");
+        assertThat(sleepy.attr("src")).as("[기준7] 정기 메일 졸린 땅굴 그림").isEqualTo(PNG_PREFIX + "scene-mail-sleepy.png");
         assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
-        assertThat(sleepy.attr("width")).isEqualTo("80");
-        assertThat(sleepy.attr("height")).isEqualTo("80");
-        assertThat(daily.select("img[src$=mole-04-sleepy-160.png]"))
-                .as("[기준7] 졸린 얼굴은 머리에만")
-                .hasSize(1);
+        assertThat(sleepy.attr("width")).isEqualTo("640");
+        assertThat(sleepy.attr("height")).isEqualTo("196");
+        assertThat(daily.select("img[src*=scene-mail-]")).as("[기준7] 땅굴 그림은 한 장").hasSize(1);
         assertThat(dailyImages.subList(2, dailyImages.size()))
                 .as("[기준7] 머리 뒤 그림은 1위 응원 얼굴 40×40 하나")
                 .singleElement()
@@ -145,14 +143,20 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
                 });
 
         assertThat(verify.select("img"))
-                .as("[기준7] 인증 메일 그림은 머리 로고 하나")
-                .singleElement()
-                .satisfies(img -> {
-                    assertThat(img.attr("src")).isEqualTo(PNG_PREFIX + "logo-horizontal-2x.png");
-                    assertThat(img.attr("alt")).isEqualTo("깃줍");
-                    assertThat(img.attr("width")).isEqualTo("105");
-                    assertThat(img.attr("height")).isEqualTo("40");
-                });
+                .as("[기준7] 인증 메일 그림은 로고와 땅굴 그림")
+                .satisfiesExactly(
+                        img -> {
+                            assertThat(img.attr("src")).isEqualTo(PNG_PREFIX + "logo-horizontal-2x.png");
+                            assertThat(img.attr("alt")).isEqualTo("깃줍");
+                            assertThat(img.attr("width")).isEqualTo("105");
+                            assertThat(img.attr("height")).isEqualTo("40");
+                        },
+                        img -> {
+                            assertThat(img.attr("src")).isEqualTo(PNG_PREFIX + "scene-mail-basic.png");
+                            assertThat(img.attr("alt")).isEqualTo("반가워요");
+                            assertThat(img.attr("width")).isEqualTo("640");
+                            assertThat(img.attr("height")).isEqualTo("196");
+                        });
     }
 
     @Test
@@ -200,22 +204,24 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
     // ── 도우미 ──────────────────────────────────────────────────
 
     /**
-     * FE-030 흙과 별 (DEC-31, DESIGN.md §8): 정기 메일 본문 판은 2px 짙은 테두리에 18px 모서리, 순위 칩은 2px 알약. 버튼은 인증 메일에만 있어
+     * FE-039 땅굴 (DEC-44, DESIGN.md §8): 정기 메일 본문 판은 테두리 없이 위쪽 모서리만 16px, 순위 표시는 테두리 없는 알약. 버튼은 인증 메일에만 있어
      * (정기 메일에는 버튼이 없음, TE-014 기준5) 인증 메일의 버튼 칸으로 본다. {@code 다시 왔어요} 태그는 mail 모듈 {@code MailDesignTest}가 본다.
      */
     @Test
-    void FE_030_메일_본문_판_순위_칩_버튼은_흙과_별_값이다() throws Exception {
+    void FE_039_메일_본문_판_순위_표시_버튼은_땅굴_값이다() throws Exception {
         List<Mail> mails = dailyAndVerify();
         Document daily = Jsoup.parse(mails.get(0).html());
-        Element frame = daily.selectFirst("table[style*=border-radius:18px]");
+        Element frame = daily.selectFirst("table[style*=border-radius:16px 16px 0 0]");
         assertThat(frame).as("정기 메일 본문 판").isNotNull();
-        assertThat(frame.attr("style")).contains("border:2px solid #1e1611;", "background-color:#fffdf9;");
-        Elements chips = daily.select("span:matchesOwn(^위$)");
-        assertThat(chips).as("순위 칩").isNotEmpty();
+        assertThat(frame.attr("style")).contains("background-color:#ffffff;").doesNotContain("border:");
+        assertThat(frame.selectFirst("td").attr("bgcolor")).as("머리 칸").isEqualTo("#e3f1f4");
+        Elements chips = daily.select("span:matchesOwn(^\\d+위$)");
+        assertThat(chips).as("순위 표시").isNotEmpty();
         for (Element chip : chips) {
             assertThat(chip.attr("style"))
-                    .as("%s 칩", chip.text())
-                    .contains("border:2px solid #1e1611;", "border-radius:999px;");
+                    .as("%s 표시", chip.text())
+                    .contains("border-radius:999px;")
+                    .doesNotContain("border:");
         }
 
         Element button = Jsoup.parse(mails.get(1).html()).selectFirst("a:matchesOwn(^구독 확인하러 가기$)");
@@ -223,7 +229,7 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
         assertThat(button.attr("style")).contains("color:#fffdf9;");
         Element cell = button.parent();
         assertThat(cell.attr("bgcolor")).isEqualTo("#7a4a2e");
-        assertThat(cell.attr("style")).contains("border-radius:999px;", "background-color:#7a4a2e;");
+        assertThat(cell.attr("style")).contains("border-radius:12px;", "background-color:#7a4a2e;");
     }
 
     private record Mail(String name, String html) {}

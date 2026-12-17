@@ -358,7 +358,7 @@ class MailTemplateRulesTest {
                     MailTemplateRules.W5);
             assertThat(MailTemplateRules.w5(
                             "mail/daily.html",
-                            "<img th:replace=\"~{mail/fragments/images.html :: head-face('mole-04-sleepy', 'x')}\">"))
+                            "<img th:replace=\"~{mail/fragments/images.html :: scene('scene-mail-sleepy', 'x')}\">"))
                     .isEmpty();
             assertThat(MailTemplateRules.w5(
                             "mail/fragments/images.html",
