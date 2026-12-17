@@ -52,6 +52,7 @@ class DigestAssemblerTest {
                 null,
                 null,
                 full ? name + " hook" : null,
+                full ? name + " 이름" : null,
                 full ? "한 줄" : null,
                 full ? "쉽게" : null,
                 full ? "이유" : null,
@@ -218,6 +219,7 @@ class DigestAssemblerTest {
                 base.lastIntroDate(),
                 base.newReleaseTag(),
                 base.hook(),
+                base.label(),
                 base.oneLiner(),
                 base.easyExplanation(),
                 null,
@@ -244,9 +246,9 @@ class DigestAssemblerTest {
         assertThat(d.newCount()).isZero();
     }
 
-    /** 06 §6-2(BE-081): 1위 CHEERING, 1위가 아니면 FIRST SURPRISED·RETURNED RELIEVED. 최종 분량과 직전 순위는 보지 않는다. */
+    /** 06 §6-2(BE-103, DEC-43): 카드 표정은 1위만 CHEERING, 나머지는 없음. 최종 분량과 직전 순위는 보지 않는다. */
     @Test
-    void 표정은_1위_CHEERING_FIRST_SURPRISED_RETURNED_RELIEVED이고_짧은_소개도_같다() {
+    void 카드_표정은_1위만_CHEERING이고_나머지는_null이며_짧은_소개도_같다() {
         DigestView d = assembler.assemble(
                 DAY,
                 false,
@@ -263,17 +265,12 @@ class DigestAssemblerTest {
                 .containsExactly(CardKind.SHORT, CardKind.FULL, CardKind.SHORT, CardKind.RETURN, CardKind.SHORT);
         assertThat(d.newRepos())
                 .extracting(RepoCardView::face)
-                .containsExactly(
-                        MoleFace.CHEERING,
-                        MoleFace.SURPRISED,
-                        MoleFace.SURPRISED,
-                        MoleFace.RELIEVED,
-                        MoleFace.RELIEVED);
+                .containsExactly(MoleFace.CHEERING, null, null, null, null);
     }
 
-    /** 06 §6-2(BE-081): 첫날 예외가 없어졌다. 첫 성공 수집한 날은 모두 FIRST라 1위 말고 모두 SURPRISED. */
+    /** 06 §6-2(BE-103, DEC-43): 첫 성공 수집한 날도 1위만 CHEERING, 나머지는 없음. */
     @Test
-    void 표정_첫_성공_수집한_날은_1위_CHEERING_나머지_SURPRISED다() {
+    void 카드_표정_첫_성공_수집한_날도_1위만_CHEERING이다() {
         List<DigestRow> rows = IntStream.rangeClosed(1, 10)
                 .mapToObj(r -> row("r" + r, r, null, r % 2 == 0 ? IntroVolume.SHORT : IntroVolume.FULL))
                 .toList();
@@ -281,24 +278,32 @@ class DigestAssemblerTest {
         DigestView d = assembler.assemble(DAY, false, rows, null);
 
         assertThat(d.newRepos().getFirst().face()).isEqualTo(MoleFace.CHEERING);
-        assertThat(d.newRepos().subList(1, 10)).extracting(RepoCardView::face).containsOnly(MoleFace.SURPRISED);
+        assertThat(d.newRepos().subList(1, 10)).extracting(RepoCardView::face).containsOnlyNulls();
     }
 
+    /** W10 소개 기록의 표정 규칙. 카드 표정은 같은 순위·구분이라도 1위만 있다(BE-103). */
     @Test
-    void 표정_규칙() {
-        assertThat(DigestAssembler.face(1, EntryKind.FIRST)).isEqualTo(MoleFace.CHEERING);
-        assertThat(DigestAssembler.face(1, EntryKind.RETURNED)).isEqualTo(MoleFace.CHEERING);
-        assertThat(DigestAssembler.face(2, EntryKind.FIRST)).isEqualTo(MoleFace.SURPRISED);
-        assertThat(DigestAssembler.face(2, EntryKind.RETURNED)).isEqualTo(MoleFace.RELIEVED);
+    void 소개_기록_표정_규칙은_카드와_다르다() {
+        assertThat(DigestAssembler.logFace(1, EntryKind.FIRST)).isEqualTo(MoleFace.CHEERING);
+        assertThat(DigestAssembler.logFace(1, EntryKind.RETURNED)).isEqualTo(MoleFace.CHEERING);
+        assertThat(DigestAssembler.logFace(2, EntryKind.FIRST)).isEqualTo(MoleFace.SURPRISED);
+        assertThat(DigestAssembler.logFace(2, EntryKind.RETURNED)).isEqualTo(MoleFace.RELIEVED);
+
+        for (EntryKind kind : List.of(EntryKind.FIRST, EntryKind.RETURNED)) {
+            assertThat(cardOf(row("one", 1, null, IntroVolume.FULL, kind)).face())
+                    .isEqualTo(MoleFace.CHEERING);
+            assertThat(cardOf(row("two", 2, null, IntroVolume.FULL, kind)).face())
+                    .isNull();
+        }
     }
 
-    /** 06 §6-2(BE-081): 조립 밖에서 만든 카드(W10 가장 최근 소개)도 같은 표정 규칙을 쓴다. */
+    /** 06 §6-2(BE-103): 조립 밖에서 만든 카드(W10 가장 최근 소개)도 1위만 CHEERING이다. */
     @Test
     void 표정_조립_밖에서_만든_카드도_같은_규칙이다() {
         RepoCardView card = assembler.card(row("solo", 1, null, IntroVolume.FULL), DAY);
         assertThat(card.face()).isEqualTo(MoleFace.CHEERING);
         assertThat(assembler.card(row("solo", 4, null, IntroVolume.FULL), DAY).face())
-                .isEqualTo(MoleFace.SURPRISED);
+                .isNull();
     }
 
     // ── 자세한 분석 새 형식 (BE-044, 02-architecture.md §6.6 ⑤) ──
@@ -326,6 +331,7 @@ class DigestAssemblerTest {
                 base.lastIntroDate(),
                 base.newReleaseTag(),
                 base.hook(),
+                base.label(),
                 base.oneLiner(),
                 base.easyExplanation(),
                 base.reason(),

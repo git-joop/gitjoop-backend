@@ -61,7 +61,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * BE-072 수용 기준 (02-architecture.md §6.7 W10 모델).
  * <ul>
- *   <li>이미지는 숨김이면 null, 라이선스 {@code NOASSERTION}은 "기타 라이선스"·없으면 "—", 별 기준일은 {@code info_date}(없으면 마지막 공개 수집일).</li>
+ *   <li>이미지는 숨김이면 null, 라이선스 {@code NOASSERTION}은 "기타 라이선스"·없으면 null, 별 기준일은 {@code info_date}(없으면 마지막 공개 수집일).</li>
  *   <li>변경 내역은 최신순, 맨 아래 NEW 문구, ADMIN 판의 빈 {@code change_note}는 "설명을 다시 썼어요".</li>
  *   <li>소개 기록의 짧은 소개 날은 {@code shortOnly}이고 한 줄이 없다.</li>
  *   <li>비슷한 레포: 같은 분류·겹치는 토픽 → 토픽 → 언어 순으로 최대 3개, 자기 자신 없음.</li>
@@ -297,7 +297,7 @@ class RepoPageQueryTest {
     }
 
     @Test
-    void 라이선스는_spdx_NOASSERTION은_기타_없으면_대시() {
+    void 라이선스는_spdx_NOASSERTION은_기타_없으면_null() {
         intro("o/mit", day(1), 1, IntroVolume.SHORT);
         intro("o/other", day(1), 2, IntroVolume.SHORT);
         intro("o/none", day(1), 3, IntroVolume.SHORT);
@@ -308,7 +308,7 @@ class RepoPageQueryTest {
 
         assertThat(page("o/mit").info().licenseLabel()).isEqualTo("Apache-2.0");
         assertThat(page("o/other").info().licenseLabel()).isEqualTo("기타 라이선스");
-        assertThat(page("o/none").info().licenseLabel()).isEqualTo("—");
+        assertThat(page("o/none").info().licenseLabel()).isNull();
     }
 
     @Test
@@ -324,18 +324,18 @@ class RepoPageQueryTest {
         assertThat(page.info().starsAsOfLabel()).isEqualTo("2026년 12월 7일 기준");
         assertThat(page.language()).isEqualTo("Rust");
         assertThat(page.info().language()).isEqualTo("Rust");
-        assertThat(page.info().licenseLabel()).isEqualTo("—");
+        assertThat(page.info().licenseLabel()).isNull();
     }
 
     @Test
-    void 언어를_모르면_머리는_null_정보는_대시() {
+    void 언어를_모르면_머리도_정보도_null() {
         intro("o/plain", day(1), 1, IntroVolume.SHORT, DailyRunStatus.SENT, 5, null);
         flush();
 
         RepoPageView page = page("o/plain");
 
         assertThat(page.language()).isNull();
-        assertThat(page.info().language()).isEqualTo("—");
+        assertThat(page.info().language()).isNull();
         assertThat(page.topics()).isEmpty();
     }
 
@@ -415,7 +415,7 @@ class RepoPageQueryTest {
         assertThat(latest.dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
         assertThat(latest.dayLinkLabel()).isEqualTo("12월 6일 소개 전체 보기 →");
         assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
-        assertThat(latest.card().face()).isEqualTo(MoleFace.SURPRISED);
+        assertThat(latest.card().face()).as("2위 카드는 표정 없음").isNull();
     }
 
     @Test
@@ -427,6 +427,64 @@ class RepoPageQueryTest {
         flush();
 
         assertThat(page("acme/lint").latestDetail()).isNull();
+    }
+
+    /** BE-103 (02 §6.7): 큰 제목과 가장 최근 소개는 같은 전체 소개 행에서 온다. 그 뒤의 짧은·다시 돌아온 소개는 보지 않는다. */
+    @Test
+    void 큰_제목과_가장_최근_소개는_마지막_공개_전체_소개다() {
+        intro("acme/lint", day(6), 7, IntroVolume.FULL);
+        Introduction latestFull = intro("acme/lint", day(3), 2, IntroVolume.FULL);
+        intro("acme/lint", day(2), 3, IntroVolume.RETURN)
+                .recordEntry(EntryKind.RETURNED, day(2), 2, LocalDate.of(2026, 12, 1));
+        intro("acme/lint", day(1), 5, IntroVolume.SHORT);
+        intro("acme/lint", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
+        describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        em.flush();
+        jdbc.update(
+                "update introduction set hook = ?, label = ?, easy_explanation = ? where id = ?",
+                "**린트** `hook`",
+                "**린트** `도구`",
+                "가\n\n나",
+                latestFull.getId());
+        em.clear();
+
+        RepoPageView page = page("acme/lint");
+
+        assertThat(page.headline()).isEqualTo("린트 hook");
+        assertThat(page.latest()).isNotNull();
+        assertThat(page.latest().dayNote()).isEqualTo("12월 6일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
+        assertThat(page.latest().dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
+        assertThat(page.latest().dayLinkLabel()).isEqualTo("12월 6일 소개 전체 보기 →");
+        assertThat(page.latest().hasBody()).isTrue();
+        assertThat(page.latest().card().label()).isEqualTo("린트 도구");
+        assertThat(page.latest().card().easyParagraphs()).containsExactly("가", "나");
+    }
+
+    @Test
+    void 큰_제목은_전체_소개가_없으면_레포_설명_한_문장이고_그것도_없으면_null이다() {
+        intro("acme/lint", day(1), 2, IntroVolume.SHORT);
+        describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        intro("o/short", day(1), 3, IntroVolume.SHORT);
+        flush();
+
+        assertThat(page("acme/lint").headline()).isEqualTo("acme/lint 설명 " + day(1));
+        assertThat(page("acme/lint").latest()).isNull();
+        assertThat(page("o/short").headline()).isNull();
+        assertThat(page("o/short").latest()).isNull();
+    }
+
+    @Test
+    void 가장_최근_전체_소개에_이유도_자세한_분석도_없으면_latest는_있고_본문은_없다() {
+        IntroductionBuilder.saved(intro("acme/lint", day(3), 2, IntroVolume.FULL))
+                .detail(null)
+                .save(em);
+        flush();
+
+        RepoPageView page = page("acme/lint");
+
+        assertThat(page.latest()).isNotNull();
+        assertThat(page.latest().hasBody()).isFalse();
+        assertThat(page.latestDetail()).isNull();
     }
 
     @Test
@@ -460,9 +518,9 @@ class RepoPageQueryTest {
                                 "/archive/2026-12-03#acme--lint"));
     }
 
-    /** 06 §6-2(BE-081): 표정은 1위 CHEERING, FIRST SURPRISED, RETURNED RELIEVED(짧은 소개도 같음). 첫날 예외 없음. */
+    /** 06 §6-2(BE-081): 소개 기록의 표정은 카드(1위만, BE-103)와 달리 1위 CHEERING, FIRST SURPRISED, RETURNED RELIEVED(짧은 소개도 같음). 첫날 예외 없음. */
     @Test
-    void 소개_기록의_표정은_그날_카드의_표정과_같다() {
+    void 소개_기록의_표정은_1위_응원_처음_놀람_다시_안도다() {
         intro("acme/lint", day(3), 1, IntroVolume.FULL);
         Introduction fresh = intro("acme/lint", day(2), 4, IntroVolume.FULL);
         fresh.setPreviousRank(null);

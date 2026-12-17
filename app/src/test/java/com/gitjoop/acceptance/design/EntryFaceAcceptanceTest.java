@@ -21,7 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * TE-024 시나리오 1~3: 새로 들어온 레포 순위 옆 표정과 {@code 다시 왔어요} 태그, 0개인 날의 빈손 (F-043, F-012, F-013, F-029, F-042, DEC-33,
+ * TE-024 시나리오 1~3: 1위 순위 옆 응원 표정, W10 소개 기록의 표정과 {@code 다시 왔어요} 태그, 0개인 날의 빈손 (F-043, F-012, F-013, F-029, F-042, DEC-33,
  * DESIGN.md §5.2·§8.1, 04-ui-design.md §4.1·§4.3·§4.5·§7.2, 02-architecture.md §6.3 {@code face}·{@code entryTag}·{@code emptyHandedFace}).
  *
  * <p>그날은 실제 하루 배치로 만든다(가짜 Trending·GitHub·AI). 처음 들어온·다시 돌아온·계속 있는 구분은 선별 단계가 탑10 이력으로 정하고, 짧은 소개는
@@ -54,8 +54,8 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
     /** 한 줄에서 본 것: 표정(없으면 null)과 {@code 다시 왔어요} 태그 수. */
     record Seen(@Nullable Face face, int tags) {}
 
-    /** 기대하는 줄: 순서(1부터), 레포, 표정, 태그 여부. */
-    record Expected(int order, String repo, Face face, boolean tag, String what) {}
+    /** 기대하는 줄: 순서(1부터), 레포, 카드 표정(1위만, 없으면 null), W10 소개 기록 표정, 태그 여부. */
+    record Expected(int order, String repo, @Nullable Face cardFace, Face logFace, boolean tag, String what) {}
 
     // ── 시나리오 1 ─────────────────────────────────────────────
 
@@ -68,12 +68,12 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
     private static final List<String> STAYS = names("stay", "s", 10);
 
     private static final List<Expected> SCENARIO1 = List.of(
-            new Expected(1, FIRST_TOP, CHEERING, false, "1위 처음 들어온 레포"),
-            new Expected(2, FIRST_SHORT, SURPRISED, false, "짧은 소개로 바뀐 처음 들어온 레포"),
-            new Expected(3, FIRST_PLAIN, SURPRISED, false, "처음 들어온 레포"),
-            new Expected(4, BACK_TOLD, RELIEVED, true, "다시 돌아온 소개 레포"),
-            new Expected(5, BACK_NEVER, RELIEVED, true, "마지막 소개일이 없는 다시 돌아온 레포(전체 소개)"),
-            new Expected(6, BACK_SHORT, RELIEVED, true, "짧은 소개로 바뀐 다시 돌아온 레포"));
+            new Expected(1, FIRST_TOP, CHEERING, CHEERING, false, "1위 처음 들어온 레포"),
+            new Expected(2, FIRST_SHORT, null, SURPRISED, false, "짧은 소개로 바뀐 처음 들어온 레포"),
+            new Expected(3, FIRST_PLAIN, null, SURPRISED, false, "처음 들어온 레포"),
+            new Expected(4, BACK_TOLD, null, RELIEVED, true, "다시 돌아온 소개 레포"),
+            new Expected(5, BACK_NEVER, null, RELIEVED, true, "마지막 소개일이 없는 다시 돌아온 레포(전체 소개)"),
+            new Expected(6, BACK_SHORT, null, RELIEVED, true, "짧은 소개로 바뀐 다시 돌아온 레포"));
 
     /**
      * 11/30 발송을 놓친 날(공개 안 됨)에 back/never가 탑10, 12/1 back/told·back/short가 탑10(공개), 12/8 stay 10개가 탑10, 12/9 시나리오 1의
@@ -111,7 +111,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오1 (DEC-33, F-012, F-029, F-042): 정기·환영 메일, W1, W9, W10에서 표정은 응원·놀람·놀람·안도·안도·안도이고 다시 왔어요 태그는 4·5·6번째에만, 계속 있는 레포에는 그림이 없다")
+            "TE-024 시나리오1 (DEC-33, F-012, F-029, F-042): 정기·환영 메일, W1에서 표정은 1위 응원뿐이고 W10 소개 기록은 응원·놀람·놀람·안도·안도·안도이며, 다시 왔어요 태그는 4·5·6번째에만, 계속 있는 레포에는 그림이 없다")
     void scenario1FacesAndTags() throws Exception {
         scenario1Day();
         subscribeAndVerify(WELCOME_READER);
@@ -128,9 +128,11 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         assertRows(soft, "환영 메일(12/9)", welcomeRows, SCENARIO1, true, true);
         assertNothingOn(soft, "환영 메일(12/9)", welcomeRows, stays);
 
-        Map<String, Seen> homeRows = homePreviewRows(open("/").doc(), repos(SCENARIO1, stays));
-        assertThat(homeRows.keySet())
+        Document home = open("/").doc();
+        Map<String, Seen> homeRows = homePreviewRows(home, repos(SCENARIO1, stays));
+        assertThat(home.select("#latest-mail li"))
                 .as("W1 메일 미리보기(12/9) 줄 = 새로 들어온 레포 앞 3개")
+                .extracting(li -> repoOf(li, repos(SCENARIO1, stays), "W1 항목"))
                 .containsExactly(FIRST_TOP, FIRST_SHORT, FIRST_PLAIN);
         assertRows(soft, "W1 메일 미리보기(12/9)", homeRows, SCENARIO1.subList(0, 3), true, true);
 
@@ -142,7 +144,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
             Seen seen = introLogRow(open("/repos/" + e.repo()).doc(), "2026년 12월 9일");
             soft.assertThat(seen.face())
                     .as("W10 /repos/%s 소개 기록 2026-12-09 줄 표정 (%d번째, %s)", e.repo(), e.order(), e.what())
-                    .isEqualTo(e.face());
+                    .isEqualTo(e.logFace());
         }
         soft.assertAll();
     }
@@ -151,7 +153,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오2 (DEC-33, F-029, gitjoop-docs#273): 1위가 다시 돌아온 레포인 날 1위는 응원 얼굴에 다시 왔어요 태그, 짧은 소개로 바뀐 다시 돌아온 2위는 안도에 태그, 3위는 태그 없음(메일·W1·W9)")
+            "TE-024 시나리오2 (DEC-33, F-029, gitjoop-docs#273): 1위가 다시 돌아온 레포인 날 1위는 응원 얼굴에 다시 왔어요 태그, 짧은 소개로 바뀐 다시 돌아온 2위는 표정 없이 태그, 3위는 둘 다 없음(메일·W1·W9)")
     void scenario2ReturnedFirst() throws Exception {
         String one = "lead/one";
         String two = "lead/two";
@@ -171,12 +173,12 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
                 .containsEntry("volume", "SHORT");
 
         List<Expected> expected = new ArrayList<>(List.of(
-                new Expected(1, one, CHEERING, true, "1위 다시 돌아온 레포(전체 소개)"),
-                new Expected(2, two, RELIEVED, true, "짧은 소개로 바뀐 다시 돌아온 레포"),
-                new Expected(3, three, SURPRISED, false, "처음 들어온 레포")));
+                new Expected(1, one, CHEERING, CHEERING, true, "1위 다시 돌아온 레포(전체 소개)"),
+                new Expected(2, two, null, RELIEVED, true, "짧은 소개로 바뀐 다시 돌아온 레포"),
+                new Expected(3, three, null, SURPRISED, false, "처음 들어온 레포")));
         List<String> rest = names("new", "n", 7);
         for (int i = 0; i < rest.size(); i++) {
-            expected.add(new Expected(i + 4, rest.get(i), SURPRISED, false, "처음 들어온 레포"));
+            expected.add(new Expected(i + 4, rest.get(i), null, SURPRISED, false, "처음 들어온 레포"));
         }
         List<String> all = repos(expected, List.of());
         SoftAssertions soft = new SoftAssertions();
@@ -193,7 +195,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     @Test
-    @DisplayName("TE-024 시나리오2 (DEC-33): 1위가 계속 있는 레포인 날 정기 메일에 응원 얼굴이 하나도 없다")
+    @DisplayName("TE-024 시나리오2 (DEC-33): 1위가 계속 있는 레포인 날 정기 메일에 표정이 붙은 줄이 하나도 없다")
     void scenario2StayingFirst() {
         String fresh = "late/fresh";
         data.activeSubscriber(SUBSCRIBER);
@@ -215,10 +217,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
                 .as("12/2 정기 메일의 대체 글 '%s'", CHEERING.alt())
                 .isEmpty();
         Map<String, Seen> rows = mailRows(doc, next);
-        assertThat(rows)
-                .as("12/2 정기 메일 표정이 붙은 줄은 2위 %s 하나", fresh)
-                .containsOnlyKeys(fresh)
-                .containsEntry(fresh, new Seen(SURPRISED, 0));
+        assertThat(rows).as("12/2 정기 메일에 표정·태그가 붙은 줄(2위 %s 포함)", fresh).isEmpty();
     }
 
     // ── 시나리오 3 ─────────────────────────────────────────────
@@ -353,7 +352,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         return found.getFirst();
     }
 
-    /** 기대 줄을 순서대로 본다: 표정(그림 파일·대체 글)과 태그. {@code faces}가 거짓이면 표정은 보지 않는다(W9). */
+    /** 기대 줄을 순서대로 본다: 카드 표정(그림 파일·대체 글, 1위 말고는 없음)과 태그. {@code faces}가 거짓이면 표정은 보지 않는다(W9). */
     private static void assertRows(
             SoftAssertions soft,
             String where,
@@ -367,18 +366,17 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
                             .map(Map.Entry::getKey)
                             .toList())
                     .as("%s 표정이 붙은 줄(문서 순서)", where)
-                    .containsExactlyElementsOf(repos(expected, List.of()));
+                    .containsExactlyElementsOf(expected.stream()
+                            .filter(e -> e.cardFace() != null)
+                            .map(Expected::repo)
+                            .toList());
         }
         for (Expected e : expected) {
             Seen seen = rows.getOrDefault(e.repo(), new Seen(null, 0));
             if (faces) {
-                Face actual = seen.face();
-                soft.assertThat(actual == null ? null : actual.file())
-                        .as("%s %d번째(%s %s) 표정 그림 파일", where, e.order(), e.repo(), e.what())
-                        .isEqualTo(e.face().file());
-                soft.assertThat(actual == null ? null : actual.alt())
-                        .as("%s %d번째(%s %s) 표정 대체 글", where, e.order(), e.repo(), e.what())
-                        .isEqualTo(e.face().alt());
+                soft.assertThat(seen.face())
+                        .as("%s %d번째(%s %s) 표정 그림 파일·대체 글", where, e.order(), e.repo(), e.what())
+                        .isEqualTo(e.cardFace());
             }
             if (tags) {
                 soft.assertThat(seen.tags())

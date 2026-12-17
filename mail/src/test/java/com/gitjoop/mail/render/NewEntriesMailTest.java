@@ -110,16 +110,20 @@ class NewEntriesMailTest {
     }
 
     @Test
-    void 표정_대체_글은_face_그대로이고_다시_돌아온_카드와_짧은_한_줄에_다시_왔어요_태그가_있다() {
+    void 표정_대체_글은_face_그대로이고_face가_없으면_그림이_없으며_다시_돌아온_카드와_짧은_한_줄에_다시_왔어요_태그가_있다() {
         for (DigestView d : List.of(samples.digestFull(), samples.digestSmall())) {
             Document doc = Jsoup.parse(render("mail/daily.html", d));
             String text = render("mail/daily.txt", d);
             for (RepoCardView c : d.newRepos()) {
                 Element link = doc.selectFirst("a[href=\"" + c.githubUrl() + "\"]");
                 Element row = link.closest("td");
-                assertThat(row.select("img[alt]").eachAttr("alt"))
-                        .contains(c.face().alt());
-                assertThat(c.face().alt()).isNotEqualTo("짧은 소개");
+                if (c.face() == null) {
+                    assertThat(row.select("img")).as(c.rankLabel()).isEmpty();
+                } else {
+                    assertThat(row.select("img[alt]").eachAttr("alt"))
+                            .contains(c.face().alt());
+                    assertThat(c.face().alt()).isNotEqualTo("짧은 소개");
+                }
                 if (c.entryTag() != null) {
                     assertThat(row.text()).contains(c.entryTag());
                     String afterRank =

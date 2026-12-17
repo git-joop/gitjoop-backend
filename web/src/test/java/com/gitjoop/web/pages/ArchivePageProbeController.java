@@ -17,6 +17,7 @@ import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoInfoView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
@@ -35,7 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
  * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
- * 새 형식·이전 줄글·없음 카드, FE-007), home {@code faces}, repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(언어·분류·토픽
+ * 새 형식·이전 줄글·없음 카드, FE-007), home {@code faces}, repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
  * 없음)·{@code topics-only}(토픽만, FE-026).
  */
 @Controller
@@ -75,7 +76,7 @@ class ArchivePageProbeController {
         return new PageMeta("제목 " + page + " · 깃줍", "설명 " + page, false);
     }
 
-    /** W1 {@code latest}. {@code faces}: 표정 셋(응원·놀란·안도)과 hook 없는 짧은 소개가 섞인 미리보기(FE-011, BE-081). */
+    /** W1 {@code latest}. {@code faces}: 응원 얼굴인 1위와, 표정도 hook도 없는 짧은 소개 둘(처음 들어온·다시 돌아온)이 섞인 미리보기(FE-011, BE-103). */
     private @Nullable HomePreviewView latest(String scenario) {
         if (scenario.equals("faces")) {
             DigestView d = samples.digestFull();
@@ -95,8 +96,8 @@ class ArchivePageProbeController {
         RepoPageView base = repoPages.repoPage("repo");
         return switch (scenario) {
             case "prose-detail" -> proseDetailRepo(base);
-            case "no-meta" -> withHead(base, null, null, List.of());
-            case "topics-only" -> withHead(base, null, null, List.of("linter"));
+            case "no-meta" -> withHead(base, withoutInfo(base.info()), null, null, List.of());
+            case "topics-only" -> withHead(base, base.info(), null, null, List.of("linter"));
             default -> repoPages.repoPage(scenario);
         };
     }
@@ -108,7 +109,11 @@ class ArchivePageProbeController {
     }
 
     static RepoPageView withHead(
-            RepoPageView r, @Nullable String language, @Nullable String categoryLabel, List<String> topics) {
+            RepoPageView r,
+            RepoInfoView info,
+            @Nullable String language,
+            @Nullable String categoryLabel,
+            List<String> topics) {
         return new RepoPageView(
                 r.fullName(),
                 r.owner(),
@@ -116,16 +121,23 @@ class ArchivePageProbeController {
                 r.githubUrl(),
                 r.tile(),
                 r.image(),
+                r.headline(),
                 r.summary(),
                 language,
                 categoryLabel,
                 topics,
                 r.description(),
-                r.info(),
+                info,
                 r.changes(),
                 r.latestDetail(),
+                r.latest(),
                 r.log(),
                 r.similar());
+    }
+
+    /** BE-103: 별 수·언어·라이선스를 모르는 레포의 정보. */
+    private static RepoInfoView withoutInfo(RepoInfoView i) {
+        return new RepoInfoView(null, null, null, null, i.firstIntroLabel(), i.descriptionDateLabel());
     }
 
     private static RepoPageView withLatest(RepoPageView r, LatestDetailView latest) {
@@ -136,6 +148,7 @@ class ArchivePageProbeController {
                 r.githubUrl(),
                 r.tile(),
                 r.image(),
+                r.headline(),
                 r.summary(),
                 r.language(),
                 r.categoryLabel(),
@@ -144,6 +157,7 @@ class ArchivePageProbeController {
                 r.info(),
                 r.changes(),
                 latest,
+                r.latest(),
                 r.log(),
                 r.similar());
     }
@@ -269,6 +283,7 @@ class ArchivePageProbeController {
                 "1",
                 null,
                 "hook " + fullName,
+                null,
                 "oneLiner " + fullName,
                 null,
                 null,
@@ -296,6 +311,7 @@ class ArchivePageProbeController {
                 "1",
                 "생긴 지 1일",
                 "hook " + XSS,
+                "label " + XSS,
                 "oneLiner " + XSS,
                 null,
                 "easy " + XSS,

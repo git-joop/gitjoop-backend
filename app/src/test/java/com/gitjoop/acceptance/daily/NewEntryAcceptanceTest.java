@@ -30,7 +30,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -129,7 +128,7 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
     // ── 2. 첫 수집일 (F-018, F-031, DEC-33) ──────────────────────
 
     @Test
-    @DisplayName("F-018·F-031·DEC-33: 탑10 이력이 없는 첫날은 10개 모두 처음 들어온 레포이고 1위 응원, 나머지는 짧은 소개여도 놀란 얼굴이다")
+    @DisplayName("F-018·F-031·DEC-33: 탑10 이력이 없는 첫날은 10개 모두 처음 들어온 레포이고 표정은 1위 응원 하나뿐이다")
     void firstCollectDay() {
         List<String> top = names("first", "k", 10);
         days.prepare(list(top));
@@ -150,10 +149,7 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
                 .as("12/1 메일 3위 짧은 소개 한 줄")
                 .contains("★ 오늘")
                 .doesNotContain(hookOf(top.get(2)));
-        List<String> faces = new ArrayList<>();
-        faces.add(MoleFace.CHEERING.alt());
-        faces.addAll(Collections.nCopies(9, MoleFace.SURPRISED.alt()));
-        assertThat(cardFaceAlts(mail.html())).as("12/1 메일 카드 표정(순위순)").isEqualTo(faces);
+        assertThat(cardFaceAlts(mail.html())).as("12/1 메일 카드 표정은 1위 응원뿐").containsExactly(MoleFace.CHEERING.alt());
         assertThat(stayLines(mail.text())).as("12/1 계속 있는 레포 없음").isEmpty();
     }
 
@@ -296,10 +292,9 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
                 .contains("12/1 이후 처음으로 탑10에 돌아왔어요." + NO_REASON)
                 .doesNotContain(hookOf(same))
                 .doesNotContain("그동안 바뀐 점");
-        List<String> faces = cardFaceAlts(mail.html());
-        assertThat(faces).as("12/10 카드 표정 수").hasSize(10);
-        assertThat(faces.get(0)).as("12/10 1위 다시 돌아온 레포 표정").isEqualTo(MoleFace.CHEERING.alt());
-        assertThat(faces.get(5)).as("12/10 6위 다시 돌아온 레포 표정").isEqualTo(MoleFace.RELIEVED.alt());
+        assertThat(cardFaceAlts(mail.html()))
+                .as("12/10 카드 표정은 1위 응원뿐(6위 다시 돌아온 레포는 없음)")
+                .containsExactly(MoleFace.CHEERING.alt());
     }
 
     // ── 5. 0개인 날 (DEC-3, F-031, DEC-33) ─────────────────────────

@@ -248,6 +248,7 @@ class EscapedTextTest {
                 c.totalStars(),
                 c.ageLabel(),
                 c.hook(),
+                c.label(),
                 oneLiner,
                 c.returnNote(),
                 c.easyExplanation(),

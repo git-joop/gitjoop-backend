@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -183,6 +184,7 @@ class MailTemplatesTest {
                 c.totalStars(),
                 c.ageLabel(),
                 c.hook(),
+                c.label(),
                 c.oneLiner(),
                 c.returnNote(),
                 c.easyExplanation(),
@@ -296,7 +298,7 @@ class MailTemplatesTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"html", "txt"})
-        void easyExplanation_근거_문구_detail이_없다(String ext) {
+        void label_easyExplanation_근거_문구_detail이_없다(String ext) {
             for (String scenario : List.of("full", "preview", "small")) {
                 DigestView digest = samples.digest(scenario);
                 String out = ext.equals("html") ? visibleText(daily(digest, ext)) : daily(digest, ext);
@@ -304,7 +306,19 @@ class MailTemplatesTest {
                         .filter(c -> c.kind() == CardKind.FULL)
                         .toList();
                 assertThat(full).isNotEmpty();
+                List<String> labels = digest.newRepos().stream()
+                        .map(RepoCardView::label)
+                        .filter(Objects::nonNull)
+                        .toList();
+                assertThat(labels).hasSize(scenario.equals("small") ? 0 : 2);
+                for (String label : labels) {
+                    assertThat(out).doesNotContain(label);
+                }
                 for (RepoCardView card : full) {
+                    assertThat(card.easyParagraphs()).isNotEmpty();
+                    for (String paragraph : card.easyParagraphs()) {
+                        assertThat(out).doesNotContain(paragraph);
+                    }
                     assertThat(card.easyExplanation()).isNotNull();
                     assertThat(out).doesNotContain(card.easyExplanation());
                     assertThat(card.detail() == null)
@@ -764,12 +778,11 @@ class MailTemplatesTest {
             // 순위 칸이 순위 글자(다시 돌아온 레포는 태그)로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
             String muted = "color:" + THEME.light().get("text-muted") + ";\"></span>";
             assertThat(fullHtml)
-                    .containsPattern(">3</span>위</span></td>\\s*<td width=\"40\"[^>]*><img[^>]*></td>\\s*"
-                            + "<td[^>]*><span[^>]*>다시 왔어요</span></td>\\s*</tr>")
+                    .containsPattern(">3</span>위</span></td>\\s*" + "<td[^>]*><span[^>]*>다시 왔어요</span></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(smallHtml)
-                    .containsPattern(">8</span>위</span></td>\\s*<td width=\"40\"[^>]*><img[^>]*></td>\\s*</tr>")
+                    .containsPattern(">8</span>위</span></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(flatText(fullHtml)).contains("자세히 보기 → 3위 다시 왔어요 " + fullCard.hook());

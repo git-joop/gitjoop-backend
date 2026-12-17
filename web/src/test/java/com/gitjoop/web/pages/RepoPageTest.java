@@ -103,6 +103,14 @@ class RepoPageTest {
                 .isEqualTo(repo.info().starsAsOfLabel());
     }
 
+    /** BE-103 (F-013): 값이 없는 정보 줄은 그리지 않고 {@code —}도 쓰지 않는다. */
+    @Test
+    void 별_언어_라이선스를_모르면_정보에_그_줄이_없고_대시도_없다() throws Exception {
+        Element main = main("no-meta");
+        assertThat(main.select("dl.info-list dt").eachText()).containsExactly("처음 소개", "설명 고친 날");
+        assertThat(main.text()).doesNotContain("—");
+    }
+
     @Test
     void 설명_변경_내역은_최신순이고_맨_아래가_처음_쓴_줄이다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-rewritten");
@@ -184,7 +192,7 @@ class RepoPageTest {
     }
 
     @Test
-    void 언어_분류_토픽이_모두_없으면_머리_작은_글자_줄이_없다() throws Exception {
+    void 별_언어_분류_토픽이_모두_없으면_머리_작은_글자_줄이_없다() throws Exception {
         assertThat(main("no-meta").select("section.repo-head p.repo-head__meta"))
                 .isEmpty();
     }

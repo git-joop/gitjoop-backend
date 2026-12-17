@@ -15,6 +15,7 @@ import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.SubscribeError;
 import java.util.List;
@@ -58,7 +59,7 @@ class SampleViewsTest {
         assertThat(back.get(1).returnNote()).endsWith(" 이번에 돌아온 이유는 확인하지 못했어요.");
         assertThat(back).allSatisfy(c -> {
             assertThat(c.entryTag()).isEqualTo("다시 왔어요");
-            assertThat(c.face()).isEqualTo(MoleFace.RELIEVED);
+            assertThat(c.face()).isNull();
             assertThat(c.easyExplanation()).isNull();
             assertThat(c.hasDetail()).isFalse();
         });
@@ -77,16 +78,44 @@ class SampleViewsTest {
     }
 
     @Test
-    void 표정은_1위_CHEERING_FIRST_SURPRISED_RETURNED_RELIEVED이다() {
+    void 카드_표정은_1위만_CHEERING이고_나머지는_null이다() {
         assertThat(samples.digestFull().newRepos())
                 .extracting(RepoCardView::face)
-                .containsExactly(MoleFace.CHEERING, MoleFace.RELIEVED, MoleFace.RELIEVED, MoleFace.SURPRISED);
+                .containsExactly(MoleFace.CHEERING, null, null, null);
         assertThat(samples.digestSmall().newRepos())
                 .extracting(RepoCardView::face)
-                .containsExactly(MoleFace.CHEERING, MoleFace.SURPRISED, MoleFace.RELIEVED, MoleFace.SURPRISED);
+                .containsExactly(MoleFace.CHEERING, null, null, null);
         assertThat(samples.digestSmall().newRepos())
                 .extracting(RepoCardView::entryTag)
                 .containsExactly(null, null, "다시 왔어요", null);
+    }
+
+    /** BE-103 (02 §6.3 시나리오 표): full 1위는 label과 두 문단, 3위는 label, 5위는 label 없음. small은 이전 저장 글. */
+    @Test
+    void label과_쉬운_설명_문단이_시나리오_표와_같다() {
+        List<RepoCardView> full = samples.digestFull().newRepos();
+        assertThat(full.get(0).label()).isNotBlank();
+        assertThat(full.get(0).easyParagraphs()).hasSize(2);
+        assertThat(full.get(1).label()).isNotBlank();
+        assertThat(full.subList(2, 4)).extracting(RepoCardView::label).containsOnlyNulls();
+
+        RepoCardView old = samples.digestSmall().newRepos().getFirst();
+        assertThat(old.label()).isNull();
+        assertThat(old.contentsLabel()).isEqualTo(old.fullName());
+        assertThat(old.easyParagraphs()).hasSize(1);
+    }
+
+    @Test
+    void 레포_상세의_큰_제목과_가장_최근_소개는_짧은_소개만_있으면_null이다() {
+        RepoPageView page = repoPages.repoPage("repo");
+        assertThat(page.latest()).isNotNull();
+        assertThat(page.headline()).isEqualTo(page.latest().card().hook());
+        assertThat(page.latest().dayNote()).isEqualTo("11월 25일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
+        assertThat(page.latest().hasBody()).isTrue();
+
+        RepoPageView shortOnly = repoPages.repoPage("repo-short-only");
+        assertThat(shortOnly.headline()).isNull();
+        assertThat(shortOnly.latest()).isNull();
     }
 
     @Test

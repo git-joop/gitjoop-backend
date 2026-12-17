@@ -27,6 +27,10 @@ public record DigestView(
         return !newRepos.isEmpty();
     }
 
+    public boolean hasContents() {
+        return newRepos.size() >= 2;
+    }
+
     public boolean hasStay() {
         return !stayRepos.isEmpty();
     }

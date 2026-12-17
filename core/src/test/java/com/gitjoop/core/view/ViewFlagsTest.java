@@ -75,8 +75,68 @@ class ViewFlagsTest {
         }
     }
 
+    /** BE-103 (02 §6.3 목차 이름과 쉬운 설명 문단). */
+    @Nested
+    class 목차와_쉬운_설명 {
+
+        @Test
+        void contentsLabel은_label이고_없으면_레포_이름() {
+            assertThat(card("말로 만드는 편집기", null, null).contentsLabel()).isEqualTo("말로 만드는 편집기");
+            assertThat(card(null, null, null).contentsLabel()).isEqualTo("owner/name");
+        }
+
+        static Stream<Arguments> easy() {
+            return Stream.of(
+                    Arguments.of("가\n\n나", List.of("가", "나")),
+                    Arguments.of("가\n \n\n나\n", List.of("가", "나")),
+                    Arguments.of("가\r\n\r\n나", List.of("가", "나")),
+                    Arguments.of("\n\n가", List.of("가")),
+                    Arguments.of("가", List.of("가")),
+                    Arguments.of("가\n나", List.of("가\n나")),
+                    Arguments.of(null, List.of()));
+        }
+
+        @ParameterizedTest
+        @MethodSource("easy")
+        void easyParagraphs는_빈_줄에서_나누고_빈_조각을_버린다(String easy, List<String> expected) {
+            assertThat(card(null, null, easy).easyParagraphs()).isEqualTo(expected);
+        }
+
+        @Test
+        void showOneLiner는_한_문장이_있고_쉬운_설명이_없을_때만_참() {
+            assertThat(card(null, "한 문장", null).showOneLiner()).isTrue();
+            assertThat(card(null, "한 문장", "쉽게").showOneLiner()).isFalse();
+            assertThat(card(null, null, null).showOneLiner()).isFalse();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"이유, , true", ", 줄글, true", "이유, 줄글, true", ", , false"})
+        void hasBody는_이유나_자세한_분석이_있으면_참(String reason, String detail, boolean expected) {
+            RepoCardView card = ViewFlagsTest.card(CardKind.FULL, null, 1, null, null, null, reason, detail);
+            assertThat(new LatestIntroView(card, "안내", "/archive/2026-12-03", "보기").hasBody())
+                    .isEqualTo(expected);
+        }
+
+        private static RepoCardView card(String label, String oneLiner, String easy) {
+            return ViewFlagsTest.card(CardKind.FULL, null, 1, label, oneLiner, easy, null, null);
+        }
+    }
+
     @Nested
     class 다이제스트 {
+
+        @Test
+        void hasContents는_새로_들어온_레포가_2개_이상일_때만_참이고_계속_있는_레포는_세지_않는다() {
+            StayLineView stay = new StayLineView(
+                    "o/stay", "https://github.com/o/stay", "o--stay", "/d", 2, "2위", "2일째", null, null);
+            RepoCardView full = card(CardKind.FULL, null, 1);
+            RepoCardView shortCard = card(CardKind.SHORT, null, 3);
+
+            assertThat(digest(List.of(), List.of(stay, stay)).hasContents()).isFalse();
+            assertThat(digest(List.of(full), List.of(stay, stay)).hasContents()).isFalse();
+            assertThat(digest(List.of(full, shortCard), List.of()).hasContents())
+                    .isTrue();
+        }
 
         @Test
         void empty는_실린_레포가_0개일_때만_참() {
@@ -226,6 +286,18 @@ class ViewFlagsTest {
     }
 
     private static RepoCardView card(CardKind kind, RankTrend trend, int rank) {
+        return card(kind, trend, rank, null, null, null, null, null);
+    }
+
+    private static RepoCardView card(
+            CardKind kind,
+            RankTrend trend,
+            int rank,
+            String label,
+            String oneLiner,
+            String easy,
+            String reason,
+            String detail) {
         String change = trend == null ? null : "▲1";
         return new RepoCardView(
                 kind,
@@ -244,17 +316,22 @@ class ViewFlagsTest {
                 "5,678",
                 null,
                 null,
+                label,
+                oneLiner,
                 null,
+                easy,
+                reason,
                 null,
-                null,
-                null,
-                null,
-                null,
+                detail,
                 null);
     }
 
     private static DigestView digest(int totalCount) {
-        List<RepoCardView> cards = Collections.nCopies(totalCount, card(CardKind.FULL, null, 1));
+        return digest(Collections.nCopies(totalCount, card(CardKind.FULL, null, 1)), List.of());
+    }
+
+    private static DigestView digest(List<RepoCardView> cards, List<StayLineView> stays) {
+        int totalCount = cards.size();
         return new DigestView(
                 DATE,
                 "12월 3일 (목)",
@@ -265,7 +342,7 @@ class ViewFlagsTest {
                 totalCount,
                 "오늘 주운 레포 " + totalCount + "개",
                 cards,
-                List.of(),
+                stays,
                 null,
                 "/archive",
                 "/archive/2026-12-03");

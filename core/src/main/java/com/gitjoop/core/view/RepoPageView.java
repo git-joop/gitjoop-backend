@@ -10,6 +10,7 @@ public record RepoPageView(
         String githubUrl,
         TileView tile,
         @Nullable RepoImageView image,
+        @Nullable String headline,
         @Nullable String summary,
         @Nullable String language,
         @Nullable String categoryLabel,
@@ -18,10 +19,11 @@ public record RepoPageView(
         RepoInfoView info,
         List<DescriptionChangeView> changes,
         @Nullable LatestDetailView latestDetail,
+        @Nullable LatestIntroView latest,
         List<IntroLogView> log,
         List<SimilarRepoView> similar) {
 
     public boolean hasMeta() {
-        return language != null || categoryLabel != null || !topics.isEmpty();
+        return info.starsLabel() != null || language != null || categoryLabel != null || !topics.isEmpty();
     }
 }

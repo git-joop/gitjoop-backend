@@ -43,15 +43,15 @@
             <section class="repo-facts__part">
                 <h2 class="section__title">정보</h2>
                 <dl class="info-list">
-                    <div class="info-list__row">
+                    <div class="info-list__row" th:if="${repo.info.starsLabel != null}">
                         <dt>별</dt>
-                        <dd><span class="tnum" th:text="${repo.info.starsLabel ?: '—'}">45,299</span> <span class="info-list__note" th:if="${repo.info.starsAsOfLabel != null}" th:text="${repo.info.starsAsOfLabel}">2026년 11월 25일 기준</span></dd>
+                        <dd><span class="tnum" th:text="${repo.info.starsLabel}">45,299</span> <span class="info-list__note" th:if="${repo.info.starsAsOfLabel != null}" th:text="${repo.info.starsAsOfLabel}">2026년 11월 25일 기준</span></dd>
                     </div>
-                    <div class="info-list__row">
+                    <div class="info-list__row" th:if="${repo.info.language != null}">
                         <dt>언어</dt>
                         <dd th:text="${repo.info.language}">TypeScript</dd>
                     </div>
-                    <div class="info-list__row">
+                    <div class="info-list__row" th:if="${repo.info.licenseLabel != null}">
                         <dt>라이선스</dt>
                         <dd th:text="${repo.info.licenseLabel}">MIT</dd>
                     </div>

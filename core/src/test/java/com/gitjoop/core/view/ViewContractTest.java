@@ -82,7 +82,7 @@ class ViewContractTest {
                         "CardKind kind, String fullName, String githubUrl, String anchorId, "
                                 + "String detailUrl, String repoPageUrl, int rank, String rankLabel, String rankChange, "
                                 + "RankTrend trend, MoleFace face, String entryTag, String todayStars, String totalStars, "
-                                + "String ageLabel, String hook, String oneLiner, String returnNote, String easyExplanation, "
+                                + "String ageLabel, String hook, String label, String oneLiner, String returnNote, String easyExplanation, "
                                 + "String reason, String evidenceText, "
                                 + "String detail, DetailView detailView"),
                 Arguments.of(DetailView.class, "List<DetailSectionView> sections"),
@@ -116,9 +116,9 @@ class ViewContractTest {
                 Arguments.of(
                         RepoPageView.class,
                         "String fullName, String owner, String name, String githubUrl, TileView tile, "
-                                + "RepoImageView image, String summary, String language, String categoryLabel, "
+                                + "RepoImageView image, String headline, String summary, String language, String categoryLabel, "
                                 + "List<String> topics, RepoDescriptionView description, RepoInfoView info, "
-                                + "List<DescriptionChangeView> changes, LatestDetailView latestDetail, "
+                                + "List<DescriptionChangeView> changes, LatestDetailView latestDetail, LatestIntroView latest, "
                                 + "List<IntroLogView> log, List<SimilarRepoView> similar"),
                 Arguments.of(RepoImageView.class, "String url, int width, int height, String alt"),
                 Arguments.of(
@@ -133,6 +133,8 @@ class ViewContractTest {
                 Arguments.of(
                         LatestDetailView.class,
                         "String headingNote, String dayUrl, String dayLinkLabel, RepoCardView card"),
+                Arguments.of(
+                        LatestIntroView.class, "RepoCardView card, String dayNote, String dayUrl, String dayLinkLabel"),
                 Arguments.of(
                         IntroLogView.class,
                         "String dateLabel, String rankLabel, MoleFace face, String line, boolean shortOnly, "
