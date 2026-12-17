@@ -6,10 +6,10 @@ import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
+import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
 import com.gitjoop.core.view.ThemeView;
@@ -46,6 +46,7 @@ public class DevPreviewController {
     private static final String DEFAULT = "default";
 
     private final DigestSamples samples;
+    private final HomeSamples homes;
     private final ArchiveSamples archives;
     private final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     private final RepoPageSamples repoPages;
@@ -58,6 +59,7 @@ public class DevPreviewController {
 
     public DevPreviewController(SiteView site, ThemeView theme, MailTemplateRenderer mailRenderer) {
         this.samples = new DigestSamples(site.baseUrl());
+        this.homes = new HomeSamples(site.baseUrl());
         this.archives = new ArchiveSamples(site.baseUrl());
         this.repoPages = new RepoPageSamples(site.baseUrl());
         this.forms = new FormSamples();
@@ -80,10 +82,9 @@ public class DevPreviewController {
     }
 
     private void registerPages() {
-        add("pages/home", List.of("latest", "none"), (s, m) -> {
+        add("pages/home", HomeSamples.SCENARIOS, (s, m) -> {
             m.put("form", SubscribeForm.blank());
-            DigestView digest = samples.home(s);
-            m.put("latest", digest == null ? null : HomePreviewView.from(digest));
+            m.put("latest", homes.home(s));
         });
         add("pages/subscribe", List.of("blank", "invalid-email", "consent-required"), (s, m) -> {
             m.put("form", forms.form(s));

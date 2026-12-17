@@ -12,6 +12,7 @@ import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.StayLineView;
+import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -52,6 +53,8 @@ public final class DigestSamples {
     public @Nullable DigestView home(String scenario) {
         return switch (scenario) {
             case "latest" -> digestFull();
+            case "older" -> digestSmall();
+            case "no-sample" -> digest(false, noEasyNew(), fullStay());
             case "none" -> null;
             default -> throw unknown("W1", scenario);
         };
@@ -106,6 +109,12 @@ public final class DigestSamples {
                         null,
                         null),
                 shortLine(8, null, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
+    }
+
+    private List<RepoCardView> noEasyNew() {
+        List<RepoCardView> cards = new ArrayList<>(fullNew());
+        cards.set(0, shortLine(1, "▲12", RankTrend.UP, null, "+3,412", "45.2k", "4년 차", "acme/turbo-lint"));
+        return List.copyOf(cards);
     }
 
     private List<Stay> fullStay() {

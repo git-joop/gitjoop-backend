@@ -5,6 +5,7 @@ import static com.gitjoop.core.sample.SampleCommon.unknown;
 
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.IntroLogView;
@@ -122,6 +123,7 @@ public final class RepoPageSamples {
                 latest == null ? summary : latest.card().hook(),
                 summary,
                 "TypeScript",
+                LanguageTone.of("TypeScript"),
                 categoryLabel,
                 List.of("linter", "javascript", "typescript"),
                 description,

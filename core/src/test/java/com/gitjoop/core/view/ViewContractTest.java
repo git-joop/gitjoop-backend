@@ -116,10 +116,20 @@ class ViewContractTest {
                 Arguments.of(
                         RepoPageView.class,
                         "String fullName, String owner, String name, String githubUrl, TileView tile, "
-                                + "RepoImageView image, String headline, String summary, String language, String categoryLabel, "
+                                + "RepoImageView image, String headline, String summary, String language, String languageTone, String categoryLabel, "
                                 + "List<String> topics, RepoDescriptionView description, RepoInfoView info, "
                                 + "List<DescriptionChangeView> changes, LatestDetailView latestDetail, LatestIntroView latest, "
                                 + "List<IntroLogView> log, List<SimilarRepoView> similar"),
+                Arguments.of(
+                        HomePreviewView.class,
+                        "String boardTitle, String dateLabel, String pageUrl, List<HomeRepoView> board, "
+                                + "List<HomeRepoView> more, HomeSampleView sample, List<RepoCardView> top3"),
+                Arguments.of(
+                        HomeRepoView.class,
+                        "int rank, boolean lead, String rankLabel, String mole, String moleAlt, String title, "
+                                + "String detailUrl, String owner, String name, String githubUrl, String language, "
+                                + "String languageTone, String totalStars, String todayStars"),
+                Arguments.of(HomeSampleView.class, "HomeRepoView repo, RepoCardView card"),
                 Arguments.of(RepoImageView.class, "String url, int width, int height, String alt"),
                 Arguments.of(
                         RepoDescriptionView.class,

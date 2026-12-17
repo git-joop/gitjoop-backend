@@ -2,6 +2,7 @@ package com.gitjoop.core.view;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.sample.RepoPageSamples;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -46,6 +47,7 @@ class RepoPageViewTest {
                 s.headline(),
                 s.summary(),
                 language,
+                LanguageTone.of(language),
                 categoryLabel,
                 topics,
                 s.description(),

@@ -14,8 +14,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.gitjoop.core.archive.ArchiveQueryService;
+import com.gitjoop.core.digest.HomePreviews;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.ArchiveListView;
@@ -30,6 +32,7 @@ import com.gitjoop.web.WebSliceTest;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
@@ -63,7 +66,7 @@ class ArchiveControllerTest {
     @Test
     void 첫_화면은_공개된_날이_있으면_최근_latest와_빈_폼을_넘긴다() throws Exception {
         DigestView digest = samples.digestFull();
-        given(archive.latestDigest()).willReturn(Optional.of(digest));
+        given(archive.home()).willReturn(Optional.of(home(digest)));
 
         MvcResult result = mvc.perform(get("/").accept(MediaType.TEXT_HTML))
                 .andExpect(status().isOk())
@@ -80,7 +83,7 @@ class ArchiveControllerTest {
 
     @Test
     void 첫_화면은_공개된_날이_없으면_latest_null과_빈_폼을_넘긴다() throws Exception {
-        given(archive.latestDigest()).willReturn(Optional.empty());
+        given(archive.home()).willReturn(Optional.empty());
 
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -93,7 +96,7 @@ class ArchiveControllerTest {
     @Test
     void 첫_화면_latest는_공개된_날의_새로_들어온_레포_3개와_날짜_제목_주소다() throws Exception {
         DigestView digest = samples.digestFull();
-        given(archive.latestDigest()).willReturn(Optional.of(digest));
+        given(archive.home()).willReturn(Optional.of(home(digest)));
 
         MvcResult result = mvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -108,7 +111,7 @@ class ArchiveControllerTest {
                         digest.newRepos().get(2));
         assertThat(latest.dateLabel()).isEqualTo(digest.dateLabel());
         assertThat(latest.pageUrl()).isEqualTo(digest.pageUrl());
-        verify(archive, times(1)).latestDigest();
+        verify(archive, times(1)).home();
     }
 
     @Test
@@ -129,7 +132,7 @@ class ArchiveControllerTest {
                 full.emptyHandedFace(),
                 full.archiveUrl(),
                 full.pageUrl());
-        given(archive.latestDigest()).willReturn(Optional.of(digest));
+        given(archive.home()).willReturn(Optional.of(home(digest)));
 
         MvcResult result = mvc.perform(get("/")).andExpect(status().isOk()).andReturn();
         HomePreviewView latest =
@@ -137,9 +140,18 @@ class ArchiveControllerTest {
         assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3);
     }
 
+    /** BE-104: 첫 화면 값은 core가 다 만들고 컨트롤러는 그대로 넘긴다. */
+    @Test
+    void 첫_화면_latest는_서비스가_만든_값_그대로다() throws Exception {
+        HomePreviewView home = new HomeSamples("https://gitjoop.test").home("older");
+        given(archive.home()).willReturn(Optional.ofNullable(home));
+
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(model().attribute("latest", home));
+    }
+
     @Test
     void 첫_화면_latest는_공개된_날이_없으면_null이고_200이다() throws Exception {
-        given(archive.latestDigest()).willReturn(Optional.empty());
+        given(archive.home()).willReturn(Optional.empty());
 
         MvcResult result = mvc.perform(get("/"))
                 .andExpect(status().isOk())
@@ -262,6 +274,7 @@ class ArchiveControllerTest {
                 null,
                 null,
                 null,
+                null,
                 List.of(),
                 null,
                 sample.info(),
@@ -302,6 +315,10 @@ class ArchiveControllerTest {
     }
 
     // ── 공통 ─────────────────────────────────────────────────────────
+
+    private static HomePreviewView home(DigestView digest) {
+        return HomePreviews.of(digest, digest.date(), Map.of());
+    }
 
     static void expectNotFoundPage(MvcResult result) throws Exception {
         assertThat(result.getResponse().getStatus()).isEqualTo(404);

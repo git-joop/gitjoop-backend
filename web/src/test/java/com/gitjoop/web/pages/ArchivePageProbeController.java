@@ -1,7 +1,9 @@
 package com.gitjoop.web.pages;
 
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DetailSectionView;
@@ -46,11 +48,13 @@ class ArchivePageProbeController {
     static final String XSS = "<script>alert('x')</script><b>굵게</b>";
 
     private final DigestSamples samples;
+    private final HomeSamples homes;
     private final ArchiveSamples archives;
     private final RepoPageSamples repoPages;
 
     ArchivePageProbeController(SiteView site) {
         this.samples = new DigestSamples(site.baseUrl());
+        this.homes = new HomeSamples(site.baseUrl());
         this.archives = new ArchiveSamples(site.baseUrl());
         this.repoPages = new RepoPageSamples(site.baseUrl());
     }
@@ -82,14 +86,17 @@ class ArchivePageProbeController {
             DigestView d = samples.digestFull();
             List<RepoCardView> cards = d.newRepos();
             RepoCardView returnedShort = samples.digestSmall().newRepos().get(2);
-            return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(cards.get(0), cards.get(3), returnedShort));
+            return withTop3(d, List.of(cards.get(0), cards.get(3), returnedShort));
         }
         if (scenario.equals("no-face")) {
             DigestView d = samples.digestFull();
-            return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(noFaceCard()));
+            return withTop3(d, List.of(noFaceCard()));
         }
-        DigestView digest = samples.home(scenario);
-        return digest == null ? null : HomePreviewView.from(digest);
+        return homes.home(scenario);
+    }
+
+    private static HomePreviewView withTop3(DigestView d, List<RepoCardView> top3) {
+        return new HomePreviewView("오늘 주운 레포", d.dateLabel(), d.pageUrl(), List.of(), List.of(), null, top3);
     }
 
     private RepoPageView repo(String scenario) {
@@ -124,6 +131,7 @@ class ArchivePageProbeController {
                 r.headline(),
                 r.summary(),
                 language,
+                LanguageTone.of(language),
                 categoryLabel,
                 topics,
                 r.description(),
@@ -151,6 +159,7 @@ class ArchivePageProbeController {
                 r.headline(),
                 r.summary(),
                 r.language(),
+                r.languageTone(),
                 r.categoryLabel(),
                 r.topics(),
                 r.description(),

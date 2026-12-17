@@ -67,6 +67,7 @@ import org.springframework.context.annotation.Import;
     DigestService.class,
     RepoImageQuery.class,
     RepoPageQuery.class,
+    HomePreviewQuery.class,
     ArchiveQueryService.class
 })
 class ArchiveQueryCostTest {

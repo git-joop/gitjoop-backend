@@ -41,6 +41,7 @@ class DigestAssemblerTest {
     static DigestRow row(String name, int rank, Integer previousRank, IntroVolume volume, EntryKind entryKind) {
         boolean full = volume == IntroVolume.FULL;
         return new DigestRow(
+                1L,
                 "o",
                 name,
                 rank,
@@ -59,6 +60,7 @@ class DigestAssemblerTest {
                 full ? "v1 릴리스 (11/24)" : null,
                 full ? "자세히" : null,
                 null,
+                "Java",
                 1234,
                 45_200,
                 Instant.parse("2022-03-01T00:00:00Z"));
@@ -208,6 +210,7 @@ class DigestAssemblerTest {
     void reason이_없으면_근거_문구도_없다() {
         DigestRow base = row("x", 1, null, IntroVolume.FULL);
         DigestRow noReason = new DigestRow(
+                base.repoId(),
                 base.owner(),
                 base.name(),
                 base.rank(),
@@ -226,6 +229,7 @@ class DigestAssemblerTest {
                 "남은 근거",
                 base.detail(),
                 base.detailDoc(),
+                base.language(),
                 1,
                 1,
                 null);
@@ -320,6 +324,7 @@ class DigestAssemblerTest {
     private static DigestRow detailRow(IntroVolume volume, String detail, String detailDoc) {
         DigestRow base = row("x", 1, null, volume);
         return new DigestRow(
+                base.repoId(),
                 "owner",
                 "name",
                 base.rank(),
@@ -338,6 +343,7 @@ class DigestAssemblerTest {
                 base.evidenceText(),
                 detail,
                 detailDoc,
+                base.language(),
                 base.todayStars(),
                 base.totalStars(),
                 base.githubCreatedAt());

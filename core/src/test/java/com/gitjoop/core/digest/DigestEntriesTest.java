@@ -41,6 +41,7 @@ class DigestEntriesTest {
             @Nullable String reason) {
         boolean introduced = volume == IntroVolume.FULL || volume == IntroVolume.RETURN;
         return new DigestRow(
+                1L,
                 "o",
                 name,
                 rank,
@@ -59,6 +60,7 @@ class DigestEntriesTest {
                 reason == null ? null : "v1 릴리스",
                 volume == IntroVolume.FULL ? "자세히" : null,
                 null,
+                "Java",
                 10,
                 100,
                 null);
@@ -310,6 +312,7 @@ class DigestEntriesTest {
     /** BE-101: 글자 그대로 보여 주는 칸의 꾸밈 기호는 화면 값을 만들 때 지운다 (02-architecture.md §6.3). */
     private static DigestRow markedFull() {
         return new DigestRow(
+                1L,
                 "o",
                 "plugins",
                 1,
@@ -328,6 +331,7 @@ class DigestEntriesTest {
                 "v1 릴리스",
                 "자세히",
                 null,
+                "Java",
                 10,
                 100,
                 null);
@@ -354,6 +358,7 @@ class DigestEntriesTest {
         DigestRow back = returned("back", 2, IntroVolume.RETURN, "이유");
         DigestRow marked = markedFull();
         DigestRow shortRow = new DigestRow(
+                1L,
                 "o",
                 "short",
                 3,
@@ -372,6 +377,7 @@ class DigestEntriesTest {
                 null,
                 null,
                 null,
+                "Java",
                 10,
                 100,
                 null);

@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -96,6 +97,7 @@ public class DigestLoader {
         Repo repo = i.getRepo();
         IntroVolume volume = i.effectiveVolume();
         return new DigestRow(
+                Objects.requireNonNull(repo.getId()),
                 repo.getOwner(),
                 repo.getName(),
                 i.getRank(),
@@ -114,6 +116,7 @@ public class DigestLoader {
                 evidenceText(i, releaseDates),
                 i.getDetail(),
                 i.getDetailDoc(),
+                entry == null ? null : entry.getLanguage(),
                 entry == null ? null : entry.getTodayStars(),
                 entry == null ? null : entry.getTotalStars(),
                 repo.getGithubCreatedAt());

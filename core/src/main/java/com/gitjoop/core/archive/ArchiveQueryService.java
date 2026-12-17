@@ -8,6 +8,7 @@ import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.RepoPageView;
 import java.time.LocalDate;
 import java.util.List;
@@ -22,21 +23,23 @@ public class ArchiveQueryService {
     private final DailyRunRepository runs;
     private final IntroductionRepository introductions;
     private final RepoPageQuery repoPages;
+    private final HomePreviewQuery homePreviews;
 
     public ArchiveQueryService(
             DigestService digests,
             DailyRunRepository runs,
             IntroductionRepository introductions,
-            RepoPageQuery repoPages) {
+            RepoPageQuery repoPages,
+            HomePreviewQuery homePreviews) {
         this.runs = runs;
         this.introductions = introductions;
         this.digests = digests;
         this.repoPages = repoPages;
+        this.homePreviews = homePreviews;
     }
 
-    @Transactional(readOnly = true)
-    public Optional<DigestView> latestDigest() {
-        return introductions.findLatestPublicRunWithNewEntries().map(digests::build);
+    public Optional<HomePreviewView> home() {
+        return homePreviews.home();
     }
 
     @Transactional(readOnly = true)

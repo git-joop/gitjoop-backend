@@ -30,6 +30,7 @@ import com.gitjoop.core.repoimage.ServedRepoImage;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
@@ -211,7 +212,7 @@ class RenderedPagesTest {
         archives = new ArchiveSamples(site.baseUrl());
         repoPages = new RepoPageSamples(site.baseUrl());
         admins = new AdminSamples(site.baseUrl());
-        given(archive.latestDigest()).willReturn(Optional.of(samples.digestFull()));
+        given(archive.home()).willReturn(Optional.ofNullable(new HomeSamples(site.baseUrl()).home("latest")));
         given(archive.archive()).willReturn(archives.archive("list"));
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
@@ -318,7 +319,7 @@ class RenderedPagesTest {
         String day = SampleCommon.ADMIN_TODAY.toString();
 
         out.add(render("W1 첫 화면(latest)", "/", get("/")));
-        given(archive.latestDigest()).willReturn(Optional.empty());
+        given(archive.home()).willReturn(Optional.empty());
         out.add(render("W1 첫 화면(none)", "/", get("/")));
         for (String s : RepoArchiveSamples.SCENARIOS) {
             given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive(s));

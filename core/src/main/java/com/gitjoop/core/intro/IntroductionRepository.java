@@ -94,6 +94,21 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             @Param("status") DailyRunStatus status,
             @Param("kinds") Collection<EntryKind> kinds);
 
+    default List<PublicHook> findPublicHooksNewestFirst(Collection<Long> repoIds, LocalDate until) {
+        return findHooksNewestFirst(
+                repoIds, until, DailyRunRepository.PUBLIC_STATUS, List.of(IntroVolume.FULL, IntroVolume.RETURN));
+    }
+
+    @Query("select new com.gitjoop.core.intro.PublicHook(i.repo.id, i.hook) from Introduction i"
+            + " where i.repo.id in :repoIds and i.run.status = :status and i.run.runDate <= :until"
+            + " and coalesce(i.finalVolume, i.volume) in :volumes and i.hook is not null"
+            + " order by i.run.runDate desc")
+    List<PublicHook> findHooksNewestFirst(
+            @Param("repoIds") Collection<Long> repoIds,
+            @Param("until") LocalDate until,
+            @Param("status") DailyRunStatus status,
+            @Param("volumes") Collection<IntroVolume> volumes);
+
     default List<PublicDaySummary> findPublicDaySummaries() {
         return findDaySummariesByStatus(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
     }
