@@ -134,7 +134,7 @@ class ArchivePagesTest {
             assertThat(block)
                     .contains("href=\"" + c.githubUrl() + "\"", "★ 오늘 " + c.todayStars() + " · 총 " + c.totalStars());
             if (c.kind() == CardKind.SHORT) {
-                assertThat(block).doesNotContain("왜 주목받나요?", "쉽게 말하면", "<details", "지난 소개");
+                assertThat(block).doesNotContain("왜 주목받나요?", "쉽게 설명하면", "<details", "지난 소개");
             } else {
                 assertThat(block).contains("href=\"" + c.repoPageUrl() + "\"", "이 레포의 지난 소개 →");
             }
@@ -145,7 +145,7 @@ class ArchivePagesTest {
             assertThat(rankChipText(block)).isEqualTo(l.rankLabel());
             assertThat(block)
                     .contains("href=\"" + l.githubUrl() + "\"", l.dayLabel())
-                    .doesNotContain("★", "<img");
+                    .doesNotContain("★", "<img", "쉽게 설명하면");
         }
     }
 
@@ -236,7 +236,8 @@ class ArchivePagesTest {
         String html = render("archive-detail", "full");
         RepoCardView first = samples.digestFull().newRepos().getFirst();
         String block = cardBlock(html, first.anchorId());
-        assertThat(block).contains(first.hook(), first.oneLiner(), "쉽게 말하면", first.easyExplanation(), first.ageLabel());
+        assertThat(block)
+                .contains(first.hook(), first.oneLiner(), "쉽게 설명하면", first.easyExplanation(), first.ageLabel());
         assertThat(block).contains("<summary>자세한 분석 펼치기</summary>");
         assertThat(Jsoup.parseBodyFragment(block).select("details.intro-detail nav.detail-toc"))
                 .hasSize(1);

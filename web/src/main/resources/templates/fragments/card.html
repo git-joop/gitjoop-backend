@@ -43,7 +43,7 @@
     <p class="pre-line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
     <p class="pre-line" th:if="${card.returnNote != null}" th:text="${card.returnNote}">12/1 이후 2번째로 탑10에 돌아왔어요.</p>
     <div class="intro-easy" th:if="${card.easyExplanation != null}">
-        <h4>쉽게 말하면</h4>
+        <h4>쉽게 설명하면</h4>
         <p class="pre-line" th:text="${card.easyExplanation}">동료에게 리뷰를 부탁하듯 …</p>
     </div>
     <div class="intro-reason" th:if="${card.reason != null}">
@@ -78,7 +78,7 @@
 
 <figure class="detail-flow" th:fragment="flow(steps)">
     <ol class="detail-flow__steps">
-        <li class="detail-flow__step" th:each="step : ${steps}"><span class="detail-flow__num" th:text="${step.number}">1</span><strong class="detail-flow__name" th:text="${step.name}">설치</strong><span class="detail-flow__desc"><th:block th:replace="~{fragments/card :: inline-spans(${step.description})}"></th:block></span></li>
+        <li class="detail-flow__step" th:each="step : ${steps}"><span class="detail-flow__num" th:text="${step.number}">1</span> <strong class="detail-flow__name" th:text="${step.name}">설치</strong> <span class="detail-flow__desc"><th:block th:replace="~{fragments/card :: inline-spans(${step.description})}"></th:block></span></li>
     </ol>
 </figure>
 

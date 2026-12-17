@@ -13,7 +13,11 @@ import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -25,6 +29,8 @@ import org.springframework.test.web.servlet.MockMvc;
 /** FE-007 수용 기준: 자세한 분석(목차·소제목·문단 조각·흐름 그림, 04 §7.6)을 W9·W10이 그린다. */
 @WebSliceTest
 class DetailPagesTest {
+
+    private static final Pattern FLOW_RULE = Pattern.compile("([^{}]*\\.detail-flow[^{}]*)\\{([^{}]*)}");
 
     @Autowired
     MockMvc mvc;
@@ -97,6 +103,9 @@ class DetailPagesTest {
                 assertThat(li.child(1).text()).isEqualTo(step.name());
                 assertThat(li.child(2).is("span.detail-flow__desc")).isTrue();
                 assertThat(li.child(2).text()).isEqualTo(text(step.description()));
+                assertThat(li.wholeText())
+                        .as("번호·이름·설명 사이 공백 하나")
+                        .isEqualTo(step.number() + " " + step.name() + " " + text(step.description()));
             }
         }
     }
@@ -136,6 +145,38 @@ class DetailPagesTest {
         assertThat(RenderedCss.declaration(css, selector, "font-family")).isEqualTo("var(--font-mono)");
         assertThat(RenderedCss.declaration(css, selector, "font-weight")).isEqualTo("700");
         assertThat(RenderedCss.declaration(css, selector, "color")).isEqualTo("var(--star-text)");
+    }
+
+    @Test
+    void 흐름_번호는_2px_테두리_동그라미이고_단계에는_상자가_없다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String num = ".detail-flow__num";
+        assertThat(RenderedCss.declaration(css, num, "border")).isEqualTo("var(--border-thick) solid var(--border)");
+        assertThat(RenderedCss.declaration(css, num, "border-radius")).isEqualTo("var(--radius-pill)");
+        assertThat(RenderedCss.declaration(css, num, "width")).isEqualTo("1.75rem");
+        assertThat(RenderedCss.declaration(css, num, "height")).isEqualTo("1.75rem");
+        assertThat(flowRules(css).get(".detail-flow__step")).isNotNull().doesNotContain("border", "background");
+    }
+
+    @Test
+    void 흐름은_화면_폭과_상관없이_세로이고_잇는_선은_마지막이_아닌_단계에만_있다() throws Exception {
+        String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
+        Map<String, String> rules = flowRules(css);
+        assertThat(flowRules(RenderedCss.withoutMedia(css)))
+                .as("@media 안 흐름 규칙 없음")
+                .isEqualTo(rules);
+        assertThat(rules.keySet().stream().filter(s -> s.contains("::")).toList())
+                .containsExactly(".detail-flow__step:not(:last-child)::after");
+        assertThat(rules.get(".detail-flow__step:not(:last-child)::after"))
+                .contains("content: \"\";", "width: var(--border-thick);", "background: var(--border);");
+        assertThat(String.join("\n", rules.values())).doesNotContain("↓", "→", "flex-direction: row");
+    }
+
+    @Test
+    void 흐름_규칙_모으기는_미디어_쿼리_안_규칙도_찾는다() {
+        String css =
+                ".detail-flow__step { top: 0; }\n@media (min-width: 40em) {\n    .detail-flow__step { top: 1px; }\n}\n";
+        assertThat(flowRules(css)).isNotEqualTo(flowRules(RenderedCss.withoutMedia(css)));
     }
 
     @Test
@@ -221,6 +262,17 @@ class DetailPagesTest {
         assertThat(body.is("div.detail-body")).isTrue();
         assertThat(details.child(2).is("p.detail-day")).isTrue();
         return body;
+    }
+
+    /** 선택자에 {@code .detail-flow}가 든 규칙(미디어 쿼리 안도)의 선언. 같은 선택자는 이어 붙인다. */
+    static Map<String, String> flowRules(String css) {
+        Map<String, String> rules = new LinkedHashMap<>();
+        Matcher m = FLOW_RULE.matcher(RenderedCss.withoutComments(css));
+        while (m.find()) {
+            rules.merge(m.group(1).strip(), m.group(2), String::concat);
+        }
+        assertThat(rules).as("흐름 그림 규칙").isNotEmpty();
+        return rules;
     }
 
     static String text(List<InlineSpan> spans) {
