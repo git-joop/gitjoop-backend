@@ -1411,6 +1411,7 @@
 }
 
 .burrow-head + .scene--strip {
+    margin-bottom: var(--space-6);
     background: var(--sky-read);
 }
 
@@ -1429,7 +1430,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-7) 72px;
-    padding-block: var(--space-7);
+    padding-bottom: var(--space-7);
 }
 
 .digest__list {
@@ -1570,6 +1571,10 @@
 
 .burrow .detail-section {
     scroll-margin-top: var(--space-5);
+}
+
+.burrow .detail-section h4 {
+    font-size: 1.1875rem;
 }
 
 .burrow .detail-flow__step:not(:last-child)::after {
@@ -1900,11 +1905,19 @@
     }
 
     .digest__body {
-        padding-block: 3.5rem var(--space-8);
+        padding-bottom: var(--space-8);
     }
 
     .digest__list {
         gap: var(--space-8);
+    }
+
+    .empty-handed {
+        text-align: left;
+    }
+
+    .empty-handed .seat {
+        margin-inline: 0;
     }
 
     .digest__list h2 {
@@ -2066,6 +2079,10 @@
         align-self: start;
         max-height: calc(100vh - var(--space-7));
         overflow-y: auto;
+    }
+
+    .burrow-head + .scene--strip {
+        margin-bottom: 3.5rem;
     }
 }
 

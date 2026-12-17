@@ -77,6 +77,18 @@ public final class RenderedCss {
         return out.toString();
     }
 
+    /** {@code @media (min-width: …)} 블록들의 안쪽을 이은 것. 한 단계 내어 써서 {@link #rule}로 찾을 수 있다. */
+    public static String minWidth(String css, String width) {
+        Matcher m = Pattern.compile("(?ms)^@media \\(min-width: " + Pattern.quote(width) + "\\) \\{\\n(.*?)^}")
+                .matcher(withoutComments(css));
+        StringBuilder out = new StringBuilder();
+        while (m.find()) {
+            out.append(m.group(1).replaceAll("(?m)^ {4}", ""));
+        }
+        assertThat(out).as("@media (min-width: %s) 블록", width).isNotEmpty();
+        return out.toString();
+    }
+
     /** 줄 맨 앞에서 시작하는(미디어 쿼리 밖) {@code selector { … }} 규칙 중 첫 규칙의 선언 블록. */
     public static String rule(String css, String selector) {
         Matcher m = Pattern.compile("(?m)^" + Pattern.quote(selector) + "\\s*\\{([^}]*)}")

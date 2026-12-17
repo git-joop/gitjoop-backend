@@ -157,6 +157,17 @@ class DetailPagesTest {
     }
 
     @Test
+    void 땅굴_화면의_소제목은_폭과_상관없이_19px이고_W10은_그대로다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.declaration(css, ".burrow .detail-section h4", "font-size"))
+                .isEqualTo("1.1875rem");
+        assertThat(RenderedCss.declaration(css, ".detail-section h4", "font-size"))
+                .isEqualTo("1.0625rem");
+        assertThat(css).containsOnlyOnce(".burrow .detail-section h4");
+        assertThat(RenderedCss.withoutMedia(css)).contains(".burrow .detail-section h4");
+    }
+
+    @Test
     void 흐름_번호는_2px_테두리_동그라미이고_단계에는_상자가_없다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         String num = ".detail-flow__num";

@@ -62,6 +62,38 @@ class DayPageTest {
                 .isEqualTo("var(--sky-read)");
     }
 
+    @Test
+    void 땅_띠_아래_간격은_60em_미만_32px_이상_56px이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String strip = ".burrow-head + .scene--strip";
+        assertThat(RenderedCss.resolve(
+                        RenderedCss.declaration(css, strip, "margin-bottom"), RenderedCss.rootVariables(css)))
+                .isEqualTo("32px");
+        assertThat(RenderedCss.declaration(RenderedCss.minWidth(css, "60em"), strip, "margin-bottom"))
+                .isEqualTo("3.5rem");
+        assertThat(RenderedCss.minWidth(css, "40em")).as("40em에서는 바뀌지 않는다").doesNotContain(strip);
+        assertThat(RenderedCss.rule(css, ".digest__body")).doesNotContain("padding:", "padding-block", "padding-top");
+        assertThat(RenderedCss.rule(RenderedCss.minWidth(css, "40em"), ".digest__body"))
+                .doesNotContain("padding:", "padding-block", "padding-top");
+    }
+
+    @Test
+    void 빈손_안내와_소개_행이_없는_날_안내는_40em부터_왼쪽_정렬이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String wide = RenderedCss.minWidth(css, "40em");
+        assertThat(RenderedCss.declaration(css, ".empty-handed", "text-align")).isEqualTo("center");
+        assertThat(RenderedCss.declaration(css, ".empty-handed .seat", "margin"))
+                .isEqualTo("0 auto var(--space-4)");
+        assertThat(RenderedCss.declaration(wide, ".empty-handed", "text-align")).isEqualTo("left");
+        assertThat(RenderedCss.declaration(wide, ".empty-handed .seat", "margin-inline"))
+                .isEqualTo("0");
+        for (String scenario : List.of("empty-handed", "no-rows")) {
+            assertThat(render(scenario).select(".digest__list > .empty-handed > .seat--large"))
+                    .as(scenario)
+                    .hasSize(1);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"full", "small"})
     void 새로_들어온_레포가_2개_이상이면_목차의_줄이_레포와_짝이_맞는다(String scenario) throws Exception {
