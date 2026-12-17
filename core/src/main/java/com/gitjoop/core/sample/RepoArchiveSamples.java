@@ -3,6 +3,7 @@ package com.gitjoop.core.sample;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HighlightSpan;
 import com.gitjoop.core.view.HitView;
@@ -103,6 +104,7 @@ public final class RepoArchiveSamples {
                                         new HighlightSpan("사진", true),
                                         new HighlightSpan(" 보관함이에요.", false)),
                                 "Go",
+                                "go",
                                 "사진·미디어",
                                 "37.0k",
                                 "마지막 소개 2026년 11월 20일",
@@ -124,6 +126,7 @@ public final class RepoArchiveSamples {
                                         new HighlightSpan("백업", true),
                                         new HighlightSpan("해요.", false)),
                                 "TypeScript",
+                                "ts",
                                 "사진·미디어",
                                 "58.1k",
                                 "마지막 소개 2026년 11월 18일",
@@ -212,6 +215,7 @@ public final class RepoArchiveSamples {
                 plain(name),
                 summary == null ? List.of() : plain(summary),
                 language,
+                LanguageTone.of(language),
                 categoryLabel,
                 starsLabel,
                 "마지막 소개 " + lastIntro,

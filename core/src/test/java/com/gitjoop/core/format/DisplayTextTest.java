@@ -6,6 +6,7 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.RankTrend;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Map;
@@ -83,6 +84,16 @@ class DisplayTextTest {
                 .as("W10 소개 이력의 volumeLabel은 둘뿐")
                 .containsExactly("전체 소개", "전체 소개", "짧은 소개", "짧은 소개");
         assertThat(DisplayText.anchorId("owner", "repo-name")).isEqualTo("owner--repo-name");
+    }
+
+    @Test
+    void 날짜_칸의_일과_요일과_달_이름() {
+        LocalDate dec17 = LocalDate.of(2026, 12, 17);
+        assertThat(DisplayText.dayOfMonthLabel(dec17)).isEqualTo("17");
+        assertThat(DisplayText.weekdayLabel(dec17)).isEqualTo("목");
+        assertThat(DisplayText.dayOfMonthLabel(LocalDate.of(2026, 12, 8))).isEqualTo("8");
+        assertThat(DisplayText.monthLabel(YearMonth.of(2026, 12))).isEqualTo("2026년 12월");
+        assertThat(DisplayText.monthLabel(YearMonth.of(2027, 1))).isEqualTo("2027년 1월");
     }
 
     @Test

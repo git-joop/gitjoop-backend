@@ -185,19 +185,23 @@ class ArchiveQueryCostTest {
 
     /** 바뀌기 전 방식: 공개된 날마다 digest 전체를 조립해 목록 한 줄을 만든다. */
     private List<ArchiveItemView> legacyArchive() {
-        return em
-                .createQuery(
+        List<DailyRun> runs = em.createQuery(
                         "select r from DailyRun r where r.status = :status order by r.runDate desc", DailyRun.class)
                 .setParameter("status", DailyRunStatus.SENT)
-                .getResultList()
-                .stream()
+                .getResultList();
+        LocalDate latest = runs.getFirst().getRunDate();
+        return runs.stream()
                 .map(digests::build)
                 .map(d -> new ArchiveItemView(
                         d.date(),
                         d.dateLabel(),
                         "/archive/" + d.date(),
+                        DisplayText.dayOfMonthLabel(d.date()),
+                        DisplayText.weekdayLabel(d.date()),
+                        d.date().equals(latest),
                         d.preheader(),
-                        DisplayText.archiveCountLabel(d.newCount())))
+                        DisplayText.archiveCountLabel(d.newCount()),
+                        d.newCount() > 0))
                 .toList();
     }
 
@@ -244,6 +248,16 @@ class ArchiveQueryCostTest {
 
         assertThat(fewDays).isLessThanOrEqualTo(3);
         assertThat(manyDays).isLessThanOrEqualTo(3).isEqualTo(fewDays);
+    }
+
+    @Test
+    void 달로_묶은_목록도_집계_조회_1개로_만든다() {
+        publicDays(40);
+        Statistics stats = statistics();
+
+        assertThat(service.archive().months()).hasSize(2);
+
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
     }
 
     @Test
