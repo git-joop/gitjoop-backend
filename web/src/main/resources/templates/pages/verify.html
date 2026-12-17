@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill">
+        <div class="wrap hill__copy">
             <h1>구독을 확인해 주세요</h1>
-            <p>아래 버튼을 누르면 구독이 완료돼요.</p>
-            <form method="post" th:action="@{/subscribe/verify}">
-                <input type="hidden" name="token" th:value="${token}">
-                <button class="button" type="submit">구독 확인</button>
-            </form>
-        </section>
-    </div>
+            <p class="hill__text">아래 버튼을 누르면 구독이 완료돼요.</p>
+            <div class="hill__actions">
+                <form method="post" th:action="@{/subscribe/verify}">
+                    <input type="hidden" name="token" th:value="${token}">
+                    <button class="button" type="submit">구독 확인</button>
+                </form>
+            </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill('star')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

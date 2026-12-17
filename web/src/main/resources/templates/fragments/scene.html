@@ -19,5 +19,22 @@
         <img class="scene__img" th:src="@{/brand/svg/scene-strip-mobile.svg}" alt="" width="360" height="66">
     </picture>
 </div>
+
+<div class="scene scene--hill" th:fragment="hill(item)" th:classappend="|scene--hill-${item}|" aria-hidden="true">
+    <picture th:replace="~{fragments/scene :: hill-picture('')}"></picture>
+    <img class="scene__item" th:src="@{|/brand/svg/scene-${item}.svg|}" alt="">
+</div>
+
+<div class="scene scene--hill" th:fragment="hill-mole(file, variant)" th:classappend="|scene--hill-${file}|" aria-hidden="true">
+    <picture th:replace="~{fragments/scene :: hill-picture(${variant})}"></picture>
+    <img th:replace="~{fragments/mascot :: mole(${file})}">
+</div>
+
+<picture th:fragment="hill-picture(variant)">
+    <source media="(prefers-color-scheme: dark) and (min-width: 40em)" th:srcset="@{|/brand/svg/scene-hill-desktop${variant}-dark.svg|}" width="1280" height="460">
+    <source media="(prefers-color-scheme: dark)" th:srcset="@{|/brand/svg/scene-hill-mobile${variant}-dark.svg|}" width="360" height="250">
+    <source media="(min-width: 40em)" th:srcset="@{|/brand/svg/scene-hill-desktop${variant}.svg|}" width="1280" height="460">
+    <img class="scene__img" th:src="@{|/brand/svg/scene-hill-mobile${variant}.svg|}" alt="" width="360" height="250">
+</picture>
 </body>
 </html>

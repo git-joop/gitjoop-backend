@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill">
+        <div class="wrap hill__copy">
             <h1>링크가 만료됐어요</h1>
-            <p>인증 링크는 24시간 동안만 쓸 수 있어요. 새 링크를 받은 경우 이전 링크는 쓸 수 없어요. 다시 신청해 주세요.</p>
-            <a class="button" th:href="@{/subscribe}">다시 신청하기</a>
-        </section>
-    </div>
+            <p class="hill__text">인증 링크는 24시간 동안만 쓸 수 있어요. 새 링크를 받은 경우 이전 링크는 쓸 수 없어요. 다시 신청해 주세요.</p>
+            <div class="hill__actions">
+                <a class="button" th:href="@{/subscribe}">다시 신청하기</a>
+            </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill('letter')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

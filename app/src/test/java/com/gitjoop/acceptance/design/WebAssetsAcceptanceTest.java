@@ -26,8 +26,23 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
     private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
 
     /** 땅굴 디자인으로 옮긴 화면(gitjoop-docs#311). 화면을 옮기는 티켓이 자기 화면을 더한다. */
-    private static final List<String> BURROW_SCREENS =
-            List.of("W1 첫 화면", "W8 날짜별 목록", "W9 날짜별 상세", "W10 레포 상세", "W11 개인정보 처리방침", "W13 레포 아카이브");
+    private static final List<String> BURROW_SCREENS = List.of(
+            "W1 첫 화면",
+            "W2 구독 페이지",
+            "W2 구독 페이지 (오류)",
+            "W3 신청 결과 안내",
+            "W4a 구독 확인",
+            "W4 인증 완료",
+            "W5 인증 만료·무효",
+            "W6 수신 거부 확인",
+            "W7 수신 거부 완료",
+            "W8 날짜별 목록",
+            "W9 날짜별 상세",
+            "W10 레포 상세",
+            "W11 개인정보 처리방침",
+            "W12 찾을 수 없음",
+            "W13 레포 아카이브",
+            "500 서버 오류");
 
     /** DESIGN.md §3.3 서버에 올린 글꼴 파일. */
     private static final List<String> FONTS = List.of(

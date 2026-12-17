@@ -49,16 +49,42 @@ class BrandAssetsTest {
             "mole-11-confused",
             "mole-12-empty");
 
-    /** 땅굴 장면·땅 띠 SVG 8개와 gitjoop-docs {@code planning/brand/scene/} 원본(커밋 {@code 3baeed2})의 SHA-256 (FE-037, DEC-44). */
-    static final Map<String, String> SCENES = Map.of(
-            "scene-burrow-desktop.svg", "fff1681f16a15f91a22e1202a458169240a449e13e5877dddd08e8282dafb580",
-            "scene-burrow-desktop-dark.svg", "a07db0f27e0df3cd853ee3e292f0014b8e72913eb8893e143797a34a31fbeeb9",
-            "scene-burrow-mobile.svg", "e14ffd7d0ee36bc8e0e29177be14983bb21b5835f9d2bad745a44419a6866560",
-            "scene-burrow-mobile-dark.svg", "6ad86df6b56da43199c7629a57ff891cd0f5084ebe256f6ddbeba99a79a3eb81",
-            "scene-strip-desktop.svg", "5587bae48288595f65bece64fb48559f675e3f81ffb9a594d7dfd354d081cb94",
-            "scene-strip-desktop-dark.svg", "efa20a554dc1629fc8e9c415c8372d7d624fe5b790ed7b224a6b1e2f717fae04",
-            "scene-strip-mobile.svg", "eb27be6263445c18940441e8d1680a296fe93de7ec09a24dd957489a6354b134",
-            "scene-strip-mobile-dark.svg", "cd3bca9985c377988414fde91646533c6befbcb42b665de8e942045307caf61c");
+    /**
+     * 땅굴 장면·땅 띠 SVG 8개(FE-037, 커밋 {@code 3baeed2})와 언덕 8개·편지·별 3개(FE-042), gitjoop-docs {@code planning/brand/scene/}
+     * 원본의 SHA-256 (DEC-44).
+     */
+    static final Map<String, String> SCENES = Map.ofEntries(
+            Map.entry("scene-burrow-desktop.svg", "fff1681f16a15f91a22e1202a458169240a449e13e5877dddd08e8282dafb580"),
+            Map.entry(
+                    "scene-burrow-desktop-dark.svg",
+                    "a07db0f27e0df3cd853ee3e292f0014b8e72913eb8893e143797a34a31fbeeb9"),
+            Map.entry("scene-burrow-mobile.svg", "e14ffd7d0ee36bc8e0e29177be14983bb21b5835f9d2bad745a44419a6866560"),
+            Map.entry(
+                    "scene-burrow-mobile-dark.svg", "6ad86df6b56da43199c7629a57ff891cd0f5084ebe256f6ddbeba99a79a3eb81"),
+            Map.entry("scene-strip-desktop.svg", "5587bae48288595f65bece64fb48559f675e3f81ffb9a594d7dfd354d081cb94"),
+            Map.entry(
+                    "scene-strip-desktop-dark.svg", "efa20a554dc1629fc8e9c415c8372d7d624fe5b790ed7b224a6b1e2f717fae04"),
+            Map.entry("scene-strip-mobile.svg", "eb27be6263445c18940441e8d1680a296fe93de7ec09a24dd957489a6354b134"),
+            Map.entry(
+                    "scene-strip-mobile-dark.svg", "cd3bca9985c377988414fde91646533c6befbcb42b665de8e942045307caf61c"),
+            Map.entry(
+                    "scene-hill-desktop-dark.svg", "7136845321c2ba478bad494e776d8e52c4c1fc2db607cb9379bee253aac830fb"),
+            Map.entry(
+                    "scene-hill-desktop-empty-dark.svg",
+                    "b1c52014fa6ec302735218e86106ceb7d235b811088bd50d38eedba05f38a471"),
+            Map.entry(
+                    "scene-hill-desktop-empty.svg", "b603409c2509e91851f4917253a899a6527e75c05196be2643cc7d39ce2028c6"),
+            Map.entry("scene-hill-desktop.svg", "1621e0b4b0b98769cd4b6c2bf04e7fc0984469ef2ef4bc496d256f003023a520"),
+            Map.entry("scene-hill-mobile-dark.svg", "142ff5aff02858bc1551e6b53058199b2bc42ddd5f0a647b2e66844d1073f502"),
+            Map.entry(
+                    "scene-hill-mobile-empty-dark.svg",
+                    "c1148e26b4f704cd3998e95c17f0b01d0cce074cc81bcc787967f7c8fab23241"),
+            Map.entry(
+                    "scene-hill-mobile-empty.svg", "785fa3a08ce9b251fd88e34d84d6ff9f6226cf3c2a4e90b93a6519010499c64b"),
+            Map.entry("scene-hill-mobile.svg", "7afaf7de4b35f1a3df69502c95bb08a1aab4808830db7e14ad07ce1556c0ae90"),
+            Map.entry("scene-letter.svg", "85b6440b5e9669a589806f80fec866c634222d28954d2727f39c2deea0110c65"),
+            Map.entry("scene-letter-star.svg", "33de35a9bccb365f5dfadf50e3db7288bf298918b54fb09a9024cdaa29679cc8"),
+            Map.entry("scene-star.svg", "43d0f58d223ca51bcbed6b1c848077606542c66a8275072c9f52a4211cf10aa7"));
 
     /** 메일 머리 땅굴 그림 (FE-037, DESIGN.md §8.1). */
     static final List<String> MAIL_SCENES =
@@ -67,7 +93,7 @@ class BrandAssetsTest {
     /** 정기·환영 메일의 빈손 그림: 위쪽 투명한 부분을 잘라 낸 파일 (FE-043, DESIGN.md §5.1). */
     static final String EMPTY_WIDE = "mole-12-empty-wide.png";
 
-    /** 웹 SVG 19개: 자리마다 하나, 가로형 로고와 어두운 화면 로고, 장면·땅 띠 8개 (FE-029, DEC-33, FE-037). */
+    /** 웹 SVG 30개: 자리마다 하나, 가로형 로고와 어두운 화면 로고, 장면·땅 띠 8개, 언덕과 굴 안 그림 11개 (FE-029, DEC-33, FE-037, FE-042). */
     static final List<String> SVG_FILES = Stream.of(
                     Stream.of("logo-horizontal.svg", "logo-horizontal-dark.svg"),
                     SLOTS.stream().map(s -> s + ".svg"),
@@ -123,8 +149,8 @@ class BrandAssetsTest {
     }
 
     @Test
-    void brand_폴더에는_SVG_19개와_PNG_38개만_있다() throws IOException {
-        assertThat(SVG_FILES).hasSize(19);
+    void brand_폴더에는_SVG_30개와_PNG_38개만_있다() throws IOException {
+        assertThat(SVG_FILES).hasSize(30);
         assertThat(PNG_FILES).hasSize(38).noneMatch(f -> f.matches("mole-0[567].*"));
         assertThat(fileNames(BRAND)).containsExactly("png", "svg");
         assertThat(fileNames(BRAND.resolve("svg"))).containsExactlyElementsOf(SVG_FILES);
@@ -253,7 +279,7 @@ class BrandAssetsTest {
         }
     }
 
-    /** FE-037: 장면·땅 띠 SVG는 기획 원본과 바이트까지 같다(DESIGN.md §11.3). */
+    /** FE-037·FE-042: 장면·땅 띠·언덕·굴 안 그림 SVG는 기획 원본과 바이트까지 같다(DESIGN.md §11.3·§11.8). */
     @Test
     void 장면_SVG는_기획_원본과_바이트까지_같다() throws Exception {
         for (Map.Entry<String, String> scene : SCENES.entrySet()) {

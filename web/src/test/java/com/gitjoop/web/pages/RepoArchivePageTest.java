@@ -380,6 +380,13 @@ class RepoArchivePageTest {
         String wide = RenderedCss.minWidth(css, "40em");
         assertThat(RenderedCss.declaration(wide, ".archive-search", "grid-template-columns"))
                 .isEqualTo("minmax(0, 1fr) 10rem 10rem 5rem");
+        assertThat(RenderedCss.declaration(wide, """
+                        .archive-search__input,
+                        .archive-search__select,
+                        .archive-search__select + .archive-search__select,
+                        .archive-search .button""", "grid-area"))
+                .as("40em 이상은 태그 순서대로 한 줄")
+                .isEqualTo("auto");
         assertThat(css).doesNotContainPattern("\\.archive-search[^{]*\\{[^}]*\\border:\\s*-?\\d+;");
     }
 
@@ -472,5 +479,8 @@ class RepoArchivePageTest {
         assertThat(img.hasAttr("alt")).isTrue();
         assertThat(img.attr("alt")).isEmpty();
         assertThat(doc.select("main .empty-state a.button")).hasSize(scenario.equals("empty-archive") ? 1 : 0);
+        assertThat(RenderedCss.rule(RenderedCss.publicPage(mvc), ".archive-results .seat--wide .seat__img"))
+                .as("결과 없음의 빈손 그림은 아래 16:9만 보인다")
+                .contains("aspect-ratio: 16 / 9;", "object-fit: cover;", "object-position: bottom;");
     }
 }

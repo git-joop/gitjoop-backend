@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill">
+        <div class="wrap hill__copy">
             <h1>수신 거부가 완료됐어요</h1>
-            <p>이메일 주소를 삭제했어요. 그동안 함께해 주셔서 고마워요.</p>
-            <p><a class="button" th:href="@{/subscribe}">다시 구독하기</a></p>
-            <p><a th:href="@{/archive/dates}">지난 메일 보기</a></p>
-        </section>
-    </div>
+            <p class="hill__text">이메일 주소를 삭제했어요. 그동안 함께해 주셔서 고마워요.</p>
+            <div class="hill__actions">
+                <a class="button" th:href="@{/subscribe}">다시 구독하기</a>
+                <a class="hill__link" th:href="@{/archive/dates}">지난 메일 보기</a>
+            </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill('star')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
