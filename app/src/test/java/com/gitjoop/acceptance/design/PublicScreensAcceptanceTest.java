@@ -8,6 +8,7 @@ import com.gitjoop.acceptance.support.MailLinks;
 import jakarta.servlet.RequestDispatcher;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -84,6 +85,29 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
         soft.assertAll();
     }
 
+    @Test
+    @DisplayName("TE-028 (F-043, DEC-33): 모든 공개 화면이 부르는 그림 주소(밝은·어두운 화면, 넓은·좁은 화면)는 모두 200이고 그림이다")
+    void everyImageAddressIsServed() throws Exception {
+        Map<String, String> addresses = new LinkedHashMap<>();
+        publicScreens().forEach((name, page) -> {
+            List<String> images = imageAddresses(page);
+            assertThat(images).as("%s 그림 주소", name).isNotEmpty();
+            images.forEach(address -> addresses.putIfAbsent(address, name));
+        });
+
+        SoftAssertions soft = new SoftAssertions();
+        for (Map.Entry<String, String> image : addresses.entrySet()) {
+            Page file = open(image.getKey());
+            soft.assertThat(file.status())
+                    .as("GET %s (%s)", image.getKey(), image.getValue())
+                    .isEqualTo(200);
+            soft.assertThat(file.contentType())
+                    .as("%s 형식 (%s)", image.getKey(), image.getValue())
+                    .startsWith("image/");
+        }
+        soft.assertAll();
+    }
+
     // ── 도우미 ──────────────────────────────────────────────────
 
     /** 공개 화면 전부. 이름은 {@link WebAssetsAcceptanceTest}와 같고, 같은 템플릿의 다른 상태는 괄호로 나눈다. */
@@ -114,6 +138,7 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
         screens.put("W11 개인정보 처리방침", open("/privacy"));
         screens.put("W12 찾을 수 없음", open("/archive/2020-01-01"));
         screens.put("W13 레포 아카이브", open("/archive"));
+        screens.put("W13 레포 아카이브 (결과 없음)", open("/archive?q=zzz-no-such-repo"));
         screens.put(
                 "500 서버 오류",
                 perform(get("/error")
@@ -134,6 +159,14 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
                     .forEach(file -> names.add(folder + "/" + file.substring(0, file.length() - ".html".length())));
         }
         return names;
+    }
+
+    private static List<String> imageAddresses(Page page) {
+        List<String> addresses = new ArrayList<>(page.doc().select("img").eachAttr("src"));
+        addresses.addAll(page.doc().select("source").eachAttr("srcset"));
+        addresses.addAll(
+                page.doc().select("link[rel=icon], link[rel=apple-touch-icon]").eachAttr("href"));
+        return addresses;
     }
 
     private static List<String> links(Elements roots) {

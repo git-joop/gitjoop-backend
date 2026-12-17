@@ -186,8 +186,10 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
     private static final List<String[]> BURROW_PAIRS = List.of(
             new String[] {"page", "ink"},
             new String[] {"error", "page"},
+            new String[] {"error", "sky-top"},
             new String[] {"error", "sky-mid"},
             new String[] {"error", "sky-low"},
+            new String[] {"error", "sky-read"},
             new String[] {"error", "close"},
             new String[] {"up", "page"},
             new String[] {"down", "page"},
