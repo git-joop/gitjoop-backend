@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/** BE-071 수용 기준: 레포 아카이브 표시 문구(04-ui-design.md §5.2·§8.3)와 타일 색(02-architecture.md §6.7). */
+/** BE-071 수용 기준: 레포 아카이브 표시 문구(04-ui-design.md §5.2·§8.3)와 글자 타일(02-architecture.md §6.7). */
 class DisplayTextArchiveTest {
 
     @Test
@@ -29,28 +29,15 @@ class DisplayTextArchiveTest {
                 .containsExactly("ai-llm", "docs", "media", "dev-tools", "automation", "security", "collab", "other");
     }
 
-    /** 02 §6.7: owner 소문자의 각 글자 c에 대해 h = h × 31 + c(32비트 부호 없음), mod 4 + 1. */
-    private static int expectedTone(String owner) {
-        long h = 0;
-        for (char c : owner.toLowerCase(Locale.ROOT).toCharArray()) {
-            h = (h * 31 + c) & 0xFFFF_FFFFL;
-        }
-        return (int) (h % 4) + 1;
-    }
-
     @Test
-    void 타일은_owner_첫_글자_대문자와_해시_색이다() {
+    void 타일은_owner_첫_글자_대문자다() {
         for (String owner : new String[] {"octo", "Octo", "browser-use", "a", "z", "microsoft", "vercel", "x-y_z.9"}) {
-            TileView tile = DisplayText.tile(owner);
-            assertThat(tile.tone()).as(owner).isEqualTo(expectedTone(owner)).isBetween(1, 4);
-            assertThat(tile.letter()).as(owner).isEqualTo(owner.substring(0, 1).toUpperCase(Locale.ROOT));
+            assertThat(DisplayText.tile(owner).letter())
+                    .as(owner)
+                    .isEqualTo(owner.substring(0, 1).toUpperCase(Locale.ROOT));
         }
-        assertThat(DisplayText.tile("octo")).isEqualTo(new TileView("O", 4));
+        assertThat(DisplayText.tile("octo")).isEqualTo(new TileView("O"));
         assertThat(DisplayText.tile("Octo")).isEqualTo(DisplayText.tile("octo"));
-        assertThat(DisplayText.tile("a")).isEqualTo(new TileView("A", 2));
-        assertThat(DisplayText.tile("microsoft").tone()).as("32비트를 넘는 이름").isEqualTo(expectedTone("microsoft"));
-        assertThat(Arrays.stream(new String[] {"a", "b", "c", "d"})
-                        .map(o -> DisplayText.tile(o).tone()))
-                .containsExactlyInAnyOrder(1, 2, 3, 4);
+        assertThat(DisplayText.tile("a")).isEqualTo(new TileView("A"));
     }
 }

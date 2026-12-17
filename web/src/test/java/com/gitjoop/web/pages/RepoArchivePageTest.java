@@ -35,7 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-017 수용 기준: W13 레포 아카이브 화면(04 §7.9·§8.3), W8 날짜별 소개 상자(04 §7.5), 머리·꼬리의 두 갈래 링크(04 §7.0). JS 없는 길만 본다
+ * FE-017·FE-041 수용 기준: W13 레포 아카이브 화면(04 §7.9·§8.3, DESIGN §11.7), W8 날짜별 소개 상자(04 §7.5), 머리·꼬리의 두 갈래 링크(04 §7.0). JS 없는 길만 본다
  * (03 §2 ①). 칩·페이지 주소가 다른 매개변수를 유지하는 규칙 자체는 core {@code RepoArchiveQueryTest}가 본다.
  */
 @WebSliceTest
@@ -84,7 +84,7 @@ class RepoArchivePageTest {
                         new OptionView("name", "이름순", false)),
                 List.of(new RepoRowView(
                         "/repos/pdfmaker/paperkit",
-                        new TileView("P", 2),
+                        new TileView("P"),
                         List.of(new HighlightSpan("pdf", true), new HighlightSpan("maker", false)),
                         List.of(new HighlightSpan("paperkit", false)),
                         List.of(
@@ -152,7 +152,10 @@ class RepoArchivePageTest {
         assertThat(doc.select("form[data-archive-form] input[type=hidden][name=cat]")
                         .attr("value"))
                 .isEmpty();
-        assertThat(doc.select(".pager .pager__item--off").text()).isEqualTo("←");
+        Element off = doc.selectFirst(".pager .pager__item--off");
+        assertThat(off.tagName()).isEqualTo("span");
+        assertThat(off.attr("aria-hidden")).isEqualTo("true");
+        assertThat(off.hasClass("pager__item--prev")).isTrue();
         assertThat(doc.select(".pager a[aria-label=다음 페이지]").attr("href")).isEqualTo("/archive?page=2");
     }
 
@@ -164,16 +167,16 @@ class RepoArchivePageTest {
         assertThat(row).isNotNull();
         assertThat(row.selectFirst("a").attr("href")).isEqualTo("/repos/pdfmaker/paperkit");
         assertThat(row.select(".repo-row__owner mark").eachText()).containsExactly("pdf");
-        assertThat(row.select(".repo-row__owner").text()).isEqualTo("pdfmaker /");
+        assertThat(row.select(".repo-row__owner").text()).isEqualTo("pdfmaker/");
         assertThat(row.select(".repo-row__summary mark").eachText()).containsExactly("PDF");
         assertThat(row.select(".repo-row__summary").text()).isEqualTo("마크다운을 PDF로");
         assertThat(row.select(".repo-row__hit-label").text()).isEqualTo("주요 기능");
         assertThat(row.select(".repo-row__hit mark").eachText()).containsExactly("<b>PDF</b>");
         assertThat(row.select(".repo-row__hit b")).isEmpty();
-        assertThat(row.select(".tile.tile--2[aria-hidden=true]").text()).isEqualTo("P");
-        assertThat(row.select(".repo-row__stars").text()).isEqualTo("★ 5,678");
+        assertThat(row.select(".tile[aria-hidden=true]").text()).isEqualTo("P");
+        assertThat(row.select(".repo-row__stars").text()).isEqualTo("5,678");
         assertThat(row.select(".repo-row__meta > span").eachText())
-                .containsExactly("Go", "문서·글", "마지막 소개 2026년 11월 24일");
+                .containsExactly("5,678", "Go", "문서·글", "마지막 소개 2026년 11월 24일");
     }
 
     @Test
@@ -211,7 +214,7 @@ class RepoArchivePageTest {
         assertThat(doc.select("main h1 + p").text()).isEqualTo("메일로 소개한 GitHub 레포를 레포마다 한 장씩 정리했어요.");
         Element box = doc.selectFirst("main .archive-box");
         assertThat(box).isNotNull();
-        assertThat(box.text()).isEqualTo("그날 메일에서 소개한 내용을 다시 보고 싶다면 날짜별 소개 보기 →");
+        assertThat(box.text()).isEqualTo("그날 메일에서 소개한 내용을 다시 보고 싶다면 날짜별 소개 보기");
         assertThat(box.select("a").attr("href")).isEqualTo("/archive/dates");
         assertThat(doc.select("script")).hasSize(1);
         assertThat(doc.select("script").attr("src")).isEqualTo("/js/archive.js");
@@ -291,20 +294,18 @@ class RepoArchivePageTest {
         assertThat(sort.attr("data-archive-default")).isEqualTo("recent");
     }
 
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({"/archive, repo-row__meta, '> *'"})
-    void 작은_글자_줄의_점은_앞_칸_끝의_after이고_칸은_끊지_않는다(String path, String meta, String unbroken) throws Exception {
-        given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(chosen());
-        String html = mvc.perform(get(path)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        String css = RenderedCss.withoutComments(RenderedCss.linked(mvc, html, UnaryOperator.identity()));
+    @Test
+    void 작은_글자_줄은_칸_사이를_띄우고_가운뎃점이_없으며_칸은_끊지_않는다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
 
-        assertThat(RenderedCss.declaration(css, "." + meta + " > :not(:last-child)::after", "content"))
-                .isEqualTo("\"·\"");
-        assertThat(RenderedCss.declaration(css, "." + meta + " > :not(:last-child)::after", "left"))
-                .isEqualTo("100%");
-        assertThat(RenderedCss.declaration(css, "." + meta + " " + unbroken, "white-space"))
+        assertThat(RenderedCss.rule(css, ".repo-meta"))
+                .contains("flex-wrap: wrap;", "gap: 0 var(--space-4);", "color: var(--text-soft);");
+        assertThat(RenderedCss.declaration(css, ".repo-meta__item", "white-space"))
                 .isEqualTo("nowrap");
-        assertThat(css).doesNotContainPattern("\\." + meta + "[^{]*::before\\s*\\{[^}]*content:\\s*\"·\"");
+        assertThat(render(chosen()).select(".repo-row__meta > span"))
+                .hasSize(4)
+                .allSatisfy(item -> assertThat(item.hasClass("repo-meta__item")).isTrue());
+        assertThat(css).doesNotContainPattern("\\.repo-(row__)?meta[^{]*::(before|after)");
     }
 
     @Test
@@ -334,14 +335,142 @@ class RepoArchivePageTest {
     }
 
     @Test
-    void 분류_칩은_pill_강조는_mark_모서리이고_값은_DESIGN_md_rounded와_같다() throws Exception {
+    void 분류_칩은_md_강조는_mark_모서리이고_값은_DESIGN_md_rounded와_같다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
 
         assertThat(RenderedCss.rootVariables(css))
-                .containsEntry("--radius-pill", "999px")
+                .containsEntry("--radius-md", "12px")
                 .containsEntry("--radius-mark", "2px");
-        assertThat(RenderedCss.declaration(css, ".chip", "border-radius")).isEqualTo("var(--radius-pill)");
+        assertThat(RenderedCss.declaration(css, ".chip", "border-radius")).isEqualTo("var(--radius-md)");
         assertThat(RenderedCss.declaration(css, "mark", "border-radius")).isEqualTo("var(--radius-mark)");
         assertThat(RenderedCss.declaration(css, "mark", "background")).isEqualTo("var(--mark)");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"repos", "search", "empty-result", "empty-archive", "no-description"})
+    void FE_041_땅굴_머리_띠에_폼이_있고_땅_띠_뒤에_본문이_오며_링크_글에_화살표가_없다(String scenario) throws Exception {
+        Document doc = render(samples.repoArchive(scenario));
+
+        assertThat(doc.body().classNames()).containsExactly("burrow", "burrow--read");
+        assertThat(doc.select("main form")).hasSize(scenario.equals("empty-archive") ? 0 : 1);
+        assertThat(doc.select("main form"))
+                .allSatisfy(form -> assertThat(form.closest(".burrow-head")).isNotNull());
+        assertThat(doc.select("main > .burrow-head + .scene--strip + .wrap > .archive-body:only-child"))
+                .hasSize(1);
+        assertThat(doc.select(".list-column")).isEmpty();
+        assertThat(doc.select("a").eachText())
+                .allSatisfy(text -> assertThat(text).doesNotContain("→", "←", "↗"));
+        assertThat(doc.select("main").text()).doesNotContain("★", "null");
+    }
+
+    @Test
+    void 폼은_검색칸_언어_정렬_찾기_순서이고_좁은_화면의_두_줄은_그리드_자리로만_만든다() throws Exception {
+        assertThat(render(chosen()).select("form[data-archive-form] > :not([type=hidden])").stream()
+                        .map(e -> e.tagName() + e.attr("name")))
+                .containsExactly("inputq", "selectlang", "selectsort", "button");
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.declaration(css, ".archive-search", "grid-template-columns"))
+                .isEqualTo("calc(50% - var(--space-1)) minmax(0, 1fr) 4rem");
+        assertThat(RenderedCss.declaration(css, ".archive-search__input", "grid-area"))
+                .isEqualTo("1 / 1 / auto / span 2");
+        assertThat(RenderedCss.declaration(css, ".archive-search .button", "grid-area"))
+                .isEqualTo("1 / 3");
+        assertThat(RenderedCss.declaration(css, ".archive-search__input", "text-overflow"))
+                .isEqualTo("ellipsis");
+        String wide = RenderedCss.minWidth(css, "40em");
+        assertThat(RenderedCss.declaration(wide, ".archive-search", "grid-template-columns"))
+                .isEqualTo("minmax(0, 1fr) 10rem 10rem 5rem");
+        assertThat(css).doesNotContainPattern("\\.archive-search[^{]*\\{[^}]*\\border:\\s*-?\\d+;");
+    }
+
+    @Test
+    void 레포_줄의_없는_값은_칸과_점이_없다() throws Exception {
+        RepoRowView row = chosen().rows().getFirst();
+        RepoRowView bare = new RepoRowView(
+                row.pageUrl(),
+                row.tile(),
+                row.owner(),
+                row.name(),
+                List.of(),
+                null,
+                null,
+                null,
+                null,
+                row.lastIntroLabel(),
+                null);
+        RepoArchiveView view = chosen();
+        Document doc = render(new RepoArchiveView(
+                view.countLabel(),
+                view.query(),
+                view.language(),
+                view.sort(),
+                view.category(),
+                view.categories(),
+                view.languages(),
+                view.sorts(),
+                List.of(row, bare),
+                null,
+                false,
+                false,
+                view.datesUrl()));
+
+        Element full = doc.select(".repo-row").get(0);
+        assertThat(full.select(".repo-row__stars > svg.icon--star[aria-hidden=true]"))
+                .hasSize(1);
+        assertThat(full.select(".lang-dot").attr("class")).isEqualTo("lang-dot lang-dot--go");
+        Element empty = doc.select(".repo-row").get(1);
+        assertThat(empty.select(".repo-row__meta > span").eachText()).containsExactly("마지막 소개 2026년 11월 24일");
+        assertThat(empty.select("svg, .lang-dot, .repo-row__summary, .repo-row__hit"))
+                .isEmpty();
+        assertThat(doc.select(".pager")).isEmpty();
+    }
+
+    @Test
+    void 첫_글자_칸은_색이_하나이고_고른_분류와_지금_쪽만_짙다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(render(samples.repoArchive("repos")).select(".repo-row .tile"))
+                .isNotEmpty()
+                .allSatisfy(tile -> assertThat(tile.classNames()).containsExactly("tile"));
+        assertThat(RenderedCss.rule(css, ".tile"))
+                .contains(
+                        "background: var(--seat);",
+                        "color: var(--on-paper);",
+                        "border-radius: var(--radius-seat);",
+                        "font-weight: 700;");
+        assertThat(css).doesNotContain("var(--tile-", "var(--on-tile-");
+        assertThat(RenderedCss.declaration(css, ".chip", "background")).isEqualTo("var(--story)");
+        assertThat(RenderedCss.rule(css, ".pager__item")).doesNotContain("background");
+        for (String current : List.of(".chip[aria-current=\"true\"]", ".pager__item[aria-current=\"page\"]")) {
+            assertThat(RenderedCss.rule(css, current)).contains("background: var(--ink);", "color: var(--page);");
+        }
+    }
+
+    @Test
+    void 페이지_이동의_앞뒤는_20px_꺾쇠이고_낭독_이름이_있다() throws Exception {
+        Document doc = render(chosen());
+        assertThat(doc.select(".pager a:has(> svg.icon--chevron[aria-hidden=true])")
+                        .eachAttr("aria-label"))
+                .containsExactly("이전 페이지", "다음 페이지");
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.rule(css, ".pager .icon"))
+                .contains("width: 20px;", "height: 20px;", "stroke-width: 2.4;");
+        assertThat(RenderedCss.declaration(css, ".pager__item--prev .icon", "transform"))
+                .isEqualTo("rotate(90deg)");
+        assertThat(RenderedCss.declaration(css, ".pager__item--next .icon", "transform"))
+                .isEqualTo("rotate(-90deg)");
+        assertThat(RenderedCss.declaration(css, ".pager__item--off", "color"))
+                .isEqualTo("color-mix(in srgb, var(--text-soft) 45%, transparent)");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"empty-result, mole-12-empty", "empty-archive, mole-04-sleepy"})
+    void 빈_상태는_넓은_줍더지_칸_위의_꾸밈_그림이다(String scenario, String mole) throws Exception {
+        Document doc = render(samples.repoArchive(scenario));
+        Element img = doc.selectFirst("main .empty-state > .seat.seat--wide:first-child > img");
+        assertThat(img).isNotNull();
+        assertThat(img.attr("src")).isEqualTo("/brand/svg/" + mole + ".svg");
+        assertThat(img.hasAttr("alt")).isTrue();
+        assertThat(img.attr("alt")).isEmpty();
+        assertThat(doc.select("main .empty-state a.button")).hasSize(scenario.equals("empty-archive") ? 1 : 0);
     }
 }

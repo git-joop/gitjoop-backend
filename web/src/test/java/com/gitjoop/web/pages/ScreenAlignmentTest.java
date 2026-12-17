@@ -155,13 +155,15 @@ class ScreenAlignmentTest {
     @Test
     void 스타_수와_개수는_본문_글꼴에_tabular_nums이고_땅굴_화면의_순위_숫자도_본문_글꼴이다() throws Exception {
         String css = css();
-        for (String selector :
-                List.of(".repo-row__stars", ".chip__count", ".archive-results__count", ".info-list dd", ".tnum")) {
+        for (String selector : List.of(".repo-row__stars", ".chip__count", ".info-list dd", ".tnum")) {
             assertThat(RenderedCss.rule(css, selector)).as(selector).doesNotContain("font-family");
             assertThat(RenderedCss.declaration(css, selector, "font-variant-numeric"))
                     .as(selector)
                     .isEqualTo("tabular-nums");
         }
+        assertThat(RenderedCss.rule(css, ".archive-results__count"))
+                .as("W13 결과 수는 card-h2")
+                .contains("font-family: var(--font-display);", "font-variant-numeric: tabular-nums;");
         Document repo = render("repo", "repo");
         assertThat(repo.select("dl.info-list .num")).isEmpty();
         Element chip = render("archive-detail", "full").selectFirst(".rank-chip__num");

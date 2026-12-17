@@ -137,15 +137,9 @@ public final class DisplayText {
     }
 
     public static TileView tile(String owner) {
-        String lower = owner.toLowerCase(Locale.ROOT);
-        int h = 0;
-        for (int i = 0; i < lower.length(); i++) {
-            h = h * 31 + lower.charAt(i);
-        }
-        int tone = (int) (Integer.toUnsignedLong(h) % 4) + 1;
         String letter =
                 owner.isEmpty() ? "" : new String(Character.toChars(owner.codePointAt(0))).toUpperCase(Locale.ROOT);
-        return new TileView(letter, tone);
+        return new TileView(letter);
     }
 
     public static String volumeLabel(IntroVolume volume) {
