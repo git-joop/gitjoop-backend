@@ -64,6 +64,9 @@ class BrandAssetsTest {
     static final List<String> MAIL_SCENES =
             List.of("scene-mail-basic.png", "scene-mail-cheering.png", "scene-mail-sleepy.png");
 
+    /** 정기·환영 메일의 빈손 그림: 위쪽 투명한 부분을 잘라 낸 파일 (FE-043, DESIGN.md §5.1). */
+    static final String EMPTY_WIDE = "mole-12-empty-wide.png";
+
     /** 웹 SVG 19개: 자리마다 하나, 가로형 로고와 어두운 화면 로고, 장면·땅 띠 8개 (FE-029, DEC-33, FE-037). */
     static final List<String> SVG_FILES = Stream.of(
                     Stream.of("logo-horizontal.svg", "logo-horizontal-dark.svg"),
@@ -73,7 +76,7 @@ class BrandAssetsTest {
             .sorted()
             .toList();
 
-    /** 메일 PNG 31개(자리마다 3크기, 로고, 땅굴 그림 3개)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로). */
+    /** 메일 PNG 32개(자리마다 3크기, 빈손 가로 그림, 로고, 땅굴 그림 3개)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로). */
     static final List<String> PNG_FILES = Stream.of(
                     Stream.of(
                             "app-icon-192.png",
@@ -82,7 +85,8 @@ class BrandAssetsTest {
                             "favicon-16.png",
                             "favicon-32.png",
                             "favicon-48.png",
-                            "logo-horizontal-2x.png"),
+                            "logo-horizontal-2x.png",
+                            EMPTY_WIDE),
                     SLOTS.stream().flatMap(s -> Stream.of(s + ".png", s + "-160.png", s + "-80.png")),
                     MAIL_SCENES.stream())
             .flatMap(Function.identity())
@@ -119,9 +123,9 @@ class BrandAssetsTest {
     }
 
     @Test
-    void brand_폴더에는_SVG_19개와_PNG_37개만_있다() throws IOException {
+    void brand_폴더에는_SVG_19개와_PNG_38개만_있다() throws IOException {
         assertThat(SVG_FILES).hasSize(19);
-        assertThat(PNG_FILES).hasSize(37).noneMatch(f -> f.matches("mole-0[567].*"));
+        assertThat(PNG_FILES).hasSize(38).noneMatch(f -> f.matches("mole-0[567].*"));
         assertThat(fileNames(BRAND)).containsExactly("png", "svg");
         assertThat(fileNames(BRAND.resolve("svg"))).containsExactlyElementsOf(SVG_FILES);
         assertThat(fileNames(BRAND.resolve("png"))).containsExactlyElementsOf(PNG_FILES);
@@ -232,7 +236,7 @@ class BrandAssetsTest {
                 .isEmpty();
     }
 
-    /** FE-029: 두더지 PNG는 정사각형, -160은 160×160, -80은 80×80, 로고는 210×80, 메일 땅굴 그림은 1280×392다(DESIGN.md §5.1). */
+    /** FE-029: 두더지 PNG는 정사각형, -160은 160×160, -80은 80×80, 로고는 210×80, 빈손 가로 그림은 320×180, 메일 땅굴 그림은 1280×392다(DESIGN.md §5.1). */
     @Test
     void PNG_크기() throws IOException {
         for (String slot : SLOTS) {
@@ -243,6 +247,7 @@ class BrandAssetsTest {
             assertSize(slot + "-80.png", 80, 80);
         }
         assertSize("logo-horizontal-2x.png", 210, 80);
+        assertSize(EMPTY_WIDE, 320, 180);
         for (String scene : MAIL_SCENES) {
             assertSize(scene, 1280, 392);
         }

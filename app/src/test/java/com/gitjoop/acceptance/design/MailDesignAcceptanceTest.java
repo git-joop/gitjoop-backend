@@ -204,14 +204,14 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
     // ── 도우미 ──────────────────────────────────────────────────
 
     /**
-     * FE-039 땅굴 (DEC-44, DESIGN.md §8): 정기 메일 본문 판은 테두리 없이 위쪽 모서리만 16px, 순위 표시는 테두리 없는 알약. 버튼은 인증 메일에만 있어
+     * FE-039 땅굴 (DEC-44, DESIGN.md §8): 정기 메일 본문 판은 테두리 없이 네 모서리 16px(머리 칸은 위, 꼬리말 칸은 아래), 순위 표시는 테두리 없는 알약. 버튼은 인증 메일에만 있어
      * (정기 메일에는 버튼이 없음, TE-014 기준5) 인증 메일의 버튼 칸으로 본다. {@code 다시 왔어요} 태그는 mail 모듈 {@code MailDesignTest}가 본다.
      */
     @Test
     void FE_039_메일_본문_판_순위_표시_버튼은_땅굴_값이다() throws Exception {
         List<Mail> mails = dailyAndVerify();
         Document daily = Jsoup.parse(mails.get(0).html());
-        Element frame = daily.selectFirst("table[style*=border-radius:16px 16px 0 0]");
+        Element frame = daily.selectFirst("table[style*=border-radius:16px;]");
         assertThat(frame).as("정기 메일 본문 판").isNotNull();
         assertThat(frame.attr("style")).contains("background-color:#ffffff;").doesNotContain("border:");
         assertThat(frame.selectFirst("td").attr("bgcolor")).as("머리 칸").isEqualTo("#e3f1f4");

@@ -19,7 +19,7 @@
         <tr>
           <td style="padding:0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px 16px 0 0;|"
+                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px;|"
                    th:attr="bgcolor=${theme.light['card']}">
               <tr>
                 <td th:replace="~{mail/fragments/cards.html :: head(null, '구독 인증을 완료해 주세요', null)}">머리말</td>
@@ -45,7 +45,7 @@
                 </td>
               </tr>
               <tr>
-                <td th:style="|padding:24px 6%;background-color:${theme.light['story']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};word-break:keep-all;overflow-wrap:break-word;|"
+                <td th:style="|padding:24px 6%;background-color:${theme.light['story']};border-radius:0 0 16px 16px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};word-break:keep-all;overflow-wrap:break-word;|"
                     th:attr="bgcolor=${theme.light['story']}">링크는 24시간 동안만 쓸 수 있어요. 신청한 적이 없다면 이 메일은 무시해 주세요. 24시간이 지나면 신청 정보는 삭제돼요.</td>
               </tr>
             </table>

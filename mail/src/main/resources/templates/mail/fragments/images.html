@@ -11,7 +11,7 @@
      th:src="${site.baseUrl + '/brand/png/' + file + '-80.png'}" th:alt="${alt}" width="40" height="40"
      th:style="|display:block;border:0;outline:none;text-decoration:none;width:40px;height:40px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-soft']};|">
 <img th:fragment="empty-face(file, alt)"
-     th:src="${site.baseUrl + '/brand/png/' + file + '.png'}" th:alt="${alt}" width="160" height="160"
-     th:style="|display:block;border:0;outline:none;text-decoration:none;width:160px;height:160px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-soft']};|">
+     th:src="${site.baseUrl + '/brand/png/' + file + '-wide.png'}" th:alt="${alt}" width="160" height="90"
+     th:style="|display:block;border:0;outline:none;text-decoration:none;width:160px;height:90px;font-family:${theme.fontMail};font-size:13px;line-height:16px;color:${theme.light['text-soft']};|">
 </body>
 </html>

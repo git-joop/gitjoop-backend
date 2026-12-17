@@ -3,15 +3,20 @@ package com.gitjoop.acceptance.design;
 import static com.gitjoop.acceptance.support.MultiDayRunner.list;
 import static com.gitjoop.acceptance.support.MultiDayRunner.names;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.core.run.DailyRunStatus;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import javax.imageio.ImageIO;
 import org.assertj.core.api.SoftAssertions;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -223,7 +228,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
     // ── 시나리오 3 ─────────────────────────────────────────────
 
     @Test
-    @DisplayName("TE-024 시나리오3 (DEC-33, F-012): 0개인 날 메일 ② 자리에 빈손 PNG 160×160과 대체 글, W9에 같은 그림의 SVG와 빈 대체 글")
+    @DisplayName("TE-024 시나리오3 (DEC-33, F-012): 0개인 날 메일 ② 자리에 빈손 PNG 160×90과 대체 글, W9에 같은 그림의 SVG와 빈 대체 글")
     void scenario3EmptyHanded() throws Exception {
         data.activeSubscriber(SUBSCRIBER);
         runDay(DEC_1, normalDay());
@@ -231,12 +236,21 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
         String html = dailyMailOn(DEC_2).html();
         Document mail = Jsoup.parse(html);
-        String src = MailLinks.BASE_URL + "/brand/png/mole-12-empty.png";
+        String src = MailLinks.BASE_URL + "/brand/png/mole-12-empty-wide.png";
         Element empty = mail.selectFirst("img[src=" + src + "]");
         assertThat(empty).as("12/2 정기 메일(0개인 날) 빈손 그림 %s", src).isNotNull();
         assertThat(empty.attr("width") + "×" + empty.attr("height"))
                 .as("12/2 정기 메일 빈손 그림 크기")
-                .isEqualTo("160×160");
+                .isEqualTo("160×90");
+        BufferedImage served =
+                ImageIO.read(new ByteArrayInputStream(mvc.perform(get("/brand/png/mole-12-empty-wide.png"))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsByteArray()));
+        assertThat(served.getWidth() + "×" + served.getHeight())
+                .as("빈손 그림 파일 크기")
+                .isEqualTo("320×180");
         assertThat(empty.attr("alt")).as("12/2 정기 메일 빈손 대체 글").isEqualTo("오늘은 빈손이에요");
         String text = mail.body().text();
         assertThat(html.indexOf(src))

@@ -453,9 +453,9 @@ class MailDesignTest {
     }
 
     @Test
-    void 본문_판은_테두리_없이_위쪽_16px_모서리에_머리_sky_read_본문_card이고_왜_주목받나요는_story_상자다() {
+    void 본문_판은_테두리_없이_네_모서리_16px에_머리_sky_read_본문_card이고_왜_주목받나요는_story_상자다() {
         Document doc = Jsoup.parse(daily(samples.digestFull(), ROLES));
-        Element frame = doc.selectFirst("table[style*=border-radius:16px 16px 0 0]");
+        Element frame = doc.selectFirst("table[style*=border-radius:16px;]");
         assertThat(frame.attr("style")).doesNotContain("border:");
         assertThat(frame.attr("bgcolor")).isEqualTo(c("card"));
         assertThat(frame.selectFirst("td").attr("bgcolor")).isEqualTo(c("sky-read"));
@@ -546,7 +546,7 @@ class MailDesignTest {
     @Test
     void 실제_테마로_그린_메일은_땅굴_값이다() {
         Document doc = Jsoup.parse(daily(samples.digestFull(), REAL));
-        Element frame = doc.selectFirst("table[style*=border-radius:16px 16px 0 0]");
+        Element frame = doc.selectFirst("table[style*=border-radius:16px;]");
         assertThat(frame).isNotNull();
         assertThat(frame.attr("style")).contains("background-color:#ffffff;").doesNotContain("border:");
         assertThat(frame.selectFirst("td").attr("bgcolor")).isEqualTo("#e3f1f4");
