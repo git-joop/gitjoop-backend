@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div class="scene scene--burrow" th:fragment="burrow" aria-hidden="true">
+    <picture>
+        <source media="(prefers-color-scheme: dark) and (min-width: 40em)" th:srcset="@{/brand/svg/scene-burrow-desktop-dark.svg}" width="1280" height="400">
+        <source media="(prefers-color-scheme: dark)" th:srcset="@{/brand/svg/scene-burrow-mobile-dark.svg}" width="360" height="300">
+        <source media="(min-width: 40em)" th:srcset="@{/brand/svg/scene-burrow-desktop.svg}" width="1280" height="400">
+        <img class="scene__img" th:src="@{/brand/svg/scene-burrow-mobile.svg}" alt="" width="360" height="300">
+    </picture>
+</div>
+
+<div class="scene scene--strip" th:fragment="strip" aria-hidden="true">
+    <picture>
+        <source media="(prefers-color-scheme: dark) and (min-width: 40em)" th:srcset="@{/brand/svg/scene-strip-desktop-dark.svg}" width="1280" height="96">
+        <source media="(prefers-color-scheme: dark)" th:srcset="@{/brand/svg/scene-strip-mobile-dark.svg}" width="360" height="66">
+        <source media="(min-width: 40em)" th:srcset="@{/brand/svg/scene-strip-desktop.svg}" width="1280" height="96">
+        <img class="scene__img" th:src="@{/brand/svg/scene-strip-mobile.svg}" alt="" width="360" height="66">
+    </picture>
+</div>
+</body>
+</html>

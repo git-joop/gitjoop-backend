@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * 글자 명암비 4.5:1 이상(라이트·다크). DESIGN.md §2.2의 재는 쌍을 theme.yml 값으로 WCAG 2 상대 휘도 공식으로 잰다.
+ * 글자 명암비 4.5:1 이상(라이트·다크). DESIGN.md §2.2·§11.6의 재는 쌍을 theme.yml 값으로 WCAG 2 상대 휘도 공식으로 잰다.
  */
 class ThemeContrastTest {
 
@@ -23,15 +23,18 @@ class ThemeContrastTest {
 
     static final List<String> SURFACES = List.of("bg", "surface", "paper");
 
+    static final List<String> BURROW_SURFACES =
+            List.of("page", "card", "story", "sky-top", "sky-mid", "sky-low", "sky-read", "close");
+
     /** 글자 토큰 → 그 글자가 놓이는 배경 토큰들. */
     static final Map<String, List<String>> PAIRS = Map.ofEntries(
             Map.entry("text", List.of("bg", "surface", "paper", "mark")),
             Map.entry("text-muted", SURFACES),
             Map.entry("star-text", SURFACES),
             Map.entry("link", SURFACES),
-            Map.entry("up", SURFACES),
-            Map.entry("down", SURFACES),
-            Map.entry("error", SURFACES),
+            Map.entry("up", List.of("bg", "surface", "paper", "page")),
+            Map.entry("down", List.of("bg", "surface", "paper", "page")),
+            Map.entry("error", List.of("bg", "surface", "paper", "page", "sky-mid", "sky-low", "close")),
             Map.entry("on-accent", List.of("accent")),
             Map.entry("on-star", List.of("star")),
             Map.entry("on-tag", List.of("tag")),
@@ -39,10 +42,17 @@ class ThemeContrastTest {
             Map.entry("on-tile-1", List.of("tile-1")),
             Map.entry("on-tile-2", List.of("tile-2")),
             Map.entry("on-tile-3", List.of("tile-3")),
-            Map.entry("on-tile-4", List.of("tile-4")));
+            Map.entry("on-tile-4", List.of("tile-4")),
+            Map.entry("ink", BURROW_SURFACES),
+            Map.entry("text-soft", BURROW_SURFACES),
+            Map.entry("ink-link", BURROW_SURFACES),
+            Map.entry("page", List.of("ink")),
+            Map.entry("on-paper", List.of("field", "seat", "seat-lead", "sheet", "sheet-inner")),
+            Map.entry("on-paper-soft", List.of("field")),
+            Map.entry("on-paper-link", List.of("sheet")));
 
     /**
-     * DESIGN.md §2.2 표 값(소수 첫째 자리에서 버림). 글자 / 배경 → {밝은, 어두운}. FE-030 흙과 별 테마(DEC-31) 값.
+     * DESIGN.md §2.2·§11.6 표 값(소수 첫째 자리에서 버림). 글자 / 배경 → {밝은, 어두운}. FE-030 흙과 별(DEC-31), FE-037 땅굴(DEC-44) 값.
      */
     static final Map<String, double[]> TABLE = Map.ofEntries(
             Map.entry("text/bg", new double[] {16.3, 15.4}),
@@ -74,10 +84,48 @@ class ThemeContrastTest {
             Map.entry("on-tile-2/tile-2", new double[] {9.1, 9.1}),
             Map.entry("on-tile-3/tile-3", new double[] {7.5, 7.5}),
             Map.entry("on-tile-4/tile-4", new double[] {16.3, 15.4}),
-            Map.entry("text/mark", new double[] {14.1, 8.1}));
+            Map.entry("text/mark", new double[] {14.1, 8.1}),
+            Map.entry("ink/page", new double[] {17.8, 17.6}),
+            Map.entry("ink/card", new double[] {17.8, 16.1}),
+            Map.entry("ink/story", new double[] {16.6, 16.1}),
+            Map.entry("ink/sky-top", new double[] {17.0, 17.1}),
+            Map.entry("ink/sky-mid", new double[] {16.0, 15.4}),
+            Map.entry("ink/sky-low", new double[] {15.0, 12.5}),
+            Map.entry("ink/sky-read", new double[] {15.4, 14.1}),
+            Map.entry("ink/close", new double[] {16.2, 16.1}),
+            Map.entry("text-soft/page", new double[] {7.7, 11.1}),
+            Map.entry("text-soft/card", new double[] {7.7, 10.2}),
+            Map.entry("text-soft/story", new double[] {7.2, 10.2}),
+            Map.entry("text-soft/sky-top", new double[] {7.4, 10.8}),
+            Map.entry("text-soft/sky-mid", new double[] {7.0, 9.7}),
+            Map.entry("text-soft/sky-low", new double[] {6.5, 7.9}),
+            Map.entry("text-soft/sky-read", new double[] {6.7, 8.9}),
+            Map.entry("text-soft/close", new double[] {7.0, 10.2}),
+            Map.entry("ink-link/page", new double[] {7.3, 12.3}),
+            Map.entry("ink-link/card", new double[] {7.3, 11.3}),
+            Map.entry("ink-link/story", new double[] {6.8, 11.3}),
+            Map.entry("ink-link/sky-top", new double[] {7.0, 12.0}),
+            Map.entry("ink-link/sky-mid", new double[] {6.6, 10.8}),
+            Map.entry("ink-link/sky-low", new double[] {6.2, 8.8}),
+            Map.entry("ink-link/sky-read", new double[] {6.3, 9.9}),
+            Map.entry("ink-link/close", new double[] {6.7, 11.3}),
+            Map.entry("page/ink", new double[] {17.8, 17.6}),
+            Map.entry("error/page", new double[] {6.5, 8.3}),
+            Map.entry("error/sky-mid", new double[] {5.9, 7.2}),
+            Map.entry("error/sky-low", new double[] {5.5, 5.9}),
+            Map.entry("error/close", new double[] {5.9, 7.6}),
+            Map.entry("on-paper/field", new double[] {17.8, 17.8}),
+            Map.entry("on-paper/seat", new double[] {15.0, 11.6}),
+            Map.entry("on-paper/seat-lead", new double[] {12.4, 12.4}),
+            Map.entry("on-paper/sheet", new double[] {16.6, 17.1}),
+            Map.entry("on-paper/sheet-inner", new double[] {17.8, 15.0}),
+            Map.entry("on-paper-soft/field", new double[] {7.7, 7.7}),
+            Map.entry("on-paper-link/sheet", new double[] {6.8, 7.1}),
+            Map.entry("up/page", new double[] {5.8, 7.4}),
+            Map.entry("down/page", new double[] {6.7, 8.2}));
 
     @Test
-    void 재는_쌍은_DESIGN_2_2_표의_쌍과_같다() {
+    void 재는_쌍은_DESIGN_2_2와_11_6_표의_쌍과_같다() {
         List<String> measured = PAIRS.entrySet().stream()
                 .flatMap(e -> e.getValue().stream().map(bg -> e.getKey() + "/" + bg))
                 .toList();
@@ -85,7 +133,7 @@ class ThemeContrastTest {
     }
 
     @Test
-    void 대비_값은_DESIGN_2_2_표와_같다() {
+    void 대비_값은_DESIGN_2_2와_11_6_표와_같다() {
         ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
         SoftAssertions soft = new SoftAssertions();
         TABLE.forEach((pair, expected) -> {
