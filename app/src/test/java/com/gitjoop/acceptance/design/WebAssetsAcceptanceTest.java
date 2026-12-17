@@ -179,6 +179,11 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
 
     // ── 도우미 ──────────────────────────────────────────────────
 
+    /** 땅굴로 옮긴 화면의 이름. 모든 공개 화면을 보는 {@link PublicScreensAcceptanceTest}도 이 목록을 쓴다. */
+    static List<String> burrowScreens() {
+        return BURROW_SCREENS;
+    }
+
     /** 공개 화면 W1·W2·W3·W8·W9·W10·W11·W12. 공개된 날 하나를 실제 하루 배치로 만든다. */
     private Map<String, Page> publicScreens() throws Exception {
         data.activeSubscriber(SUBSCRIBER);
