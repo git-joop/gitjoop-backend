@@ -112,6 +112,7 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.declaration(css, ".detail-body", "border")).isEqualTo(thick);
         assertThat(RenderedCss.declaration(css, ".repo-latest .detail-body", "border-width"))
                 .isEqualTo("var(--border-thin)");
+        assertThat(RenderedCss.declaration(css, ".detail-flow__num", "border")).isEqualTo(thick);
         assertThat(RenderedCss.declaration(css, ".home-cta", "border-radius")).isEqualTo("var(--radius-lg)");
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))
@@ -119,7 +120,6 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.declaration(css, ".site-footer", "border-top")).isEqualTo(thin);
         assertThat(RenderedCss.declaration(css, ".rank-item::before", "border-left"))
                 .isEqualTo(thin);
-        assertThat(RenderedCss.declaration(css, ".detail-flow__step", "border")).isEqualTo(thin);
         assertThat(css).containsPattern("(?m)^code \\{[^}]*border: var\\(--border-thin\\) solid var\\(--border\\);");
         assertThat(RenderedCss.declaration(css, ".archive-search__select", "border"))
                 .isEqualTo(thin);

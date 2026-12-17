@@ -134,7 +134,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.main()).doesNotContain("아직 자세히 소개한 적이 없어요");
         assertThat(page.all(HISTORY_LINK)).containsExactly("/archive/2026-11-22#" + ANCHOR);
         assertThat(page.main()).containsSubsequence("2026년 11월 22일", "3위", "짧은 소개만 보낸 날");
-        assertThat(page.main()).doesNotContain("가장 최근 자세한 분석 ·", "쉽게 말하면");
+        assertThat(page.main()).doesNotContain("가장 최근 자세한 분석 ·", "쉽게 설명하면");
     }
 
     @Test
