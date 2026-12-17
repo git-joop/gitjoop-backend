@@ -113,6 +113,8 @@ class DisplayTextTest {
         assertThat(DisplayText.returnNote(dec1, 2, true)).isEqualTo("12/1 이후 2번째로 탑10에 돌아왔어요.");
         assertThat(DisplayText.returnNote(dec1, 2, false)).isEqualTo("12/1 이후 2번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.");
         assertThat(DisplayText.returnNote(null, 2, true)).isNull();
+        assertThat(DisplayText.returnNote(dec1, 1, true)).isEqualTo("12/1 이후 처음으로 탑10에 돌아왔어요.");
+        assertThat(DisplayText.returnNote(dec1, 1, false)).isEqualTo("12/1 이후 처음으로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.");
     }
 
     @Test

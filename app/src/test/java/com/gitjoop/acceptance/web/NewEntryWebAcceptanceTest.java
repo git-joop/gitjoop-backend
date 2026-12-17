@@ -126,7 +126,7 @@ class NewEntryWebAcceptanceTest extends AcceptanceTest {
         assertThat(rows.get(0).select(".intro-log__rank").text()).isEqualTo("2위");
         assertThat(rows.get(0).select(".intro-log__line").text())
                 .as("W10 12/10 줄: 돌아온 안내")
-                .isEqualTo("12/1 이후 1번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.");
+                .isEqualTo("12/1 이후 처음으로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.");
         assertThat(rows.get(1).select(".intro-log__date").text()).isEqualTo("2026년 12월 1일");
         assertThat(rows.get(1).select(".intro-log__line").text())
                 .as("W10 12/1 줄")
