@@ -1,28 +1,39 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header(datesCurrent=true)}"></header>
-<main class="page">
+<body class="burrow burrow--read">
+<header th:replace="~{fragments/header :: header(datesCurrent=true, burrow=true)}"></header>
+<main>
+    <section class="burrow-head">
+        <div class="wrap">
+            <h1>날짜별 소개</h1>
+            <p class="burrow-head__lead">그날 메일로 보낸 레포와 자세한 분석이에요. 메일의 ‘자세히 보기’도 여기로 와요.</p>
+        </div>
+    </section>
+    <div th:replace="~{fragments/scene :: strip}"></div>
     <div class="wrap">
-        <h1>날짜별 소개</h1>
-        <p class="muted">그날 메일로 보낸 레포와 자세한 분석이에요. 메일의 ‘자세히 보기’도 여기로 와요.</p>
+        <div class="list-column">
+            <section class="month" th:each="month : ${archive.months}">
+                <h2 class="month__title" th:text="${month.label}">2026년 11월</h2>
+                <ul class="day-list">
+                    <li class="day-row" th:each="item : ${month.items}">
+                        <span class="seat day-cell" th:classappend="${item.latest} ? 'seat--lead'" aria-hidden="true"><span class="day-cell__day" th:text="${item.dayLabel}">25</span> <span class="day-cell__weekday" th:text="${item.weekdayLabel}">수</span></span>
+                        <div class="day-row__body">
+                            <p class="day-row__head"><a class="day-row__date tnum" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a> <span class="day-row__count tnum" th:classappend="${item.hasNew} ? 'day-row__count--new'" th:text="${item.countLabel}">새 레포 4개</span></p>
+                            <p class="day-row__line" th:if="${item.headline != null}" th:text="${item.headline}">4년 차 린터가 하루 만에 1위로 올라섰어요</p>
+                        </div>
+                    </li>
+                </ul>
+            </section>
 
-        <section class="section" th:if="${!#lists.isEmpty(archive.items)}">
-            <div class="row" th:each="item : ${archive.items}">
-                <a class="tnum" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a>
-                <span class="muted small tnum" th:text="${item.countLabel}">새 레포 4개</span>
-                <span th:text="${item.headline}">4년 차 린터가 하루 만에 1위로 올라섰어요</span>
-            </div>
-        </section>
+            <section class="empty-state" th:if="${#lists.isEmpty(archive.months)}">
+                <span th:replace="~{fragments/mascot :: seat-wide('mole-04-sleepy')}"></span>
+                <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
+                <a class="button" th:href="@{/subscribe}">구독하기</a>
+            </section>
 
-        <section class="section" th:if="${#lists.isEmpty(archive.items)}">
-            <span th:replace="~{fragments/mascot :: face('mole-04-sleepy')}"></span>
-            <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
-            <a class="button" th:href="@{/subscribe}">구독하기</a>
-        </section>
-
-        <p class="archive-box">레포 이름이나 하는 일로 찾고 싶다면 <a class="archive-box__link" th:href="${archive.repoArchiveUrl}">레포 아카이브 →</a></p>
+            <p class="archive-box">레포 이름이나 하는 일로 찾고 싶다면 <a class="archive-box__link" th:href="${archive.repoArchiveUrl}">레포 아카이브</a></p>
+        </div>
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>

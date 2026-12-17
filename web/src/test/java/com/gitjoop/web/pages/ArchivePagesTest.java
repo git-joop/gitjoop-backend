@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
+import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
@@ -55,6 +56,12 @@ class ArchivePagesTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
+    }
+
+    List<ArchiveItemView> days() {
+        return archives.archiveList().months().stream()
+                .flatMap(month -> month.items().stream())
+                .toList();
     }
 
     /** 이 티켓 4개 화면의 §3.1 시나리오 전부. */
@@ -334,8 +341,9 @@ class ArchivePagesTest {
     void W8_list는_날짜별_한_줄이_최신순이다() throws Exception {
         String html = render("archive-list", "list");
         int prev = -1;
-        for (var item : archives.archiveList().items()) {
-            int at = html.indexOf("<a class=\"tnum\" href=\"" + item.url() + "\">" + item.dateLabel() + "</a>");
+        for (var item : days()) {
+            int at = html.indexOf(
+                    "<a class=\"day-row__date tnum\" href=\"" + item.url() + "\">" + item.dateLabel() + "</a>");
             assertThat(at).as(item.dateLabel()).isGreaterThan(prev);
             prev = at;
             assertThat(html).contains(item.headline(), item.countLabel());
@@ -358,9 +366,8 @@ class ArchivePagesTest {
         Document html = Jsoup.parse(render("archive-list", "list"));
         List<String> links = html.select("main a[href^=/archive/]").eachAttr("href");
         assertThat(links)
-                .containsExactlyElementsOf(archives.archiveList().items().stream()
-                        .map(item -> item.url())
-                        .toList());
+                .containsExactlyElementsOf(
+                        days().stream().map(item -> item.url()).toList());
         assertThat(html.select("a[href*=page=], a[rel=next], a[rel=prev], nav.pagination"))
                 .isEmpty();
         assertThat(html.select("main").text()).doesNotContain("미리보기", "다음 페이지", "이전 페이지");

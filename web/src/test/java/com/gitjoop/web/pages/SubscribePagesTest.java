@@ -284,7 +284,7 @@ class SubscribePagesTest {
         String main = main(render("pages/privacy", "with-contact"));
         String text = text(main);
         for (String heading : List.of("수집 항목", "이용 목적", "보관 기간", "처리 위탁", "국외 이전", "제3자 제공", "이용자 권리", "문의처")) {
-            assertThat(main).contains("<h2 class=\"section__title\">" + heading + "</h2>");
+            assertThat(main).contains("<h2 class=\"policy-item__title\">" + heading + "</h2>");
         }
         assertThat(text)
                 .contains(

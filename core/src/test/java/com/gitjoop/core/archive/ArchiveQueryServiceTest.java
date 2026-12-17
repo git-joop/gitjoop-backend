@@ -207,13 +207,13 @@ class ArchiveQueryServiceTest {
     void 아카이브_목록은_공개된_날만_최신순() {
         ArchiveListView archive = service.archive();
 
-        assertThat(archive.items()).extracting(ArchiveItemView::date).containsExactly(nov(25), nov(24), nov(20));
-        ArchiveItemView item24 = archive.items().get(1);
+        assertThat(days(archive)).extracting(ArchiveItemView::date).containsExactly(nov(25), nov(24), nov(20));
+        ArchiveItemView item24 = days(archive).get(1);
         assertThat(item24.dateLabel()).isEqualTo("11월 24일 (화)");
         assertThat(item24.url()).isEqualTo("/archive/2026-11-24");
         assertThat(item24.headline()).isEqualTo("b hook 2026-11-24");
         assertThat(item24.countLabel()).isEqualTo("새 레포 2개");
-        assertThat(archive.items().getFirst().headline()).isEqualTo("오늘의 새 레포: o/b");
+        assertThat(days(archive).getFirst().headline()).isEqualTo("오늘의 새 레포: o/b");
     }
 
     @Test
@@ -455,7 +455,7 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        List<ArchiveItemView> items = service.archive().items();
+        List<ArchiveItemView> items = days(service.archive());
 
         assertThat(items.get(0).date()).isEqualTo(nov(28));
         assertThat(items.get(0).countLabel()).isEqualTo("새 레포 2개");
@@ -468,6 +468,12 @@ class ArchiveQueryServiceTest {
             DigestView digest = service.digest(item.date()).orElseThrow();
             assertThat(item.headline()).as("digest와 같은 문구 %s", item.date()).isEqualTo(digest.preheader());
         }
+    }
+
+    private static List<ArchiveItemView> days(ArchiveListView archive) {
+        return archive.months().stream()
+                .flatMap(month -> month.items().stream())
+                .toList();
     }
 
     private void publicDay(LocalDate date, EntryKind kind) {
@@ -500,12 +506,21 @@ class ArchiveQueryServiceTest {
         assertThat(archive.months().get(2).items())
                 .extracting(ArchiveItemView::date)
                 .containsExactly(nov(25), nov(24), nov(20));
-        assertThat(archive.months()).flatExtracting(ArchiveMonthView::items).containsExactlyElementsOf(archive.items());
-        assertThat(archive.items())
+        assertThat(days(archive))
+                .extracting(ArchiveItemView::date)
+                .containsExactly(
+                        LocalDate.of(2027, 1, 1),
+                        LocalDate.of(2026, 12, 17),
+                        LocalDate.of(2026, 12, 8),
+                        nov(25),
+                        nov(24),
+                        nov(20),
+                        LocalDate.of(2025, 12, 31));
+        assertThat(days(archive))
                 .filteredOn(ArchiveItemView::latest)
                 .extracting(ArchiveItemView::date)
                 .containsExactly(LocalDate.of(2027, 1, 1));
-        assertThat(archive.items())
+        assertThat(days(archive))
                 .filteredOn(i -> !i.hasNew())
                 .extracting(ArchiveItemView::date)
                 .containsExactly(LocalDate.of(2027, 1, 1), LocalDate.of(2026, 12, 17));
@@ -550,7 +565,7 @@ class ArchiveQueryServiceTest {
         assertThat(List.of(card.hook(), card.oneLiner(), card.easyExplanation(), card.reason()))
                 .containsExactly("Codex hook plugins", "Codex 한 줄 plugins", "Codex 쉽게 plugins", "Codex 이유 plugins");
         assertThat(digest.preheader()).isEqualTo("Codex hook plugins");
-        assertThat(service.archive().items().getFirst().headline()).isEqualTo("Codex hook plugins");
+        assertThat(days(service.archive()).getFirst().headline()).isEqualTo("Codex hook plugins");
 
         em.flush();
         assertThat(jdbc.queryForMap(

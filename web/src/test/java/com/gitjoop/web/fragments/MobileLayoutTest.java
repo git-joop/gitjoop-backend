@@ -80,7 +80,7 @@ class MobileLayoutTest {
                 .contains("max-width: var(--reading-width);")
                 .contains("padding-inline: var(--gutter);");
         // 여러 요소가 한 줄에 놓이는 곳은 줄바꿈을 허용한다. 머리는 360px에서도 한 줄이다(DESIGN §5.3 "머리").
-        for (String selector : List.of(".site-footer__links", ".row")) {
+        for (String selector : List.of(".site-footer__links", ".day-row__head")) {
             assertThat(AccentChangeTest.rule(all, selector)).as(selector).contains("flex-wrap: wrap;");
         }
         assertThat(AccentChangeTest.rule(all, ".site-header__inner")).contains("flex-wrap: nowrap;");

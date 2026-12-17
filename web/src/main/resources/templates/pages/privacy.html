@@ -1,64 +1,86 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
+<body class="burrow burrow--read">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="burrow-head">
+        <div class="wrap">
+            <h1>개인정보 처리방침</h1>
+            <p class="burrow-head__lead"><span th:text="${site.name}">깃줍</span>은 메일을 보내는 데 꼭 필요한 개인정보만 받고, 구독하는 동안에만 보관해요.</p>
+        </div>
+    </section>
+    <div th:replace="~{fragments/scene :: strip}"></div>
     <div class="wrap">
-        <h1>개인정보 처리방침</h1>
-        <p><span th:text="${site.name}">깃줍</span>은 메일을 보내는 데 꼭 필요한 개인정보만 받고, 구독하는 동안에만 보관해요.</p>
+        <div class="list-column">
+            <section class="policy-item" id="items">
+                <h2 class="policy-item__title">수집 항목</h2>
+                <div class="policy-item__body">
+                    <p>이메일 주소, 수집·이용 동의 일시</p>
+                </div>
+            </section>
 
-        <section class="section" id="items">
-            <h2 class="section__title">수집 항목</h2>
-            <p>이메일 주소, 수집·이용 동의 일시</p>
-        </section>
+            <section class="policy-item" id="purpose">
+                <h2 class="policy-item__title">이용 목적</h2>
+                <div class="policy-item__body">
+                    <p><span th:text="${site.name}">깃줍</span> 메일(인증 메일, 환영 메일, 정기 메일) 발송</p>
+                </div>
+            </section>
 
-        <section class="section" id="purpose">
-            <h2 class="section__title">이용 목적</h2>
-            <p><span th:text="${site.name}">깃줍</span> 메일(인증 메일, 환영 메일, 정기 메일) 발송</p>
-        </section>
+            <section class="policy-item" id="retention">
+                <h2 class="policy-item__title">보관 기간</h2>
+                <div class="policy-item__body">
+                    <ul>
+                        <li>구독하는 동안에만 보관해요. 수신 거부하면 바로 삭제해요.</li>
+                        <li>24시간 안에 인증하지 않은 신청은 삭제해요.</li>
+                        <li>메일이 영구 반송(없는 주소·도메인)되거나 스팸 신고가 오면 바로 삭제해요. 일시 반송이 3일 연속이면 삭제해요.</li>
+                    </ul>
+                </div>
+            </section>
 
-        <section class="section" id="retention">
-            <h2 class="section__title">보관 기간</h2>
-            <ul>
-                <li>구독하는 동안에만 보관해요. 수신 거부하면 바로 삭제해요.</li>
-                <li>24시간 안에 인증하지 않은 신청은 삭제해요.</li>
-                <li>메일이 영구 반송(없는 주소·도메인)되거나 스팸 신고가 오면 바로 삭제해요. 일시 반송이 3일 연속이면 삭제해요.</li>
-            </ul>
-        </section>
+            <section class="policy-item" id="processor">
+                <h2 class="policy-item__title">처리 위탁</h2>
+                <div class="policy-item__body">
+                    <p>메일 발송: <span th:text="${site.mailProcessor}">Resend, Inc.</span></p>
+                </div>
+            </section>
 
-        <section class="section" id="processor">
-            <h2 class="section__title">처리 위탁</h2>
-            <p>메일 발송: <span th:text="${site.mailProcessor}">Resend, Inc.</span></p>
-        </section>
+            <section class="policy-item" id="transfer">
+                <h2 class="policy-item__title">국외 이전</h2>
+                <div class="policy-item__body">
+                    <ul>
+                        <li>이전받는 자: <span th:text="${site.mailProcessor}">Resend, Inc.</span></li>
+                        <li>이전되는 국가: 미국</li>
+                        <li>이전되는 항목: 이메일 주소</li>
+                        <li>이전 목적: 메일 발송</li>
+                        <li>이전 시기와 방법: 메일을 보낼 때 네트워크로 전송</li>
+                        <li>보관 기간: 위탁 계약에 따름</li>
+                    </ul>
+                </div>
+            </section>
 
-        <section class="section" id="transfer">
-            <h2 class="section__title">국외 이전</h2>
-            <ul>
-                <li>이전받는 자: <span th:text="${site.mailProcessor}">Resend, Inc.</span></li>
-                <li>이전되는 국가: 미국</li>
-                <li>이전되는 항목: 이메일 주소</li>
-                <li>이전 목적: 메일 발송</li>
-                <li>이전 시기와 방법: 메일을 보낼 때 네트워크로 전송</li>
-                <li>보관 기간: 위탁 계약에 따름</li>
-            </ul>
-        </section>
+            <section class="policy-item" id="third-party">
+                <h2 class="policy-item__title">제3자 제공</h2>
+                <div class="policy-item__body">
+                    <p>제3자에게 제공하지 않아요.</p>
+                </div>
+            </section>
 
-        <section class="section" id="third-party">
-            <h2 class="section__title">제3자 제공</h2>
-            <p>제3자에게 제공하지 않아요.</p>
-        </section>
+            <section class="policy-item" id="rights">
+                <h2 class="policy-item__title">이용자 권리</h2>
+                <div class="policy-item__body">
+                    <p>언제든 받으신 메일의 수신 거부 링크로 이메일 주소를 삭제할 수 있어요.</p>
+                </div>
+            </section>
 
-        <section class="section" id="rights">
-            <h2 class="section__title">이용자 권리</h2>
-            <p>언제든 받으신 메일의 수신 거부 링크로 이메일 주소를 삭제할 수 있어요.</p>
-        </section>
-
-        <section class="section" id="contact">
-            <h2 class="section__title">문의처</h2>
-            <p th:if="${!#strings.isEmpty(site.contact)}" th:text="${site.contact}">hello@gitjoop.example</p>
-            <p th:if="${#strings.isEmpty(site.contact)}">운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.</p>
-        </section>
+            <section class="policy-item" id="contact">
+                <h2 class="policy-item__title">문의처</h2>
+                <div class="policy-item__body">
+                    <p th:if="${!#strings.isEmpty(site.contact)}" th:text="${site.contact}">hello@gitjoop.example</p>
+                    <p th:if="${#strings.isEmpty(site.contact)}">운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.</p>
+                </div>
+            </section>
+        </div>
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>

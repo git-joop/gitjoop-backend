@@ -92,9 +92,7 @@ class ViewContractTest {
                 Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
                 Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
                 Arguments.of(InlineSpan.class, "InlineKind kind, String text"),
-                Arguments.of(
-                        ArchiveListView.class,
-                        "List<ArchiveItemView> items, List<ArchiveMonthView> months, String repoArchiveUrl"),
+                Arguments.of(ArchiveListView.class, "List<ArchiveMonthView> months, String repoArchiveUrl"),
                 Arguments.of(ArchiveMonthView.class, "String label, List<ArchiveItemView> items"),
                 Arguments.of(
                         RepoArchiveView.class,

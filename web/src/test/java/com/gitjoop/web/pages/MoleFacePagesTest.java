@@ -56,8 +56,7 @@ class MoleFacePagesTest {
         return Stream.of(
                 Arguments.of("W4", subscribePage("pages/verify-done"), CHEERING, "h1"),
                 Arguments.of("W12", subscribePage("error/404"), CONFUSED, "h1"),
-                Arguments.of("500", subscribePage("error/500"), CRYING, "h1"),
-                Arguments.of("W8 빈 목록", archivePage("archive-list", "empty"), SLEEPY, "p"));
+                Arguments.of("500", subscribePage("error/500"), CRYING, "h1"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -93,6 +92,20 @@ class MoleFacePagesTest {
         assertThat(img.parent().nextElementSibling().tagName()).isEqualTo("p");
     }
 
+    @Test
+    void W8_빈_목록은_넓은_줍더지_칸_안의_졸린_꾸밈_그림이_글_위에_있다() throws Exception {
+        Elements faces = render(archivePage("archive-list", "empty")).select("main img[src^=/brand/svg/mole-]");
+        assertThat(faces).hasSize(1);
+        Element img = faces.first();
+        assertThat(img.attr("src")).isEqualTo(SLEEPY);
+        assertThat(img.hasAttr("alt")).isTrue();
+        assertThat(img.attr("alt")).isEmpty();
+        assertThat(img.attr("width")).isEqualTo("140");
+        assertThat(img.attr("height")).isEqualTo("140");
+        assertThat(img.parent().classNames()).containsExactly("seat", "seat--wide");
+        assertThat(img.parent().nextElementSibling().tagName()).isEqualTo("p");
+    }
+
     /** 1위인 새로 들어온 레포에만 응원 얼굴이 순위 표시 바로 앞에 있다(DEC-33·DEC-43). */
     @ParameterizedTest
     @ValueSource(strings = {"full", "small"})
@@ -121,7 +134,7 @@ class MoleFacePagesTest {
     void W8_목록에는_표정이_없고_W10은_소개_기록에만_있다(String path) throws Exception {
         String w10 = archivePage("repo", "");
         if (!path.startsWith(w10)) {
-            assertThat(render(path).select("main img")).isEmpty();
+            assertThat(render(path).select("main img:not(.scene__img)")).isEmpty();
             return;
         }
         var log = new RepoPageSamples("https://gitjoop.test")
