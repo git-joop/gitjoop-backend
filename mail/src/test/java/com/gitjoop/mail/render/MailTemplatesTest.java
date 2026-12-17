@@ -328,7 +328,7 @@ class MailTemplatesTest {
                         assertThat(out).doesNotContain(card.evidenceText());
                     }
                 }
-                assertThat(out).doesNotContain("쉽게 말하면").doesNotContain("자세한 분석");
+                assertThat(out).doesNotContain("쉽게 설명하면").doesNotContain("자세한 분석");
             }
         }
 

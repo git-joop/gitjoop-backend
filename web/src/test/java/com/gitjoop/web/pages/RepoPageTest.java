@@ -159,7 +159,7 @@ class RepoPageTest {
                 .hasSize(latest.card().detailView().sections().size());
         assertThat(section.text())
                 .doesNotContain(
-                        "쉽게 말하면",
+                        "쉽게 설명하면",
                         "왜 주목받나요?",
                         latest.card().hook(),
                         latest.card().oneLiner(),

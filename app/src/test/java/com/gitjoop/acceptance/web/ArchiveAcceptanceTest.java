@@ -141,7 +141,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
                         "https://github.com/" + repoOf(2),
                         "★ 오늘 +980 · 총 9,800",
                         // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 자세한 분석(접힘)
-                        "쉽게 말하면",
+                        "쉽게 설명하면",
                         repoOf(2) + " 쉬운 설명 " + DAY_3,
                         "왜 주목받나요?",
                         repoOf(2) + " 주목받는 이유 " + DAY_3,
@@ -164,7 +164,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.indexOfId(anchorOf(4))).isLessThan(page.indexOfId(anchorOf(5)));
         assertThat(line).contains("href=\"https://github.com/" + repoOf(4) + "\"", "★ 오늘 +960 · 총 9,600");
         assertThat(page.blockText(anchorOf(4), anchorOf(5))).contains("4위");
-        assertThat(line).doesNotContain("쉽게 말하면", "왜 주목받나요?", "<details");
+        assertThat(line).doesNotContain("쉽게 설명하면", "왜 주목받나요?", "<details");
     }
 
     @Test
