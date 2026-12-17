@@ -1,78 +1,89 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page page--home">
-    <section class="hero">
-        <div class="wrap hero__inner">
-            <span th:replace="~{fragments/mascot :: hero}"></span>
-            <h1 class="hero__title">매일 아침 8시, GitHub 탑10을<br><em class="hero__em" th:text="${site.name}">깃줍</em>이 주워 드려요</h1>
-            <p class="hero__lead">무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요.</p>
-            <p class="hero__note">구독하면 가장 최근 메일을 바로 보내 드려요.</p>
-            <div class="hero__form">
-                <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-top', true)}"></form>
+<body class="burrow burrow--home">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="home-hero">
+        <div class="wrap home-hero__inner">
+            <div class="home-hero__copy">
+                <h1 class="home-hero__title">매일 아침 8시,<br>GitHub 탑10을<br><th:block th:text="${site.name}">깃줍</th:block>이 주워 드려요</h1>
+                <p class="home-hero__lead">무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요. 구독하면 가장 최근 메일을 바로 보내 드려요.</p>
+                <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-top')}"></form>
             </div>
-        </div>
-    </section>
-
-    <section class="home-steps">
-        <div class="wrap">
-            <h2>이렇게 받아요</h2>
-            <ol class="steps">
-                <li class="steps__item">
-                    <span class="steps__num">01</span>
-                    <div class="steps__body">
-                        <p class="steps__title">매일 아침 탑10 메일</p>
-                        <p class="steps__text">매일 아침 8시(KST)에 그날 GitHub Trending 1~10위 중 새로 들어온 레포는 자세히, 계속 있는 레포는 한 줄로 보내 드려요.</p>
-                    </div>
-                </li>
-                <li class="steps__item">
-                    <span class="steps__num">02</span>
-                    <div class="steps__body">
-                        <p class="steps__title">쉬운 한국어 설명과 주목받는 이유</p>
-                        <p class="steps__text">무슨 레포인지, 왜 지금 뜨는지 README와 릴리스 노트를 바탕으로 짧게 알려 드려요.</p>
-                    </div>
-                </li>
-                <li class="steps__item">
-                    <span class="steps__num">03</span>
-                    <div class="steps__body">
-                        <p class="steps__title">웹 아카이브의 자세한 분석</p>
-                        <p class="steps__text">지난 메일과 레포별 자세한 분석은 웹 아카이브에서 언제든 볼 수 있어요.</p>
-                    </div>
-                </li>
-            </ol>
-        </div>
-    </section>
-
-    <div class="wrap home-sections">
-        <section class="section home-preview" id="latest-mail" th:if="${latest != null}">
-            <h2 class="home-preview__title">최근 메일 미리보기 <small class="home-preview__date tnum" th:text="${latest.dateLabel}">12월 7일 (월)</small></h2>
-            <div class="mail-frame">
-                <div class="mail-frame__head">
-                    <span th:replace="~{fragments/logo :: logo}"></span>
-                    <span class="mail-frame__greet">
-                        <span th:replace="~{fragments/mascot :: face-small('mole-04-sleepy', '좋은 아침이에요')}"></span>
-                        <span class="mail-frame__hello">좋은 아침이에요</span>
-                    </span>
+            <section class="home-board" th:if="${latest != null}">
+                <div class="home-board__head">
+                    <h2 class="home-board__title" th:text="${latest.boardTitle}">오늘 주운 레포</h2>
+                    <p class="home-board__date tnum" th:text="${latest.dateLabel}">12월 17일 (목)</p>
                 </div>
-                <p class="mail-frame__date tnum" th:text="${latest.dateLabel}">12월 7일 (월)</p>
-                <ol class="mail-frame__list">
-                    <li class="mail-frame__item" th:each="card : ${latest.top3}">
-                        <p class="mail-frame__top">
-                            <span th:replace="~{fragments/rank :: rank(${card})}"></span>
-                            <th:block th:if="${card.face != null}"><span th:replace="~{fragments/mascot :: face-small(${card.face.file}, ${card.face.alt})}"></span></th:block>
-                            <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
-                        </p>
-                        <a class="mail-frame__hook" th:href="${card.detailUrl}" th:text="${card.hook ?: card.fullName}">hook</a>
-                        <p class="mail-frame__line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">oneLiner</p>
+                <ol class="home-board__list">
+                    <li class="home-repo" th:each="repo : ${latest.board}">
+                        <span th:replace="~{fragments/mascot :: ranked-seat(${repo})}"></span>
+                        <div class="home-repo__body">
+                            <h3 class="home-repo__title"><a th:href="${repo.detailUrl}" th:text="${repo.title}">제목</a></h3>
+                            <p class="home-repo__name" th:text="|${repo.owner}/${repo.name}|">owner/name</p>
+                        </div>
                     </li>
                 </ol>
-                <p class="mail-frame__more"><a class="mail-frame__more-link" th:href="${latest.pageUrl}" th:text="|${latest.dateLabel} 메일 전체 보기 →|">메일 전체 보기 →</a></p>
+            </section>
+        </div>
+        <div th:replace="~{fragments/scene :: burrow}"></div>
+    </section>
+
+    <th:block th:if="${latest != null}">
+        <section class="home-section home-more" th:if="${!#lists.isEmpty(latest.more)}">
+            <div class="wrap">
+                <h2>이런 레포도 주웠어요</h2>
+                <div class="home-more__grid">
+                    <ol class="home-more__list" role="list">
+                        <li class="home-repo home-repo--card" th:each="repo : ${latest.more}">
+                            <span th:replace="~{fragments/mascot :: ranked-seat(${repo})}"></span>
+                            <div class="home-repo__body">
+                                <h3 class="home-repo__title"><a th:href="${repo.detailUrl}" th:text="${repo.title}">제목</a></h3>
+                                <p class="home-repo__name"><a th:replace="~{fragments/repo-link :: repo-link(${repo})}"></a></p>
+                                <p class="repo-meta tnum" th:if="${repo.hasMeta}">
+                                    <span class="repo-meta__item" th:if="${repo.language != null}"><span class="lang-dot" th:classappend="|lang-dot--${repo.languageTone}|" aria-hidden="true"></span><span th:text="${repo.language}">Rust</span></span>
+                                    <span class="repo-meta__item" th:if="${repo.totalStars != null}"><svg th:replace="~{fragments/icon :: star}"></svg><span th:text="|스타 ${repo.totalStars}|">스타 71.2k</span></span>
+                                    <span class="repo-meta__item" th:if="${repo.todayStars != null}" th:text="|오늘 ${repo.todayStars}|">오늘 +753</span>
+                                </p>
+                            </div>
+                        </li>
+                    </ol>
+                    <div class="home-repo home-more__end">
+                        <span th:replace="~{fragments/mascot :: seat('mole-04-sleepy', '')}"></span>
+                        <div class="home-repo__body">
+                            <p class="home-repo__title">내일 아침에 또 주워 올게요</p>
+                            <p class="home-more__dates"><a th:href="@{/archive/dates}">지난 날짜 보기</a></p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <section class="section">
+        <section class="home-section home-story" th:if="${latest.sample != null}">
+            <div class="wrap home-story__inner">
+                <div class="home-story__intro">
+                    <h2>메일에서는<br>이만큼 읽어요</h2>
+                    <p class="home-story__lead">새로 들어온 레포는 이렇게 자세히, 계속 있는 레포는 한 줄로 담아요.</p>
+                </div>
+                <div class="home-story__sheet">
+                    <div class="home-story__head">
+                        <span th:replace="~{fragments/mascot :: ranked-seat(${latest.sample.repo})}"></span>
+                        <h3 class="home-story__title"><a th:href="${latest.sample.repo.detailUrl}" th:text="${latest.sample.repo.title}">제목</a></h3>
+                    </div>
+                    <p class="home-story__repo"><a th:replace="~{fragments/repo-link :: repo-link(${latest.sample.repo})}"></a></p>
+                    <p class="home-story__easy pre-line" th:each="paragraph : ${latest.sample.card.easyParagraphs}" th:text="${paragraph}">쉬운 설명</p>
+                    <div class="home-story__why" th:if="${latest.sample.card.reason != null}">
+                        <h4 th:text="${latest.sample.card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</h4>
+                        <p class="pre-line" th:text="${latest.sample.card.reason}">어제 v2.0이 나오면서 …</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </th:block>
+
+    <section class="home-section home-faq">
+        <div class="wrap">
             <h2>자주 묻는 질문</h2>
             <dl class="faq">
                 <div class="faq__item">
@@ -100,19 +111,18 @@
                     <dd class="faq__a">웹 아카이브의 날짜별 소개에서 볼 수 있어요. 소개했던 레포는 레포 아카이브에서 이름이나 하는 일로 찾을 수 있어요.</dd>
                 </div>
             </dl>
-        </section>
+        </div>
+    </section>
 
-        <section class="home-cta">
-            <div class="home-cta__inner">
-                <span th:replace="~{fragments/mascot :: face('mole-09-cheering')}"></span>
-                <div class="home-cta__body">
-                    <h2>내일 아침 8시에 만나요</h2>
-                    <p class="home-cta__lead">구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.</p>
-                    <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-bottom', false)}"></form>
-                </div>
+    <section class="home-close">
+        <div class="wrap home-close__inner">
+            <span class="home-close__disc"><img th:replace="~{fragments/mascot :: mole('mole-09-cheering')}"></span>
+            <div class="home-close__body">
+                <h2>내일 아침 8시에 만나요</h2>
+                <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-bottom')}"></form>
             </div>
-        </section>
-    </div>
+        </div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

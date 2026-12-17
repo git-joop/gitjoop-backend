@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * TE-014 기준 9: 첫 화면(W1)의 구역 순서·메일 모양 틀의 표정·두 구독 폼·머리 링크 (F-029, DEC-32, DEC-33, 04-ui-design.md §7.0·§7.2·§8.3).
+ * TE-014 기준 9: 첫 화면(W1)의 구역 순서·주운 레포의 줍더지·두 구독 폼·머리 링크 (F-029, DEC-32, DEC-33, 04-ui-design.md §7.0·§7.2·§8.3).
  *
- * <p>소개 문구·1~3위 hook 순서·전체 보기 링크 모양·공개된 날이 없을 때 미리보기 문구가 없다는 확인은 {@code acceptance/web/HomeAcceptanceTest}
+ * <p>소개 문구·판의 1~3위 hook 순서와 링크·공개된 날이 없을 때 주운 레포 문구가 없다는 확인은 {@code acceptance/web/HomeAcceptanceTest}
  * (FE-011)에 있고, 여기서는 겹치지 않는 확인(구역 순서 전체, 표정, 두 폼 신청, 링크가 가는 화면)만 한다. 공개된 날은 실제 하루 배치로 만든다.
  */
 class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
@@ -26,11 +26,12 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
     private static final LocalDate DAY1 = LocalDate.of(2026, 11, 25);
     private static final LocalDate DAY2 = LocalDate.of(2026, 11, 26);
 
-    /** 04 §7.2 ①~⑤ 구역 제목(①은 h1, 나머지 h2) 순서. ③은 공개된 날이 있을 때만. */
+    /** 04 §7.2 ①~⑤ 구역 제목(①은 h1, 나머지 h2) 순서. 판·②·③은 공개된 날이 있을 때만. */
     private static final String HERO = "매일 아침 8시, GitHub 탑10을 깃줍이 주워 드려요";
 
-    private static final String STEPS = "이렇게 받아요";
-    private static final String PREVIEW = "최근 메일 미리보기";
+    private static final String BOARD = "오늘 주운 레포";
+    private static final String MORE = "이런 레포도 주웠어요";
+    private static final String STORY = "메일에서는 이만큼 읽어요";
     private static final String FAQ = "자주 묻는 질문";
     private static final String CTA = "내일 아침 8시에 만나요";
 
@@ -46,99 +47,107 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
         assertThat(main.select("h1, h2"))
                 .as("[기준9] 구역 제목 순서 ①~⑤")
                 .extracting(Element::text)
-                .satisfiesExactly(
-                        t -> assertThat(t).isEqualTo(HERO),
-                        t -> assertThat(t).isEqualTo(STEPS),
-                        t -> assertThat(t).isEqualTo(PREVIEW + " 11월 26일 (목)"),
-                        t -> assertThat(t).isEqualTo(FAQ),
-                        t -> assertThat(t).isEqualTo(CTA));
+                .containsExactly(HERO, BOARD, MORE, STORY, FAQ, CTA);
+        assertThat(main.select(".home-board__date").text()).as("[기준9] ① 판 날짜").isEqualTo("11월 26일 (목)");
         assertThat(main.text())
-                .as("[기준9] ① 첫머리 안 순서: 제목 → 보조 문장 → 안내 → 폼, ⑤ 제목 → 보조 문장 → 폼")
+                .as("[기준9] ① 첫머리 안 순서: 제목 → 설명·안내 → 폼 → 판, ⑤ 제목 → 폼")
                 .containsSubsequence(
                         HERO,
                         "무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요.",
                         "구독하면 가장 최근 메일을 바로 보내 드려요.",
                         "무료로 구독하기",
-                        STEPS,
-                        PREVIEW,
+                        BOARD,
+                        MORE,
+                        STORY,
                         FAQ,
                         CTA,
-                        "구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.",
                         "무료로 구독하기");
+        assertThat(main.text())
+                .as("[기준9] 환영 메일 안내 문장은 첫머리에만 있다")
+                .doesNotContain("구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.");
         Elements forms = main.select("form");
         assertThat(forms).as("[기준9] 폼은 ①과 ⑤ 두 개").hasSize(2);
-        assertThat(forms.get(0).closest("section.hero"))
+        assertThat(forms.get(0).closest("section.home-hero"))
                 .as("[기준9] 첫 폼은 ① 첫머리 안")
                 .isNotNull();
-        assertThat(forms.get(1).closest("section.home-cta"))
+        assertThat(forms.get(1).closest("section.home-close"))
                 .as("[기준9] 둘째 폼은 ⑤ 맨 아래 구역 안")
                 .isNotNull();
     }
 
     @Test
-    void 기준9_공개된_날이_없으면_미리보기_구역_없이_나머지_순서는_같다() throws Exception {
+    void 기준9_공개된_날이_없으면_판과_주운_레포_구역_없이_나머지_순서는_같다() throws Exception {
         Page page = open("/");
 
         Element main = page.doc().selectFirst("main");
         assertThat(main).isNotNull();
-        assertThat(main.select("#latest-mail")).as("[기준9] ③ 미리보기 구역 없음").isEmpty();
+        assertThat(main.select(".home-board, .home-more, .home-story"))
+                .as("[기준9] 판·②·③ 없음")
+                .isEmpty();
         assertThat(main.select("h1, h2"))
-                .as("[기준9] 구역 제목 순서 ①②④⑤")
+                .as("[기준9] 구역 제목 순서 ①④⑤")
                 .extracting(Element::text)
-                .containsExactly(HERO, STEPS, FAQ, CTA);
+                .containsExactly(HERO, FAQ, CTA);
     }
 
     @Test
-    void 기준9_메일_모양_틀은_가장_최근_공개된_날의_1_3위를_순위순으로_보이고_표정은_메일과_같은_규칙이다() throws Exception {
+    void 기준9_주운_레포는_가장_최근_공개된_날의_1_10위를_순위순으로_보이고_1위만_대체_글이_있다() throws Exception {
         List<TrendingItem> day2 = publishTwoDays();
 
         Page page = open("/");
 
-        Element preview = page.doc().selectFirst("#latest-mail");
-        assertThat(preview).as("[기준9] ③ 미리보기 구역").isNotNull();
-        Element head = preview.selectFirst(".mail-frame__head");
-        assertThat(head).as("[기준9] 메일 모양 틀 머리").isNotNull();
-        assertThat(head.select("img"))
-                .as("[기준9] 머리: 로고 + 졸린 얼굴")
-                .extracting(e -> e.attr("src") + " " + e.attr("alt"))
-                .containsExactly("/brand/svg/logo-horizontal.svg 깃줍", "/brand/svg/mole-04-sleepy.svg 좋은 아침이에요");
-        Elements items = preview.select("li");
-        assertThat(items).as("[기준9] 항목 3개").hasSize(3);
-        for (int i = 0; i < 3; i++) {
+        assertThat(page.doc().select(".home-board li")).as("[기준9] ① 판 항목").hasSize(3);
+        Elements items = page.doc().select(".home-board li, .home-more li");
+        assertThat(items).as("[기준9] 판 3개 + ② 7개").hasSize(10);
+        for (int i = 0; i < 10; i++) {
             Element item = items.get(i);
             String repo = day2.get(i).fullName();
             String rank = String.valueOf(i + 1);
             assertThat(item.select("img"))
-                    .as("[기준9] %s위 %s 표정(1위만 응원, 나머지는 그림 없음)", rank, repo)
-                    .extracting(e -> e.attr("src") + " " + e.attr("alt"))
-                    .isEqualTo(i == 0 ? List.of("/brand/svg/mole-09-cheering.svg 오늘의 1위") : List.of());
-            assertThat(item.select(".rank-chip__num").text())
+                    .as("[기준9] %s위 %s 줍더지(1위만 응원과 대체 글)", rank, repo)
+                    .hasSize(1)
+                    .allSatisfy(img -> {
+                        assertThat(img.attr("src")).startsWith("/brand/svg/mole-");
+                        assertThat(img.attr("alt")).isEqualTo(rank.equals("1") ? "오늘의 1위" : "");
+                    });
+            assertThat(item.select(".seat__rank").text())
                     .as("[기준9] %d번째 항목 순위", i + 1)
-                    .isEqualTo(rank);
-            Element title = item.selectFirst("a[href]");
+                    .isEqualTo(rank + "위");
+            Element title = item.selectFirst("h3 a[href]");
             assertThat(title).isNotNull();
             assertThat(title.text()).as("[기준9] %s위 제목 = hook", rank).isEqualTo(hookOf(repo));
             assertThat(title.attr("href"))
-                    .as("[기준9] %s위 제목은 그날 W9로", rank)
-                    .startsWith(MailLinks.BASE_URL + "/archive/" + DAY2);
+                    .as("[기준9] %s위 제목은 그날 W9의 그 레포 자리로", rank)
+                    .isEqualTo(MailLinks.BASE_URL + "/archive/" + DAY2 + "#" + repo.replace("/", "--"));
         }
+        assertThat(items.getFirst().select("img").attr("src"))
+                .as("[기준9] 1위 응원")
+                .isEqualTo("/brand/svg/mole-09-cheering.svg");
     }
 
     @Test
-    void 기준9_전체_보기_링크는_그날_W9_화면으로_간다() throws Exception {
+    void 기준9_제목_링크는_그날_W9_화면으로_지난_날짜_보기는_날짜별_소개로_간다() throws Exception {
         List<TrendingItem> day2 = publishTwoDays();
 
         Page page = open("/");
 
-        Element more = page.doc().selectFirst("#latest-mail a:containsOwn(메일 전체 보기)");
-        assertThat(more).as("[기준9] 전체 보기 링크").isNotNull();
-        String href = more.attr("href");
-        assertThat(href).isEqualTo(MailLinks.BASE_URL + "/archive/" + DAY2);
-        Page w9 = open(href.substring(MailLinks.BASE_URL.length()));
+        Element title = page.doc().selectFirst(".home-board li h3 a");
+        assertThat(title).as("[기준9] 1위 제목 링크").isNotNull();
+        String href = title.attr("href");
+        assertThat(href).startsWith(MailLinks.BASE_URL + "/archive/" + DAY2 + "#");
+        Page w9 = open(href.substring(MailLinks.BASE_URL.length(), href.indexOf('#')));
         assertThat(w9.status()).as("[기준9] 링크가 가는 화면").isEqualTo(200);
         assertThat(w9.view()).isEqualTo("pages/archive-detail");
+        assertThat(w9.doc().getElementById(href.substring(href.indexOf('#') + 1)))
+                .as("[기준9] W9의 그 레포 자리")
+                .isNotNull();
         assertThat(w9.doc().select("main").text())
                 .contains(hookOf(day2.getFirst().fullName()));
+
+        Element dates = page.doc().selectFirst(".home-more a:containsOwn(지난 날짜 보기)");
+        assertThat(dates).as("[기준9] 지난 날짜 보기 링크").isNotNull();
+        assertThat(dates.attr("href")).isEqualTo("/archive/dates");
+        assertThat(open("/archive/dates").status()).isEqualTo(200);
     }
 
     @Test

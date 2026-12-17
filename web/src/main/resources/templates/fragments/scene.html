@@ -8,6 +8,7 @@
         <source media="(min-width: 40em)" th:srcset="@{/brand/svg/scene-burrow-desktop.svg}" width="1280" height="400">
         <img class="scene__img" th:src="@{/brand/svg/scene-burrow-mobile.svg}" alt="" width="360" height="300">
     </picture>
+    <img th:replace="~{fragments/mascot :: mole('mole-01-basic')}">
 </div>
 
 <div class="scene scene--strip" th:fragment="strip" aria-hidden="true">

@@ -8,6 +8,7 @@ import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.CssColorRules;
 import com.gitjoop.web.rules.RenderedCss;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -75,7 +76,7 @@ class CardStyleTest {
         assertThat(css).doesNotContainPattern("(?m)^\\.card\\s*\\{");
         assertThat(RenderedCss.declaration(css, ".rank-item__body", "border-bottom"))
                 .isEqualTo("var(--border-thin) solid var(--divider)");
-        assertThat(css).doesNotContain("box-shadow");
+        assertThat(CssColorRules.misplacedDecorations(css)).isEmpty();
     }
 
     @Test

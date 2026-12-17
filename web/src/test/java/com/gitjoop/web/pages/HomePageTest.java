@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.gitjoop.core.sample.DigestSamples;
-import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.sample.HomeSamples;
+import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.HomeRepoView;
+import com.gitjoop.core.view.HomeSampleView;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.CssColorRules;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,8 +17,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -28,15 +31,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-011 수용 기준: W1 첫 화면의 순서·문구(04 §7.2·§8.3, planning/02 §4.3), 두 구독 폼, 메일 모양 틀, 첫 화면 CSS
- * (DESIGN.md §5.3, gitjoop-docs#164·#171).
+ * FE-038 수용 기준: W1 첫 화면의 순서·문구(04 §7.2·§8.3, planning/02 §4.3), 두 구독 폼, 주운 레포 판과 소개 글, 첫 화면 CSS
+ * (DESIGN.md §11.3·§11.4).
  */
 @WebSliceTest
 class HomePageTest {
 
-    static final String H1_LINE_1 = "매일 아침 8시, GitHub 탑10을";
-    static final String LEAD = "무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요.";
-    static final String NOTE = "구독하면 가장 최근 메일을 바로 보내 드려요.";
+    static final String H1 = "매일 아침 8시, GitHub 탑10을 깃줍이 주워 드려요";
+    static final String LEAD = "무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요. 구독하면 가장 최근 메일을 바로 보내 드려요.";
     static final String BUTTON = "무료로 구독하기";
     static final List<String> FAQ = List.of(
             "무료인가요?",
@@ -56,7 +58,7 @@ class HomePageTest {
     @Autowired
     MockMvc mvc;
 
-    final DigestSamples samples = new DigestSamples("https://gitjoop.test");
+    final HomeSamples homes = new HomeSamples("https://gitjoop.test");
 
     Document render(String scenario) throws Exception {
         return Jsoup.parse(
@@ -68,61 +70,45 @@ class HomePageTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"latest", "none"})
-    void 위에서_아래로_첫머리_이렇게_받아요_미리보기_자주_묻는_질문_맨_아래_구독_순서다(String scenario) throws Exception {
+    @ValueSource(strings = {"latest", "no-sample", "none"})
+    void 위에서_아래로_첫머리_다른_레포_소개_글_자주_묻는_질문_맨_아래_구독_순서다(String scenario) throws Exception {
         Document doc = render(scenario);
-        Element main = doc.selectFirst("main");
-        assertThat(main).isNotNull();
-        List<Element> all = main.getAllElements();
+        assertThat(doc.body().classNames()).containsExactly("burrow", "burrow--home");
+        Element main = one(doc, "main");
+        HomePreviewView latest = homes.home(scenario);
+        List<String> sections = new ArrayList<>(List.of("home-hero"));
+        if (latest != null) {
+            sections.add("home-more");
+        }
+        if (scenario.equals("latest")) {
+            sections.add("home-story");
+        }
+        sections.addAll(List.of("home-faq", "home-close"));
+        assertThat(main.select("> section"))
+                .extracting(section -> section.className().replace("home-section ", ""))
+                .containsExactlyElementsOf(sections);
 
-        Element symbol = one(main, "img[src=/brand/svg/mole-02-excited.svg]");
-        assertThat(symbol.hasAttr("alt")).isTrue();
-        assertThat(symbol.attr("alt")).isEmpty();
-        assertThat(symbol.parent().hasClass("mascot")).isTrue();
-        Element h1 = one(main, "h1");
-        assertThat(h1.text()).isEqualTo(H1_LINE_1 + " 깃줍이 주워 드려요");
-        assertThat(h1.select("br")).hasSize(1);
-        assertThat(h1.select("em").text()).isEqualTo("깃줍");
-        Element lead = textElement(main, LEAD);
-        Element note = textElement(main, NOTE);
+        Element hero = one(main, ".home-hero");
+        assertThat(one(hero, "h1").text()).isEqualTo(H1);
+        assertThat(one(hero, "h1").select("em")).isEmpty();
+        assertThat(one(hero, ".home-hero__lead").text()).isEqualTo(LEAD);
+        Element scene = one(hero, ".scene--burrow");
+        assertThat(scene.attr("aria-hidden")).isEqualTo("true");
+        assertThat(scene.select("img")).hasSize(2).allSatisfy(img -> {
+            assertThat(img.hasAttr("alt")).isTrue();
+            assertThat(img.attr("alt")).isEmpty();
+        });
+        assertThat(one(scene, "img.mole").attr("src")).isEqualTo("/brand/svg/mole-01-basic.svg");
+        assertThat(hero.select("form")).hasSize(1);
+        assertThat(hero.select(".home-board")).hasSize(latest == null ? 0 : 1);
+
         Elements forms = main.select("form[action=/subscribe]");
         assertThat(forms).hasSize(2);
-        Element steps = h2(main, "이렇게 받아요");
-        Element faq = h2(main, "자주 묻는 질문");
-        Element happy = one(main, ".home-cta img[src=/brand/svg/mole-09-cheering.svg]");
-        assertThat(happy.attr("alt")).isEmpty();
-        assertThat(happy.hasAttr("alt")).isTrue();
-        Element bottom = h2(main, "내일 아침 8시에 만나요");
-
-        List<Element> order =
-                new ArrayList<>(List.of(symbol, h1, lead, note, forms.get(0), steps, faq, happy, bottom, forms.get(1)));
-        Element preview = main.select("h2").stream()
-                .filter(h -> h.text().startsWith("최근 메일 미리보기"))
-                .findFirst()
-                .orElse(null);
-        if (scenario.equals("latest")) {
-            assertThat(preview).isNotNull();
-            order.add(6, preview);
-        } else {
-            assertThat(preview).as("latest가 없으면 구역 제목까지 없다").isNull();
-            assertThat(main.select(".mail-frame")).isEmpty();
-        }
-        List<Integer> at = order.stream().map(all::indexOf).toList();
-        assertThat(at).doesNotContain(-1).isSorted();
-
         for (Element form : forms) {
             assertThat(form.select("button[type=submit]").text()).isEqualTo(BUTTON);
         }
-        assertThat(steps.parent().select("ol.steps > li"))
-                .extracting(Element::text)
-                .containsExactly(
-                        "01 매일 아침 탑10 메일 매일 아침 8시(KST)에 그날 GitHub Trending 1~10위 중 새로 들어온 레포는 자세히, 계속 있는 레포는 한 줄로 보내 드려요.",
-                        "02 쉬운 한국어 설명과 주목받는 이유 무슨 레포인지, 왜 지금 뜨는지 README와 릴리스 노트를 바탕으로 짧게 알려 드려요.",
-                        "03 웹 아카이브의 자세한 분석 지난 메일과 레포별 자세한 분석은 웹 아카이브에서 언제든 볼 수 있어요.");
-        Elements dl = faq.parent().select("dl");
-        assertThat(dl).hasSize(1);
         List<String> pairs = new ArrayList<>();
-        for (Element e : dl.first().select("dt, dd")) {
+        for (Element e : one(main, ".home-faq dl").select("dt, dd")) {
             pairs.add(e.tagName() + ":" + e.text());
         }
         List<String> expected = new ArrayList<>();
@@ -130,9 +116,12 @@ class HomePageTest {
             expected.add((i % 2 == 0 ? "dt:" : "dd:") + FAQ.get(i));
         }
         assertThat(pairs).containsExactlyElementsOf(expected);
-        assertThat(textElement(main, "구독을 마치면 가장 최근 메일이 담긴 환영 메일을 바로 보내 드려요.")).isNotNull();
-        assertThat(main.text()).doesNotContain("구독자", "후기");
-        assertThat(doc.select("header a[href=/archive]")).isNotEmpty();
+        Element close = one(main, ".home-close");
+        assertThat(one(close, "h2").text()).isEqualTo("내일 아침 8시에 만나요");
+        assertThat(one(close, "img").attr("src")).isEqualTo("/brand/svg/mole-09-cheering.svg");
+        assertThat(one(close, "img").attr("alt")).isEmpty();
+        assertThat(close.text()).doesNotContain("환영 메일", "가장 최근 메일");
+        assertThat(main.text()).doesNotContain("구독자", "후기", "이렇게 받아요", "최근 메일 미리보기", "→", "null");
     }
 
     @Test
@@ -155,8 +144,6 @@ class HomePageTest {
             }
             assertThat(form.select("label[for]")).isNotEmpty();
         }
-        assertThat(forms.get(0).select("button").hasClass("button--big")).isTrue();
-        assertThat(forms.get(1).select("button").hasClass("button--big")).isFalse();
         Set<String> ids = new HashSet<>();
         for (Element e : doc.select("[id]")) {
             assertThat(ids.add(e.id())).as("같은 id: " + e.id()).isTrue();
@@ -164,69 +151,121 @@ class HomePageTest {
     }
 
     @Test
-    void 메일_모양_틀은_머리와_날짜와_1_3위_항목과_전체_보기_링크다() throws Exception {
+    void 판에는_1_3위가_다음_구역에는_4_10위가_순위순으로_있고_줍더지와_순위가_있다() throws Exception {
         Document doc = render("latest");
-        DigestView digest = samples.digestFull();
-        List<RepoCardView> top3 = digest.newRepos().subList(0, 3);
-        Element frame = one(doc, ".mail-frame");
+        HomePreviewView latest = Objects.requireNonNull(homes.home("latest"));
+        Element board = one(doc, ".home-board");
+        assertThat(one(board, "h2").text()).isEqualTo("오늘 주운 레포");
+        assertThat(one(board, ".home-board__date").text()).isEqualTo(latest.dateLabel());
+        Element more = one(doc, ".home-more");
+        assertThat(one(more, "h2").text()).isEqualTo("이런 레포도 주웠어요");
 
-        Element head = one(frame, ".mail-frame__head");
-        assertThat(head.select("picture, source")).isEmpty();
-        Element logo = one(head, "img[src=/brand/svg/logo-horizontal.svg]");
-        assertThat(logo.attr("alt")).isEqualTo("깃줍");
-        assertThat(logo.attr("width")).isEqualTo("105");
-        assertThat(logo.attr("height")).isEqualTo("40");
-        Element sleepy = one(head, "img[src=/brand/svg/mole-04-sleepy.svg]");
-        assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
-        assertThat(sleepy.attr("width")).isEqualTo("44");
-        assertThat(sleepy.attr("height")).isEqualTo("44");
-        assertThat(head.text()).contains("좋은 아침이에요");
-        assertThat(one(frame, ".mail-frame__date").text()).isEqualTo(digest.dateLabel());
-
-        Elements items = frame.select(".mail-frame__item");
-        assertThat(items).hasSize(top3.size());
-        for (int i = 0; i < top3.size(); i++) {
-            RepoCardView card = top3.get(i);
+        List<Element> items = new ArrayList<>(board.select("ol > li"));
+        items.addAll(more.select("ol > li"));
+        List<HomeRepoView> repos =
+                Stream.concat(latest.board().stream(), latest.more().stream()).toList();
+        assertThat(board.select("ol > li")).hasSize(3);
+        assertThat(items).hasSize(10);
+        for (int i = 0; i < repos.size(); i++) {
+            HomeRepoView repo = repos.get(i);
             Element item = items.get(i);
-            assertThat(item.select(".rank-chip").text()).isEqualTo(card.rankLabel());
-            if (card.face() == null) {
-                assertThat(item.select("img")).as(card.rankLabel()).isEmpty();
+            assertThat(one(item, ".seat__rank").text()).isEqualTo(repo.rankLabel());
+            assertThat(one(item, ".seat__rank > span:first-child").text()).isEqualTo(String.valueOf(repo.rank()));
+            Element mole = one(item, "img");
+            assertThat(mole.attr("src")).isEqualTo("/brand/svg/" + repo.mole() + ".svg");
+            assertThat(mole.hasAttr("alt")).isTrue();
+            assertThat(mole.attr("alt")).isEqualTo(i == 0 ? "오늘의 1위" : "");
+            assertThat(one(item, ".seat").hasClass("seat--lead")).isEqualTo(i == 0);
+            Element title = one(item, "h3 a");
+            assertThat(title.attr("href")).isEqualTo(repo.detailUrl());
+            assertThat(title.text()).isEqualTo(repo.title());
+            Element name = one(item, ".home-repo__name");
+            assertThat(name.text()).isEqualTo(repo.owner() + "/" + repo.name());
+            if (i < 3) {
+                assertThat(name.select("a")).as("판의 이름은 글자").isEmpty();
+                assertThat(item.select(".repo-meta")).isEmpty();
             } else {
-                Element face = one(item, "img[src^=/brand/svg/mole-]");
-                assertThat(face.attr("src"))
-                        .isEqualTo("/brand/svg/" + card.face().file() + ".svg");
-                assertThat(face.attr("alt")).isEqualTo(card.face().alt());
+                assertThat(one(name, "a").attr("href")).isEqualTo(repo.githubUrl());
+                assertThat(one(name, "b").text()).isEqualTo(repo.name());
             }
-            Element title = one(item, "a.mail-frame__hook");
-            assertThat(title.attr("href")).isEqualTo(card.detailUrl());
-            assertThat(title.text()).isEqualTo(card.hook() == null ? card.fullName() : card.hook());
-            assertThat(item.select(".mail-frame__line").text())
-                    .isEqualTo(card.oneLiner() == null ? "" : card.oneLiner());
-            assertThat(item.select(".tag").text()).isEqualTo(card.entryTag() == null ? "" : card.entryTag());
         }
-        Element more = one(frame, "a.mail-frame__more-link");
-        assertThat(more.text()).isEqualTo(digest.dateLabel() + " 메일 전체 보기 →");
-        assertThat(more.attr("href")).isEqualTo(digest.pageUrl());
-        assertThat(doc.select("main h2 small").text()).isEqualTo(digest.dateLabel());
+        Element end = one(more, ".home-more__end");
+        assertThat(end.text()).isEqualTo("내일 아침에 또 주워 올게요 지난 날짜 보기");
+        assertThat(one(end, "a").attr("href")).isEqualTo("/archive/dates");
+        assertThat(one(end, "img").attr("src")).isEqualTo("/brand/svg/mole-04-sleepy.svg");
+        assertThat(end.select(".seat__rank")).isEmpty();
     }
 
     @Test
-    void 표정은_face_값의_웹_파일과_메일과_같은_대체_글이고_1위만_있으며_hook이_없으면_레포_이름만_쓴다() throws Exception {
-        Elements items = render("faces").select(".mail-frame__item");
-        List<RepoCardView> cards = samples.digestFull().newRepos();
-        List<RepoCardView> expected = List.of(
-                cards.get(0), cards.get(3), samples.digestSmall().newRepos().get(2));
-        assertThat(items).hasSize(3);
-        Element face = one(items.get(0), "img");
-        assertThat(face.attr("src") + " " + face.attr("alt")).isEqualTo("/brand/svg/mole-09-cheering.svg 오늘의 1위");
-        assertThat(items.get(1).select("img")).as("처음 들어온 짧은 소개").isEmpty();
-        assertThat(items.get(2).select("img")).as("다시 돌아온 짧은 소개").isEmpty();
-        RepoCardView shortCard = expected.get(2);
-        assertThat(shortCard.hook()).isNull();
-        Element shortItem = items.get(2);
-        assertThat(shortItem.select("a.mail-frame__hook").text()).isEqualTo(shortCard.fullName());
-        assertThat(shortItem.select("a.mail-frame__hook").attr("href")).isEqualTo(shortCard.detailUrl());
-        assertThat(shortItem.select(".mail-frame__line")).isEmpty();
+    void 작은_글자_줄은_언어_점과_언어_빈_별과_총_스타_오늘이고_없는_칸은_숨긴다() throws Exception {
+        HomePreviewView latest = Objects.requireNonNull(homes.home("latest"));
+        Elements items = render("latest").select(".home-more ol > li");
+        for (int i = 0; i < items.size(); i++) {
+            HomeRepoView repo = latest.more().get(i);
+            Element meta = one(items.get(i), ".repo-meta");
+            List<String> cells = new ArrayList<>();
+            if (repo.language() != null) {
+                cells.add(repo.language());
+                Element dot = one(meta, ".lang-dot");
+                assertThat(dot.hasClass("lang-dot--" + repo.languageTone())).isTrue();
+                assertThat(dot.attr("aria-hidden")).isEqualTo("true");
+            } else {
+                assertThat(meta.select(".lang-dot")).isEmpty();
+            }
+            cells.add("스타 " + repo.totalStars());
+            cells.add("오늘 " + repo.todayStars());
+            assertThat(meta.select(".repo-meta__item").eachText()).containsExactlyElementsOf(cells);
+            assertThat(meta.select("svg.icon--star[aria-hidden=true]")).hasSize(1);
+        }
+
+        Document partial = render("no-values");
+        Elements rows = partial.select(".home-more ol > li");
+        assertThat(rows).hasSize(4);
+        assertThat(rows.get(0).select(".repo-meta__item").eachText()).containsExactly("Rust");
+        assertThat(rows.get(0).select("svg")).isEmpty();
+        assertThat(rows.get(1).select(".repo-meta__item").eachText()).containsExactly("스타 71.2k");
+        assertThat(rows.get(1).select(".lang-dot")).isEmpty();
+        assertThat(rows.get(2).select(".repo-meta__item").eachText()).containsExactly("오늘 +753");
+        assertThat(rows.get(2).select("svg")).isEmpty();
+        assertThat(rows.get(3).select(".repo-meta")).isEmpty();
+        assertThat(partial.select("main").text()).doesNotContain("null");
+    }
+
+    @Test
+    void 소개_글은_쉬운_설명_문단마다_p이고_reason이_없으면_상자가_없다() throws Exception {
+        HomeSampleView sample = Objects.requireNonNull(
+                Objects.requireNonNull(homes.home("latest")).sample());
+        Element story = one(render("latest"), ".home-story");
+        assertThat(one(story, "h2").text()).isEqualTo("메일에서는 이만큼 읽어요");
+        assertThat(story.select(".home-story__lead").text()).isEqualTo("새로 들어온 레포는 이렇게 자세히, 계속 있는 레포는 한 줄로 담아요.");
+        assertThat(one(story, "h3 a").attr("href")).isEqualTo(sample.repo().detailUrl());
+        assertThat(one(story, ".home-story__repo a").attr("href"))
+                .isEqualTo(sample.repo().githubUrl());
+        assertThat(story.select("p.home-story__easy").eachText())
+                .hasSizeGreaterThan(1)
+                .containsExactlyElementsOf(sample.card().easyParagraphs());
+        assertThat(one(story, ".home-story__why p").text())
+                .isEqualTo(sample.card().reason());
+        assertThat(one(story, ".seat").hasClass("seat--lead")).isTrue();
+
+        Element noReason = one(render("no-reason"), ".home-story");
+        assertThat(noReason.select("p.home-story__easy").eachText()).containsExactly("첫 문단이에요.", "둘째 문단이에요.");
+        assertThat(noReason.select(".home-story__why")).isEmpty();
+        assertThat(one(noReason, ".seat__rank").text()).isEqualTo("3위");
+        assertThat(one(noReason, ".seat").hasClass("seat--lead")).isFalse();
+    }
+
+    @Test
+    void 로고는_어두운_화면에서_어두운_로고이고_로고_판이_없다() throws Exception {
+        Element logo = one(render("latest"), "header a.logo");
+        Element source = one(logo, "picture > source");
+        assertThat(source.attr("media")).isEqualTo("(prefers-color-scheme: dark)");
+        assertThat(source.attr("srcset")).isEqualTo("/brand/svg/logo-horizontal-dark.svg");
+        Element img = one(logo, "picture > img");
+        assertThat(img.attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
+        assertThat(img.attr("alt")).isEqualTo("깃줍");
+        assertThat(img.attr("width") + "x" + img.attr("height")).isEqualTo("105x40");
+        assertThat(logo.select(".logo-plate")).isEmpty();
     }
 
     @Test
@@ -236,36 +275,51 @@ class HomePageTest {
     }
 
     @Test
-    void 첫_화면_CSS는_DESIGN_5_3_값이고_첫머리는_무늬_없는_bg다() throws Exception {
+    void 첫_화면_CSS는_DESIGN_11_3과_11_4_값이다() throws Exception {
         String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
-        assertThat(RenderedCss.rootVariables(css))
-                .containsEntry("--hero-min-height", "min(46rem, calc(100svh - 4rem))");
+        assertThat(RenderedCss.rootVariables(css)).doesNotContainKey("--hero-min-height");
         assertThat(RenderedCss.declaration(css, ".intro-reason", "padding")).isEqualTo("var(--space-3) var(--space-4)");
         assertThat(RenderedCss.declaration(css, ".checkbox__input", "margin")).isEqualTo("var(--space-1) 0 0");
-        assertThat(RenderedCss.declaration(css, ".hero", "min-height")).isEqualTo("var(--hero-min-height)");
-        assertThat(RenderedCss.declaration(css, ".hero", "background-color")).isEqualTo("var(--bg)");
-        assertThat(RenderedCss.declaration(css, ".button--big", "min-height")).isEqualTo("3.25rem");
-        assertThat(RenderedCss.declaration(css, ".mail-frame", "border-radius")).isEqualTo("var(--radius-lg)");
+        assertThat(RenderedCss.declaration(css, ".home-hero::before", "background"))
+                .isEqualTo("linear-gradient(var(--sky-top), var(--sky-mid) 45%, var(--sky-low) 72%)");
+        assertThat(RenderedCss.rule(css, ".burrow .site-nav .button--small,\n.burrow .subscribe-form .button"))
+                .contains("background: var(--star);", "color: var(--on-star);");
+        assertThat(RenderedCss.rule(css, ".burrow .subscribe-form .button"))
+                .contains(
+                        "min-height: 3.125rem;",
+                        "border-radius: var(--radius-md);",
+                        "box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent);");
+        assertThat(RenderedCss.rule(css, ".burrow .site-nav .button--small"))
+                .contains("min-height: 2.5rem;", "border-radius: var(--radius-head-button);")
+                .doesNotContain("box-shadow");
+        assertThat(RenderedCss.rule(css, ".seat--lead .seat__rank"))
+                .contains("background: var(--star);", "color: var(--on-star);");
+        assertThat(RenderedCss.rule(css, ".seat__rank")).contains("background: var(--ink);", "color: var(--page);");
+        assertThat(RenderedCss.rule(css, ".home-story__sheet"))
+                .as("상자 안 2위부터의 순위 번호")
+                .contains("--ink: var(--on-paper);", "--page: var(--sheet-inner);");
+        assertThat(css)
+                .contains(
+                        "repeat(auto-fill, minmax(min(100%, 28rem), 1fr))",
+                        "repeat(auto-fit, minmax(min(100%, 26rem), 1fr))");
+        assertThat(CssColorRules.misplacedDecorations(css)).isEmpty();
+        assertThat(css).doesNotContain(".mail-frame", ".home-steps", ".home-cta", ".hero ", "--grid");
+    }
 
-        assertThat(RenderedCss.rule(css, ".hero")).doesNotContain("background-image");
-        assertThat(css).doesNotContain("gradient", "--grid");
+    @Test
+    void 언어_점은_서버가_주는_색_이름마다_같은_이름의_토큰을_쓴다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        for (String tone : List.of(
+                "js", "rust", "ts", "html", "shell", "python", "csharp", "go", "java", "cpp", "c", "kotlin", "swift",
+                "other")) {
+            assertThat(RenderedCss.declaration(css, ".lang-dot--" + tone, "background"))
+                    .isEqualTo("var(--lang-" + tone + ")");
+        }
     }
 
     private static Element one(Element root, String css) {
         Elements found = root.select(css);
         assertThat(found).as(css).hasSize(1);
-        return found.first();
-    }
-
-    private static Element h2(Element root, String text) {
-        Elements found = root.select("h2:containsOwn(" + text + ")");
-        assertThat(found).as(text).hasSize(1);
-        return found.first();
-    }
-
-    private static Element textElement(Element root, String text) {
-        Elements found = root.getElementsMatchingOwnText(Pattern.compile("^" + Pattern.quote(text) + "$"));
-        assertThat(found).as(text).hasSize(1);
         return found.first();
     }
 }

@@ -93,7 +93,23 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
         List<String> home = moles(screens.get("W1 첫 화면"));
         soft.assertThat(home).as("W1 첫 화면 두더지 그림").isNotEmpty();
         if (!home.isEmpty()) {
-            soft.assertThat(home.getFirst()).as("W1 첫머리 표정(신남)").isEqualTo("mole-02-excited alt=\"\"");
+            soft.assertThat(home)
+                    .as("W1 두더지 그림: 판 1~3위, 땅굴 장면(기본), 4~10위, 끝 칸(졸림), 소개 글(1위), 맨 아래(응원)")
+                    .containsExactly(
+                            "mole-09-cheering alt=\"오늘의 1위\"",
+                            "mole-02-excited alt=\"\"",
+                            "mole-03-surprised alt=\"\"",
+                            "mole-01-basic alt=\"\"",
+                            "mole-01-basic alt=\"\"",
+                            "mole-08-relieved alt=\"\"",
+                            "mole-04-sleepy alt=\"\"",
+                            "mole-03-surprised alt=\"\"",
+                            "mole-02-excited alt=\"\"",
+                            "mole-01-basic alt=\"\"",
+                            "mole-08-relieved alt=\"\"",
+                            "mole-04-sleepy alt=\"\"",
+                            "mole-09-cheering alt=\"오늘의 1위\"",
+                            "mole-09-cheering alt=\"\"");
             soft.assertThat(home.getLast()).as("W1 맨 아래 표정(응원)").isEqualTo("mole-09-cheering alt=\"\"");
         }
 

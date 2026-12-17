@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.CssColorRules;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -50,9 +51,10 @@ class EarthStarThemeTest {
     }
 
     @Test
-    void site_css에_그라데이션_그림자_grid가_없고_선_두께는_변수만_쓴다() throws Exception {
+    void site_css에_grid가_없고_그라데이션과_그림자는_정한_곳에만_있고_선_두께는_변수만_쓴다() throws Exception {
         String site = RenderedCss.withoutComments(asset("/site.css"));
-        assertThat(site).doesNotContain("linear-gradient", "radial-gradient", "box-shadow", "--grid");
+        assertThat(site).doesNotContain("--grid");
+        assertThat(CssColorRules.misplacedDecorations(site)).isEmpty();
         assertThat(literalBorderWidths(site)).isEmpty();
         assertThat(literalBorderWidths(RenderedCss.withoutComments(asset("/base.css"))))
                 .isEmpty();
@@ -69,17 +71,15 @@ class EarthStarThemeTest {
     }
 
     @Test
-    void 렌더링한_W1과_W9의_주_버튼_순위_칩_글자_태그와_W13_분류_칩은_알약이다() throws Exception {
+    void 렌더링한_W9의_주_버튼_순위_칩_글자_태그와_W13_분류_칩은_알약이다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
-        Document home = render("home", "latest");
         Document day = render("archive-detail", "full");
 
         Set<String> classes = new LinkedHashSet<>();
-        classes.addAll(firstClasses(home, ".button"));
-        classes.addAll(firstClasses(home, ".rank-chip"));
+        classes.addAll(firstClasses(day, ".button"));
         classes.addAll(firstClasses(day, ".rank-chip"));
         classes.addAll(firstClasses(day, ".tag"));
-        assertThat(classes).as("렌더링한 W1·W9의 부품 클래스").contains("button", "rank-chip", "tag");
+        assertThat(classes).as("렌더링한 W9의 부품 클래스").contains("button", "rank-chip", "tag");
         for (String cls : List.of("button", "rank-chip", "tag", "chip")) {
             assertThat(RenderedCss.declaration(css, "." + cls, "border-radius"))
                     .as(".%s 모서리", cls)
@@ -111,12 +111,10 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.declaration(css, ".tag", "color")).isEqualTo("var(--on-tag)");
         assertThat(RenderedCss.declaration(css, ".tag", "font-size")).isEqualTo("0.75rem");
         assertThat(RenderedCss.declaration(css, ".tag", "font-weight")).isEqualTo("700");
-        assertThat(RenderedCss.declaration(css, ".mail-frame", "border")).isEqualTo(thick);
         assertThat(RenderedCss.declaration(css, ".detail-body", "border")).isEqualTo(thick);
         assertThat(RenderedCss.declaration(css, ".repo-latest .detail-body", "border-width"))
                 .isEqualTo("var(--border-thin)");
         assertThat(RenderedCss.declaration(css, ".detail-flow__num", "border")).isEqualTo(thick);
-        assertThat(RenderedCss.declaration(css, ".home-cta", "border-radius")).isEqualTo("var(--radius-lg)");
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))
                 .isEqualTo(divider);
@@ -143,10 +141,6 @@ class EarthStarThemeTest {
                 ".site-footer|border-top",
                 ".rank-item__body|border-bottom",
                 ".row|border-bottom",
-                ".steps__item|border-bottom",
-                ".faq__item|border-bottom",
-                ".mail-frame__item + .mail-frame__item|border-top",
-                ".mail-frame__more|border-top",
                 ".repo-list|border-top",
                 ".repo-row|border-bottom",
                 ".info-list|border-top",
