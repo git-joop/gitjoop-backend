@@ -9,10 +9,12 @@
     --radius-card: 16px;
     --radius-panel: 20px;
     --radius-seat: 26%;
+    --radius-seat-wide: 36px;
     --border-thick: 2px;
     --border-thin: 1px;
     --border-field: 1.5px;
     --border-flow: 5px;
+    --border-tunnel: 7px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;

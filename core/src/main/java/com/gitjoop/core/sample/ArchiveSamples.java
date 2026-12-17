@@ -9,7 +9,6 @@ import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.ArchiveMonthView;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.stream.Stream;
 
 public final class ArchiveSamples {
 
@@ -25,13 +24,12 @@ public final class ArchiveSamples {
         List<ArchiveItemView> october =
                 List.of(item(LAST_MONTH, 1, "주말에도 꾸준한 데이터베이스"), item(LAST_MONTH.minusDays(1), 3, "회의록을 AI가 대신 정리해 줘요"));
         return new ArchiveListView(
-                Stream.concat(november.stream(), october.stream()).toList(),
                 List.of(new ArchiveMonthView("2026년 11월", november), new ArchiveMonthView("2026년 10월", october)),
                 "/archive");
     }
 
     public ArchiveListView archiveEmpty() {
-        return new ArchiveListView(List.of(), List.of(), "/archive");
+        return new ArchiveListView(List.of(), "/archive");
     }
 
     public ArchiveListView archive(String scenario) {

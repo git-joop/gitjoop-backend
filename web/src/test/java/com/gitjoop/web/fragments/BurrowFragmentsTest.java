@@ -80,8 +80,10 @@ class BurrowFragmentsTest {
                 .containsEntry("--radius-card", "16px")
                 .containsEntry("--radius-panel", "20px")
                 .containsEntry("--radius-seat", "26%")
+                .containsEntry("--radius-seat-wide", "36px")
                 .containsEntry("--border-field", "1.5px")
-                .containsEntry("--border-flow", "5px");
+                .containsEntry("--border-flow", "5px")
+                .containsEntry("--border-tunnel", "7px");
     }
 
     private static String svg(String name, String variant) {

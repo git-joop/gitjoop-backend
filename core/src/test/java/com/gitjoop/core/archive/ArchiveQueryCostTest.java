@@ -19,6 +19,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.ArchiveItemView;
+import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
 import jakarta.persistence.EntityManager;
@@ -212,13 +213,19 @@ class ArchiveQueryCostTest {
         return stats;
     }
 
+    private static List<ArchiveItemView> days(ArchiveListView archive) {
+        return archive.months().stream()
+                .flatMap(month -> month.items().stream())
+                .toList();
+    }
+
     @Test
     void 공개된_날_30일치_목록이_날마다_digest를_조립한_결과와_같다() {
         publicDays(30);
 
         List<ArchiveItemView> expected = legacyArchive();
         em.clear();
-        List<ArchiveItemView> actual = service.archive().items();
+        List<ArchiveItemView> actual = days(service.archive());
 
         assertThat(expected).hasSize(30);
         assertThat(actual).containsExactlyElementsOf(expected);
@@ -237,13 +244,13 @@ class ArchiveQueryCostTest {
     void 목록_1번의_SQL_문_수는_공개된_날_수와_상관없이_3개_이하다() {
         publicDays(3);
         Statistics stats = statistics();
-        assertThat(service.archive().items()).hasSize(3);
+        assertThat(days(service.archive())).hasSize(3);
         long fewDays = stats.getPrepareStatementCount();
 
         publicDays(30);
         em.clear();
         stats = statistics();
-        assertThat(service.archive().items()).hasSize(33);
+        assertThat(days(service.archive())).hasSize(33);
         long manyDays = stats.getPrepareStatementCount();
 
         assertThat(fewDays).isLessThanOrEqualTo(3);
