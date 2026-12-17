@@ -1,6 +1,7 @@
 package com.gitjoop.core.digest;
 
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.view.CardKind;
@@ -79,7 +80,7 @@ public class DigestAssembler {
             return DisplayText.NO_NEW_PREHEADER;
         }
         CardKind kind = kindOf(topNewVolume);
-        String hook = kind == CardKind.FULL || kind == CardKind.RETURN ? blankToNull(topNewHook) : null;
+        String hook = kind == CardKind.FULL || kind == CardKind.RETURN ? InlineMarks.strip(topNewHook) : null;
         return DisplayText.preheader(hook, topNewFullName);
     }
 
@@ -127,7 +128,7 @@ public class DigestAssembler {
         String anchorId = DisplayText.anchorId(row.owner(), row.name());
         boolean full = kind == CardKind.FULL;
         boolean introduced = full || kind == CardKind.RETURN;
-        String reason = introduced ? blankToNull(row.reason()) : null;
+        String reason = introduced ? InlineMarks.strip(row.reason()) : null;
         DetailView detailView = full ? DetailViews.read(row.detailDoc(), anchorId) : null;
         String returnNote = kind == CardKind.RETURN
                 ? DisplayText.returnNote(row.lastIntroDate(), row.returnCount(), reason != null)
@@ -149,10 +150,10 @@ public class DigestAssembler {
                 row.todayStars() == null ? null : DisplayText.todayStars(row.todayStars()),
                 row.totalStars() == null ? null : DisplayText.totalStars(row.totalStars()),
                 DisplayText.ageLabel(row.githubCreatedAt(), date),
-                introduced ? blankToNull(row.hook()) : null,
-                introduced ? blankToNull(row.oneLiner()) : null,
+                introduced ? InlineMarks.strip(row.hook()) : null,
+                introduced ? InlineMarks.strip(row.oneLiner()) : null,
                 returnNote,
-                full ? blankToNull(row.easyExplanation()) : null,
+                full ? InlineMarks.strip(row.easyExplanation()) : null,
                 reason,
                 reason == null ? null : blankToNull(row.evidenceText()),
                 full && detailView == null ? blankToNull(row.detail()) : null,

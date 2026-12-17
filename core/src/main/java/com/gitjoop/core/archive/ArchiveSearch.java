@@ -64,10 +64,6 @@ final class ArchiveSearch {
         return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
-    static String stripMarks(@Nullable String text) {
-        return text == null ? "" : text.replace("**", "").replace("`", "");
-    }
-
     List<HighlightSpan> highlight(@Nullable String text) {
         String s = text == null ? "" : text;
         return highlight(s, 0, s.length());

@@ -311,4 +311,60 @@ class DigestEntriesTest {
         assertThat(card.face()).isEqualTo(MoleFace.RELIEVED);
         assertThat(card.easyExplanation()).isEqualTo("쉽게");
     }
+
+    /** BE-101: 글자 그대로 보여 주는 칸의 꾸밈 기호는 화면 값을 만들 때 지운다 (02-architecture.md §6.3). */
+    private static DigestRow markedFull() {
+        return new DigestRow(
+                "o",
+                "plugins",
+                1,
+                null,
+                IntroVolume.FULL,
+                EntryKind.FIRST,
+                DAY,
+                null,
+                null,
+                null,
+                "**Codex** hook `plugins`",
+                "**Codex** 한 줄 `plugins`",
+                "**Codex** 쉽게 `plugins`",
+                "**Codex** 이유 `plugins`",
+                "v1 릴리스",
+                "자세히",
+                null,
+                10,
+                100,
+                null);
+    }
+
+    @Test
+    void 카드의_네_칸과_미리보기_문구에는_꾸밈_기호가_없다() {
+        DigestView d = assembler.assemble(DAY, false, List.of(markedFull()), null);
+
+        RepoCardView card = d.newRepos().getFirst();
+        assertThat(card.hook()).isEqualTo("Codex hook plugins");
+        assertThat(card.oneLiner()).isEqualTo("Codex 한 줄 plugins");
+        assertThat(card.easyExplanation()).isEqualTo("Codex 쉽게 plugins");
+        assertThat(card.reason()).isEqualTo("Codex 이유 plugins");
+        assertThat(d.preheader()).isEqualTo("Codex hook plugins");
+    }
+
+    @Test
+    void hook에_꾸밈_기호만_있으면_hook은_null이고_미리보기_문구는_레포_이름이다() {
+        DigestRow onlyMarks = row("a", 1, null, IntroVolume.FULL, EntryKind.FIRST, DAY, null, null, null, "****", "이유");
+
+        DigestView d = assembler.assemble(DAY, false, List.of(onlyMarks), null);
+
+        assertThat(d.newRepos().getFirst().hook()).isNull();
+        assertThat(d.preheader()).isEqualTo("오늘의 새 레포: o/a");
+    }
+
+    @Test
+    void 돌아온_이유에_꾸밈_기호만_있으면_이유를_확인하지_못한_안내다() {
+        RepoCardView card = assembler.card(returned("c", 3, IntroVolume.RETURN, "****"), DAY);
+
+        assertThat(card.reason()).isNull();
+        assertThat(card.evidenceText()).isNull();
+        assertThat(card.returnNote()).endsWith(" 이번에 돌아온 이유는 확인하지 못했어요.");
+    }
 }

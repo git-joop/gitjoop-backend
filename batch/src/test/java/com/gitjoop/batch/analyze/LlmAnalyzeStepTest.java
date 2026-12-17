@@ -1009,7 +1009,7 @@ class LlmAnalyzeStepTest {
         assertThat(DetailDocJson.read(saved.getDetailDoc()))
                 .hasValueSatisfying(doc -> assertThat(doc.sections())
                         .extracting(DetailDoc.Section::title)
-                        .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "무엇이 들어 있나요"));
+                        .containsExactly("어떤 프로젝트인가요", "어떻게 동작하나요", "무엇이 들어 있나요"));
     }
 
     // ── 동시 호출 ───────────────────────────────────────────

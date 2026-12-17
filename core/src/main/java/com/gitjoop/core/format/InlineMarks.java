@@ -45,6 +45,14 @@ public final class InlineMarks {
         return spans;
     }
 
+    public static @Nullable String strip(@Nullable String s) {
+        if (s == null) {
+            return null;
+        }
+        String stripped = s.replace(BOLD, "").replace(CODE, "");
+        return stripped.isBlank() ? null : stripped;
+    }
+
     private static void flush(List<InlineSpan> spans, StringBuilder text) {
         if (!text.isEmpty()) {
             spans.add(new InlineSpan(InlineKind.TEXT, text.toString()));
