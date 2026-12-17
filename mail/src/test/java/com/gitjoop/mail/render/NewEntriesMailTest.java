@@ -145,11 +145,12 @@ class NewEntriesMailTest {
         DigestView d = samples.digest("empty-handed");
         String html = render("mail/daily.html", d);
         Document doc = Jsoup.parse(html);
-        Element img = doc.selectFirst("img[src=\"" + BASE + "/brand/png/mole-12-empty.png\"]");
+        Element img = doc.selectFirst("img[src=\"" + BASE + "/brand/png/mole-12-empty-wide.png\"]");
         assertThat(img).isNotNull();
         assertThat(img.attr("alt")).isEqualTo("오늘은 빈손이에요");
         assertThat(img.attr("width")).isEqualTo("160");
-        assertThat(img.attr("height")).isEqualTo("160");
+        assertThat(img.attr("height")).isEqualTo("90");
+        assertThat(img.attr("style")).contains("width:160px;height:90px;");
         assertThat(img.closest("table").attr("align")).isEqualTo("center");
         assertThat(img.closest("table").closest("td").attr("align")).isEqualTo("center");
         assertThat(doc.text()).contains(EMPTY_TITLE, EMPTY_BODY).doesNotContain("오늘은 주울 게 없었어요");
@@ -192,7 +193,7 @@ class NewEntriesMailTest {
         String html = render("mail/welcome.html", d);
         String text = render("mail/welcome.txt", d);
         assertThat(Jsoup.parse(html).text()).contains("아래는 " + d.dateLabel() + " 메일이에요.", EMPTY_TITLE, EMPTY_BODY);
-        assertThat(html).contains(BASE + "/brand/png/mole-12-empty.png");
+        assertThat(html).contains(BASE + "/brand/png/mole-12-empty-wide.png");
         assertThat(text).contains("아래는 " + d.dateLabel() + " 메일이에요.", EMPTY_TITLE);
     }
 }

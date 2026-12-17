@@ -24,7 +24,7 @@
         <tr>
           <td th:style="|padding:${digest.preview ? '12px' : '0'} 0 0 0;|">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px 16px 0 0;|"
+                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px;|"
                    th:attr="bgcolor=${theme.light['card']}">
               <tr>
                 <td th:replace="~{mail/fragments/cards.html :: head(${digest.dateLabel}, ${digest.countLabel}, ${unsubscribeUrl})}">머리말</td>

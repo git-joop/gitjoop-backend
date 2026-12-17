@@ -105,13 +105,13 @@ class BurrowMailTest {
 
         Element frame = main.selectFirst("table[bgcolor=" + c("card") + "]");
         assertThat(frame).isNotNull();
-        assertThat(frame.attr("style")).contains("border-radius:16px 16px 0 0;").doesNotContain("border:");
+        assertThat(frame.attr("style")).contains("border-radius:16px;").doesNotContain("border:");
         List<Element> cells =
                 frame.child(0).children().stream().map(row -> row.child(0)).toList();
         assertThat(cells).hasSizeGreaterThanOrEqualTo(4);
         Element head = cells.get(0);
         assertThat(head.attr("bgcolor")).isEqualTo(c("sky-read"));
-        assertThat(head.attr("style")).contains("padding:16px 6% 24px 6%;");
+        assertThat(head.attr("style")).contains("padding:16px 6% 24px 6%;", "border-radius:16px 16px 0 0;");
         assertThat(head.select("p").last().text()).isEqualTo(title);
         assertThat(head.select("p").last().attr("style")).contains("font-size:30px;", "color:" + c("ink") + ";");
         assertThat(head.select("a:matchesOwn(^수신 거부$)")).hasSize(unsubscribe);
@@ -130,7 +130,8 @@ class BurrowMailTest {
         }
         Element footer = cells.getLast();
         assertThat(footer.attr("bgcolor")).isEqualTo(c("story"));
-        assertThat(footer.attr("style")).contains("padding:24px 6%;", "font-size:13px;");
+        assertThat(footer.attr("style"))
+                .contains("padding:24px 6%;", "border-radius:0 0 16px 16px;", "font-size:13px;");
         assertThat(footer.select("a:matchesOwn(^수신 거부$)")).hasSize(unsubscribe);
         assertThat(doc.select("a:matchesOwn(^수신 거부$)")).hasSize(2 * unsubscribe);
     }
@@ -166,6 +167,38 @@ class BurrowMailTest {
                                 .as(name)
                                 .isNotEmpty()
                                 .noneMatch(text -> text.contains("→") || text.contains("↗")));
+    }
+
+    /** {@code bgcolor}와 {@code style}의 바탕색이 다르면 메일 앱마다 다른 색으로 보인다(DESIGN.md §8). */
+    @Test
+    void bgcolor와_style의_바탕색은_같은_값이다() {
+        allMails().forEach((name, html) -> {
+            assertThat(Jsoup.parse(html).select("[bgcolor]")).as(name).isNotEmpty();
+            assertThat(mismatchedBackgrounds(html)).as(name).isEmpty();
+        });
+    }
+
+    @Test
+    void bgcolor와_다르거나_빠진_style_바탕색을_잡는다() {
+        String story = c("story");
+        String card = c("card");
+        assertThat(mismatchedBackgrounds("<table><tr><td bgcolor=\"" + story + "\" style=\"background-color:" + card
+                        + ";\">다름</td><td bgcolor=\"" + story + "\" style=\"padding:0;\">빠짐</td><td bgcolor=\"" + story
+                        + "\" style=\"background-color:" + story + ";\">같음</td></tr></table>"))
+                .containsExactly("story/card 다름", "story/없음 빠짐");
+    }
+
+    /** {@code bgcolor}가 있는 요소 가운데 자기 {@code style}의 바탕색이 다르거나 없는 것. */
+    private static List<String> mismatchedBackgrounds(String html) {
+        List<String> out = new ArrayList<>();
+        for (Element e : Jsoup.parse(html).select("[bgcolor]")) {
+            Matcher m = BACKGROUND.matcher(e.attr("style"));
+            String background = m.find() ? m.group(1) : "";
+            if (!background.equals(e.attr("bgcolor"))) {
+                out.add(token(e.attr("bgcolor")) + "/" + token(background) + " " + e.text());
+            }
+        }
+        return out;
     }
 
     /** 보이는 글자마다 가장 가까운 조상의 글자색·바탕색 쌍을 토큰 이름으로 바꿔, {@link #PAIRS}에 없는 것만 돌려준다. */
