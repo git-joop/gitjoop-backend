@@ -56,7 +56,7 @@ class IntroductionLegacyDetailTest {
     void 분석_결과를_저장하면_DONE이고_분석_시각과_updated_at이_바뀐다() {
         Introduction i = intro(IntroVolume.FULL).detail("이전 줄글").save(em);
 
-        i.recordAnalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
+        i.recordAnalysis("hook", null, "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
 
         assertThat(i.getHook()).isEqualTo("hook");
         assertThat(i.getOneLiner()).isEqualTo("한 줄");
@@ -79,7 +79,8 @@ class IntroductionLegacyDetailTest {
                 .detail("이전 줄글")
                 .save(em);
 
-        i.recordReanalysis("hook", "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
+        i.recordReanalysis(
+                "hook", null, "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
 
         assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
         assertThat(i.getDetail()).as("이전 줄글은 건드리지 않음 (BE-043)").isEqualTo("이전 줄글");

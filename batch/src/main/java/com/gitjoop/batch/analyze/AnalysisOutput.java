@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 public record AnalysisOutput(
         String hook,
+        @Nullable String label,
         String oneLiner,
         String easyExplanation,
         @Nullable String reason,
@@ -77,12 +78,20 @@ public record AnalysisOutput(
         } catch (DetailFormatException e) {
             return Read.fail("detail 형식이 아님 (" + e.getMessage() + ")");
         }
-        return Read.ok(new AnalysisOutput(hook, oneLiner, easy, reason(root), evidenceIds(root), detail));
+        return Read.ok(new AnalysisOutput(hook, label(root), oneLiner, easy, reason(root), evidenceIds(root), detail));
+    }
+
+    private static @Nullable String label(JsonNode root) {
+        return nonBlankString(root, "label");
     }
 
     static @Nullable String reason(JsonNode root) {
-        String reason = string(root, "reason");
-        return reason == null || reason.isBlank() ? null : reason;
+        return nonBlankString(root, "reason");
+    }
+
+    private static @Nullable String nonBlankString(JsonNode root, String field) {
+        String value = string(root, field);
+        return value == null || value.isBlank() ? null : value;
     }
 
     static List<String> evidenceIds(JsonNode root) {

@@ -148,10 +148,10 @@ class PublicDayQueryTest {
         DailyRun run = new DailyRun(nov(25), DailyRunStatus.SENT, NOW);
         em.persist(run);
         Introduction earlier = new Introduction(run, first, 1, IntroVolume.FULL, NOW);
-        earlier.recordAnalysis("먼저 넣은 hook", "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
+        earlier.recordAnalysis("먼저 넣은 hook", null, "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
         em.persist(earlier);
         Introduction later = new Introduction(run, second, 1, IntroVolume.SHORT, NOW);
-        later.recordAnalysis("나중에 넣은 hook", "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
+        later.recordAnalysis("나중에 넣은 hook", null, "한 줄", "쉬운 설명", null, "[]", "자세히", NOW);
         em.persist(later);
         em.flush();
         em.clear();

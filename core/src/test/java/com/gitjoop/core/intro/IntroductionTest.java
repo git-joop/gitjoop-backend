@@ -101,7 +101,7 @@ class IntroductionTest {
         Introduction i = intro(IntroVolume.FULL);
         i.failAnalysis("호출 실패: timeout", CREATED);
 
-        i.recordAnalysis("hook", "한 줄", "쉬운 설명", null, "[]", null, LATER);
+        i.recordAnalysis("hook", null, "한 줄", "쉬운 설명", null, "[]", null, LATER);
 
         assertThat(i.getAiFailureReason()).isNull();
     }
@@ -113,7 +113,7 @@ class IntroductionTest {
         Introduction i = intro(IntroVolume.FULL);
         i.failAnalysis("호출 실패: timeout", CREATED);
 
-        i.recordReanalysis("hook", "한 줄", "쉬운 설명", null, "[]", null, LATER);
+        i.recordReanalysis("hook", null, "한 줄", "쉬운 설명", null, "[]", null, LATER);
 
         assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(i.getFinalVolume()).isNull();

@@ -276,6 +276,27 @@ class ReanalyzerTest {
     }
 
     @Test
+    void BE_102_다시_분석하면_목차_이름과_쉬운_설명이_새_응답_값으로_바뀐다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.labeled("\"label\":\"처음 이름\",", "처음 설명")));
+        step.run(run.getId());
+        assertThat(reload(intro).getLabel()).isEqualTo("처음 이름");
+
+        llm.on(
+                "octo/cat",
+                r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.labeled("\"label\":\"새 이름\",", "새 첫째\\n\\n새 둘째")));
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        assertThat(reload(intro).getLabel()).isEqualTo("새 이름");
+        assertThat(reload(intro).getEasyExplanation()).isEqualTo("새 첫째\n\n새 둘째");
+
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.labeled("", "한 문단")));
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        assertThat(reload(intro).getLabel()).as("새 응답에 없으면 이전 이름을 남기지 않음").isNull();
+    }
+
+    @Test
     void 호출이_실패하면_본문과_비용은_그대로이고_실패_이유만_바뀐다() {
         Introduction intro = pending("octo/owl", 1, true);
         LlmResponse first = response("처음 훅", LlmResponse.StopReason.END_TURN, 1_000, 500);

@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -76,6 +77,7 @@ class AnalysisInputLoader {
                     .map(intro -> new Unchanged(
                             Objects.requireNonNull(intro.getId()),
                             intro.getRepo().getFullName(),
+                            label(intro.getRepo(), run.getRunDate()),
                             oneLiner(intro.getRepo(), run.getRunDate())))
                     .toList();
         }));
@@ -113,6 +115,7 @@ class AnalysisInputLoader {
                             prompt.request(input),
                             AnalysisPrompt.allowedEvidenceIds(input),
                             IntroVolume.RETURN,
+                            label(intro.getRepo(), run.getRunDate()),
                             input.oneLiner()));
         }
         AnalysisInput input = input(run, intro);
@@ -185,12 +188,24 @@ class AnalysisInputLoader {
         return descriptions
                 .findCurrent(Objects.requireNonNull(repo.getId()))
                 .map(RepoDescription::getSummary)
-                .or(() -> introductions.findPublicByRepo(repo).stream()
-                        .filter(i -> i.getRun().getRunDate().isBefore(runDate))
-                        .filter(i -> i.effectiveVolume() == IntroVolume.FULL && i.getOneLiner() != null)
+                .or(() -> publicFullIntrosBefore(repo, runDate)
+                        .filter(i -> i.getOneLiner() != null)
                         .findFirst()
                         .map(Introduction::getOneLiner))
                 .orElse(null);
+    }
+
+    private @Nullable String label(Repo repo, LocalDate runDate) {
+        return publicFullIntrosBefore(repo, runDate)
+                .findFirst()
+                .map(Introduction::getLabel)
+                .orElse(null);
+    }
+
+    private Stream<Introduction> publicFullIntrosBefore(Repo repo, LocalDate runDate) {
+        return introductions.findPublicByRepo(repo).stream()
+                .filter(i -> i.getRun().getRunDate().isBefore(runDate))
+                .filter(i -> i.effectiveVolume() == IntroVolume.FULL);
     }
 
     private static AnalysisInput.ReleaseNote note(Release r) {
@@ -198,7 +213,10 @@ class AnalysisInputLoader {
     }
 
     record Unchanged(
-            long introId, String fullName, @Nullable String oneLiner) {}
+            long introId,
+            String fullName,
+            @Nullable String label,
+            @Nullable String oneLiner) {}
 
     record Reanalysis(
             Reanalyzer.Availability availability, @Nullable AnalysisJob job) {}

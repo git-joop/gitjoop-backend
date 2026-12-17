@@ -208,7 +208,8 @@ class AnthropicLlmClientTest {
         assertThat(response.stopReason()).isEqualTo(LlmResponse.StopReason.END_TURN);
         JsonNode json = JSON.readTree(response.text());
         assertThat(json.propertyNames())
-                .containsExactlyInAnyOrder("hook", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail");
+                .containsExactlyInAnyOrder(
+                        "hook", "label", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail");
         assertThat(AnalysisOutput.parse(response.text())).isPresent();
     }
 }
