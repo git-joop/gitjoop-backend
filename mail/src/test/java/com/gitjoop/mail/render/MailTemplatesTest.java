@@ -82,6 +82,7 @@ class MailTemplatesTest {
             "text",
             "text-muted",
             "border",
+            "divider",
             "accent",
             "on-accent",
             "star",
@@ -763,11 +764,12 @@ class MailTemplatesTest {
             // 순위 칸이 순위 글자(다시 돌아온 레포는 태그)로 바로 끝난다. 빈 span·nbsp·괄호·기호 없음
             String muted = "color:" + THEME.light().get("text-muted") + ";\"></span>";
             assertThat(fullHtml)
-                    .containsPattern(">3</span>위</span>&nbsp;&nbsp;<span[^>]*>다시 왔어요</span></p>")
+                    .containsPattern(">3</span>위</span></td>\\s*<td width=\"40\"[^>]*><img[^>]*></td>\\s*"
+                            + "<td[^>]*><span[^>]*>다시 왔어요</span></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(smallHtml)
-                    .containsPattern(">8</span>위</span></p>")
+                    .containsPattern(">8</span>위</span></td>\\s*<td width=\"40\"[^>]*><img[^>]*></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
             assertThat(flatText(fullHtml)).contains("자세히 보기 → 3위 다시 왔어요 " + fullCard.hook());

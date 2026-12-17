@@ -101,14 +101,58 @@ class MailDesignTest {
         return chips.getFirst();
     }
 
-    /** 카드(전체 소개·짧은 소개)의 칸: 순위 칩이 든 바깥 {@code <td>}의 표. */
+    /** 카드(전체 소개·짧은 소개)의 칸: 순위 줄 표를 품은 바깥 {@code <td>}. */
     static Element item(Document doc, RepoCardView card) {
-        return chip(doc, card).closest("table");
+        return chip(doc, card).closest("table").closest("td");
     }
 
     /** 계속 있는 레포 한 줄의 칸: 이름 링크({@code detailUrl})가 든 {@code <td>}. */
     static Element stayRow(Document doc, StayLineView line) {
         return doc.selectFirst("a[href=\"" + line.detailUrl() + "\"]").closest("td");
+    }
+
+    /** 표정 없는 digest: 새로 들어온 레포의 {@code face}만 null로 바꾼다. */
+    static DigestView withoutFaces(DigestView d) {
+        List<RepoCardView> cards = d.newRepos().stream()
+                .map(c -> new RepoCardView(
+                        c.kind(),
+                        c.fullName(),
+                        c.githubUrl(),
+                        c.anchorId(),
+                        c.detailUrl(),
+                        c.repoPageUrl(),
+                        c.rank(),
+                        c.rankLabel(),
+                        c.rankChange(),
+                        c.trend(),
+                        null,
+                        c.entryTag(),
+                        c.todayStars(),
+                        c.totalStars(),
+                        c.ageLabel(),
+                        c.hook(),
+                        c.oneLiner(),
+                        c.returnNote(),
+                        c.easyExplanation(),
+                        c.reason(),
+                        c.evidenceText(),
+                        c.detail(),
+                        c.detailView()))
+                .toList();
+        return new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                d.newCount(),
+                d.countLabel(),
+                cards,
+                d.stayRepos(),
+                d.emptyHandedFace(),
+                d.archiveUrl(),
+                d.pageUrl());
     }
 
     /** 10개 모두 전체 소개인 표본: 짧은 소개·계속 있는 레포를 같은 순위의 전체 소개 카드로 바꾼 digest full. */
@@ -281,7 +325,7 @@ class MailDesignTest {
         assertThat(faces).hasSize(digest.newRepos().size());
         for (StayLineView line : digest.stayRepos()) {
             assertThat(stayRow(doc, line).select("img")).as(line.rankLabel()).isEmpty();
-            assertThat(stayRow(doc, line).select("td[width=52]"))
+            assertThat(stayRow(doc, line).select("table"))
                     .as("계속 있는 레포 한 줄은 표정 칸 없이 한 칸")
                     .isEmpty();
         }
@@ -295,8 +339,11 @@ class MailDesignTest {
             assertThat(img.attr("height")).isEqualTo("40");
             assertThat(img.attr("style")).isEqualTo(imageStyle(40, 40, ROLES));
             Element cell = img.parent();
-            assertThat(cell.attr("width")).isEqualTo("52");
-            assertThat(cell.attr("valign")).isEqualTo("top");
+            assertThat(cell.attr("width")).isEqualTo("40");
+            assertThat(cell.attr("valign")).isEqualTo("middle");
+            assertThat(cell.previousElementSibling())
+                    .as("순위 칩 칸 바로 오른쪽")
+                    .isEqualTo(chip(doc, card).closest("td"));
         }
     }
 
@@ -402,13 +449,67 @@ class MailDesignTest {
         Elements why = doc.select("strong:matchesOwn(^왜 주목받나요\\?$)");
         assertThat(why).isNotEmpty();
         for (Element label : why) {
-            assertThat(label.attr("style")).contains("color:" + c("star-text") + ";");
+            assertThat(label.attr("style")).contains("color:" + c("star-text") + ";", "font-size:14px;");
             Element box = label.closest("table");
             assertThat(box.attr("bgcolor")).isEqualTo(c("surface"));
             assertThat(box.attr("style")).contains("background-color:" + c("surface") + ";", "border-radius:12px;");
             assertThat(box.outerHtml()).doesNotContain("border-left");
         }
         assertThat(doc.text()).doesNotContain("•");
+    }
+
+    /** FE-034 (DEC-43, DESIGN.md §8): 짙은 border는 바깥 판과 순위 칩에만, 항목 사이와 꼬리말 위는 1px divider. */
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small", "empty-handed"})
+    void 구분선은_divider이고_border는_바깥_판과_순위_칩에만_있다(String scenario) {
+        DigestView digest = samples.digest(scenario);
+        Document doc = Jsoup.parse(daily(digest, ROLES));
+        for (RepoCardView card : digest.newRepos()) {
+            assertThat(item(doc, card).attr("style")).contains("border-top:1px solid " + c("divider") + ";");
+        }
+        for (StayLineView line : digest.stayRepos()) {
+            assertThat(stayRow(doc, line).attr("style")).contains("border-top:1px solid " + c("divider") + ";");
+        }
+        assertThat(doc.select("a:matchesOwn(^지난 메일 모아 보기 →$)")
+                        .first()
+                        .closest("td")
+                        .attr("style"))
+                .contains("border-top:1px solid " + c("divider") + ";");
+        Elements dark = doc.select("[style*=solid " + c("border") + "]");
+        assertThat(dark)
+                .hasSize(1 + digest.newRepos().size() + digest.stayRepos().size())
+                .allSatisfy(e -> assertThat(e.is("table[style*=border-radius:18px]") || e.is("span:matchesOwn(^위$)"))
+                        .as(e.tagName() + " " + e.attr("style"))
+                        .isTrue());
+    }
+
+    /** FE-034 (DEC-43): 항목은 한 칸이고 맨 윗줄이 순위 줄이라 순위 칩이 그림·이름보다 앞이다. face가 없으면 그림도 빈 칸도 없다. */
+    @Test
+    void 항목은_한_칸이고_순위_칩이_맨_앞이며_face가_없으면_빈_자리도_없다() {
+        DigestView digest = samples.digestFull();
+        Document doc = Jsoup.parse(daily(digest, ROLES));
+        for (RepoCardView card : digest.newRepos()) {
+            Element item = item(doc, card);
+            Element top = item.child(0);
+            assertThat(top.tagName()).isEqualTo("table");
+            assertThat(top.select("tr")).hasSize(1);
+            assertThat(top.selectFirst("td").text()).isEqualTo(card.rankLabel());
+            assertThat(item.text()).startsWith(card.rankLabel());
+            assertThat(top.select("a")).isEmpty();
+            assertThat(item.select("a[href=" + card.githubUrl() + "]")).hasSize(1);
+        }
+
+        DigestView noFace = withoutFaces(digest);
+        Document plain = Jsoup.parse(daily(noFace, ROLES));
+        assertThat(plain.select("img[width=40]")).isEmpty();
+        for (RepoCardView card : noFace.newRepos()) {
+            Element top = item(plain, card).child(0);
+            int cells = 1 + (card.rankChange() == null ? 0 : 1) + (card.entryTag() == null ? 0 : 1);
+            assertThat(top.select("td"))
+                    .as(card.rankLabel())
+                    .hasSize(cells)
+                    .allSatisfy(td -> assertThat(td.text()).isNotBlank());
+        }
     }
 
     /** FE-030: 글자 태그는 tag 배경·on-tag 글자의 알약이고 13px 700이다(DESIGN.md §8 "라벨·번호·태그"). */

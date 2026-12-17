@@ -59,15 +59,13 @@
                 <p class="mail-frame__date tnum" th:text="${latest.dateLabel}">12월 7일 (월)</p>
                 <ol class="mail-frame__list">
                     <li class="mail-frame__item" th:each="card : ${latest.top3}">
-                        <span th:replace="~{fragments/mascot :: face-small(${card.face.file}, ${card.face.alt})}"></span>
-                        <div class="mail-frame__body">
-                            <p class="mail-frame__top">
-                                <span th:replace="~{fragments/rank :: rank(${card})}"></span>
-                                <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
-                            </p>
-                            <a class="mail-frame__hook" th:href="${card.detailUrl}" th:text="${card.hook ?: card.fullName}">hook</a>
-                            <p class="mail-frame__line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">oneLiner</p>
-                        </div>
+                        <p class="mail-frame__top">
+                            <span th:replace="~{fragments/rank :: rank(${card})}"></span>
+                            <th:block th:if="${card.face != null}"><span th:replace="~{fragments/mascot :: face-small(${card.face.file}, ${card.face.alt})}"></span></th:block>
+                            <span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span>
+                        </p>
+                        <a class="mail-frame__hook" th:href="${card.detailUrl}" th:text="${card.hook ?: card.fullName}">hook</a>
+                        <p class="mail-frame__line" th:if="${card.oneLiner != null}" th:text="${card.oneLiner}">oneLiner</p>
                     </li>
                 </ol>
                 <p class="mail-frame__more"><a class="mail-frame__more-link" th:href="${latest.pageUrl}" th:text="|${latest.dateLabel} 메일 전체 보기 →|">메일 전체 보기 →</a></p>

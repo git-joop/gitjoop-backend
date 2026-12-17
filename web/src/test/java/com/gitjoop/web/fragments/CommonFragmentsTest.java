@@ -98,7 +98,9 @@ class CommonFragmentsTest {
                         + "<img class=\"logo__img\" src=\"/brand/svg/logo-horizontal.svg\" alt=\"깃줍\" width=\"105\" height=\"40\">"
                         + "</span></a>");
         assertThat(header).doesNotContain("logo__dot", "logo__text");
-        assertThat(header).contains("href=\"/archive\">레포 아카이브</a>", "href=\"/subscribe\">구독하기</a>");
+        assertThat(Jsoup.parse(header).select("nav a"))
+                .extracting(a -> a.text() + " " + a.attr("href"))
+                .containsExactly("날짜별 소개 /archive/dates", "레포 아카이브 /archive", "구독하기 /subscribe");
     }
 
     @Test

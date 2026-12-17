@@ -256,12 +256,18 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     // ── 도우미 ──────────────────────────────────────────────────
 
-    /** 메일(정기·환영): 카드 표정 그림(머리 160·빈손 뺌)과 태그를 그 그림·태그가 든 카드 표의 레포로 묶는다. */
+    /** 메일(정기·환영): 카드 표정 그림(머리 160·빈손 뺌)과 태그를 그 그림·태그가 든 항목 칸의 레포로 묶는다. */
     private static Map<String, Seen> mailRows(Document doc, List<String> repos) {
         List<Element> faces = doc.select("img[src^=" + MAIL_FACE_PREFIX + "]").stream()
                 .filter(img -> img.attr("src").endsWith("-80.png"))
                 .toList();
-        return rows(faces, tags(doc), repos, e -> e.closest("table"), "-80.png", MAIL_FACE_PREFIX);
+        return rows(faces, tags(doc), repos, EntryFaceAcceptanceTest::mailItem, "-80.png", MAIL_FACE_PREFIX);
+    }
+
+    /** 메일 항목 칸: 그림·태그가 든 순위 줄 표를 품은 {@code <td>}(FE-034, gitjoop-docs#289). */
+    private static @Nullable Element mailItem(Element e) {
+        Element rankRow = e.closest("table");
+        return rankRow == null ? null : rankRow.closest("td");
     }
 
     /** W1 메일 미리보기({@code #latest-mail}): 항목({@code li})마다 표정·태그. 머리의 졸린 얼굴은 항목 밖이라 뺀다. */

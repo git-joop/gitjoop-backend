@@ -116,7 +116,7 @@ class NewEntriesMailTest {
             String text = render("mail/daily.txt", d);
             for (RepoCardView c : d.newRepos()) {
                 Element link = doc.selectFirst("a[href=\"" + c.githubUrl() + "\"]");
-                Element row = link.closest("table").closest("td").closest("tr");
+                Element row = link.closest("td");
                 assertThat(row.select("img[alt]").eachAttr("alt"))
                         .contains(c.face().alt());
                 assertThat(c.face().alt()).isNotEqualTo("짧은 소개");

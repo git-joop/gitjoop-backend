@@ -21,6 +21,7 @@ class ThemeLoaderTest {
         "text",
         "text-muted",
         "border",
+        "divider",
         "accent",
         "on-accent",
         "star",

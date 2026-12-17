@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-16 흙과 별, 토큰 29개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-17 흙과 별, 토큰 30개). */
     static final Map<String, String> DESIGN_LIGHT = ordered(
             "bg", "#fbf4ec",
             "surface", "#f4e4d2",
@@ -25,6 +25,7 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "text", "#1e1611",
             "text-muted", "#6e5646",
             "border", "#1e1611",
+            "divider", "#e2cdb7",
             "accent", "#7a4a2e",
             "on-accent", "#fffdf9",
             "star", "#f8aa00",
@@ -49,7 +50,7 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "on-tile-4", "#fbf4ec",
             "mark", "#fce3a6");
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-16 흙과 별, 토큰 29개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-17 흙과 별, 토큰 30개). */
     static final Map<String, String> DESIGN_DARK = ordered(
             "bg", "#1c140f",
             "surface", "#2a1e16",
@@ -57,6 +58,7 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "text", "#f8ebdc",
             "text-muted", "#c9b19c",
             "border", "#5a4434",
+            "divider", "#453428",
             "accent", "#f8aa00",
             "on-accent", "#1e1611",
             "star", "#f8aa00",
@@ -102,16 +104,16 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
     private static final double MIN_CONTRAST = 4.5;
 
     @Test
-    void 기준1_theme_yml의_라이트_색_29개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_LIGHT).hasSize(29);
+    void 기준1_theme_yml의_라이트_색_30개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_LIGHT).hasSize(30);
         assertThat(themeColors(realThemeYaml(), "light"))
                 .as("[기준1] theme.yml colors.light = DESIGN.md YAML colors.light (이름·순서·값)")
                 .containsExactlyEntriesOf(DESIGN_LIGHT);
     }
 
     @Test
-    void 기준1_theme_yml의_다크_색_29개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_DARK).hasSize(29);
+    void 기준1_theme_yml의_다크_색_30개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_DARK).hasSize(30);
         assertThat(themeColors(realThemeYaml(), "dark"))
                 .as("[기준1] theme.yml colors.dark = DESIGN.md YAML colors.dark (이름·순서·값)")
                 .containsExactlyEntriesOf(DESIGN_DARK);
