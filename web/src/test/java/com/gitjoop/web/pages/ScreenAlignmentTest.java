@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.CssColorRules;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -21,13 +22,13 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * FE-031 수용 기준: 화면 정렬(DESIGN.md §3.1·§5.3·§6.1, 03 §3). 폭 하나(.wrap), 한국어 줄바꿈, 가운데 폼의 동의 줄,
- * 그림 옆 글의 같은 왼쪽 끝, 숫자 글꼴, 360px 머리, 첫머리 흙더미. 실제 좌표는 PR 본문의 헤드리스 브라우저 측정값으로 본다.
+ * 그림 옆 글의 같은 왼쪽 끝, 숫자 글꼴, 360px 머리, 첫 화면 장면. 실제 좌표는 PR 본문의 헤드리스 브라우저 측정값으로 본다.
  */
 @WebSliceTest
 class ScreenAlignmentTest {
 
-    /** 본문 폭을 좁혀도 되는 규칙: 감싸개 자신, W1 ① 첫머리 폼, W10 레포 이미지(DESIGN §6.1). */
-    static final Set<String> NARROWING_ALLOWED = Set.of(".wrap", ".hero__form", ".repo-image");
+    /** 본문 폭을 좁혀도 되는 규칙: 감싸개 자신, W10 레포 이미지(DESIGN §6.1). */
+    static final Set<String> NARROWING_ALLOWED = Set.of(".wrap", ".repo-image");
 
     static final Pattern RULE = Pattern.compile("([^{}]+)\\{([^{}]*)}");
     static final Pattern MAX_WIDTH = Pattern.compile("(?:^|[;\\s])max-width\\s*:\\s*([^;]+);");
@@ -121,11 +122,9 @@ class ScreenAlignmentTest {
             assertThat(doc.select("main .wrap")).as(page).isNotEmpty();
             assertThat(doc.select(".container")).as(page).isEmpty();
         }
-        Document home = render("home", "latest");
-        assertThat(home.selectFirst("section.home-cta").parent().hasClass("wrap"))
-                .as("맨 아래 구독 구역은 본문 폭 안")
-                .isTrue();
-        assertThat(home.select("section.home-steps > .wrap h2").text()).isEqualTo("이렇게 받아요");
+        for (Element section : render("home", "latest").select("main > section")) {
+            assertThat(section.select("> .wrap")).as(section.className()).hasSize(1);
+        }
     }
 
     @Test
@@ -153,47 +152,6 @@ class ScreenAlignmentTest {
     }
 
     @Test
-    void 가운데_폼의_동의_줄은_폼_묶음_가운데다() throws Exception {
-        String css = css();
-        assertThat(RenderedCss.rule(css, ".hero__form .field--consent,\n.home-cta .field--consent"))
-                .contains("display: flex;")
-                .contains("flex-wrap: wrap;")
-                .contains("justify-content: center;")
-                .contains("align-items: center;")
-                .contains("column-gap: var(--space-2);")
-                .contains("row-gap: 2px;")
-                .contains("text-align: center;");
-        for (Element form : render("home", "latest").select("main form")) {
-            Element consent = form.selectFirst(".field--consent");
-            assertThat(consent).isNotNull();
-            assertThat(consent.select("input[type=checkbox]")).hasSize(1);
-            assertThat(consent.select("a[href=/privacy]")).hasSize(1);
-        }
-    }
-
-    @Test
-    void 메일_모양_틀은_본문_폭을_채우고_항목은_한_칸이고_순위_줄이_제목_위다() throws Exception {
-        String css = css();
-        assertThat(RenderedCss.rule(css, ".mail-frame"))
-                .doesNotContain("max-width")
-                .doesNotContain("margin");
-        assertThat(RenderedCss.rule(css, ".mail-frame__item")).doesNotContain("grid", "flex");
-        Element frame = render("home", "latest").selectFirst(".mail-frame");
-        assertThat(frame).isNotNull();
-        assertThat(frame.text()).doesNotContain("계속 있는 레포");
-        for (Element item : frame.select(".mail-frame__item")) {
-            Element top = item.child(0);
-            assertThat(top.hasClass("mail-frame__top")).isTrue();
-            assertThat(top.child(0).hasClass("rank-chip")).as("순위 칩이 맨 앞").isTrue();
-            assertThat(item.select(".rank-chip")).hasSize(1);
-            assertThat(item.child(1).is("a.mail-frame__hook"))
-                    .as("제목은 순위 줄 바로 아래")
-                    .isTrue();
-            assertThat(item.select("a.mail-frame__hook")).hasSize(1);
-        }
-    }
-
-    @Test
     void 스타_수와_개수는_본문_글꼴에_tabular_nums이고_순위_칩_숫자는_고정폭이다() throws Exception {
         String css = css();
         for (String selector :
@@ -205,20 +163,10 @@ class ScreenAlignmentTest {
         }
         Document repo = render("repo", "repo");
         assertThat(repo.select("dl.info-list .num")).isEmpty();
-        Element chip = render("home", "latest").selectFirst(".rank-chip__num");
+        Element chip = render("archive-detail", "full").selectFirst(".rank-chip__num");
         assertThat(chip).isNotNull();
         assertThat(chip.hasClass("num")).isTrue();
         assertThat(RenderedCss.declaration(css, ".num", "font-family")).isEqualTo("var(--font-mono)");
-    }
-
-    @Test
-    void face가_없는_미리보기_항목에는_그림도_빈_자리도_없다() throws Exception {
-        Element item = render("home", "no-face").selectFirst(".mail-frame__item");
-        assertThat(item).isNotNull();
-        assertThat(item.select("img, .mascot")).isEmpty();
-        assertThat(item.selectFirst(".mail-frame__top").children())
-                .singleElement()
-                .satisfies(chip -> assertThat(chip.hasClass("rank-chip")).isTrue());
     }
 
     @Test
@@ -250,24 +198,27 @@ class ScreenAlignmentTest {
     }
 
     @Test
-    void 첫머리_흙더미는_surface_타원이고_이렇게_받아요_구역과_선_없이_이어진다() throws Exception {
+    void 첫_화면_동의_줄은_왼쪽_정렬이고_체크_상자와_처리방침_링크가_한_줄_흐름이다() throws Exception {
         String css = css();
-        assertThat(RenderedCss.rule(css, ".hero"))
-                .contains("position: relative;")
-                .contains("overflow: hidden;")
-                .contains("isolation: isolate;");
-        assertThat(RenderedCss.rule(css, ".hero::after"))
-                .contains("content: \"\";")
-                .contains("left: -1%;")
-                .contains("right: -1%;")
-                .contains("bottom: 0;")
-                .contains("height: 22%;")
-                .contains("border-radius: 50% 50% 0 0 / 100% 100% 0 0;")
-                .contains("background: var(--surface);")
-                .contains("z-index: -1;");
-        assertThat(RenderedCss.rule(css, ".home-steps"))
-                .contains("background: var(--surface);")
-                .doesNotContain("border");
-        assertThat(css).doesNotContain("linear-gradient", "radial-gradient");
+        assertThat(RenderedCss.rule(css, ".burrow--home .field--consent"))
+                .contains("display: flex;", "flex-wrap: wrap;", "align-items: center;")
+                .as("줄이 바뀌면 동의 줄과 링크 사이 8px")
+                .contains("gap: var(--space-2) var(--space-3);")
+                .doesNotContain("justify-content", "text-align");
+        for (Element form : render("home", "latest").select("main form")) {
+            Element consent = form.selectFirst(".field--consent");
+            assertThat(consent).isNotNull();
+            assertThat(consent.select("input[type=checkbox]")).hasSize(1);
+            assertThat(consent.select("a[href=/privacy]")).hasSize(1);
+        }
+    }
+
+    @Test
+    void 첫_화면_장면은_64px_올라가되_누르기를_막지_않고_그림자와_그라데이션은_정한_곳에만_있다() throws Exception {
+        String css = css();
+        assertThat(RenderedCss.rule(css, ".home-hero .scene--burrow"))
+                .contains("margin-top: -64px;", "pointer-events: none;", "z-index: -1;");
+        assertThat(RenderedCss.rule(css, ".scene__img")).contains("display: block;", "width: 100%;");
+        assertThat(CssColorRules.misplacedDecorations(css)).isEmpty();
     }
 }

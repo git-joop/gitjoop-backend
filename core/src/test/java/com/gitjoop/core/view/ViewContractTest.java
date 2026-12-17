@@ -127,7 +127,7 @@ class ViewContractTest {
                 Arguments.of(
                         HomePreviewView.class,
                         "String boardTitle, String dateLabel, String pageUrl, List<HomeRepoView> board, "
-                                + "List<HomeRepoView> more, HomeSampleView sample, List<RepoCardView> top3"),
+                                + "List<HomeRepoView> more, HomeSampleView sample"),
                 Arguments.of(
                         HomeRepoView.class,
                         "int rank, boolean lead, String rankLabel, String mole, String moleAlt, String title, "

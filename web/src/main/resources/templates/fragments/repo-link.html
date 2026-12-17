@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<a class="repo-link" th:fragment="repo-link(repo)" th:href="${repo.githubUrl}"><span th:text="|${repo.owner}/|">owner/</span><b th:text="${repo.name}">name</b></a>
+</body>
+</html>

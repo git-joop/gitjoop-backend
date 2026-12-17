@@ -143,12 +143,11 @@ class NewEntriesPagesTest {
     }
 
     @Test
-    void W1_메일_미리보기의_다시_돌아온_레포에_태그가_있다() throws Exception {
-        Document doc = render("home", "faces");
-        var items = doc.select(".mail-frame__item");
-        assertThat(items.get(0).select(".tag")).isEmpty();
-        assertThat(items.get(1).select(".tag")).isEmpty();
-        assertThat(items.get(2).select(".tag").text()).isEqualTo("다시 왔어요");
+    void W1_소개_글의_다시_돌아온_레포는_상자_라벨이_그동안_바뀐_점이다() throws Exception {
+        assertThat(render("home", "returned").select(".home-story__why h4").text())
+                .isEqualTo("그동안 바뀐 점");
+        assertThat(render("home", "latest").select(".home-story__why h4").text())
+                .isEqualTo("왜 주목받나요?");
     }
 
     @Test

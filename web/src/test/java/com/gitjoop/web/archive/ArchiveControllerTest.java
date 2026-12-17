@@ -23,6 +23,7 @@ import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.HomeRepoView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoPageView;
@@ -94,7 +95,7 @@ class ArchiveControllerTest {
     }
 
     @Test
-    void 첫_화면_latest는_공개된_날의_새로_들어온_레포_3개와_날짜_제목_주소다() throws Exception {
+    void 첫_화면_latest는_공개된_날의_탑10과_날짜_제목_주소다() throws Exception {
         DigestView digest = samples.digestFull();
         given(archive.home()).willReturn(Optional.of(home(digest)));
 
@@ -104,18 +105,15 @@ class ArchiveControllerTest {
                 .andReturn();
         HomePreviewView latest =
                 (HomePreviewView) result.getModelAndView().getModel().get("latest");
-        assertThat(latest.top3())
-                .containsExactly(
-                        digest.newRepos().get(0),
-                        digest.newRepos().get(1),
-                        digest.newRepos().get(2));
+        assertThat(latest.board()).extracting(HomeRepoView::rank).containsExactly(1, 2, 3);
+        assertThat(latest.more()).extracting(HomeRepoView::rank).containsExactly(4, 5, 6, 7, 8, 9, 10);
         assertThat(latest.dateLabel()).isEqualTo(digest.dateLabel());
         assertThat(latest.pageUrl()).isEqualTo(digest.pageUrl());
         verify(archive, times(1)).home();
     }
 
     @Test
-    void 첫_화면_latest는_새로_들어온_레포가_2개인_날이면_2개다() throws Exception {
+    void 첫_화면_latest는_레포가_2개인_날이면_2개다() throws Exception {
         DigestView full = samples.digestFull();
         List<RepoCardView> two = full.newRepos().subList(0, 2);
         DigestView digest = new DigestView(
@@ -137,7 +135,8 @@ class ArchiveControllerTest {
         MvcResult result = mvc.perform(get("/")).andExpect(status().isOk()).andReturn();
         HomePreviewView latest =
                 (HomePreviewView) result.getModelAndView().getModel().get("latest");
-        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3);
+        assertThat(latest.board()).extracting(HomeRepoView::rank).containsExactly(1, 3);
+        assertThat(latest.more()).isEmpty();
     }
 
     /** BE-104: 첫 화면 값은 core가 다 만들고 컨트롤러는 그대로 넘긴다. */

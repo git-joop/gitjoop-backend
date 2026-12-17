@@ -25,6 +25,9 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
 
     private static final LocalDate DAY = LocalDate.of(2026, 11, 25);
 
+    /** 땅굴 디자인으로 옮긴 화면(gitjoop-docs#311). 화면을 옮기는 티켓이 자기 화면을 더한다. */
+    private static final List<String> BURROW_SCREENS = List.of("W1 첫 화면");
+
     /** DESIGN.md §3.3 서버에 올린 글꼴 파일. */
     private static final List<String> FONTS = List.of(
             "/fonts/display-regular.woff2",
@@ -138,9 +141,16 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
             if (header == null) {
                 return;
             }
-            soft.assertThat(header.select("picture, source"))
-                    .as("[기준4] %s 머리 로고는 밝은·어두운 화면 같은 그림", name)
-                    .isEmpty();
+            if (BURROW_SCREENS.contains(name)) {
+                soft.assertThat(header.select("source"))
+                        .as("[기준4] %s 머리 로고는 어두운 화면에서 어두운 로고", name)
+                        .extracting(s -> s.attr("media") + " " + s.attr("srcset"))
+                        .containsExactly("(prefers-color-scheme: dark) /brand/svg/logo-horizontal-dark.svg");
+            } else {
+                soft.assertThat(header.select("picture, source"))
+                        .as("[기준4] %s 머리 로고는 밝은·어두운 화면 같은 그림", name)
+                        .isEmpty();
+            }
             Element img = header.selectFirst("a.logo img");
             soft.assertThat(img).as("[기준4] %s 로고 <img>", name).isNotNull();
             if (img != null) {

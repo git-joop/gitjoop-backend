@@ -9,5 +9,4 @@ public record HomePreviewView(
         String pageUrl,
         List<HomeRepoView> board,
         List<HomeRepoView> more,
-        @Nullable HomeSampleView sample,
-        List<RepoCardView> top3) {}
+        @Nullable HomeSampleView sample) {}

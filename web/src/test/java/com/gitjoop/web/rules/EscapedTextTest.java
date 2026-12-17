@@ -11,12 +11,15 @@ import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.RunEnvironment;
-import com.gitjoop.core.digest.HomePreviews;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.DigestSamples;
+import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.sample.SampleCommon;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.HomeRepoView;
+import com.gitjoop.core.view.HomeSampleView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
@@ -31,6 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.jsoup.Jsoup;
@@ -270,14 +274,77 @@ class EscapedTextTest {
     }
 
     @Test
-    void W1_메일_미리보기_한_줄_소개() throws Exception {
-        DigestView digest = markedDigest();
-        given(archive.home()).willReturn(Optional.of(HomePreviews.of(digest, digest.date(), Map.of())));
+    void W1_레포_제목과_소개_글의_쉬운_설명과_왜_주목받나요() throws Exception {
+        HomePreviewView latest = Objects.requireNonNull(new HomeSamples(site.baseUrl()).home("latest"));
+        HomeSampleView sample = Objects.requireNonNull(latest.sample());
+        given(archive.home())
+                .willReturn(Optional.of(new HomePreviewView(
+                        latest.boardTitle(),
+                        latest.dateLabel(),
+                        latest.pageUrl(),
+                        List.of(marked(latest.board().getFirst())),
+                        List.of(marked(latest.more().getFirst())),
+                        new HomeSampleView(marked(sample.repo()), markedSample(sample.card())))));
 
         String html = render(get("/"));
 
-        assertThat(violations("W1 첫 화면", html, List.of(new Place("메일 미리보기 한 줄 소개", "p.mail-frame__line"))))
+        assertThat(violations(
+                        "W1 첫 화면",
+                        html,
+                        List.of(
+                                new Place("주운 레포 판 제목", ".home-board h3 a"),
+                                new Place("4~10위 제목", ".home-more h3 a"),
+                                new Place("4~10위 언어", ".home-more .lang-dot + span"),
+                                new Place("소개 글 제목", ".home-story h3 a"),
+                                new Place("쉬운 설명", "p.home-story__easy"),
+                                new Place("왜 주목받나요", ".home-story__why p"))))
                 .isEmpty();
+    }
+
+    static HomeRepoView marked(HomeRepoView r) {
+        return new HomeRepoView(
+                r.rank(),
+                r.lead(),
+                r.rankLabel(),
+                r.mole(),
+                r.moleAlt(),
+                MARKER,
+                r.detailUrl(),
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
+                MARKER,
+                "other",
+                r.totalStars(),
+                r.todayStars());
+    }
+
+    static RepoCardView markedSample(RepoCardView c) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoPageUrl(),
+                c.rank(),
+                c.rankLabel(),
+                c.rankChange(),
+                c.trend(),
+                c.face(),
+                c.entryTag(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.label(),
+                c.oneLiner(),
+                c.returnNote(),
+                MARKER,
+                MARKER,
+                c.evidenceText(),
+                c.detail(),
+                c.detailView());
     }
 
     /** 이 시나리오 검사의 어긴 예시가 R-10 메시지로 실패한다 (06 §6-3). */

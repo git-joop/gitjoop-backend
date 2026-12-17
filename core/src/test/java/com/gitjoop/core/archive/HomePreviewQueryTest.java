@@ -17,7 +17,6 @@ import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.HomeRepoView;
-import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
@@ -178,7 +177,6 @@ class HomePreviewQueryTest {
         assertThat(view.more())
                 .extracting(HomeRepoView::name)
                 .containsExactly("r4", "r5", "r6", "r7", "r8", "r9", "r10");
-        assertThat(view.top3()).extracting(RepoCardView::rank).containsExactly(1, 3, 5);
         assertThat(view.pageUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25");
         assertThat(view.dateLabel()).isEqualTo("11월 25일 (수)");
         assertThat(view.board().get(1)).satisfies(r -> {

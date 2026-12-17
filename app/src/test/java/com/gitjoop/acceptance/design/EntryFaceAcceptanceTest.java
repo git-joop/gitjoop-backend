@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
  * <p>그날은 실제 하루 배치로 만든다(가짜 Trending·GitHub·AI). 처음 들어온·다시 돌아온·계속 있는 구분은 선별 단계가 탑10 이력으로 정하고, 짧은 소개는
  * 그날 상세 수집 실패(가짜 GitHub)로 만든다. 마지막 소개일이 없는 다시 돌아온 레포는 공개되지 않은 날(발송을 놓친 날)의 수집 이력으로 만든다.
  *
- * <p>표정은 그림 파일(자리)과 대체 글 둘 다로 본다. W1 메일 미리보기는 새로 들어온 레포 위에서 최대 3개만 그리므로(04 §4.1 ③) 보이는 줄만 본다
- * (gitjoop-docs#273).
+ * <p>표정은 그림 파일(자리)과 대체 글 둘 다로 본다. W1의 줍더지는 새로 들어왔는지와 상관없이 순위로만 정하고 태그가 없다
+ * (DESIGN.md §11.4, 04-ui-design.md §7.2).
  */
 class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
@@ -49,6 +49,19 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
     private static final Face CHEERING = new Face("mole-09-cheering", "오늘의 1위");
     private static final Face SURPRISED = new Face("mole-03-surprised", "처음 들어온 레포");
     private static final Face RELIEVED = new Face("mole-08-relieved", "다시 돌아온 레포");
+
+    /** W1의 1~10위 줍더지 (DESIGN.md §11.4 "순위별 줍더지"). */
+    private static final List<Face> HOME_MOLES = List.of(
+            CHEERING,
+            new Face("mole-02-excited", ""),
+            new Face("mole-03-surprised", ""),
+            new Face("mole-01-basic", ""),
+            new Face("mole-08-relieved", ""),
+            new Face("mole-04-sleepy", ""),
+            new Face("mole-03-surprised", ""),
+            new Face("mole-02-excited", ""),
+            new Face("mole-01-basic", ""),
+            new Face("mole-08-relieved", ""));
 
     private static final String MAIL_FACE_PREFIX = MailLinks.BASE_URL + "/brand/png/mole-";
     private static final String WEB_FACE_PREFIX = "/brand/svg/mole-";
@@ -116,7 +129,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오1 (DEC-33, F-012, F-029, F-042): 정기·환영 메일, W1에서 표정은 1위 응원뿐이고 W10 소개 기록은 응원·놀람·놀람·안도·안도·안도이며, 다시 왔어요 태그는 4·5·6번째에만, 계속 있는 레포에는 그림이 없다")
+            "TE-024 시나리오1 (DEC-33, F-012, F-029, F-042): 정기·환영 메일에서 표정은 1위 응원뿐이고, W1은 탑10의 순위별 줍더지에 태그가 없고, W10 소개 기록은 응원·놀람·놀람·안도·안도·안도이며, 다시 왔어요 태그는 메일·W9의 4·5·6번째에만, 메일·W9의 계속 있는 레포에는 그림이 없다")
     void scenario1FacesAndTags() throws Exception {
         scenario1Day();
         subscribeAndVerify(WELCOME_READER);
@@ -134,12 +147,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         assertNothingOn(soft, "환영 메일(12/9)", welcomeRows, stays);
 
         Document home = open("/").doc();
-        Map<String, Seen> homeRows = homePreviewRows(home, repos(SCENARIO1, stays));
-        assertThat(home.select("#latest-mail li"))
-                .as("W1 메일 미리보기(12/9) 줄 = 새로 들어온 레포 앞 3개")
-                .extracting(li -> repoOf(li, repos(SCENARIO1, stays), "W1 항목"))
-                .containsExactly(FIRST_TOP, FIRST_SHORT, FIRST_PLAIN);
-        assertRows(soft, "W1 메일 미리보기(12/9)", homeRows, SCENARIO1.subList(0, 3), true, true);
+        assertHomeMoles(soft, home, repos(SCENARIO1, stays));
 
         Map<String, Seen> w9Rows = archiveRows(open("/archive/" + DEC_9).doc(), repos(SCENARIO1, stays));
         assertRows(soft, "W9 /archive/2026-12-09", w9Rows, SCENARIO1, false, true);
@@ -158,7 +166,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오2 (DEC-33, F-029, gitjoop-docs#273): 1위가 다시 돌아온 레포인 날 1위는 응원 얼굴에 다시 왔어요 태그, 짧은 소개로 바뀐 다시 돌아온 2위는 표정 없이 태그, 3위는 둘 다 없음(메일·W1·W9)")
+            "TE-024 시나리오2 (DEC-33, F-029, gitjoop-docs#273): 1위가 다시 돌아온 레포인 날 1위는 응원 얼굴에 다시 왔어요 태그, 짧은 소개로 바뀐 다시 돌아온 2위는 표정 없이 태그, 3위는 둘 다 없음(메일·W9), W1은 순위별 줍더지에 태그 없음")
     void scenario2ReturnedFirst() throws Exception {
         String one = "lead/one";
         String two = "lead/two";
@@ -188,7 +196,7 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         List<String> all = repos(expected, List.of());
         SoftAssertions soft = new SoftAssertions();
         assertRows(soft, "12/9 정기 메일", mailRows(Jsoup.parse(dailyMailOn(DEC_9).html()), all), expected, true, true);
-        assertRows(soft, "W1 메일 미리보기(12/9)", homePreviewRows(open("/").doc(), all), expected.subList(0, 3), true, true);
+        assertHomeMoles(soft, open("/").doc(), all);
         assertRows(
                 soft,
                 "W9 /archive/2026-12-09",
@@ -283,14 +291,20 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         return rankRow == null ? null : rankRow.closest("td");
     }
 
-    /** W1 메일 미리보기({@code #latest-mail}): 항목({@code li})마다 표정·태그. 머리의 졸린 얼굴은 항목 밖이라 뺀다. */
-    private static Map<String, Seen> homePreviewRows(Document doc, List<String> repos) {
-        Element preview = doc.getElementById("latest-mail");
-        assertThat(preview).as("W1 메일 미리보기").isNotNull();
-        List<Element> faces = preview.select("img[src^=" + WEB_FACE_PREFIX + "]").stream()
-                .filter(img -> img.closest("li") != null)
-                .toList();
-        return rows(faces, tags(preview), repos, e -> e.closest("li"), ".svg", WEB_FACE_PREFIX);
+    /** W1: 탑10이 순위순으로 한 줄씩 있고(판 1~3위, 그다음 4~10위) 줍더지는 순위로만 정해지며 {@code 다시 왔어요} 태그가 없다. */
+    private static void assertHomeMoles(SoftAssertions soft, Document home, List<String> top10) {
+        List<Element> items = home.select(".home-board li, .home-more li");
+        soft.assertThat(items)
+                .as("W1(12/9) 줄 = 탑10 순위순")
+                .extracting(li -> repoOf(li, top10, "W1 항목"))
+                .containsExactlyElementsOf(top10);
+        soft.assertThat(items)
+                .as("W1(12/9) 순위별 줍더지")
+                .extracting(li -> li.select("img").stream()
+                        .map(img -> face(img, WEB_FACE_PREFIX, ".svg"))
+                        .toList())
+                .containsExactlyElementsOf(HOME_MOLES.stream().map(List::of).toList());
+        soft.assertThat(tags(home)).as("W1(12/9) '%s' 태그", RETURN_TAG).isEmpty();
     }
 
     /** W9: 순위 줄(앵커 {@code id}가 있는 {@code li})마다 표정·태그. */

@@ -156,11 +156,14 @@ class CommonFragmentsTest {
     }
 
     @Test
-    void 꼬리_첫_줄은_서비스_이름과_소개_한_줄이다() throws Exception {
+    void 꼬리는_안내_한_문단과_가운뎃점_없는_링크_4개다() throws Exception {
         String footer = block(page(""), "footer", "site-footer");
         assertThat(footer)
                 .contains(
-                        "<p class=\"site-footer__about\"><strong>깃줍</strong> · GitHub Trending에서 주운 레포를 아침 8시에 한국어 메일로 보내 드려요.</p>");
+                        "<p class=\"site-footer__about\">깃줍은 GitHub Trending에서 주운 레포를 아침 8시에 한국어 메일로 보내 드려요. 수신 거부는 받으신 메일의 링크에서 할 수 있어요.</p>");
+        assertThat(Jsoup.parse(footer).select("nav a").eachText())
+                .containsExactly("레포 아카이브", "날짜별 소개", "구독하기", "개인정보 처리방침");
+        assertThat(footer).doesNotContain("·");
         assertThat(footer.indexOf("site-footer__about")).isLessThan(footer.indexOf("site-footer__links"));
     }
 

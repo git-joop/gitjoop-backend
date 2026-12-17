@@ -3,7 +3,7 @@
 <body>
 <header class="site-header" th:fragment="header">
     <div class="wrap site-header__inner">
-        <a class="logo" th:href="@{/}"><span th:replace="~{fragments/logo :: logo}"></span></a>
+        <a class="logo" th:href="@{/}"><th:block th:replace="~{fragments/logo :: logo(${burrow})}"></th:block></a>
         <nav class="site-nav" aria-label="주 메뉴">
             <div class="site-nav__links">
                 <a class="site-nav__link" th:href="@{/archive/dates}" th:attr="aria-current=${datesCurrent} ? 'page' : null">날짜별<span class="site-nav__wide"> 소개</span></a>

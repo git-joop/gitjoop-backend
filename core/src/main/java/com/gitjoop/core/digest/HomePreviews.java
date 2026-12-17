@@ -24,7 +24,6 @@ public final class HomePreviews {
     public static final String NO_HOOK_TITLE = "소개 글을 준비하지 못했어요";
 
     private static final int BOARD_LAST_RANK = 3;
-    private static final int TOP_CARDS = 3;
     private static final RepoFacts UNKNOWN = new RepoFacts(null, null, null, null);
 
     private HomePreviews() {}
@@ -54,8 +53,7 @@ public final class HomePreviews {
                         .filter(card -> !card.easyParagraphs().isEmpty())
                         .findFirst()
                         .map(card -> new HomeSampleView(repo(card, facts(factsByFullName, card.fullName())), card))
-                        .orElse(null),
-                cards.stream().limit(TOP_CARDS).toList());
+                        .orElse(null));
     }
 
     private static RepoFacts facts(Map<String, RepoFacts> factsByFullName, String fullName) {

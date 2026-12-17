@@ -15,8 +15,8 @@ import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.HomeRepoView;
 import com.gitjoop.core.view.PageMeta;
-import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.mail.render.MailContentRenderer;
@@ -273,9 +273,9 @@ class DevPreviewControllerTest {
     }
 
     @Test
-    void W1_latest는_샘플_digest의_1_2_3위로_만든_latest가_있다() throws Exception {
+    void W1_latest는_샘플_digest로_만든_latest가_있다() throws Exception {
         HomePreviewView latest = new HomeSamples(site.baseUrl()).home("latest");
-        assertThat(latest.top3()).extracting(RepoCardView::rank).containsExactly(1, 3, 5);
+        assertThat(latest.board()).extracting(HomeRepoView::rank).containsExactly(1, 2, 3);
         mvc.perform(get("/_dev/preview/pages/home").param("scenario", "latest"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeDoesNotExist("digest"))

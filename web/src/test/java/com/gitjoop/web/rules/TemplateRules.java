@@ -58,11 +58,14 @@ final class TemplateRules {
     static final Set<String> FOLDERS = Set.of("pages", "fragments", "error", "admin");
     static final String ADMIN_FRAGMENTS = "admin/fragments.html";
     static final String HEAD = "fragments/head.html";
-    /** 화면 템플릿이 머리를 부르는 세 글자(04 §7.0, 06 FS-3, gitjoop-docs#202). 인자는 글자 true만. */
+    /** 화면 템플릿이 머리를 부르는 여섯 글자(04 §7.0, 06 FS-3, gitjoop-docs#202, FE-038의 burrow). 인자는 글자 true만. */
     static final List<String> HEADER_CALLS = List.of(
             "~{fragments/header :: header}",
             "~{fragments/header :: header(reposCurrent=true)}",
-            "~{fragments/header :: header(datesCurrent=true)}");
+            "~{fragments/header :: header(datesCurrent=true)}",
+            "~{fragments/header :: header(burrow=true)}",
+            "~{fragments/header :: header(reposCurrent=true, burrow=true)}",
+            "~{fragments/header :: header(datesCurrent=true, burrow=true)}");
 
     static final Pattern HEADER_CALL = Pattern.compile("~\\{\\s*fragments/header\\s*::[^}]*}");
     static final String TOKEN_FILE = "admin/admin-tokens.css";
@@ -83,10 +86,10 @@ final class TemplateRules {
     static final Pattern CSS_COMMENT = Pattern.compile("(?s)/\\*.*?\\*/");
     static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])");
     static final Pattern COLOR_FUNCTION =
-            Pattern.compile("\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\(", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\\(", Pattern.CASE_INSENSITIVE);
     static final Pattern DECLARATION = Pattern.compile("([a-zA-Z-]+)\\s*:\\s*([^;{}]+)");
-    static final Pattern COLOR_PROPERTY =
-            Pattern.compile("color|background(-color)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
+    static final Pattern COLOR_PROPERTY = Pattern.compile(
+            "color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
                     + "|text-decoration(-color)?|fill|stroke|caret-color|accent-color|box-shadow|text-shadow");
     static final Set<String> NOT_COLOR_WORDS = Set.of(
             "var",
@@ -104,7 +107,9 @@ final class TemplateRules {
             "rem",
             "em",
             "underline",
-            "auto");
+            "auto",
+            "circle",
+            "at");
     static final Pattern EXTERNAL = Pattern.compile("^\\s*(@\\{\\s*)?'?(https?:)?//", Pattern.CASE_INSENSITIVE);
     static final Pattern CSS_EXTERNAL =
             Pattern.compile("url\\(\\s*['\"]?(https?:)?//|@import", Pattern.CASE_INSENSITIVE);
@@ -181,10 +186,14 @@ final class TemplateRules {
             }
             Matcher header = HEADER_CALL.matcher(html);
             boolean hasHeader = false;
+            boolean burrowBody = Jsoup.parse(html).body().hasClass("burrow");
             while (header.find()) {
                 hasHeader = true;
                 if (!HEADER_CALLS.contains(header.group())) {
-                    out.add(at(FS3, path + " (" + header.group() + "는 머리 호출 세 가지가 아님: " + HEADER_CALLS + ")"));
+                    out.add(at(FS3, path + " (" + header.group() + "는 머리 호출 여섯 가지가 아님: " + HEADER_CALLS + ")"));
+                }
+                if (header.group().contains("burrow=true") != burrowBody) {
+                    out.add(at(FS3, path + " (머리 인자 burrow=true와 body의 burrow 클래스는 함께만)"));
                 }
             }
             if (!hasHeader) {
@@ -476,7 +485,8 @@ final class TemplateRules {
             }
             return out;
         }
-        String code = CSS_COMMENT.matcher(css).replaceAll("");
+        String code =
+                CssColorRules.withoutTranslucentTokens(CSS_COMMENT.matcher(css).replaceAll(""));
         colorCodes(code, path, out);
         namedColors(code, path, out);
         return out;
@@ -494,7 +504,7 @@ final class TemplateRules {
             if (property.startsWith("--") || !COLOR_PROPERTY.matcher(property).matches()) {
                 continue;
             }
-            String value = m.group(2).replaceAll("var\\(--[a-zA-Z0-9-]+\\)", " ");
+            String value = CssColorRules.withoutGradientNames(m.group(2)).replaceAll("var\\(--[a-zA-Z0-9-]+\\)", " ");
             for (String word : value.toLowerCase(Locale.ROOT).split("[^a-z]+", -1)) {
                 if (!word.isEmpty() && !NOT_COLOR_WORDS.contains(word)) {
                     out.add(at(W3, path + " (" + property + ": " + m.group(2).trim() + ")"));

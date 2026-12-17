@@ -85,24 +85,33 @@ class NewEntryWebAcceptanceTest extends AcceptanceTest {
     }
 
     @Test
-    @DisplayName("F-029: W1 메일 미리보기는 새로 들어온 레포가 0개인 날(12/3)을 건너뛰고 그 앞 날(12/2)의 새로 들어온 레포를 최대 3개 보여 준다")
+    @DisplayName("F-029: W1은 새로 들어온 레포가 0개인 날(12/3)을 건너뛰고 그 앞 날(12/2)의 탑10을 순위순으로 보여 준다")
     void homePreviewSkipsNoNewEntryDay() throws Exception {
         List<String> fresh = names("fresh", "n", 4);
-        threeDays(names("base", "k", 10), fresh);
+        List<String> dec2 = threeDays(names("base", "k", 10), fresh);
         assertThat(days.mailOn(DEC_3).subject()).as("12/3은 0개인 날").isEqualTo("[깃줍] 12/3 오늘은 새 레포가 없어요");
 
-        Element preview = page("/").getElementById("latest-mail");
+        Document home = page("/");
 
-        assertThat(preview).as("W1 메일 미리보기").isNotNull();
-        assertThat(preview.select(".home-preview__date").text())
-                .as("W1 미리보기 날짜")
-                .isEqualTo("12월 2일 (수)");
-        assertThat(preview.select(".mail-frame__hook").eachText())
-                .as("W1 미리보기 카드: 12/2 새로 들어온 레포 앞 3개")
-                .containsExactly(hookOf(fresh.get(0)), hookOf(fresh.get(1)), hookOf(fresh.get(2)));
-        assertThat(preview.select(".mail-frame__more-link").attr("href"))
-                .as("W1 미리보기 전체 보기 링크")
-                .endsWith("/archive/" + DEC_2);
+        assertThat(home.select(".home-board__date").text()).as("W1 판 날짜").isEqualTo("12월 2일 (수)");
+        assertThat(home.select(".home-board li h3 a").eachText())
+                .as("W1 판: 12/2 탑10의 1~3위(계속 있는 레포 포함)")
+                .containsExactlyElementsOf(hooks(dec2.subList(0, 3)));
+        assertThat(home.select(".home-more li h3 a").eachText())
+                .as("W1 이런 레포도 주웠어요: 12/2 탑10의 4~10위")
+                .containsExactlyElementsOf(hooks(dec2.subList(3, 10)));
+        assertThat(home.select(".home-story h3 a").eachText())
+                .as("W1 소개 글: 12/2에 새로 들어온 레포 중 순위가 가장 높은 1개")
+                .containsExactly(hookOf(fresh.getFirst()));
+        assertThat(home.select(".home-board li h3 a, .home-more li h3 a, .home-story h3 a")
+                        .eachAttr("href"))
+                .as("W1 제목 링크는 모두 12/2 W9로")
+                .hasSize(11)
+                .allSatisfy(href -> assertThat(href).contains("/archive/" + DEC_2 + "#"));
+    }
+
+    private static List<String> hooks(List<String> repos) {
+        return repos.stream().map(MultiDayRunner::hookOf).toList();
     }
 
     @Test

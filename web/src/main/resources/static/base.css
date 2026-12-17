@@ -23,7 +23,6 @@
     --space-8: 64px;
     --reading-width: 45rem;
     --gutter: 16px;
-    --hero-min-height: min(46rem, calc(100svh - 4rem));
 }
 
 *,

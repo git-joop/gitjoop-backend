@@ -74,7 +74,6 @@ class HomeSamplesTest {
         HomePreviewView older = home("older");
 
         assertThat(older.boardTitle()).isEqualTo("최근에 주운 레포");
-        assertThat(older.top3()).isEqualTo(digests.digestSmall().newRepos().subList(0, 3));
         assertThat(all(older)).hasSize(10);
     }
 
