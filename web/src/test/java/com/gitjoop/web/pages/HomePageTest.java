@@ -158,6 +158,9 @@ class HomePageTest {
         assertThat(one(board, "h2").text()).isEqualTo("오늘 주운 레포");
         assertThat(one(board, ".home-board__date").text()).isEqualTo(latest.dateLabel());
         Element more = one(doc, ".home-more");
+        assertThat(doc.select(".home-board__list, .home-more__list"))
+                .hasSize(2)
+                .allSatisfy(list -> assertThat(list.attr("role")).isEqualTo("list"));
         assertThat(one(more, "h2").text()).isEqualTo("이런 레포도 주웠어요");
 
         List<Element> items = new ArrayList<>(board.select("ol > li"));
@@ -303,6 +306,14 @@ class HomePageTest {
                         "repeat(auto-fill, minmax(min(100%, 28rem), 1fr))",
                         "repeat(auto-fit, minmax(min(100%, 26rem), 1fr))");
         assertThat(CssColorRules.misplacedDecorations(css)).isEmpty();
+        String dark = css.substring(css.lastIndexOf("@media (prefers-color-scheme: dark)"))
+                .replaceAll("(?m)^ {4}", "");
+        String night = RenderedCss.declaration(dark, ".home-hero::before", "background");
+        assertThat(night.split("radial-gradient\\(", -1)).as("밤하늘 별 6개").hasSize(7);
+        assertThat(night).endsWith("linear-gradient(var(--sky-top), var(--sky-mid) 45%, var(--sky-low) 72%)");
+        assertThat(dark)
+                .as("판은 그림자 대신 테두리")
+                .containsPattern("\\n\\.home-board \\{\\s*border: var\\(--border-thin\\) solid var\\(--card-line\\);");
         assertThat(css).doesNotContain(".mail-frame", ".home-steps", ".home-cta", ".hero ", "--grid");
     }
 

@@ -202,6 +202,8 @@ class ScreenAlignmentTest {
         String css = css();
         assertThat(RenderedCss.rule(css, ".burrow--home .field--consent"))
                 .contains("display: flex;", "flex-wrap: wrap;", "align-items: center;")
+                .as("줄이 바뀌면 동의 줄과 링크 사이 8px")
+                .contains("gap: var(--space-2) var(--space-3);")
                 .doesNotContain("justify-content", "text-align");
         for (Element form : render("home", "latest").select("main form")) {
             Element consent = form.selectFirst(".field--consent");

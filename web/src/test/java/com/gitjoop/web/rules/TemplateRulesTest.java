@@ -560,6 +560,22 @@ class TemplateRulesTest {
             failsWith(CssColorRules.misplacedDecorations(css), CssColorRules.DECORATION);
         }
 
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); }",
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                            + "@media (prefers-color-scheme: dark) { .burrow .subscribe-form .button { box-shadow: none; } }",
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); } .home-board { box-shadow: none; }",
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                            + "@media (min-width: 40em) and (prefers-color-scheme: dark) { .home-board { box-shadow: none; } }",
+                    "@media (prefers-color-scheme: dark) { .home-board { box-shadow: none; } }"
+                            + ".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                })
+        void 어두운_화면에서_끄지_않은_그림자는_실패한다(String css) {
+            failsWith(CssColorRules.misplacedDecorations(css), CssColorRules.DECORATION);
+        }
+
         @Test
         void 정한_곳의_그림자와_그라데이션은_통과한다() {
             assertThat(CssColorRules.misplacedDecorations(".home-board { box-shadow: 0 1px 2px var(--shadow); }"

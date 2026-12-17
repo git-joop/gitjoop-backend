@@ -16,7 +16,7 @@
                     <h2 class="home-board__title" th:text="${latest.boardTitle}">오늘 주운 레포</h2>
                     <p class="home-board__date tnum" th:text="${latest.dateLabel}">12월 17일 (목)</p>
                 </div>
-                <ol class="home-board__list">
+                <ol class="home-board__list" role="list">
                     <li class="home-repo" th:each="repo : ${latest.board}">
                         <span th:replace="~{fragments/mascot :: ranked-seat(${repo})}"></span>
                         <div class="home-repo__body">
