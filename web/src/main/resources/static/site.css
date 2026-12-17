@@ -5,10 +5,6 @@
     padding-inline: var(--gutter);
 }
 
-.page {
-    padding: var(--space-5) 0 var(--space-7);
-}
-
 .section {
     margin: 0 0 var(--space-7);
 }
@@ -554,6 +550,15 @@
     font-size: 0.875rem;
 }
 
+.field__summary {
+    margin: 0;
+    padding: 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    list-style: none;
+}
+
 .field__error {
     margin: 0;
     color: var(--error);
@@ -592,10 +597,6 @@
 
     .site-nav__wide {
         display: inline;
-    }
-
-    .page {
-        padding: var(--space-7) 0 var(--space-8);
     }
 
     .section {
@@ -1187,7 +1188,7 @@
 }
 
 .burrow .field__input[aria-invalid="true"] {
-    border-color: var(--error);
+    border: var(--border-thick) solid var(--error);
 }
 
 .burrow .checkbox__input {
@@ -1739,6 +1740,106 @@
     font-family: inherit;
 }
 
+.burrow--hill main {
+    flex: none;
+}
+
+.burrow--hill .subscribe-form {
+    max-width: 30rem;
+    gap: var(--space-5);
+}
+
+.hill {
+    isolation: isolate;
+    position: relative;
+    background: linear-gradient(var(--sky-top), var(--sky-read));
+}
+
+.hill__copy {
+    padding-top: var(--space-4);
+    padding-bottom: var(--space-3);
+}
+
+.hill h1 {
+    margin: 0 0 var(--space-3);
+    font-size: 2.0625rem;
+}
+
+.hill--form h1 {
+    margin-bottom: var(--space-5);
+    font-size: 1.8125rem;
+}
+
+.hill__text {
+    max-width: 28rem;
+    margin: 0;
+    color: var(--text-soft);
+}
+
+.hill__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) 22px;
+    margin-top: var(--space-5);
+}
+
+.hill__actions .button {
+    min-height: 3.125rem;
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--star);
+    color: var(--on-star);
+    font-size: 1rem;
+}
+
+.hill__actions .button--neutral {
+    border: var(--border-thin) solid var(--field-line);
+    background: var(--card);
+    color: var(--ink);
+}
+
+.hill__link {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.scene--hill {
+    position: relative;
+}
+
+.scene--hill .scene__item,
+.scene--hill .mole {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.scene--hill .scene__item {
+    bottom: 27.4%;
+    width: 29.6%;
+}
+
+.scene--hill .mole {
+    bottom: 12%;
+}
+
+.scene--hill-star .scene__item {
+    width: 25.5%;
+}
+
+.scene--hill-mole-09-cheering .mole {
+    width: 30.5%;
+}
+
+.scene--hill-mole-11-confused .mole {
+    width: 35.9%;
+}
+
+.scene--hill-mole-10-crying .mole {
+    width: 26%;
+}
+
 .burrow--home h2 {
     margin: 0;
     font-size: 1.75rem;
@@ -2233,6 +2334,50 @@
         font-size: 0.875rem;
     }
 
+    .hill__copy {
+        padding-top: var(--space-6);
+    }
+
+    .hill h1 {
+        margin-bottom: var(--space-4);
+        font-size: 2.875rem;
+    }
+
+    .hill--form h1 {
+        margin-bottom: var(--space-5);
+    }
+
+    .hill__text {
+        font-size: 1.0625rem;
+        line-height: 1.75;
+    }
+
+    .scene--hill .scene__item,
+    .scene--hill .mole {
+        left: 72.66%;
+    }
+
+    .scene--hill .scene__item {
+        bottom: 22.2%;
+        width: 11.6%;
+    }
+
+    .scene--hill-star .scene__item {
+        width: 10%;
+    }
+
+    .scene--hill-mole-09-cheering .mole {
+        width: 13.3%;
+    }
+
+    .scene--hill-mole-11-confused .mole {
+        width: 15.4%;
+    }
+
+    .scene--hill-mole-10-crying .mole {
+        width: 11.1%;
+    }
+
     .burrow--home h2 {
         font-size: 2.625rem;
     }
@@ -2423,6 +2568,21 @@
         grid-column: 2;
         grid-row: 2 / span 2;
         align-self: start;
+    }
+
+    .hill {
+        min-height: calc(100vw * 460 / 1280 + 96px);
+        padding-bottom: max(11.5rem, 14vw);
+    }
+
+    .hill__copy {
+        padding-bottom: 0;
+    }
+
+    .scene--hill {
+        position: absolute;
+        inset: auto 0 0;
+        z-index: -1;
     }
 }
 

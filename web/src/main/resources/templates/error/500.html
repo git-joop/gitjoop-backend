@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
-            <span th:replace="~{fragments/mascot :: face('mole-10-crying')}"></span>
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill">
+        <div class="wrap hill__copy">
             <h1>잠시 문제가 생겼어요</h1>
-            <p>조금 뒤에 다시 시도해 주세요.</p>
-            <a class="button" th:href="@{/}">홈으로</a>
-        </section>
-    </div>
+            <p class="hill__text">조금 뒤에 다시 시도해 주세요.</p>
+            <div class="hill__actions">
+                <a class="button" th:href="@{/}">홈으로</a>
+            </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill-mole('mole-10-crying', '-empty')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

@@ -27,9 +27,14 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebSliceTest
 class ScreenAlignmentTest {
 
-    /** 본문 폭을 좁혀도 되는 규칙(DESIGN §6.1): 감싸개 자신, W10 레포 이미지와 큰 제목(최대 48rem), W8·W11 본문(최대 50rem). */
-    static final Set<String> NARROWING_ALLOWED =
-            Set.of(".wrap", ".repo-image", ".burrow-head .repo-head__title", ".list-column");
+    /** 본문 폭을 좁혀도 되는 규칙(DESIGN §6.1): 감싸개 자신, W10 레포 이미지와 큰 제목(최대 48rem), W8·W11 본문(최대 50rem), 글이 짧은 화면의 글(28rem)과 W2 폼(30rem). */
+    static final Set<String> NARROWING_ALLOWED = Set.of(
+            ".wrap",
+            ".repo-image",
+            ".burrow-head .repo-head__title",
+            ".list-column",
+            ".hill__text",
+            ".burrow--hill .subscribe-form");
 
     static final Pattern RULE = Pattern.compile("([^{}]+)\\{([^{}]*)}");
     static final Pattern MAX_WIDTH = Pattern.compile("(?:^|[;\\s])max-width\\s*:\\s*([^;]+);");

@@ -215,9 +215,10 @@ class SubscribePagesTest {
                 .contains(
                         "<form class=\"subscribe-form\" method=\"post\" action=\"/subscribe\">",
                         "[필수] 개인정보 수집·이용에 동의해요",
-                        "수집 항목: 이메일 주소, 동의 일시 · 이용 목적: 메일 발송 · 보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)",
-                        "<a class=\"field__privacy-link\" href=\"/privacy\">개인정보 처리방침 전체 보기 →</a>",
+                        "<a class=\"field__privacy-link\" href=\"/privacy\">개인정보 처리방침 전체 보기</a>",
                         "<button class=\"button button--block\" type=\"submit\">구독하기</button>");
+        assertThat(Jsoup.parse(main).select("form .field__summary > li").eachText())
+                .containsExactly("수집 항목: 이메일 주소, 동의 일시", "이용 목적: 메일 발송", "보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)");
     }
 
     /** 실제 POST /subscribe(BE-010) 오류 응답이 이 화면으로 오류 문구와 입력값을 보여준다. W1에서 보낸 폼도 같은 경로다. */

@@ -1,20 +1,23 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill">
+        <div class="wrap hill__copy">
             <h1>메일을 그만 받으시겠어요?</h1>
-            <p>버튼을 누르면 이메일 주소가 바로 삭제되고, 다음 메일부터 보내지 않아요.</p>
-            <form method="post" th:action="@{/unsubscribe}">
-                <input type="hidden" name="token" th:value="${token}">
-                <button class="button button--neutral" type="submit">수신 거부</button>
-            </form>
-            <p><a th:href="@{/archive}">계속 받을래요</a></p>
-        </section>
-    </div>
+            <p class="hill__text">버튼을 누르면 이메일 주소가 바로 삭제되고, 다음 메일부터 보내지 않아요.</p>
+            <div class="hill__actions">
+                <form method="post" th:action="@{/unsubscribe}">
+                    <input type="hidden" name="token" th:value="${token}">
+                    <button class="button button--neutral" type="submit">수신 거부</button>
+                </form>
+                <a class="hill__link" th:href="@{/archive}">계속 받을래요</a>
+            </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill('letter')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

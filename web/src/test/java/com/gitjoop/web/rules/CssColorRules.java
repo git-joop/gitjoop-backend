@@ -24,8 +24,8 @@ public final class CssColorRules {
     /** 그림자: 구독 버튼(폼과 빈 상태)과 주운 레포 판. 밝은 화면만. */
     static final Set<String> SHADOW_ALLOWED =
             Set.of(".burrow .subscribe-form .button", ".burrow .empty-state .button", ".home-board");
-    /** 그라데이션: 첫 화면 하늘(밤하늘 별 포함)과 읽는 화면의 머리 띠 하늘. */
-    static final Set<String> GRADIENT_ALLOWED = Set.of(".home-hero::before", ".burrow-head");
+    /** 그라데이션: 첫 화면 하늘(밤하늘 별 포함), 읽는 화면의 머리 띠 하늘, 글이 짧은 화면의 하늘. */
+    static final Set<String> GRADIENT_ALLOWED = Set.of(".home-hero::before", ".burrow-head", ".hill");
 
     /** 화면 폭 같은 다른 조건이 없는 어두운 화면 블록. 조건이 더 있으면 일부 화면에서만 꺼진다. */
     static final Pattern DARK_ONLY = Pattern.compile("@media\\s*\\(prefers-color-scheme:\\s*dark\\)");

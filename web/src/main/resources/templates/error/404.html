@@ -1,18 +1,20 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
-            <span th:replace="~{fragments/mascot :: face('mole-11-confused')}"></span>
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill">
+        <div class="wrap hill__copy">
             <h1>주울 게 없는 곳이에요</h1>
-            <p>주소를 다시 확인해 주세요. <span class="muted num">(404)</span></p>
-            <p><a class="button" th:href="@{/archive}">아카이브로</a></p>
-            <p><a th:href="@{/}">홈으로</a></p>
-        </section>
-    </div>
+            <p class="hill__text">주소를 다시 확인해 주세요. <span class="muted num">(404)</span></p>
+            <div class="hill__actions">
+                <a class="button" th:href="@{/archive}">아카이브로</a>
+                <a class="hill__link" th:href="@{/}">홈으로</a>
+            </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill-mole('mole-11-confused', '-empty')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>

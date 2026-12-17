@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-008 수용 기준: W4·W12·500·W8 빈 목록·레포가 0개인 날에 표정(88px, 판 안, alt="")이 제목 위에 있고, W9·W10의
+ * FE-008 수용 기준: W8 빈 목록·레포가 0개인 날에 표정(alt="")이 글 위에, W4·W12·500에 언덕의 굴 안(FE-042)에 있고, W9·W10의
  * 순위 목록에는 표정 그림이 없다. 화면의 모든 img src는 앱 안 주소(/로 시작)다 (DESIGN.md §5.3·§5.5, 04 §7.4·§7.5). FE-029: 화면마다
  * 정해진 자리(W4 응원, W12 갸우뚱, 500 울음, W8·W9 빈 날 졸림, DESIGN.md §5.2 ②).
  */
@@ -54,28 +54,25 @@ class MoleFacePagesTest {
 
     static Stream<Arguments> 얼굴이_있는_화면() {
         return Stream.of(
-                Arguments.of("W4", subscribePage("pages/verify-done"), CHEERING, "h1"),
-                Arguments.of("W12", subscribePage("error/404"), CONFUSED, "h1"),
-                Arguments.of("500", subscribePage("error/500"), CRYING, "h1"));
+                Arguments.of("W4", subscribePage("pages/verify-done"), CHEERING),
+                Arguments.of("W12", subscribePage("error/404"), CONFUSED),
+                Arguments.of("500", subscribePage("error/500"), CRYING));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("얼굴이_있는_화면")
-    void 표정_그림이_판_안에_꾸밈_그림으로_글_위에_있다(String name, String path, String src, String next) throws Exception {
+    void 표정_그림이_언덕의_굴_안에_꾸밈_그림으로_하나만_있다(String name, String path, String src) throws Exception {
         Elements faces = render(path).select("main img[src^=/brand/svg/mole-]");
         assertThat(faces).as(name).hasSize(1);
         Element img = faces.first();
         assertThat(img.attr("src")).isEqualTo(src);
         assertThat(img.hasAttr("alt")).isTrue();
         assertThat(img.attr("alt")).isEmpty();
-        assertThat(img.attr("width")).isEqualTo("88");
-        assertThat(img.attr("height")).isEqualTo("88");
-        Element disc = img.parent();
-        assertThat(disc).isNotNull();
-        assertThat(disc.hasClass("mascot")).isTrue();
-        Element after = disc.nextElementSibling();
-        assertThat(after).as(name + " 그림 뒤").isNotNull();
-        assertThat(after.tagName()).isEqualTo(next);
+        assertThat(img.attr("width")).isEqualTo(img.attr("height"));
+        Element scene = img.parent();
+        assertThat(scene).isNotNull();
+        assertThat(scene.hasClass("scene--hill")).isTrue();
+        assertThat(scene.attr("aria-hidden")).isEqualTo("true");
     }
 
     @Test

@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head}"></head>
-<body>
-<header th:replace="~{fragments/header :: header}"></header>
-<main class="page">
-    <div class="wrap">
-        <section class="section">
+<body class="burrow burrow--hill">
+<header th:replace="~{fragments/header :: header(burrow=true)}"></header>
+<main>
+    <section class="hill hill--form">
+        <div class="wrap hill__copy">
             <h1>어제와 뭐가 달라졌는지,<br>아침 8시에 한국어로 알려드려요.</h1>
             <form th:replace="~{fragments/subscribe-form :: subscribe-form(false, '')}"></form>
-        </section>
-    </div>
+        </div>
+        <div th:replace="~{fragments/scene :: hill('letter-star')}"></div>
+    </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 </body>
