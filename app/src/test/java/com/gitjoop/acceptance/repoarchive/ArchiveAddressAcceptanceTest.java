@@ -103,7 +103,7 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         Page repo = open("/repos/old/link");
         assertThat(repo.status()).isEqualTo(200);
-        assertThat(repo.doc().selectFirst("main h1").text()).isEqualTo("old/link");
+        assertThat(repo.doc().selectFirst("main h1").text()).isEqualTo("old/link hook 2026-11-20");
     }
 
     @Test

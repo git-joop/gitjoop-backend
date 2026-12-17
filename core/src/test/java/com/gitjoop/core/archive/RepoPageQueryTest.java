@@ -241,7 +241,6 @@ class RepoPageQueryTest {
         assertThat(page.owner()).isEqualTo("acme");
         assertThat(page.name()).isEqualTo("lint");
         assertThat(page.githubUrl()).isEqualTo("https://github.com/acme/lint");
-        assertThat(page.tile()).isEqualTo(DisplayText.tile("acme"));
         assertThat(page.image()).isNotNull();
         assertThat(page.image().url())
                 .startsWith("/repo-images/" + id("acme/lint") + "-")
@@ -367,7 +366,7 @@ class RepoPageQueryTest {
         RepoPageView page = page("o/short");
 
         assertThat(page.summary()).isNull();
-        assertThat(page.latestDetail()).isNull();
+        assertThat(page.latest()).isNull();
     }
 
     // ── 변경 내역 ─────────────────────────────────────────────
@@ -411,25 +410,26 @@ class RepoPageQueryTest {
         intro("acme/lint", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
         flush();
 
-        var latest = page("acme/lint").latestDetail();
+        var latest = page("acme/lint").latest();
 
         assertThat(latest).isNotNull();
-        assertThat(latest.headingNote()).isEqualTo("2026년 12월 6일 2위로 소개");
+        assertThat(latest.dayNote()).isEqualTo("12월 6일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
         assertThat(latest.dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
-        assertThat(latest.dayLinkLabel()).isEqualTo("12월 6일 소개 전체 보기 →");
         assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
         assertThat(latest.card().face()).as("2위 카드는 표정 없음").isNull();
     }
 
     @Test
-    void 가장_최근_전체_소개에_자세한_분석이_없으면_이전_전체_소개로_거슬러_가지_않고_null이다() {
+    void 가장_최근_전체_소개에_자세한_분석이_없으면_이전_전체_소개로_거슬러_가지_않고_자세한_분석이_없다() {
         intro("acme/lint", day(6), 7, IntroVolume.FULL);
         IntroductionBuilder.saved(intro("acme/lint", day(3), 2, IntroVolume.FULL))
                 .detail(null)
                 .save(em);
         flush();
 
-        assertThat(page("acme/lint").latestDetail()).isNull();
+        assertThat(page("acme/lint").latest()).isNotNull();
+        assertThat(page("acme/lint").latest().card().hook()).isEqualTo("acme/lint hook " + day(3));
+        assertThat(page("acme/lint").latest().card().hasDetail()).isFalse();
     }
 
     /** BE-103 (02 §6.7): 큰 제목과 가장 최근 소개는 같은 전체 소개 행에서 온다. 그 뒤의 짧은·다시 돌아온 소개는 보지 않는다. */
@@ -457,7 +457,6 @@ class RepoPageQueryTest {
         assertThat(page.latest()).isNotNull();
         assertThat(page.latest().dayNote()).isEqualTo("12월 6일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
         assertThat(page.latest().dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
-        assertThat(page.latest().dayLinkLabel()).isEqualTo("12월 6일 소개 전체 보기 →");
         assertThat(page.latest().hasBody()).isTrue();
         assertThat(page.latest().card().label()).isEqualTo("린트 도구");
         assertThat(page.latest().card().easyParagraphs()).containsExactly("가", "나");
@@ -487,7 +486,6 @@ class RepoPageQueryTest {
 
         assertThat(page.latest()).isNotNull();
         assertThat(page.latest().hasBody()).isFalse();
-        assertThat(page.latestDetail()).isNull();
     }
 
     @Test
@@ -550,8 +548,8 @@ class RepoPageQueryTest {
 
         assertThat(page.log()).extracting(IntroLogView::dateLabel).containsExactly("2026년 12월 3일");
         assertThat(page.info().firstIntroLabel()).isEqualTo("2026년 12월 3일");
-        assertThat(page.latestDetail()).isNotNull();
-        assertThat(page.latestDetail().headingNote()).isEqualTo("2026년 12월 3일 7위로 소개");
+        assertThat(page.latest()).isNotNull();
+        assertThat(page.latest().dayNote()).isEqualTo("12월 3일 7위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
     }
 
     @Test

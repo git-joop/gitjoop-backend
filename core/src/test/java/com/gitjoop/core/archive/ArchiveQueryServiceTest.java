@@ -260,11 +260,11 @@ class ArchiveQueryServiceTest {
         assertThat(page.log()).extracting(IntroLogView::shortOnly).containsExactly(false, true, false);
         assertThat(page.log()).extracting(IntroLogView::rankLabel).containsExactly("2위", "3위", "1위");
         assertThat(page.log().getFirst().dayUrl()).isEqualTo("/archive/2026-11-25#o--a");
-        assertThat(page.latestDetail()).isNotNull();
-        assertThat(page.latestDetail().card().kind()).isEqualTo(CardKind.FULL);
-        assertThat(page.latestDetail().card().hook()).isEqualTo("a hook 2026-11-25");
-        assertThat(page.latestDetail().card().todayStars()).isEqualTo("+812");
-        assertThat(page.latestDetail().headingNote()).isEqualTo("2026년 11월 25일 2위로 소개");
+        assertThat(page.latest()).isNotNull();
+        assertThat(page.latest().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(page.latest().card().hook()).isEqualTo("a hook 2026-11-25");
+        assertThat(page.latest().card().todayStars()).isEqualTo("+812");
+        assertThat(page.latest().dayNote()).isEqualTo("11월 25일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
     }
 
     /** W9 조립과 W10 "가장 최근 소개"가 같은 detailView를 낸다 (BE-044). */
@@ -280,8 +280,7 @@ class ArchiveQueryServiceTest {
                 a.getId());
 
         RepoCardView w9 = service.digest(nov(25)).orElseThrow().newRepos().get(1);
-        RepoCardView w10 =
-                service.repoPage("o", "a").orElseThrow().latestDetail().card();
+        RepoCardView w10 = service.repoPage("o", "a").orElseThrow().latest().card();
 
         assertThat(w9.fullName()).isEqualTo("o/a");
         assertThat(w9.detailView()).isNotNull();
@@ -302,8 +301,8 @@ class ArchiveQueryServiceTest {
 
         RepoPageView page = service.repoPage("o", "young").orElseThrow();
 
-        assertThat(page.latestDetail().headingNote()).isEqualTo("2026년 11월 27일 1위로 소개");
-        assertThat(page.latestDetail().card().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
+        assertThat(page.latest().dayNote()).isEqualTo("11월 27일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
+        assertThat(page.latest().card().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
         assertThat(Arrays.stream(RepoPageView.class.getRecordComponents()).map(RecordComponent::getName))
                 .as("W10은 레포 나이를 보여 주지 않는다(F-013)")
                 .doesNotContain("ageLabel");
@@ -312,7 +311,7 @@ class ArchiveQueryServiceTest {
     @Test
     void 전체_소개가_없는_레포는_이력만_있다() {
         RepoPageView page = service.repoPage("o", "d").orElseThrow();
-        assertThat(page.latestDetail()).isNull();
+        assertThat(page.latest()).isNull();
         assertThat(page.log()).extracting(IntroLogView::shortOnly).containsExactly(true);
         assertThat(page.log()).extracting(IntroLogView::line).containsOnlyNulls();
     }

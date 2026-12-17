@@ -41,10 +41,14 @@
     </div>
     <div class="intro-reason" th:if="${card.reason != null}">
         <h4 th:text="${card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</h4>
-        <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
-        <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
+        <th:block th:replace="~{fragments/card :: reason-text(${card})}"></th:block>
     </div>
     <th:block th:if="${card.hasDetail}"><details th:replace="~{fragments/card :: detail-fold(${card})}"></details></th:block>
+</th:block>
+
+<th:block th:fragment="reason-text(card)">
+    <p class="pre-line" th:text="${card.reason}">어제 v2.0이 나오면서 …</p>
+    <p class="muted small" th:if="${card.evidenceText != null}" th:text="|근거: ${card.evidenceText}|">근거: v2.0.0 릴리스 (11/24), README 업데이트</p>
 </th:block>
 
 <details class="intro-detail" th:fragment="detail-fold(card)" th:id="|${card.anchorId}:detail|">
@@ -78,15 +82,13 @@
     </ol>
 </figure>
 
-<section class="section repo-latest" th:fragment="latest-detail(latest)" th:id="${latest.card.anchorId}">
-    <h2 class="section__title">가장 최근 자세한 분석 · <span class="section__note" th:text="${latest.headingNote}">2026년 12월 9일 2위로 소개</span></h2>
-    <details class="intro-detail">
-        <summary>그날 쓴 분석 펼치기 <span class="intro-detail__note">그날 기준이라 지금과 다를 수 있어요</span></summary>
-        <div class="detail-body">
-            <th:block th:replace="~{fragments/card :: detail-content(${latest.card})}"></th:block>
-        </div>
-        <p class="detail-day small"><a th:href="${latest.dayUrl}" th:text="${latest.dayLinkLabel}">12월 9일 소개 전체 보기 →</a></p>
-    </details>
+<section class="section repo-latest" th:fragment="latest-intro(latest)" th:id="${latest.card.anchorId}" aria-label="가장 최근 소개">
+    <div class="intro-reason" th:if="${latest.card.reason != null}">
+        <h2 class="intro-reason__title">왜 주목받나요?</h2>
+        <th:block th:replace="~{fragments/card :: reason-text(${latest.card})}"></th:block>
+    </div>
+    <p class="repo-latest__note small muted"><th:block th:text="${latest.dayNote}">12월 9일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.</th:block> <a th:href="${latest.dayUrl}">그날 소개 보기</a></p>
+    <th:block th:if="${latest.card.hasDetail}"><details th:replace="~{fragments/card :: detail-fold(${latest.card})}"></details></th:block>
 </section>
 
 <th:block th:fragment="inline-spans(spans)"><th:block th:each="span : ${spans}"><strong th:if="${span.bold}" th:text="${span.text}">굵게</strong><code th:if="${span.code}" th:text="${span.text}">code</code><th:block th:if="${span.plain}" th:text="${span.text}">글자</th:block></th:block></th:block>

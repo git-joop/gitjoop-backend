@@ -157,7 +157,7 @@ class DetailPagesTest {
     }
 
     @Test
-    void 땅굴_화면의_소제목은_폭과_상관없이_19px이고_W10은_그대로다() throws Exception {
+    void 땅굴_화면_W9와_W10의_소제목은_폭과_상관없이_19px이다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         assertThat(RenderedCss.declaration(css, ".burrow .detail-section h4", "font-size"))
                 .isEqualTo("1.1875rem");
@@ -210,15 +210,10 @@ class DetailPagesTest {
         Document doc = Jsoup.parse(render("repo", "repo"));
         RepoCardView intro = new RepoPageSamples("https://gitjoop.test")
                 .repoPage("repo")
-                .latestDetail()
+                .latest()
                 .card();
         assertThat(intro.detailView()).isNotNull();
-        assertDetail(
-                doc,
-                card(doc, intro.anchorId()),
-                intro.detailView(),
-                "<summary>그날 쓴 분석 펼치기 <span class=\"intro-detail__note\">그날 기준이라 지금과 다를 수 있어요</span></summary>",
-                true);
+        assertDetail(doc, card(doc, intro.anchorId()), intro.detailView());
     }
 
     @Test
@@ -234,15 +229,10 @@ class DetailPagesTest {
 
     /** 목차 링크 수·href·목적지, 소제목 h4 글자와 문단 글자. */
     void assertDetail(Document doc, Element card, DetailView view) {
-        assertDetail(doc, card, view, FOLD_SUMMARY, false);
-    }
-
-    /** W10은 요약 문구가 다르고 상자 뒤에 그날 소개 링크가 있다(04 §7.7, FE-018). */
-    void assertDetail(Document doc, Element card, DetailView view, String summary, boolean dayLink) {
         Element details = card.selectFirst("details.intro-detail");
         assertThat(details).isNotNull();
-        assertThat(details.child(0).outerHtml().replaceAll("\\s*\\n\\s*", "")).startsWith(summary);
-        Element body = dayLink ? bodyThenDayLink(details) : onlyBody(details);
+        assertThat(details.child(0).outerHtml().replaceAll("\\s*\\n\\s*", "")).startsWith(FOLD_SUMMARY);
+        Element body = onlyBody(details);
         Element toc = body.selectFirst("> nav.detail-toc");
         assertThat(toc).isNotNull();
         assertThat(toc.attr("aria-label")).isEqualTo("자세한 분석 목차");
@@ -271,7 +261,7 @@ class DetailPagesTest {
         }
     }
 
-    /** W9: summary, div.detail-body, 요약 줄로 가는 접기 링크 셋. */
+    /** W9·W10: summary, div.detail-body, 요약 줄로 가는 접기 링크 셋. */
     Element onlyBody(Element details) {
         assertThat(details.children()).hasSize(3);
         assertThat(details.id()).endsWith(":detail");
@@ -282,16 +272,6 @@ class DetailPagesTest {
         assertThat(details.child(0).tagName()).isEqualTo("summary");
         Element body = details.child(1);
         assertThat(body.is("div.detail-body")).isTrue();
-        return body;
-    }
-
-    /** W10: summary, div.detail-body, 그날 소개 링크 줄 셋. */
-    Element bodyThenDayLink(Element details) {
-        assertThat(details.children()).hasSize(3);
-        assertThat(details.child(0).tagName()).isEqualTo("summary");
-        Element body = details.child(1);
-        assertThat(body.is("div.detail-body")).isTrue();
-        assertThat(details.child(2).is("p.detail-day")).isTrue();
         return body;
     }
 

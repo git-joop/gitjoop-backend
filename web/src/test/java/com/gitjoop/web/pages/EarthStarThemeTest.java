@@ -115,9 +115,7 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.rule(css, ".detail-body"))
                 .contains("border-top: " + divider + ";")
                 .doesNotContain("border-radius", "background", "border:");
-        assertThat(RenderedCss.declaration(css, ".repo-latest .detail-body", "border"))
-                .as("아직 옮기지 않은 W10의 상자")
-                .isEqualTo(thin);
+        assertThat(css).as("W10도 W9와 같은 자세한 분석").doesNotContain(".repo-latest .detail-body");
         assertThat(RenderedCss.declaration(css, ".detail-flow__num", "border")).isEqualTo(thick);
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))
@@ -147,12 +145,10 @@ class EarthStarThemeTest {
                 ".row|border-bottom",
                 ".repo-list|border-top",
                 ".repo-row|border-bottom",
-                ".info-list|border-top",
-                ".info-list__row|border-bottom",
-                ".change-list|border-top",
-                ".change-list__row|border-bottom",
-                ".intro-log|border-top",
-                ".intro-log__row|border-bottom",
+                ".info-list__row + .info-list__row|border-top",
+                ".change-list__row + .change-list__row|border-top",
+                ".intro-log__row + .intro-log__row|border-top",
+                ".similar-list li + li|border-top",
                 ".repo-image|border"
             })
     void 글을_나누는_선은_1px_divider다(String selector, String property) throws Exception {

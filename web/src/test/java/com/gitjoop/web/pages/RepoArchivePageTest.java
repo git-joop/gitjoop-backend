@@ -270,7 +270,10 @@ class RepoArchivePageTest {
         List<String> expected = current.isEmpty() ? List.of() : List.of(current);
         assertThat(doc.select("[aria-current=page]").eachAttr("href")).containsExactlyElementsOf(expected);
         assertThat(doc.select("script").eachAttr("src"))
-                .containsExactlyElementsOf(page.startsWith("archive-detail") ? List.of("/js/detail.js") : List.of());
+                .containsExactlyElementsOf(
+                        page.startsWith("archive-detail") || page.startsWith("repo?")
+                                ? List.of("/js/detail.js")
+                                : List.of());
     }
 
     @Test
@@ -289,10 +292,7 @@ class RepoArchivePageTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({
-        "/archive, repo-row__meta, '> *'",
-        "/_test/pages/repo?scenario=repo, repo-head__meta, '> :not(:last-child)'"
-    })
+    @CsvSource({"/archive, repo-row__meta, '> *'"})
     void 작은_글자_줄의_점은_앞_칸_끝의_after이고_칸은_끊지_않는다(String path, String meta, String unbroken) throws Exception {
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(chosen());
         String html = mvc.perform(get(path)).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
@@ -315,8 +315,13 @@ class RepoArchivePageTest {
                 .getContentAsString(StandardCharsets.UTF_8);
         String css = RenderedCss.withoutComments(RenderedCss.linked(mvc, html, UnaryOperator.identity()));
 
-        assertThat(RenderedCss.declaration(css, ".repo-head__tag", "white-space"))
+        assertThat(RenderedCss.declaration(css, ".repo-meta__item", "white-space"))
                 .isEqualTo("nowrap");
+        assertThat(Jsoup.parse(html).select(".repo-head__meta > :not(.repo-head__topics)"))
+                .as("별·언어·분류 칸")
+                .hasSize(3)
+                .allSatisfy(item -> assertThat(item.hasClass("repo-meta__item")).isTrue());
+        assertThat(css).as("칸 사이 가운뎃점 없음").doesNotContainPattern("\\.repo-head__meta[^{]*::after");
         assertThat(RenderedCss.rule(css, ".repo-head__topic")).doesNotContain("white-space");
         assertThat(RenderedCss.declaration(css, ".repo-head__topic", "display")).isEqualTo("inline-block");
         assertThat(RenderedCss.declaration(css, ".repo-head__topic", "max-width"))

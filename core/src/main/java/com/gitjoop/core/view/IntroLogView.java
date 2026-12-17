@@ -8,4 +8,9 @@ public record IntroLogView(
         MoleFace face,
         @Nullable String line,
         boolean shortOnly,
-        String dayUrl) {}
+        String dayUrl) {
+
+    public boolean lead() {
+        return face == MoleFace.CHEERING;
+    }
+}

@@ -5,6 +5,8 @@
 
 <span class="rank-chip" th:fragment="stay-rank(line)"><span class="rank-chip__num num" th:text="${line.rank}">2</span><span class="rank-chip__unit">위</span></span>
 
+<span class="rank-chip" th:fragment="log-rank(entry)" th:classappend="${entry.lead} ? 'rank-chip--lead'" th:text="${entry.rankLabel}">2위</span>
+
 <span class="rank-change num" th:fragment="rank-change(card)" th:if="${card.rankChange != null}"
       th:classappend="${card.trendClass}"
       th:text="${card.rankChange}">▲3</span>

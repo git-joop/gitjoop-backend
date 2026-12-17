@@ -27,8 +27,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebSliceTest
 class ScreenAlignmentTest {
 
-    /** 본문 폭을 좁혀도 되는 규칙: 감싸개 자신, W10 레포 이미지(DESIGN §6.1). */
-    static final Set<String> NARROWING_ALLOWED = Set.of(".wrap", ".repo-image");
+    /** 본문 폭을 좁혀도 되는 규칙: 감싸개 자신, W10 레포 이미지(DESIGN §6.1)와 큰 제목(최대 48rem, DESIGN §11.5). */
+    static final Set<String> NARROWING_ALLOWED = Set.of(".wrap", ".repo-image", ".burrow-head .repo-head__title");
 
     static final Pattern RULE = Pattern.compile("([^{}]+)\\{([^{}]*)}");
     static final Pattern MAX_WIDTH = Pattern.compile("(?:^|[;\\s])max-width\\s*:\\s*([^;]+);");
@@ -141,7 +141,7 @@ class ScreenAlignmentTest {
         assertThat(RenderedCss.declaration(css, ".site-nav__link", "white-space"))
                 .isEqualTo("nowrap");
         for (String selector :
-                List.of(".card__name", ".repo-row__name", ".repo-head__title h1", ".similar-list__link")) {
+                List.of(".card__name", ".repo-row__name", ".burrow-head .repo-head__title", ".similar-list__link")) {
             assertThat(RenderedCss.declaration(css, selector, "overflow-wrap"))
                     .as(selector)
                     .isEqualTo("anywhere");

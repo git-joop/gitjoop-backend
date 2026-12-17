@@ -9,7 +9,6 @@ import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.IntroLogView;
-import com.gitjoop.core.view.LatestDetailView;
 import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.ParagraphView;
@@ -118,7 +117,6 @@ public final class RepoPageSamples {
                 OWNER,
                 NAME,
                 "https://github.com/" + FULL_NAME,
-                DisplayText.tile(OWNER),
                 image,
                 latest == null ? summary : latest.card().hook(),
                 summary,
@@ -135,7 +133,6 @@ public final class RepoPageSamples {
                         DisplayText.fullDateLabel(first),
                         description == null ? null : "2026년 11월 20일"),
                 changes,
-                latest == null ? null : latestDetail(latest),
                 latest,
                 log,
                 List.of(
@@ -172,12 +169,7 @@ public final class RepoPageSamples {
     }
 
     private LatestIntroView latest() {
-        return new LatestIntroView(
-                latestCard(), "11월 25일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.", dayUrl(DATE), "11월 25일 소개 전체 보기 →");
-    }
-
-    private static LatestDetailView latestDetail(LatestIntroView latest) {
-        return new LatestDetailView("2026년 11월 25일 1위로 소개", latest.dayUrl(), latest.dayLinkLabel(), latest.card());
+        return new LatestIntroView(latestCard(), "11월 25일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.", dayUrl(DATE));
     }
 
     private List<IntroLogView> fullLog() {

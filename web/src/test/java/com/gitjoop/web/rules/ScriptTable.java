@@ -16,7 +16,7 @@ public final class ScriptTable {
     /** {@code static/js/}의 파일 이름 → 그 파일을 부르는 템플릿들({@code templates/} 기준 경로). */
     public static final Map<String, Set<String>> FILES = Map.of(
             "archive.js", Set.of("pages/repo-archive.html"),
-            "detail.js", Set.of("pages/archive-detail.html"));
+            "detail.js", Set.of("pages/archive-detail.html", "pages/repo.html"));
 
     static final String ADVICE = "은 스크립트 파일 표에 없습니다. 새 스크립트는 설계에 물어 표에 더한 뒤 쓰세요. (design/06-code-rules.md FS-7)";
 
