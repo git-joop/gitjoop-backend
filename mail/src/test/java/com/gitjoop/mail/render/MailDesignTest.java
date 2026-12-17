@@ -131,6 +131,7 @@ class MailDesignTest {
                         c.totalStars(),
                         c.ageLabel(),
                         c.hook(),
+                        c.label(),
                         c.oneLiner(),
                         c.returnNote(),
                         c.easyExplanation(),
@@ -155,6 +156,11 @@ class MailDesignTest {
                 d.pageUrl());
     }
 
+    /** 표정이 있는 카드 수(1위만, DEC-43). */
+    static int faceCount(DigestView digest) {
+        return (int) digest.newRepos().stream().filter(c -> c.face() != null).count();
+    }
+
     /** 10개 모두 전체 소개인 표본: 짧은 소개·계속 있는 레포를 같은 순위의 전체 소개 카드로 바꾼 digest full. */
     static DigestView allFull(DigestView d) {
         RepoCardView model = d.newRepos().getFirst();
@@ -163,7 +169,7 @@ class MailDesignTest {
             cards.add(asFull(model, x, x.fullName(), x.rank(), x.face()));
         }
         for (StayLineView x : d.stayRepos()) {
-            cards.add(asFull(model, null, x.fullName(), x.rank(), MoleFace.SURPRISED));
+            cards.add(asFull(model, null, x.fullName(), x.rank(), null));
         }
         cards.sort(Comparator.comparingInt(RepoCardView::rank));
         return new DigestView(
@@ -205,6 +211,7 @@ class MailDesignTest {
                 model.totalStars(),
                 model.ageLabel(),
                 model.hook(),
+                model.label(),
                 model.oneLiner(),
                 null,
                 model.easyExplanation(),
@@ -318,11 +325,11 @@ class MailDesignTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"full", "small", "preview"})
-    void 탑10_항목마다_face의_표정이_40px로_있고_face가_없는_계속_있는_레포에는_없다(String scenario) {
+    void face가_있는_1위_항목에만_표정이_40px로_있고_나머지_항목과_계속_있는_레포에는_없다(String scenario) {
         DigestView digest = samples.digest(scenario);
         Document doc = Jsoup.parse(daily(digest, ROLES));
         Elements faces = doc.select("img[width=40]");
-        assertThat(faces).hasSize(digest.newRepos().size());
+        assertThat(faces).hasSize(faceCount(digest)).hasSize(1);
         for (StayLineView line : digest.stayRepos()) {
             assertThat(stayRow(doc, line).select("img")).as(line.rankLabel()).isEmpty();
             assertThat(stayRow(doc, line).select("table"))
@@ -331,6 +338,10 @@ class MailDesignTest {
         }
         for (RepoCardView card : digest.newRepos()) {
             Elements own = item(doc, card).select("img");
+            if (card.face() == null) {
+                assertThat(own).as(card.rankLabel()).isEmpty();
+                continue;
+            }
             assertThat(own).as(card.rankLabel()).hasSize(1);
             Element img = own.getFirst();
             assertThat(img.attr("src")).isEqualTo(PNG + card.face().file() + "-80.png");
@@ -348,28 +359,23 @@ class MailDesignTest {
     }
 
     @Test
-    void digest_full의_1위는_응원_3위_5위는_안도_8위는_놀란_얼굴이고_짧은_소개에도_있고_계속_있는_레포에는_없다() {
+    void digest_full의_1위만_응원_얼굴이고_3위_5위_8위와_계속_있는_레포에는_그림이_없다() {
         DigestView digest = samples.digestFull();
         assertThat(digest.newRepos().get(3).rankChange()).isNull();
         Document doc = Jsoup.parse(daily(digest, ROLES));
         for (RepoCardView card : digest.newRepos()) {
-            String expected = switch (card.rank()) {
-                case 1 -> "mole-09-cheering";
-                case 3, 5 -> "mole-08-relieved";
-                default -> "mole-03-surprised";
-            };
-            String alt = switch (card.rank()) {
-                case 1 -> "오늘의 1위";
-                case 3, 5 -> "다시 돌아온 레포";
-                default -> "처음 들어온 레포";
-            };
-            Element img = item(doc, card).selectFirst("img");
-            assertThat(img.attr("src")).isEqualTo(PNG + expected + "-80.png");
-            assertThat(img.attr("alt")).isEqualTo(alt);
+            Elements images = item(doc, card).select("img");
+            if (card.rank() != 1) {
+                assertThat(images).as(card.rankLabel()).isEmpty();
+                continue;
+            }
+            assertThat(images).hasSize(1);
+            assertThat(images.getFirst().attr("src")).isEqualTo(PNG + "mole-09-cheering-80.png");
+            assertThat(images.getFirst().attr("alt")).isEqualTo("오늘의 1위");
         }
         RepoCardView line = digest.newRepos().get(3);
         assertThat(line.kind()).isEqualTo(CardKind.SHORT);
-        assertThat(item(doc, line).select("img")).hasSize(1);
+        assertThat(item(doc, line).select("img")).isEmpty();
         StayLineView stay = digest.stayRepos().get(2);
         assertThat(stay.rank()).isEqualTo(6);
         assertThat(stayRow(doc, stay).select("img")).isEmpty();

@@ -9,6 +9,7 @@ import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.LatestDetailView;
+import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
@@ -56,13 +57,13 @@ public final class RepoPageSamples {
                 "개발 도구",
                 description(),
                 List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
-                latestDetail(),
+                latest(),
                 fullLog());
     }
 
     public RepoPageView noDescription() {
         RepoCardView card = latestCard();
-        return page(image(), card.oneLiner(), null, null, List.of(), latestDetail(), fullLog());
+        return page(image(), card.oneLiner(), null, null, List.of(), latest(), fullLog());
     }
 
     public RepoPageView noImage() {
@@ -72,7 +73,7 @@ public final class RepoPageSamples {
                 "개발 도구",
                 description(),
                 List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
-                latestDetail(),
+                latest(),
                 fullLog());
     }
 
@@ -97,7 +98,7 @@ public final class RepoPageSamples {
                         new DescriptionChangeView("2026년 11월 25일", "v2.0에서 검사 속도가 10배 빨라진 내용을 더했어요."),
                         new DescriptionChangeView("2026년 11월 22일", "설명을 다시 썼어요"),
                         new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
-                latestDetail(),
+                latest(),
                 fullLog());
     }
 
@@ -107,7 +108,7 @@ public final class RepoPageSamples {
             @Nullable String categoryLabel,
             @Nullable RepoDescriptionView description,
             List<DescriptionChangeView> changes,
-            @Nullable LatestDetailView latestDetail,
+            @Nullable LatestIntroView latest,
             List<IntroLogView> log) {
         String firstUrl = log.getLast().dayUrl();
         LocalDate first = LocalDate.parse(firstUrl.substring("/archive/".length(), firstUrl.indexOf('#')));
@@ -118,6 +119,7 @@ public final class RepoPageSamples {
                 "https://github.com/" + FULL_NAME,
                 DisplayText.tile(OWNER),
                 image,
+                latest == null ? summary : latest.card().hook(),
                 summary,
                 "TypeScript",
                 categoryLabel,
@@ -131,7 +133,8 @@ public final class RepoPageSamples {
                         DisplayText.fullDateLabel(first),
                         description == null ? null : "2026년 11월 20일"),
                 changes,
-                latestDetail,
+                latest == null ? null : latestDetail(latest),
+                latest,
                 log,
                 List.of(
                         new SimilarRepoView("biomejs/biome", "/repos/biomejs/biome", DisplayText.tile("biomejs")),
@@ -166,8 +169,13 @@ public final class RepoPageSamples {
         return digests.digestFull().newRepos().getFirst();
     }
 
-    private LatestDetailView latestDetail() {
-        return new LatestDetailView("2026년 11월 25일 1위로 소개", dayUrl(DATE), "11월 25일 소개 전체 보기 →", latestCard());
+    private LatestIntroView latest() {
+        return new LatestIntroView(
+                latestCard(), "11월 25일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.", dayUrl(DATE), "11월 25일 소개 전체 보기 →");
+    }
+
+    private static LatestDetailView latestDetail(LatestIntroView latest) {
+        return new LatestDetailView("2026년 11월 25일 1위로 소개", latest.dayUrl(), latest.dayLinkLabel(), latest.card());
     }
 
     private List<IntroLogView> fullLog() {

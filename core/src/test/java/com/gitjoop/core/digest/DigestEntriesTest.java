@@ -52,6 +52,7 @@ class DigestEntriesTest {
                 lastIntroDate,
                 releaseTag,
                 hook,
+                introduced ? name + " 이름" : null,
                 introduced ? name + " 한 줄" : null,
                 volume == IntroVolume.FULL ? "쉽게" : null,
                 reason,
@@ -186,7 +187,7 @@ class DigestEntriesTest {
     }
 
     @Test
-    void 표정은_1위_CHEERING_다음_FIRST_SURPRISED_RETURNED_RELIEVED이고_최종_분량을_보지_않는다() {
+    void 카드_표정은_1위만_CHEERING이고_나머지는_null이며_최종_분량을_보지_않는다() {
         DigestView d = assembler.assemble(
                 DAY,
                 false,
@@ -201,20 +202,14 @@ class DigestEntriesTest {
 
         assertThat(d.newRepos())
                 .extracting(RepoCardView::face)
-                .containsExactly(
-                        MoleFace.CHEERING,
-                        MoleFace.SURPRISED,
-                        MoleFace.RELIEVED,
-                        MoleFace.SURPRISED,
-                        MoleFace.RELIEVED,
-                        MoleFace.RELIEVED);
+                .containsExactly(MoleFace.CHEERING, null, null, null, null, null);
     }
 
     @Test
-    void 계속_있는_레포가_1위인_날은_CHEERING_카드가_없다() {
+    void 계속_있는_레포가_1위인_날은_표정이_있는_카드가_없다() {
         DigestView d = assembler.assemble(DAY, false, List.of(stay("s1", 1, 1), first("b", 2, IntroVolume.FULL)), null);
 
-        assertThat(d.newRepos()).extracting(RepoCardView::face).containsExactly(MoleFace.SURPRISED);
+        assertThat(d.newRepos()).extracting(RepoCardView::face).containsOnlyNulls();
     }
 
     @Test
@@ -308,7 +303,7 @@ class DigestEntriesTest {
         assertThat(card.kind()).isEqualTo(CardKind.FULL);
         assertThat(card.returnNote()).isNull();
         assertThat(card.entryTag()).isEqualTo("다시 왔어요");
-        assertThat(card.face()).isEqualTo(MoleFace.RELIEVED);
+        assertThat(card.face()).isNull();
         assertThat(card.easyExplanation()).isEqualTo("쉽게");
     }
 
@@ -326,6 +321,7 @@ class DigestEntriesTest {
                 null,
                 null,
                 "**Codex** hook `plugins`",
+                "**Codex** 이름 `plugins`",
                 "**Codex** 한 줄 `plugins`",
                 "**Codex** 쉽게 `plugins`",
                 "**Codex** 이유 `plugins`",
@@ -338,15 +334,54 @@ class DigestEntriesTest {
     }
 
     @Test
-    void 카드의_네_칸과_미리보기_문구에는_꾸밈_기호가_없다() {
+    void 카드의_다섯_칸과_미리보기_문구에는_꾸밈_기호가_없다() {
         DigestView d = assembler.assemble(DAY, false, List.of(markedFull()), null);
 
         RepoCardView card = d.newRepos().getFirst();
         assertThat(card.hook()).isEqualTo("Codex hook plugins");
+        assertThat(card.label()).isEqualTo("Codex 이름 plugins");
+        assertThat(card.contentsLabel()).isEqualTo("Codex 이름 plugins");
         assertThat(card.oneLiner()).isEqualTo("Codex 한 줄 plugins");
         assertThat(card.easyExplanation()).isEqualTo("Codex 쉽게 plugins");
         assertThat(card.reason()).isEqualTo("Codex 이유 plugins");
         assertThat(d.preheader()).isEqualTo("Codex hook plugins");
+    }
+
+    /** BE-103 (02 §6.3 목차 이름): label은 FULL·RETURN 카드에만 있고 SHORT는 저장된 값이 있어도 null이다. */
+    @Test
+    void label은_전체_소개와_다시_돌아온_소개에만_있고_짧은_소개는_레포_이름이_목차_이름이다() {
+        DigestRow full = first("full", 1, IntroVolume.FULL);
+        DigestRow back = returned("back", 2, IntroVolume.RETURN, "이유");
+        DigestRow marked = markedFull();
+        DigestRow shortRow = new DigestRow(
+                "o",
+                "short",
+                3,
+                null,
+                IntroVolume.SHORT,
+                EntryKind.FIRST,
+                DAY,
+                null,
+                null,
+                null,
+                null,
+                marked.label(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                10,
+                100,
+                null);
+
+        List<RepoCardView> cards = assembler
+                .assemble(DAY, false, List.of(full, back, shortRow), null)
+                .newRepos();
+
+        assertThat(cards).extracting(RepoCardView::label).containsExactly("full 이름", "back 이름", null);
+        assertThat(cards).extracting(RepoCardView::contentsLabel).containsExactly("full 이름", "back 이름", "o/short");
     }
 
     @Test

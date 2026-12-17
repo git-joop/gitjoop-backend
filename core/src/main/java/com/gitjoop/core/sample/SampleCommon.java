@@ -33,6 +33,7 @@ public final class SampleCommon {
                 c.totalStars(),
                 c.ageLabel(),
                 c.hook(),
+                c.label(),
                 c.oneLiner(),
                 c.returnNote(),
                 c.easyExplanation(),

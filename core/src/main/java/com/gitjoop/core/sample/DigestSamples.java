@@ -64,14 +64,15 @@ public final class DigestSamples {
                                 1,
                                 "▲12",
                                 RankTrend.UP,
-                                MoleFace.CHEERING,
                                 "+3,412",
                                 "45.2k",
                                 "4년 차",
                                 "acme/turbo-lint",
                                 "코드를 저장할 때마다 실수를 바로 짚어 줘요",
+                                "코드 실수 잡는 검사기",
                                 "코드를 저장할 때마다 실수를 알려 주는 도구예요.",
-                                "글을 쓰면 맞춤법 검사기가 빨간 줄을 그어 주듯, 코드에도 줄을 그어 줘요.",
+                                "글을 쓰면 맞춤법 검사기가 빨간 줄을 그어 주듯, 코드에도 줄을 그어 줘요.\n\n"
+                                        + "저장할 때마다 바로 알려 주니 나중에 한꺼번에 고치지 않아도 돼요.",
                                 "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
                                 "v2.0.0 릴리스 (11/24), README 업데이트",
                                 null),
@@ -85,6 +86,7 @@ public final class DigestSamples {
                         "2년 차",
                         "team/doc-gen",
                         "v3.0에서 한국어 검색이 붙었어요",
+                        "주석으로 만드는 문서 사이트",
                         "코드 주석으로 문서 사이트를 만들어 주는 도구예요.",
                         "11/10 이후 2번째로 탑10에 돌아왔어요.",
                         "마지막 소개 뒤 v3.0이 나오면서 한국어 검색을 지원하기 시작했어요.",
@@ -98,11 +100,12 @@ public final class DigestSamples {
                         "3년 차",
                         "web/fast-router",
                         null,
+                        null,
                         "웹 화면 사이를 오가는 길을 정해 주는 도구예요.",
                         "10/30 이후 3번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
                         null,
                         null),
-                shortLine(8, null, null, MoleFace.SURPRISED, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
+                shortLine(8, null, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
     }
 
     private List<Stay> fullStay() {
@@ -121,29 +124,20 @@ public final class DigestSamples {
                         1,
                         "▲11",
                         RankTrend.UP,
-                        MoleFace.CHEERING,
                         "+1,234",
                         "5,678",
                         "생긴 지 6일",
                         "newbie/ai-review",
                         "코드 리뷰를 AI에게 맡길 수 있어요",
+                        null,
                         "터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.",
                         "동료에게 리뷰를 부탁하듯, 명령 한 줄로 AI가 바뀐 코드를 읽고 의견을 줘요.",
                         null,
                         null,
                         "README에 따르면 사내에서 1년 동안 쓰던 도구를 공개했어요."),
-                shortLine(3, "▲9", RankTrend.UP, MoleFace.SURPRISED, null, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
-                shortLine(
-                        6,
-                        null,
-                        null,
-                        MoleFace.RELIEVED,
-                        DisplayText.ENTRY_TAG_RETURNED,
-                        "+760",
-                        "20.0k",
-                        "3년 차",
-                        "web/fast-router"),
-                shortLine(8, null, null, MoleFace.SURPRISED, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
+                shortLine(3, "▲9", RankTrend.UP, null, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
+                shortLine(6, null, null, DisplayText.ENTRY_TAG_RETURNED, "+760", "20.0k", "3년 차", "web/fast-router"),
+                shortLine(8, null, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
     }
 
     private List<Stay> smallStay() {
@@ -212,12 +206,12 @@ public final class DigestSamples {
             int rank,
             @Nullable String rankChange,
             @Nullable RankTrend trend,
-            MoleFace face,
             @Nullable String todayStars,
             @Nullable String totalStars,
             @Nullable String age,
             String fullName,
             @Nullable String hook,
+            @Nullable String label,
             @Nullable String oneLiner,
             @Nullable String easy,
             @Nullable String reason,
@@ -228,13 +222,12 @@ public final class DigestSamples {
                 rank,
                 rankChange,
                 trend,
-                face,
                 null,
                 todayStars,
                 totalStars,
                 age,
                 fullName,
-                new Texts(hook, oneLiner, null, easy, reason, evidence, detail));
+                new Texts(hook, label, oneLiner, null, easy, reason, evidence, detail));
     }
 
     private RepoCardView returned(
@@ -246,6 +239,7 @@ public final class DigestSamples {
             @Nullable String age,
             String fullName,
             @Nullable String hook,
+            @Nullable String label,
             @Nullable String oneLiner,
             String returnNote,
             @Nullable String reason,
@@ -255,20 +249,18 @@ public final class DigestSamples {
                 rank,
                 rankChange,
                 trend,
-                rank == 1 ? MoleFace.CHEERING : MoleFace.RELIEVED,
                 DisplayText.ENTRY_TAG_RETURNED,
                 todayStars,
                 totalStars,
                 age,
                 fullName,
-                new Texts(hook, oneLiner, returnNote, null, reason, evidence, null));
+                new Texts(hook, label, oneLiner, returnNote, null, reason, evidence, null));
     }
 
     private RepoCardView shortLine(
             int rank,
             @Nullable String rankChange,
             @Nullable RankTrend trend,
-            @Nullable MoleFace face,
             @Nullable String entryTag,
             @Nullable String todayStars,
             @Nullable String totalStars,
@@ -279,13 +271,12 @@ public final class DigestSamples {
                 rank,
                 rankChange,
                 trend,
-                face,
                 entryTag,
                 todayStars,
                 totalStars,
                 age,
                 fullName,
-                new Texts(null, null, null, null, null, null, null));
+                new Texts(null, null, null, null, null, null, null, null));
     }
 
     private RepoCardView card(
@@ -293,7 +284,6 @@ public final class DigestSamples {
             int rank,
             @Nullable String rankChange,
             @Nullable RankTrend trend,
-            @Nullable MoleFace face,
             @Nullable String entryTag,
             @Nullable String todayStars,
             @Nullable String totalStars,
@@ -312,12 +302,13 @@ public final class DigestSamples {
                 rank + "위",
                 rankChange,
                 trend,
-                face,
+                rank == 1 ? MoleFace.CHEERING : null,
                 entryTag,
                 todayStars,
                 totalStars,
                 age,
                 t.hook(),
+                t.label(),
                 t.oneLiner(),
                 t.returnNote(),
                 t.easy(),
@@ -329,6 +320,7 @@ public final class DigestSamples {
 
     private record Texts(
             @Nullable String hook,
+            @Nullable String label,
             @Nullable String oneLiner,
             @Nullable String returnNote,
             @Nullable String easy,

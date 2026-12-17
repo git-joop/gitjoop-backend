@@ -136,11 +136,10 @@ class MailDesignAcceptanceTest extends DesignAcceptanceSupport {
                 .as("[기준7] 졸린 얼굴은 머리에만")
                 .hasSize(1);
         assertThat(dailyImages.subList(2, dailyImages.size()))
-                .as("[기준7] 머리 뒤 그림은 탑10 표정 40×40")
-                .hasSize(10)
-                .allSatisfy(img -> {
-                    assertThat(img.attr("src"))
-                            .matches(Pattern.quote(PNG_PREFIX) + "mole-(09-cheering|03-surprised|01-basic)-80\\.png");
+                .as("[기준7] 머리 뒤 그림은 1위 응원 얼굴 40×40 하나")
+                .singleElement()
+                .satisfies(img -> {
+                    assertThat(img.attr("src")).isEqualTo(PNG_PREFIX + "mole-09-cheering-80.png");
                     assertThat(img.attr("width")).isEqualTo("40");
                     assertThat(img.attr("height")).isEqualTo("40");
                 });

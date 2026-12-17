@@ -189,9 +189,14 @@ class HomePageTest {
             RepoCardView card = top3.get(i);
             Element item = items.get(i);
             assertThat(item.select(".rank-chip").text()).isEqualTo(card.rankLabel());
-            Element face = one(item, "img[src^=/brand/svg/mole-]");
-            assertThat(face.attr("src")).isEqualTo("/brand/svg/" + card.face().file() + ".svg");
-            assertThat(face.attr("alt")).isEqualTo(card.face().alt());
+            if (card.face() == null) {
+                assertThat(item.select("img")).as(card.rankLabel()).isEmpty();
+            } else {
+                Element face = one(item, "img[src^=/brand/svg/mole-]");
+                assertThat(face.attr("src"))
+                        .isEqualTo("/brand/svg/" + card.face().file() + ".svg");
+                assertThat(face.attr("alt")).isEqualTo(card.face().alt());
+            }
             Element title = one(item, "a.mail-frame__hook");
             assertThat(title.attr("href")).isEqualTo(card.detailUrl());
             assertThat(title.text()).isEqualTo(card.hook() == null ? card.fullName() : card.hook());
@@ -206,19 +211,16 @@ class HomePageTest {
     }
 
     @Test
-    void 표정은_face_값의_웹_파일과_메일과_같은_대체_글이고_hook이_없으면_레포_이름만_쓴다() throws Exception {
+    void 표정은_face_값의_웹_파일과_메일과_같은_대체_글이고_1위만_있으며_hook이_없으면_레포_이름만_쓴다() throws Exception {
         Elements items = render("faces").select(".mail-frame__item");
         List<RepoCardView> cards = samples.digestFull().newRepos();
         List<RepoCardView> expected = List.of(
                 cards.get(0), cards.get(3), samples.digestSmall().newRepos().get(2));
         assertThat(items).hasSize(3);
-        assertThat(items)
-                .extracting(
-                        i -> i.select("img").attr("src") + " " + i.select("img").attr("alt"))
-                .containsExactly(
-                        "/brand/svg/mole-09-cheering.svg 오늘의 1위",
-                        "/brand/svg/mole-03-surprised.svg 처음 들어온 레포",
-                        "/brand/svg/mole-08-relieved.svg 다시 돌아온 레포");
+        Element face = one(items.get(0), "img");
+        assertThat(face.attr("src") + " " + face.attr("alt")).isEqualTo("/brand/svg/mole-09-cheering.svg 오늘의 1위");
+        assertThat(items.get(1).select("img")).as("처음 들어온 짧은 소개").isEmpty();
+        assertThat(items.get(2).select("img")).as("다시 돌아온 짧은 소개").isEmpty();
         RepoCardView shortCard = expected.get(2);
         assertThat(shortCard.hook()).isNull();
         Element shortItem = items.get(2);

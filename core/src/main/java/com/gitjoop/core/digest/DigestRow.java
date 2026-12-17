@@ -18,6 +18,7 @@ public record DigestRow(
         @Nullable LocalDate lastIntroDate,
         @Nullable String newReleaseTag,
         @Nullable String hook,
+        @Nullable String label,
         @Nullable String oneLiner,
         @Nullable String easyExplanation,
         @Nullable String reason,

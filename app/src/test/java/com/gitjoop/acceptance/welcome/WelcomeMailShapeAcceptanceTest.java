@@ -69,14 +69,14 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-015 ⑨모양(DEC-33): 머리에 로고와 웃는 얼굴(alt=\"환영해요\"), 모든 <img>는 {site.baseUrl}/brand/png/…png + 비어 있지 않은 alt + width·height, 탑10 항목마다 표정")
+            "TE-015 ⑨모양(DEC-33): 머리에 로고와 웃는 얼굴(alt=\"환영해요\"), 모든 <img>는 {site.baseUrl}/brand/png/…png + 비어 있지 않은 alt + width·height, 표정은 1위 항목에만")
     void imagesFollowMailImageRules() throws Exception {
         publishDay(LATEST, "latest");
         assertImagesFollowRules(subscribeAndReceiveWelcome(READER).mail(), "latest");
     }
 
     @Test
-    @DisplayName("TE-015 ⑨모양(DEC-33): 짧은 소개가 섞인 날에도 모든 <img> 규칙을 지키고 짧은 소개 한 줄 행까지 탑10 항목마다 40×40 표정")
+    @DisplayName("TE-015 ⑨모양(DEC-33): 짧은 소개가 섞인 날에도 모든 <img> 규칙을 지키고 40×40 표정은 1위 항목에만 있다(짧은 소개 항목에도 없음)")
     void imagesFollowMailImageRulesWithShortIntroductions() throws Exception {
         publishMixedDay(LATEST, "mixed", SHORT_RANKS);
         OutgoingMail mail = subscribeAndReceiveWelcome(READER).mail();
@@ -93,7 +93,7 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         Document doc = Jsoup.parse(mail.html());
 
         Elements images = doc.select("img");
-        assertThat(images).as("머리 2개 + 탑10 표정 10개").hasSize(2 + 10);
+        assertThat(images).as("머리 2개 + 1위 표정 1개").hasSize(2 + 1);
         for (Element img : images) {
             String src = img.attr("src");
             assertThat(src).as("이미지 주소").startsWith(PNG_PREFIX).endsWith(".png");
@@ -123,9 +123,14 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
             Element name = doc.selectFirst("a[href=https://github.com/" + repo(owner, rank) + "]");
             assertThat(name).as("%d위 레포 링크", rank).isNotNull();
             Elements faces = name.closest("td").select("img");
-            assertThat(faces).as("%d위 항목의 표정", rank).hasSize(1);
+            if (rank != 1) {
+                assertThat(faces).as("%d위 항목에는 그림이 없다", rank).isEmpty();
+                continue;
+            }
+            assertThat(faces).as("1위 항목의 표정").hasSize(1);
             Element face = faces.getFirst();
-            assertThat(face.attr("src")).startsWith(PNG_PREFIX + "mole-").endsWith("-80.png");
+            assertThat(face.attr("src")).isEqualTo(PNG_PREFIX + "mole-09-cheering-80.png");
+            assertThat(face.attr("alt")).isEqualTo("오늘의 1위");
             assertThat(face.attr("width") + "x" + face.attr("height")).isEqualTo("40x40");
         }
     }

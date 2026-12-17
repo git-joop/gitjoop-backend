@@ -19,6 +19,7 @@ import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.LatestDetailView;
+import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoDescriptionView;
@@ -96,6 +97,8 @@ public class RepoPageQuery {
         if (summary == null && latestFull != null) {
             summary = InlineMarks.strip(latestFull.getOneLiner());
         }
+        String hook = latestFull == null ? null : InlineMarks.strip(latestFull.getHook());
+        LatestIntroView latest = latestFull == null ? null : latest(latestFull, repo, anchorId);
 
         return Optional.of(new RepoPageView(
                 repo.getFullName(),
@@ -106,6 +109,7 @@ public class RepoPageQuery {
                 images.visible(repoId)
                         .map(i -> new RepoImageView(i.url(), i.width(), i.height(), repo.getFullName() + " 레포 이미지"))
                         .orElse(null),
+                hook == null ? summary : hook,
                 summary,
                 language,
                 current == null ? null : DisplayText.categoryLabel(current.getCategory()),
@@ -113,7 +117,8 @@ public class RepoPageQuery {
                 current == null ? null : description(current),
                 info(repo, lastEntry, language, intros.getLast(), current),
                 current == null ? List.of() : changes(versions),
-                latestFull == null ? null : latestDetail(latestFull, repo, anchorId),
+                latestFull == null || latest == null ? null : latestDetail(latestFull, latest),
+                latest,
                 intros.stream().map(i -> log(i, anchorId)).toList(),
                 similar(repoId, current, repo.getTopics(), language)));
     }
@@ -149,7 +154,7 @@ public class RepoPageQuery {
         return new RepoInfoView(
                 stars == null ? null : DisplayText.starCount(stars),
                 asOf == null ? null : DisplayText.asOfLabel(asOf),
-                DisplayText.orNone(language),
+                language,
                 DisplayText.licenseLabel(repo.getLicenseSpdx()),
                 DisplayText.fullDateLabel(first.getRun().getRunDate()),
                 current == null ? null : DisplayText.fullDateLabel(current.getDescriptionDate()));
@@ -169,20 +174,30 @@ public class RepoPageQuery {
         return note == null ? REWRITTEN : note;
     }
 
-    private @Nullable LatestDetailView latestDetail(Introduction intro, Repo repo, String anchorId) {
+    private @Nullable LatestIntroView latest(Introduction intro, Repo repo, String anchorId) {
         DigestRow row = loader.load(intro.getRun(), repo).stream().findFirst().orElse(null);
         if (row == null) {
             return null;
         }
         LocalDate date = intro.getRun().getRunDate();
-        RepoCardView card = assembler.card(row, date);
+        String day = DisplayText.monthDayLabel(date);
+        return new LatestIntroView(
+                assembler.card(row, date),
+                day + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개할 때 쓴 글이라 지금과 다를 수 있어요.",
+                dayUrl(date, anchorId),
+                day + " 소개 전체 보기 →");
+    }
+
+    private static @Nullable LatestDetailView latestDetail(Introduction intro, LatestIntroView latest) {
+        RepoCardView card = latest.card();
         if (!card.hasDetail()) {
             return null;
         }
+        LocalDate date = intro.getRun().getRunDate();
         return new LatestDetailView(
                 DisplayText.fullDateLabel(date) + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개",
-                dayUrl(date, anchorId),
-                DisplayText.monthDayLabel(date) + " 소개 전체 보기 →",
+                latest.dayUrl(),
+                latest.dayLinkLabel(),
                 card);
     }
 
@@ -193,7 +208,7 @@ public class RepoPageQuery {
         return new IntroLogView(
                 DisplayText.fullDateLabel(date),
                 DisplayText.rankLabel(intro.getRank()),
-                DigestAssembler.face(intro.getRank(), intro.getEntryKind()),
+                DigestAssembler.logFace(intro.getRank(), intro.getEntryKind()),
                 shortOnly ? null : logLine(intro, volume),
                 shortOnly,
                 dayUrl(date, anchorId));

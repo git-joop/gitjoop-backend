@@ -104,30 +104,22 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
                 .containsExactly("/brand/svg/logo-horizontal.svg 깃줍", "/brand/svg/mole-04-sleepy.svg 좋은 아침이에요");
         Elements items = preview.select("li");
         assertThat(items).as("[기준9] 항목 3개").hasSize(3);
-        String[][] expected = {
-            {"1", "mole-09-cheering.svg", "오늘의 1위"},
-            {"2", "mole-03-surprised.svg", "처음 들어온 레포"},
-            {"3", "mole-03-surprised.svg", "처음 들어온 레포"},
-        };
         for (int i = 0; i < 3; i++) {
             Element item = items.get(i);
             String repo = day2.get(i).fullName();
-            Element face = item.selectFirst("img");
-            assertThat(face).as("[기준9] %s위 표정", expected[i][0]).isNotNull();
-            assertThat(face.attr("src"))
-                    .as("[기준9] %s위 %s 표정 그림", expected[i][0], repo)
-                    .isEqualTo("/brand/svg/" + expected[i][1]);
-            assertThat(face.attr("alt"))
-                    .as("[기준9] %s위 %s 표정 대체 글", expected[i][0], repo)
-                    .isEqualTo(expected[i][2]);
+            String rank = String.valueOf(i + 1);
+            assertThat(item.select("img"))
+                    .as("[기준9] %s위 %s 표정(1위만 응원, 나머지는 그림 없음)", rank, repo)
+                    .extracting(e -> e.attr("src") + " " + e.attr("alt"))
+                    .isEqualTo(i == 0 ? List.of("/brand/svg/mole-09-cheering.svg 오늘의 1위") : List.of());
             assertThat(item.select(".rank-chip__num").text())
                     .as("[기준9] %d번째 항목 순위", i + 1)
-                    .isEqualTo(expected[i][0]);
+                    .isEqualTo(rank);
             Element title = item.selectFirst("a[href]");
             assertThat(title).isNotNull();
-            assertThat(title.text()).as("[기준9] %s위 제목 = hook", expected[i][0]).isEqualTo(hookOf(repo));
+            assertThat(title.text()).as("[기준9] %s위 제목 = hook", rank).isEqualTo(hookOf(repo));
             assertThat(title.attr("href"))
-                    .as("[기준9] %s위 제목은 그날 W9로", expected[i][0])
+                    .as("[기준9] %s위 제목은 그날 W9로", rank)
                     .startsWith(MailLinks.BASE_URL + "/archive/" + DAY2);
         }
     }

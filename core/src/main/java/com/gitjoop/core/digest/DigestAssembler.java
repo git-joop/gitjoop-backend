@@ -92,7 +92,11 @@ public class DigestAssembler {
         };
     }
 
-    public static MoleFace face(int rank, EntryKind entryKind) {
+    private static @Nullable MoleFace cardFace(int rank) {
+        return rank == 1 ? MoleFace.CHEERING : null;
+    }
+
+    public static MoleFace logFace(int rank, EntryKind entryKind) {
         if (rank == 1) {
             return MoleFace.CHEERING;
         }
@@ -105,7 +109,7 @@ public class DigestAssembler {
 
     public RepoCardView card(DigestRow row, LocalDate date) {
         CardKind kind = kindOf(row.volume());
-        return card(row, date, kind, face(row.rank(), row.entryKind()), entryTag(row.entryKind()));
+        return card(row, date, kind, cardFace(row.rank()), entryTag(row.entryKind()));
     }
 
     private StayLineView stayLine(DigestRow row, LocalDate date) {
@@ -151,6 +155,7 @@ public class DigestAssembler {
                 row.totalStars() == null ? null : DisplayText.totalStars(row.totalStars()),
                 DisplayText.ageLabel(row.githubCreatedAt(), date),
                 introduced ? InlineMarks.strip(row.hook()) : null,
+                introduced ? InlineMarks.strip(row.label()) : null,
                 introduced ? InlineMarks.strip(row.oneLiner()) : null,
                 returnNote,
                 full ? InlineMarks.strip(row.easyExplanation()) : null,

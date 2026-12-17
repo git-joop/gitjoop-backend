@@ -107,6 +107,7 @@ public class DigestLoader {
                 i.getLastIntroDate(),
                 i.getNewReleaseTag(),
                 i.getHook(),
+                i.getLabel(),
                 i.getOneLiner(),
                 i.getEasyExplanation(),
                 i.getReason(),

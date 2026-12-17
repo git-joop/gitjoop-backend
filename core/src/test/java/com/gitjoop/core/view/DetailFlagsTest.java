@@ -53,6 +53,7 @@ class DetailFlagsTest {
                 null,
                 null,
                 null,
+                null,
                 detail,
                 detailView);
     }

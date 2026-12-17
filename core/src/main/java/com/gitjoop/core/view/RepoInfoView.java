@@ -5,7 +5,7 @@ import org.jspecify.annotations.Nullable;
 public record RepoInfoView(
         @Nullable String starsLabel,
         @Nullable String starsAsOfLabel,
-        String language,
-        String licenseLabel,
+        @Nullable String language,
+        @Nullable String licenseLabel,
         String firstIntroLabel,
         @Nullable String descriptionDateLabel) {}

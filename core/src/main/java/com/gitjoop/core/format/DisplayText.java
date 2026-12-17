@@ -22,7 +22,6 @@ public final class DisplayText {
 
     public record RankChange(String label, RankTrend trend) {}
 
-    public static final String NONE = "—";
     private static final String NOASSERTION = "NOASSERTION";
     private static final String OTHER_LICENSE = "기타 라이선스";
 
@@ -97,15 +96,11 @@ public final class DisplayText {
         return fullDateLabel(date) + " 기준";
     }
 
-    public static String licenseLabel(@Nullable String spdx) {
+    public static @Nullable String licenseLabel(@Nullable String spdx) {
         if (spdx == null || spdx.isBlank()) {
-            return NONE;
+            return null;
         }
         return NOASSERTION.equals(spdx) ? OTHER_LICENSE : spdx;
-    }
-
-    public static String orNone(@Nullable String value) {
-        return value == null || value.isBlank() ? NONE : value;
     }
 
     public static String repoCount(int count) {

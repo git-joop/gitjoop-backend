@@ -185,7 +185,9 @@ class WelcomeMailDesignTest {
         assertThat(welcome).isNotNull();
         assertThat(regular).isNotNull();
         assertThat(welcome.outerHtml()).isEqualTo(regular.outerHtml());
-        assertThat(welcome.select("img[width=40]")).hasSize(digest.newRepos().size());
+        assertThat(welcome.select("img[width=40]"))
+                .hasSize(MailDesignTest.faceCount(digest))
+                .hasSize(digest.hasNew() ? 1 : 0);
     }
 
     @ParameterizedTest

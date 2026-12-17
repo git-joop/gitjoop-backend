@@ -1,5 +1,7 @@
 package com.gitjoop.core.view;
 
+import java.util.List;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 public record RepoCardView(
@@ -19,6 +21,7 @@ public record RepoCardView(
         @Nullable String totalStars,
         @Nullable String ageLabel,
         @Nullable String hook,
+        @Nullable String label,
         @Nullable String oneLiner,
         @Nullable String returnNote,
         @Nullable String easyExplanation,
@@ -26,6 +29,8 @@ public record RepoCardView(
         @Nullable String evidenceText,
         @Nullable String detail,
         @Nullable DetailView detailView) {
+
+    private static final Pattern BLANK_LINE = Pattern.compile("\\n\\s*\\n");
 
     public boolean full() {
         return kind == CardKind.FULL;
@@ -37,6 +42,25 @@ public record RepoCardView(
 
     public boolean hasDetail() {
         return detailView != null || detail != null;
+    }
+
+    public String contentsLabel() {
+        return label == null ? fullName : label;
+    }
+
+    public List<String> easyParagraphs() {
+        if (easyExplanation == null) {
+            return List.of();
+        }
+        return BLANK_LINE
+                .splitAsStream(easyExplanation)
+                .map(String::strip)
+                .filter(paragraph -> !paragraph.isEmpty())
+                .toList();
+    }
+
+    public boolean showOneLiner() {
+        return oneLiner != null && easyExplanation == null;
     }
 
     public boolean lead() {

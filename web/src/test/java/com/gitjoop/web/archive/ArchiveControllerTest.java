@@ -261,10 +261,12 @@ class ArchiveControllerTest {
                 null,
                 null,
                 null,
+                null,
                 List.of(),
                 null,
                 sample.info(),
                 List.of(),
+                null,
                 null,
                 sample.log(),
                 List.of());
