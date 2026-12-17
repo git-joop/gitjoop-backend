@@ -122,9 +122,9 @@ class WelcomeMailShapeAcceptanceTest extends WelcomeAcceptanceSupport {
         for (int rank = 1; rank <= 10; rank++) {
             Element name = doc.selectFirst("a[href=https://github.com/" + repo(owner, rank) + "]");
             assertThat(name).as("%d위 레포 링크", rank).isNotNull();
-            Element row = name.closest("td").parent();
-            Element face = row.selectFirst("> td > img");
-            assertThat(face).as("%d위 항목의 표정", rank).isNotNull();
+            Elements faces = name.closest("td").select("img");
+            assertThat(faces).as("%d위 항목의 표정", rank).hasSize(1);
+            Element face = faces.getFirst();
             assertThat(face.attr("src")).startsWith(PNG_PREFIX + "mole-").endsWith("-80.png");
             assertThat(face.attr("width") + "x" + face.attr("height")).isEqualTo("40x40");
         }

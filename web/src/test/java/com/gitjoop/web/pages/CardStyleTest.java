@@ -74,7 +74,7 @@ class CardStyleTest {
         assertThat(RenderedCss.declaration(css, "body", "line-height")).isEqualTo("1.7");
         assertThat(css).doesNotContainPattern("(?m)^\\.card\\s*\\{");
         assertThat(RenderedCss.declaration(css, ".rank-item__body", "border-bottom"))
-                .isEqualTo("var(--border-thin) solid var(--border)");
+                .isEqualTo("var(--border-thin) solid var(--divider)");
         assertThat(css).doesNotContain("box-shadow");
     }
 

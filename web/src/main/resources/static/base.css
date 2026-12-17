@@ -63,7 +63,6 @@ code {
 
 code {
     padding: 0 0.3em;
-    border: var(--border-thin) solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface);
     font-family: var(--font-mono);

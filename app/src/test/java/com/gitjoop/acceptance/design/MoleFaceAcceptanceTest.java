@@ -101,8 +101,10 @@ class MoleFaceAcceptanceTest extends DesignAcceptanceSupport {
             if (!src.startsWith(prefix) || src.endsWith("-160.png")) {
                 continue;
             }
-            Element card = img.closest("table");
-            assertThat(card).as("표정이 든 항목 표").isNotNull();
+            Element rankRow = img.closest("table");
+            assertThat(rankRow).as("표정이 든 순위 줄 표").isNotNull();
+            Element card = rankRow.closest("td");
+            assertThat(card).as("순위 줄을 품은 항목 칸").isNotNull();
             faces.add(new Face(src.substring(src.lastIndexOf('/') + 1), img.attr("alt"), card.text()));
         }
         return faces;

@@ -172,22 +172,24 @@ class ScreenAlignmentTest {
     }
 
     @Test
-    void 메일_모양_틀은_본문_폭을_채우고_항목은_표정_열과_글_열_두_칸이다() throws Exception {
+    void 메일_모양_틀은_본문_폭을_채우고_항목은_한_칸이고_순위_줄이_제목_위다() throws Exception {
         String css = css();
         assertThat(RenderedCss.rule(css, ".mail-frame"))
                 .doesNotContain("max-width")
                 .doesNotContain("margin");
-        assertThat(RenderedCss.declaration(css, ".mail-frame__item", "grid-template-columns"))
-                .isEqualTo("2.75rem minmax(0, 1fr)");
+        assertThat(RenderedCss.rule(css, ".mail-frame__item")).doesNotContain("grid", "flex");
         Element frame = render("home", "latest").selectFirst(".mail-frame");
         assertThat(frame).isNotNull();
         assertThat(frame.text()).doesNotContain("계속 있는 레포");
         for (Element item : frame.select(".mail-frame__item")) {
-            assertThat(item.children()).hasSize(2);
-            Element body = item.child(1);
-            assertThat(body.hasClass("mail-frame__body")).isTrue();
-            assertThat(body.select(".rank-chip")).hasSize(1);
-            assertThat(body.select("a.mail-frame__hook")).hasSize(1);
+            Element top = item.child(0);
+            assertThat(top.hasClass("mail-frame__top")).isTrue();
+            assertThat(top.child(0).hasClass("rank-chip")).as("순위 칩이 맨 앞").isTrue();
+            assertThat(item.select(".rank-chip")).hasSize(1);
+            assertThat(item.child(1).is("a.mail-frame__hook"))
+                    .as("제목은 순위 줄 바로 아래")
+                    .isTrue();
+            assertThat(item.select("a.mail-frame__hook")).hasSize(1);
         }
     }
 
@@ -210,22 +212,41 @@ class ScreenAlignmentTest {
     }
 
     @Test
-    void 좁은_화면_머리는_한_줄이고_날짜별_소개는_숨기되_HTML에는_남는다() throws Exception {
+    void face가_없는_미리보기_항목에는_그림도_빈_자리도_없다() throws Exception {
+        Element item = render("home", "no-face").selectFirst(".mail-frame__item");
+        assertThat(item).isNotNull();
+        assertThat(item.select("img, .mascot")).isEmpty();
+        assertThat(item.selectFirst(".mail-frame__top").children())
+                .singleElement()
+                .satisfies(chip -> assertThat(chip.hasClass("rank-chip")).isTrue());
+    }
+
+    @Test
+    void 좁은_화면_머리는_한_줄이고_링크는_짧은_글자로_모두_보인다() throws Exception {
         String css = css();
-        assertThat(RenderedCss.declaration(css, ".site-nav__link--dates", "display"))
-                .isEqualTo("none");
+        assertThat(RenderedCss.declaration(css, ".site-nav__wide", "display")).isEqualTo("none");
         assertThat(css)
-                .containsPattern(
-                        "(?s)@media \\(min-width: 40em\\) \\{[^@]*\\.site-nav__link--dates \\{\\s*display: inline;");
+                .containsPattern("(?s)@media \\(min-width: 40em\\) \\{[^@]*\\.site-nav__wide \\{\\s*display: inline;");
+        assertThat(css).doesNotContain("site-nav__link--dates");
+        for (String selector :
+                List.of(".site-nav", ".site-nav__links", ".site-nav__link", ".site-nav .button--small")) {
+            assertThat(RenderedCss.rule(css, selector)).as(selector).doesNotContain("display: none");
+        }
         assertThat(RenderedCss.declaration(css, ".site-nav", "flex-wrap")).isEqualTo("nowrap");
         assertThat(RenderedCss.declaration(css, ".site-nav__links", "gap")).isEqualTo("var(--space-3)");
         assertThat(RenderedCss.declaration(css, ".site-nav__link", "font-size")).isEqualTo("0.875rem");
+        assertThat(RenderedCss.declaration(css, ".site-nav__link", "line-height"))
+                .as("누를 높이")
+                .isEqualTo("2.75rem");
         assertThat(RenderedCss.declaration(css, ".site-nav .button--small", "padding"))
                 .isEqualTo("var(--space-1) var(--space-3)");
         assertThat(RenderedCss.declaration(css, ".logo", "flex")).isEqualTo("none");
-        Element dates = render("home", "latest").selectFirst("header a.site-nav__link--dates");
-        assertThat(dates).isNotNull();
-        assertThat(dates.attr("href")).isEqualTo("/archive/dates");
+        Document home = render("home", "latest");
+        assertThat(home.select("header nav a"))
+                .extracting(a -> a.text() + " " + a.attr("href"))
+                .containsExactly("날짜별 소개 /archive/dates", "레포 아카이브 /archive", "구독하기 /subscribe");
+        home.select(".site-nav__wide").remove();
+        assertThat(home.select("header nav a").eachText()).containsExactly("날짜별", "아카이브", "구독");
     }
 
     @Test

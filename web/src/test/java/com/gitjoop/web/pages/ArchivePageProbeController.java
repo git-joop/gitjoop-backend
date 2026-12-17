@@ -83,6 +83,10 @@ class ArchivePageProbeController {
             RepoCardView returnedShort = samples.digestSmall().newRepos().get(2);
             return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(cards.get(0), cards.get(3), returnedShort));
         }
+        if (scenario.equals("no-face")) {
+            DigestView d = samples.digestFull();
+            return new HomePreviewView(d.dateLabel(), d.pageUrl(), List.of(noFaceCard()));
+        }
         DigestView digest = samples.home(scenario);
         return digest == null ? null : HomePreviewView.from(digest);
     }
@@ -231,8 +235,22 @@ class ArchivePageProbeController {
         return card(3, "no/detail", null, null);
     }
 
+    /** FE-034: 표정이 없는 카드. */
+    private static RepoCardView noFaceCard() {
+        return card(2, "no/face", null, null, null);
+    }
+
     private static RepoCardView card(
             int rank, String fullName, @Nullable String detail, @Nullable DetailView detailView) {
+        return card(rank, fullName, MoleFace.SURPRISED, detail, detailView);
+    }
+
+    private static RepoCardView card(
+            int rank,
+            String fullName,
+            @Nullable MoleFace face,
+            @Nullable String detail,
+            @Nullable DetailView detailView) {
         String anchor = fullName.replace("/", "--");
         return new RepoCardView(
                 CardKind.FULL,
@@ -245,7 +263,7 @@ class ArchivePageProbeController {
                 rank + "위",
                 null,
                 null,
-                MoleFace.SURPRISED,
+                face,
                 null,
                 "+1",
                 "1",

@@ -6,10 +6,10 @@
         <a class="logo" th:href="@{/}"><span th:replace="~{fragments/logo :: logo}"></span></a>
         <nav class="site-nav" aria-label="주 메뉴">
             <div class="site-nav__links">
-                <a class="site-nav__link" th:href="@{/archive}" th:attr="aria-current=${reposCurrent} ? 'page' : null">레포 아카이브</a>
-                <a class="site-nav__link site-nav__link--dates" th:href="@{/archive/dates}" th:attr="aria-current=${datesCurrent} ? 'page' : null">날짜별 소개</a>
+                <a class="site-nav__link" th:href="@{/archive/dates}" th:attr="aria-current=${datesCurrent} ? 'page' : null">날짜별<span class="site-nav__wide"> 소개</span></a>
+                <a class="site-nav__link" th:href="@{/archive}" th:attr="aria-current=${reposCurrent} ? 'page' : null"><span class="site-nav__wide">레포 </span>아카이브</a>
             </div>
-            <a class="button button--small" th:href="@{/subscribe}">구독하기</a>
+            <a class="button button--small" th:href="@{/subscribe}">구독<span class="site-nav__wide">하기</span></a>
         </nav>
     </div>
 </header>

@@ -228,6 +228,7 @@ class NoHardcodedThemeValuesTest {
                         "text",
                         "text-muted",
                         "border",
+                        "divider",
                         "accent",
                         "up",
                         "down",

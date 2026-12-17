@@ -17,6 +17,8 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -92,6 +94,7 @@ class EarthStarThemeTest {
         String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
         String thick = "var(--border-thick) solid var(--border)";
         String thin = "var(--border-thin) solid var(--border)";
+        String divider = "var(--border-thin) solid var(--divider)";
 
         assertThat(RenderedCss.declaration(css, ".button", "background")).isEqualTo("var(--accent)");
         assertThat(RenderedCss.declaration(css, ".button", "border")).isEqualTo("0");
@@ -116,18 +119,71 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.declaration(css, ".home-cta", "border-radius")).isEqualTo("var(--radius-lg)");
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))
-                .isEqualTo(thin);
-        assertThat(RenderedCss.declaration(css, ".site-footer", "border-top")).isEqualTo(thin);
+                .isEqualTo(divider);
+        assertThat(RenderedCss.declaration(css, ".site-footer", "border-top")).isEqualTo(divider);
         assertThat(RenderedCss.declaration(css, ".rank-item::before", "border-left"))
                 .isEqualTo(thin);
-        assertThat(css).containsPattern("(?m)^code \\{[^}]*border: var\\(--border-thin\\) solid var\\(--border\\);");
+        assertThat(css).containsPattern("(?m)^code \\{[^}]*background: var\\(--surface\\);");
+        assertThat(css).doesNotContainPattern("(?m)^code \\{[^}]*border(-color|-width|-style)?:");
         assertThat(RenderedCss.declaration(css, ".archive-search__select", "border"))
                 .isEqualTo(thin);
         assertThat(RenderedCss.declaration(css, ".chip", "border")).isEqualTo(thin);
-        assertThat(RenderedCss.declaration(css, ".repo-image", "border")).isEqualTo(thin);
+        assertThat(RenderedCss.declaration(css, ".repo-image", "border")).isEqualTo(divider);
 
         assertThat(RenderedCss.rule(css, ".site-nav__link[aria-current=\"page\"]"))
                 .contains("text-decoration-color: var(--star);", "text-decoration-thickness: 3px;");
+    }
+
+    /** FE-034 (DEC-43, DESIGN.md §4): 글을 나누는 선은 모두 1px divider다. */
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                ".site-header|border-bottom",
+                ".site-footer|border-top",
+                ".rank-item__body|border-bottom",
+                ".row|border-bottom",
+                ".steps__item|border-bottom",
+                ".faq__item|border-bottom",
+                ".mail-frame__item + .mail-frame__item|border-top",
+                ".mail-frame__more|border-top",
+                ".repo-list|border-top",
+                ".repo-row|border-bottom",
+                ".info-list|border-top",
+                ".info-list__row|border-bottom",
+                ".change-list|border-top",
+                ".change-list__row|border-bottom",
+                ".intro-log|border-top",
+                ".intro-log__row|border-bottom",
+                ".repo-image|border"
+            })
+    void 글을_나누는_선은_1px_divider다(String selector, String property) throws Exception {
+        assertThat(RenderedCss.declaration(RenderedCss.publicPage(mvc), selector, property))
+                .isEqualTo("var(--border-thin) solid var(--divider)");
+    }
+
+    /** FE-034 (DEC-19): 공통 head의 라이트·다크 :root에 divider 토큰이 나온다. */
+    @Test
+    void root에_divider가_라이트와_다크_모두_있다() throws Exception {
+        String html = mvc.perform(get("/privacy"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        int dark = html.indexOf("prefers-color-scheme: dark");
+        assertThat(dark).isPositive();
+        assertThat(html.substring(0, dark)).contains("--divider: #e2cdb7;").doesNotContain("--divider: #453428;");
+        assertThat(html.substring(dark)).contains("--divider: #453428;");
+    }
+
+    /** FE-034 (DESIGN.md §3.4): 구역 제목은 h2 기본 모양(Jua 1.375rem text)이고 따로 글꼴·크기·색을 주지 않는다. */
+    @Test
+    void 구역_제목은_h2_기본_모양이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.rule(css, ".section__title")).doesNotContain("color", "font", "line-height", "letter");
+        assertThat(css)
+                .containsPattern("(?m)^h1,\\s*h2 \\{[^}]*font-family: var\\(--font-display\\);")
+                .containsPattern("(?m)^h2 \\{[^}]*font-size: 1\\.375rem;");
     }
 
     static List<String> literalBorderWidths(String css) {
