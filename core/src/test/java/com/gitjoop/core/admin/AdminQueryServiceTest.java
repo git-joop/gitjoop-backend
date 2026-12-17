@@ -144,7 +144,7 @@ class AdminQueryServiceTest {
                 i.downgradeToShort(reason, status, NOW);
             }
         } else {
-            i.recordAnalysis("hook" + rank, "한 줄", "쉬운 설명", null, "[]", null, NOW);
+            i.recordAnalysis("hook" + rank, null, "한 줄", "쉬운 설명", null, "[]", null, NOW);
         }
         if (cost != null) {
             i.recordResponse(100, 200, new BigDecimal(cost), "{\"hook\":\"원본 " + rank + "\"}", NOW);
@@ -410,11 +410,11 @@ class AdminQueryServiceTest {
         DailyRun run = run(DAY, DailyRunStatus.SENT);
         snapshot(run, true, 25, null);
         Introduction full = entry(run, 1, IntroVolume.FULL, EntryKind.FIRST);
-        full.recordAnalysis("hook1", "한 줄", "쉬운 설명", null, "[]", null, NOW);
+        full.recordAnalysis("hook1", null, "한 줄", "쉬운 설명", null, "[]", null, NOW);
         Introduction failed = entry(run, 2, IntroVolume.FULL, EntryKind.FIRST);
         failed.failAnalysis("응답이 REFUSAL로 끝남", NOW);
         Introduction unchanged = entry(run, 3, IntroVolume.RETURN, EntryKind.RETURNED);
-        unchanged.recordNoChange("한 줄", NOW);
+        unchanged.recordNoChange(null, "한 줄", NOW);
         int firstStaying = 4;
         if (withChangedReturn) {
             Introduction changed = entry(run, 4, IntroVolume.RETURN, EntryKind.RETURNED);

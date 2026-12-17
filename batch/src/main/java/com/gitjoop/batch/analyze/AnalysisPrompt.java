@@ -45,14 +45,19 @@ public final class AnalysisPrompt {
             - "여러분", "구독자님" 같은 호칭 없이 주어를 생략해.
 
             ## 필드
-            - hook, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.
+            - hook, label, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.
             - hook: 무엇을 해 주는 레포인지 말하는 한 줄 제목. 메일 미리보기 문구로도 쓰여.
               - 제목만 읽어도 어떤 레포인지 알 수 있게 써. 예: "마인크래프트를 Rust로 처음부터 다시 만들었어요", "말로 설명하면 편집할 수 있는 영상으로 만들어 줘요"
               - 순위, 순위 변화, 레포의 나이는 쓰지 마(제목 옆에 따로 보여 줘).
               - 레포 이름을 반복하지 마(바로 아래 줄에 있어).
               - 물음표·말줄임표로 끝나는 낚시형 제목은 쓰지 마.
+            - label: 웹 목차에 쓰는 짧은 이름. 명사로 끝나는 20자 이하. 예: "말로 만드는 AI 영상 편집기", "가벼운 Teams 대체 앱"
+              - 문장으로 쓰지 마. 레포 이름, 순위, 나이도 쓰지 마.
             - oneLiner: 이 레포가 무엇인지 한 줄.
-            - easyExplanation: 일상적인 사용 장면으로 풀어 쓴 설명. 2~4문장.
+            - easyExplanation: 일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄 하나로 나눈 두 문단으로 써.
+              - 첫 문단은 1문장. 언제 쓰는지 또는 무엇인지 써. "~할 때 써요" 한 가지 꼴로만 쓰지 마.
+              - 둘째 문단은 1~3문장. 무엇을 할 수 있는지 써.
+              - 나누되 줄이지 마. 두 문단에 맞추려고 기능이나 예시를 빼지 마.
             - reason: 이 레포가 주목받는 이유. 근거는 릴리스 노트, README 바뀐 부분, CHANGELOG 추가분 세 종류뿐이야.
               이 세 가지에서 근거를 찾을 수 없으면 반드시 null로 둬. README 자체 내용이나 스타 수만으로 이유를 지어내지 마. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
             - evidenceIds: reason의 근거 목록. 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 적힌 값만 써.
@@ -82,8 +87,9 @@ public final class AnalysisPrompt {
               "type": "object",
               "properties": {
                 "hook": {"type": "string", "description": "무엇을 해 주는 레포인지 말하는 한 줄 제목. 순위·나이는 쓰지 않음"},
+                "label": {"type": "string", "description": "웹 목차에 쓰는 짧은 이름. 명사로 끝나는 20자 이하"},
                 "oneLiner": {"type": "string", "description": "이 레포가 무엇인지 한 줄"},
-                "easyExplanation": {"type": "string", "description": "일상적인 사용 장면으로 풀어 쓴 설명"},
+                "easyExplanation": {"type": "string", "description": "일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄로 나눈 두 문단"},
                 "reason": {"anyOf": [{"type": "string"}, {"type": "null"}],
                            "description": "주목받는 이유. 릴리스 노트·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
                 "evidenceIds": {"type": "array", "items": {"type": "string"},
@@ -151,7 +157,7 @@ public final class AnalysisPrompt {
                   "additionalProperties": false
                 }
               },
-              "required": ["hook", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail"],
+              "required": ["hook", "label", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail"],
               "additionalProperties": false
             }
             """;

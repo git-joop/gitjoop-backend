@@ -200,7 +200,7 @@ class ReturnAnalyzeStepTest {
         DailyRun a = runOn(A);
         detail(a, fullName, rank, true, README_A, CHANGELOG_A);
         Introduction first = intro(a, fullName, rank, IntroVolume.FULL, EntryKind.FIRST, null);
-        first.recordAnalysis("첫 소개", "그때의 한 줄", "쉽게", null, "[]", "{}", clock.instant());
+        first.recordAnalysis("첫 소개", null, "그때의 한 줄", "쉽게", null, "[]", "{}", clock.instant());
         introductions.save(first);
         DailyRun b = runOn(B);
         detail(b, fullName, rank, true, README_A, CHANGELOG_A);
@@ -524,6 +524,100 @@ class ReturnAnalyzeStepTest {
         assertThat(reload(staying).getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
         assertThat(reload(staying).getVolume()).isEqualTo(IntroVolume.LINE);
         assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+    }
+
+    // ── 목차 이름 (BE-102, 02-architecture.md §2.5) ─────────
+
+    /** 공개된 날의 전체 소개 한 행(목차 이름 포함). */
+    Introduction publicFull(LocalDate date, String fullName, int rank, @Nullable String label) {
+        DailyRun run = runOn(date);
+        Introduction full = intro(run, fullName, rank, IntroVolume.FULL, EntryKind.FIRST, null);
+        full.recordAnalysis("예전 제목", label, "예전 한 줄", "쉽게", null, "[]", "{}", clock.instant());
+        return introductions.save(full);
+    }
+
+    void labelFirstIntro(String fullName, String label) {
+        jdbc.update(
+                "update introduction set label = ? where planned_volume = 'FULL'"
+                        + " and run_id = ? and repo_id = (select id from repository where full_name = ?)",
+                label,
+                runIdOf(A),
+                fullName);
+    }
+
+    @Test
+    void AI를_부른_날도_변화가_없는_날도_직전_공개_전체_소개의_목차_이름을_저장한다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
+        labelFirstIntro("octo/cat", "고양이 사진첩");
+        labelFirstIntro("octo/dog", "강아지 산책 지도");
+        LocalDate older = A.minusDays(10);
+        publicFull(older, "octo/cat", 1, "더 옛날 이름");
+        publicFull(older, "octo/dog", 2, "더 옛날 이름");
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(llm.requestFor("octo/dog").userPrompt()).doesNotContain("강아지 산책 지도");
+        assertThat(reload(unchanged).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+        assertThat(reload(unchanged).getLabel()).isEqualTo("고양이 사진첩");
+        assertThat(reload(changed).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(reload(changed).getLabel()).isEqualTo("강아지 산책 지도");
+
+        labelFirstIntro("octo/dog", "다시 분석한 이름");
+        assertThat(reanalyzer.reanalyze(changed.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+        assertThat(reload(changed).getLabel()).isEqualTo("다시 분석한 이름");
+    }
+
+    @Test
+    void 직전_공개_전체_소개에_목차_이름이_없으면_더_옛날_소개에_있어도_null이다() {
+        Introduction unchanged = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        Introduction changed = returnedWithHistory("octo/dog", 2, README_C, CHANGELOG_C);
+        LocalDate older = A.minusDays(10);
+        publicFull(older, "octo/cat", 1, "더 옛날 이름");
+        publicFull(older, "octo/dog", 2, "더 옛날 이름");
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(reload(unchanged).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+        assertThat(reload(unchanged).getLabel()).isNull();
+        assertThat(reload(changed).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(reload(changed).getLabel()).isNull();
+    }
+
+    @Test
+    void 짧은_소개로_끝난_날과_공개되지_않은_날의_목차_이름은_쓰지_않는다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
+        labelFirstIntro("octo/cat", "고양이 사진첩");
+        Introduction shortened = publicFull(A.plusDays(2), "octo/cat", 1, "짧은 소개 이름");
+        jdbc.update("update introduction set final_volume = 'SHORT' where id = ?", shortened.getId());
+        Introduction unpublished = publicFull(A.plusDays(3), "octo/cat", 1, "비공개 이름");
+        jdbc.update(
+                "update daily_run set status = 'ANALYZING' where id = ?",
+                unpublished.getRun().getId());
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(reload(returned).getLabel()).isEqualTo("고양이 사진첩");
+    }
+
+    @Test
+    void 마지막_소개일이_없어_전체_소개로_분석한_다시_돌아온_레포는_AI가_준_목차_이름을_저장한다() {
+        publicFull(A, "octo/cat", 1, "예전 이름");
+        DailyRun f = runOn(F);
+        detail(f, "octo/cat", 1, true, README_A, null);
+        Introduction returned = intro(f, "octo/cat", 1, IntroVolume.FULL, EntryKind.RETURNED, null);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.labeled("\"label\":\"새 이름\",", "쉽게"));
+
+        runF();
+
+        assertThat(reload(returned).getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(reload(returned).getLabel()).isEqualTo("새 이름");
     }
 
     // ── 다시 분석·A4 입력 (F-038, §6.5) ─────────────────────

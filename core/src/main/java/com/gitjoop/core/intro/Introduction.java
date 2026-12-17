@@ -72,6 +72,9 @@ public class Introduction {
     @Column(name = "hook")
     private @Nullable String hook;
 
+    @Column(name = "label")
+    private @Nullable String label;
+
     @Column(name = "one_liner")
     private @Nullable String oneLiner;
 
@@ -160,6 +163,7 @@ public class Introduction {
 
     public void recordAnalysis(
             String hook,
+            @Nullable String label,
             String oneLiner,
             String easyExplanation,
             @Nullable String reason,
@@ -167,6 +171,7 @@ public class Introduction {
             String detailDoc,
             Instant now) {
         this.hook = hook;
+        this.label = label;
         this.oneLiner = oneLiner;
         this.easyExplanation = easyExplanation;
         this.reason = reason;
@@ -179,8 +184,14 @@ public class Introduction {
     }
 
     public void recordReturnAnalysis(
-            String hook, @Nullable String oneLiner, @Nullable String reason, String evidenceIds, Instant now) {
+            String hook,
+            @Nullable String label,
+            @Nullable String oneLiner,
+            @Nullable String reason,
+            String evidenceIds,
+            Instant now) {
         this.hook = hook;
+        this.label = label;
         this.oneLiner = oneLiner;
         this.easyExplanation = null;
         this.reason = reason;
@@ -192,7 +203,8 @@ public class Introduction {
         this.updatedAt = now;
     }
 
-    public void recordNoChange(@Nullable String oneLiner, Instant now) {
+    public void recordNoChange(@Nullable String label, @Nullable String oneLiner, Instant now) {
+        this.label = label;
         this.oneLiner = oneLiner;
         this.hook = null;
         this.reason = null;
@@ -211,6 +223,7 @@ public class Introduction {
 
     public void recordReanalysis(
             String hook,
+            @Nullable String label,
             String oneLiner,
             String easyExplanation,
             @Nullable String reason,
@@ -222,17 +235,22 @@ public class Introduction {
             this.finalVolume = IntroVolume.FULL;
         }
         this.shortReason = null;
-        recordAnalysis(hook, oneLiner, easyExplanation, reason, evidenceIds, detailDoc, now);
+        recordAnalysis(hook, label, oneLiner, easyExplanation, reason, evidenceIds, detailDoc, now);
     }
 
     public void recordReturnReanalysis(
-            String hook, @Nullable String oneLiner, @Nullable String reason, String evidenceIds, Instant now) {
+            String hook,
+            @Nullable String label,
+            @Nullable String oneLiner,
+            @Nullable String reason,
+            String evidenceIds,
+            Instant now) {
         this.volume = IntroVolume.RETURN;
         if (this.finalVolume != null) {
             this.finalVolume = IntroVolume.RETURN;
         }
         this.shortReason = null;
-        recordReturnAnalysis(hook, oneLiner, reason, evidenceIds, now);
+        recordReturnAnalysis(hook, label, oneLiner, reason, evidenceIds, now);
     }
 
     public void recordReanalysisFailure(String failureReason, Instant now) {
@@ -344,6 +362,10 @@ public class Introduction {
 
     public @Nullable String getHook() {
         return hook;
+    }
+
+    public @Nullable String getLabel() {
+        return label;
     }
 
     public @Nullable String getOneLiner() {

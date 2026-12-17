@@ -46,6 +46,7 @@ class IntroductionResultWriter {
             applyUsage(intro, usage);
             intro.recordAnalysis(
                     output.hook(),
+                    output.label(),
                     output.oneLiner(),
                     output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(),
@@ -65,6 +66,7 @@ class IntroductionResultWriter {
             applyUsage(intro, usage);
             intro.recordReturnAnalysis(
                     output.hook(),
+                    job.label(),
                     job.oneLiner(),
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
@@ -78,7 +80,7 @@ class IntroductionResultWriter {
             if (intro == null) {
                 return false;
             }
-            intro.recordNoChange(unchanged.oneLiner(), clock.instant());
+            intro.recordNoChange(unchanged.label(), unchanged.oneLiner(), clock.instant());
             return true;
         }));
     }
@@ -115,6 +117,7 @@ class IntroductionResultWriter {
             Introduction intro = lockedIntro(job.introId());
             intro.recordReanalysis(
                     output.hook(),
+                    output.label(),
                     output.oneLiner(),
                     output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(),
@@ -131,6 +134,7 @@ class IntroductionResultWriter {
             Introduction intro = lockedIntro(job.introId());
             intro.recordReturnReanalysis(
                     output.hook(),
+                    job.label(),
                     job.oneLiner(),
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),

@@ -58,6 +58,8 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
@@ -382,7 +384,7 @@ class LlmAnalyzeStepTest {
         assertThat(request.jsonSchema())
                 .contains("\"reason\"")
                 .contains(
-                        "\"required\": [\"hook\", \"oneLiner\", \"easyExplanation\", \"reason\", \"evidenceIds\", \"detail\"]");
+                        "\"required\": [\"hook\", \"label\", \"oneLiner\", \"easyExplanation\", \"reason\", \"evidenceIds\", \"detail\"]");
         assertThat(request.systemPrompt()).contains("- reason:");
         assertThat(request.systemPrompt() + request.jsonSchema() + request.userPrompt())
                 .doesNotContainIgnoringCase("changeSummary")
@@ -465,6 +467,45 @@ class LlmAnalyzeStepTest {
         // AI 원본 출력·실패 이유 (F-036)
         assertThat(saved.getAiRawOutput()).isEqualTo(body);
         assertThat(saved.getAiFailureReason()).isNull();
+    }
+
+    /** BE-102: 목차 이름과 빈 줄로 나눈 쉬운 설명은 받은 그대로 저장한다 (01-backend-setup.md §5.1). */
+    @Test
+    void 목차_이름과_두_문단_쉬운_설명은_빈_줄까지_그대로_저장된다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+        llm.on(
+                "octo/cat",
+                r -> ScriptedLlmClient.ok(labeled("\"label\":\"가벼운 Teams 대체 앱\",", "회의할 때 켜 둬요.\\n\\n할 일을 뽑아 줘요.")));
+
+        step.run(run.getId());
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getLabel()).isEqualTo("가벼운 Teams 대체 앱");
+        assertThat(saved.getEasyExplanation()).isEqualTo("회의할 때 켜 둬요.\n\n할 일을 뽑아 줘요.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "\"label\":null,", "\"label\":7,", "\"label\":\" \\n \","})
+    void 목차_이름이_없거나_쓸_수_없어도_전체_소개로_저장되고_목차_이름만_null이다(String labelField) {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(labeled(labelField, "한 문단이에요.")));
+
+        step.run(run.getId());
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getShortReason()).isNull();
+        assertThat(saved.getLabel()).isNull();
+        assertThat(saved.getEasyExplanation()).isEqualTo("한 문단이에요.");
+    }
+
+    static String labeled(String labelField, String easyExplanation) {
+        return """
+                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(labelField, easyExplanation);
     }
 
     @Test
@@ -1001,6 +1042,8 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(saved.getHook()).isNotBlank();
+        assertThat(saved.getLabel()).isNotBlank();
+        assertThat(saved.getEasyExplanation().split("\n\n")).as("두 문단").hasSize(2);
         assertThat(saved.getReason()).isNotBlank();
         assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v1.0.0\"]");
         assertThat(saved.getInputTokens()).isZero();
