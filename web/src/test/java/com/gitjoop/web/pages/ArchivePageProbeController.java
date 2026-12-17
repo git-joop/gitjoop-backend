@@ -11,6 +11,8 @@ import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.HomePreviewView;
+import com.gitjoop.core.view.HomeRepoView;
+import com.gitjoop.core.view.HomeSampleView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.LatestDetailView;
@@ -38,7 +40,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
  * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
- * 새 형식·이전 줄글·없음 카드, FE-007), home {@code faces}, repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
+ * 새 형식·이전 줄글·없음 카드, FE-007), home {@code returned}·{@code no-reason}·{@code no-values}(FE-038), repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
  * 없음)·{@code topics-only}(토픽만, FE-026).
  */
 @Controller
@@ -80,23 +82,95 @@ class ArchivePageProbeController {
         return new PageMeta("제목 " + page + " · 깃줍", "설명 " + page, false);
     }
 
-    /** W1 {@code latest}. {@code faces}: 응원 얼굴인 1위와, 표정도 hook도 없는 짧은 소개 둘(처음 들어온·다시 돌아온)이 섞인 미리보기(FE-011, BE-103). */
+    /**
+     * W1 {@code latest}. {@code returned}: 소개 글이 3위의 다시 돌아온 레포, {@code no-reason}: 소개 글에 왜 주목받나요?가 없음, {@code
+     * no-values}: 4~7위에 언어만·총 스타만·오늘만·아무것도 없음(FE-038).
+     */
     private @Nullable HomePreviewView latest(String scenario) {
-        if (scenario.equals("faces")) {
-            DigestView d = samples.digestFull();
-            List<RepoCardView> cards = d.newRepos();
-            RepoCardView returnedShort = samples.digestSmall().newRepos().get(2);
-            return withTop3(d, List.of(cards.get(0), cards.get(3), returnedShort));
-        }
-        if (scenario.equals("no-face")) {
-            DigestView d = samples.digestFull();
-            return withTop3(d, List.of(noFaceCard()));
-        }
-        return homes.home(scenario);
+        HomePreviewView base = Objects.requireNonNull(homes.home("latest"));
+        RepoCardView returned = samples.digestFull().newRepos().stream()
+                .filter(card -> card.returned() && card.reason() != null)
+                .findFirst()
+                .orElseThrow();
+        return switch (scenario) {
+            case "returned" -> withHome(base, base.more(), returned, Objects.requireNonNull(returned.reason()));
+            case "no-reason" -> withHome(base, base.more(), returned, null);
+            case "no-values" ->
+                new HomePreviewView(
+                        base.boardTitle(),
+                        base.dateLabel(),
+                        base.pageUrl(),
+                        base.board(),
+                        List.of(
+                                withValues(base.more().get(0), "Rust", null, null),
+                                withValues(base.more().get(1), null, "71.2k", null),
+                                withValues(base.more().get(2), null, null, "+753"),
+                                withValues(base.more().get(3), null, null, null)),
+                        null);
+            default -> homes.home(scenario);
+        };
     }
 
-    private static HomePreviewView withTop3(DigestView d, List<RepoCardView> top3) {
-        return new HomePreviewView("오늘 주운 레포", d.dateLabel(), d.pageUrl(), List.of(), List.of(), null, top3);
+    private static HomePreviewView withHome(
+            HomePreviewView base, List<HomeRepoView> more, RepoCardView card, @Nullable String reason) {
+        HomeRepoView repo = base.board().stream()
+                .filter(r -> r.rank() == card.rank())
+                .findFirst()
+                .orElseThrow();
+        return new HomePreviewView(
+                base.boardTitle(),
+                base.dateLabel(),
+                base.pageUrl(),
+                base.board(),
+                more,
+                new HomeSampleView(repo, withEasyAndReason(card, "첫 문단이에요.\n\n둘째 문단이에요.", reason)));
+    }
+
+    private static HomeRepoView withValues(
+            HomeRepoView r, @Nullable String language, @Nullable String totalStars, @Nullable String todayStars) {
+        return new HomeRepoView(
+                r.rank(),
+                r.lead(),
+                r.rankLabel(),
+                r.mole(),
+                r.moleAlt(),
+                r.title(),
+                r.detailUrl(),
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
+                language,
+                LanguageTone.of(language),
+                totalStars,
+                todayStars);
+    }
+
+    private static RepoCardView withEasyAndReason(RepoCardView c, String easy, @Nullable String reason) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoPageUrl(),
+                c.rank(),
+                c.rankLabel(),
+                c.rankChange(),
+                c.trend(),
+                c.face(),
+                c.entryTag(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.label(),
+                c.oneLiner(),
+                c.returnNote(),
+                easy,
+                reason,
+                c.evidenceText(),
+                c.detail(),
+                c.detailView());
     }
 
     private RepoPageView repo(String scenario) {
@@ -258,22 +332,8 @@ class ArchivePageProbeController {
         return card(3, "no/detail", null, null);
     }
 
-    /** FE-034: 표정이 없는 카드. */
-    private static RepoCardView noFaceCard() {
-        return card(2, "no/face", null, null, null);
-    }
-
     private static RepoCardView card(
             int rank, String fullName, @Nullable String detail, @Nullable DetailView detailView) {
-        return card(rank, fullName, MoleFace.SURPRISED, detail, detailView);
-    }
-
-    private static RepoCardView card(
-            int rank,
-            String fullName,
-            @Nullable MoleFace face,
-            @Nullable String detail,
-            @Nullable DetailView detailView) {
         String anchor = fullName.replace("/", "--");
         return new RepoCardView(
                 CardKind.FULL,
@@ -286,7 +346,7 @@ class ArchivePageProbeController {
                 rank + "위",
                 null,
                 null,
-                face,
+                MoleFace.SURPRISED,
                 null,
                 "+1",
                 "1",

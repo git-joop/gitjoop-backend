@@ -261,23 +261,42 @@ class TemplateRulesTest {
         }
 
         @Test
-        void FS_3_머리_호출은_세_글자만_받는다() {
+        void FS_3_머리_호출은_여섯_글자만_받는다() {
             String rest = "<head th:replace=\"~{fragments/head :: head}\"></head>"
                     + "<footer th:replace=\"~{fragments/footer :: footer}\"></footer>";
             failsWith(TemplateRules.fs3("pages/x.html", rest), TemplateRules.FS3);
             for (String bad : List.of(
                     "~{fragments/header :: header2}",
                     "~{fragments/header :: header(reposCurrent=${x})}",
-                    "~{fragments/header :: header(otherCurrent=true)}")) {
+                    "~{fragments/header :: header(otherCurrent=true)}",
+                    "~{fragments/header :: header(burrow=${x})}",
+                    "~{fragments/header :: header(burrow=true, datesCurrent=true)}")) {
                 failsWith(
                         TemplateRules.fs3("pages/x.html", rest + "<header th:replace=\"" + bad + "\"></header>"),
                         TemplateRules.FS3);
             }
             for (String call : TemplateRules.HEADER_CALLS) {
-                assertThat(TemplateRules.fs3("pages/x.html", rest + "<header th:replace=\"" + call + "\"></header>"))
+                String body = call.contains("burrow=true") ? "<body class=\"burrow burrow--x\">" : "<body>";
+                assertThat(TemplateRules.fs3(
+                                "pages/x.html", body + rest + "<header th:replace=\"" + call + "\"></header>"))
                         .as(call)
                         .isEmpty();
             }
+        }
+
+        @Test
+        void FS_3_머리_인자_burrow와_body_클래스는_함께만_쓴다() {
+            String rest = "<footer th:replace=\"~{fragments/footer :: footer}\"></footer>";
+            String head = "<head th:replace=\"~{fragments/head :: head}\"></head>";
+            String burrow = "<header th:replace=\"~{fragments/header :: header(burrow=true)}\"></header>";
+            String plain = "<header th:replace=\"~{fragments/header :: header}\"></header>";
+            failsWith(TemplateRules.fs3("pages/x.html", head + "<body>" + burrow + rest), TemplateRules.FS3);
+            failsWith(
+                    TemplateRules.fs3("pages/x.html", head + "<body class=\"burrow--home\">" + burrow + rest),
+                    TemplateRules.FS3);
+            failsWith(
+                    TemplateRules.fs3("pages/x.html", head + "<body class=\"burrow\">" + plain + rest),
+                    TemplateRules.FS3);
         }
 
         @Test
@@ -494,6 +513,74 @@ class TemplateRulesTest {
                     TemplateRules.W3);
             failsWith(TemplateRules.w3Css(TemplateRules.TOKEN_FILE, ":root { color: #fff; }"), TemplateRules.W3);
             assertThat(TemplateRules.w3Css(TemplateRules.TOKEN_FILE, ":root { --admin-bg: #ffffff; }"))
+                    .isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent)",
+                    "background: linear-gradient(var(--sky-top), var(--sky-mid) 45%, var(--sky-low) 72%)",
+                    "background: radial-gradient(circle at 4% 6%, color-mix(in srgb, var(--ink) 45%, transparent) 1px,"
+                            + " transparent 1px)"
+                })
+        void W_3_옅은_토큰_색과_토큰_그라데이션은_통과한다(String declaration) {
+            assertThat(TemplateRules.w3Css("site.css", ".a { " + declaration + "; }"))
+                    .isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "box-shadow: 0 0 1px color-mix(in srgb, white 45%, transparent)",
+                    "box-shadow: 0 0 1px color-mix(in srgb, #000 45%, transparent)",
+                    "box-shadow: 0 0 1px color-mix(in srgb, var(--ink) 45%, white)",
+                    "box-shadow: 0 0 1px color-mix(in oklab, var(--ink) 45%, transparent)",
+                    "--x: color-mix(in srgb, var(--ink) 45%, white)",
+                    "background-image: linear-gradient(white, var(--sky-low))",
+                    "background: radial-gradient(circle at 4% 6%, white 1px, transparent 1px)"
+                })
+        void W_3_다른_모양의_color_mix와_이름_색_그라데이션은_실패한다(String declaration) {
+            failsWith(TemplateRules.w3Css("site.css", ".a { " + declaration + "; }"), TemplateRules.W3);
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    ".card { box-shadow: 0 1px 2px var(--shadow); }",
+                    ".burrow .site-nav .button--small { box-shadow: 0 1px 2px var(--shadow); }",
+                    ".home-board, .card { box-shadow: 0 1px 2px var(--shadow); }",
+                    ".home-board { text-shadow: 0 1px 2px var(--shadow); }",
+                    ".home-board { filter: drop-shadow(0 1px 2px var(--shadow)); }",
+                    "@media (prefers-color-scheme: dark) { .home-board { box-shadow: 0 1px 2px var(--shadow); } }",
+                    ".home-close { background: linear-gradient(var(--sky-top), var(--sky-low)); }",
+                    "@media (min-width: 40em) { .a { background: radial-gradient(var(--ink), transparent); } }"
+                })
+        void 정한_곳_밖의_그림자와_그라데이션은_실패한다(String css) {
+            failsWith(CssColorRules.misplacedDecorations(css), CssColorRules.DECORATION);
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); }",
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                            + "@media (prefers-color-scheme: dark) { .burrow .subscribe-form .button { box-shadow: none; } }",
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); } .home-board { box-shadow: none; }",
+                    ".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                            + "@media (min-width: 40em) and (prefers-color-scheme: dark) { .home-board { box-shadow: none; } }",
+                    "@media (prefers-color-scheme: dark) { .home-board { box-shadow: none; } }"
+                            + ".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                })
+        void 어두운_화면에서_끄지_않은_그림자는_실패한다(String css) {
+            failsWith(CssColorRules.misplacedDecorations(css), CssColorRules.DECORATION);
+        }
+
+        @Test
+        void 정한_곳의_그림자와_그라데이션은_통과한다() {
+            assertThat(CssColorRules.misplacedDecorations(".home-board { box-shadow: 0 1px 2px var(--shadow); }"
+                            + ".home-hero::before { background: linear-gradient(var(--sky-top), var(--sky-low)); }"
+                            + "@media (prefers-color-scheme: dark) { .home-board { box-shadow: none; } }"))
                     .isEmpty();
         }
     }

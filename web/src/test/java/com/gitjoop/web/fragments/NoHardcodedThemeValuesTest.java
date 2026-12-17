@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.ThemeView;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.CssColorRules;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,12 +48,12 @@ class NoHardcodedThemeValuesTest {
     static final Pattern HEX_COLOR = Pattern.compile("#[0-9a-fA-F]{3,8}(?![0-9a-zA-Z_-])");
     /** rgb()/hsl() 등 색 함수. */
     static final Pattern COLOR_FUNCTION =
-            Pattern.compile("\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\(", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix)\\(", Pattern.CASE_INSENSITIVE);
     /** CSS 선언 "속성: 값". */
     static final Pattern DECLARATION = Pattern.compile("([a-zA-Z-]+)\\s*:\\s*([^;{}]+)");
     /** 색을 받는 속성. */
-    static final Pattern COLOR_PROPERTY =
-            Pattern.compile("color|background(-color)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
+    static final Pattern COLOR_PROPERTY = Pattern.compile(
+            "color|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?"
                     + "|text-decoration(-color)?|fill|stroke|caret-color|accent-color|box-shadow|text-shadow");
     /** 색 속성 값에 허용하는 낱말 (var(), 크기, 선 모양 등). 이 밖의 낱말은 색 이름으로 본다. */
     static final Set<String> ALLOWED_WORDS = Set.of(
@@ -71,7 +72,9 @@ class NoHardcodedThemeValuesTest {
             "rem",
             "em",
             "underline",
-            "auto");
+            "auto",
+            "circle",
+            "at");
 
     static ThemeView theme() {
         return ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
@@ -97,7 +100,7 @@ class NoHardcodedThemeValuesTest {
 
     @Test
     void site_css에_색_코드가_없다() throws Exception {
-        String css = siteCssWithoutComments();
+        String css = CssColorRules.withoutTranslucentTokens(siteCssWithoutComments());
         assertThat(HEX_COLOR.matcher(css).results().map(MatchResult::group).toList())
                 .isEmpty();
         assertThat(COLOR_FUNCTION.matcher(css).results().map(MatchResult::group).toList())
@@ -107,14 +110,14 @@ class NoHardcodedThemeValuesTest {
     @Test
     void site_css의_색_속성은_var_토큰만_쓴다() throws Exception {
         List<String> violations = new ArrayList<>();
-        Matcher m = DECLARATION.matcher(siteCssWithoutComments());
+        Matcher m = DECLARATION.matcher(CssColorRules.withoutTranslucentTokens(siteCssWithoutComments()));
         while (m.find()) {
             String property = m.group(1).toLowerCase(Locale.ROOT);
             String value = m.group(2).trim();
             if (!COLOR_PROPERTY.matcher(property).matches()) {
                 continue;
             }
-            String withoutVars = value.replaceAll("var\\(--[a-z0-9-]+\\)", " ");
+            String withoutVars = CssColorRules.withoutGradientNames(value).replaceAll("var\\(--[a-z0-9-]+\\)", " ");
             for (String word : withoutVars.toLowerCase(Locale.ROOT).split("[^a-z]+", -1)) {
                 if (!word.isEmpty() && !ALLOWED_WORDS.contains(word)) {
                     violations.add(property + ": " + value);
@@ -151,19 +154,14 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void FE_008_monospace_box_shadow를_쓰지_않고_gradient는_var_grid_규칙에만_쓴다() throws Exception {
+    void FE_008_monospace를_쓰지_않고_그림자와_gradient는_DESIGN_11_3이_정한_곳에만_쓴다() throws Exception {
         String css = siteCssWithoutComments();
-        assertThat(css).doesNotContainIgnoringCase("monospace").doesNotContain("box-shadow");
-        Matcher rule = Pattern.compile("([^{}]+)\\{([^{}]*)}").matcher(RenderedCss.withoutMedia(css));
-        while (rule.find()) {
-            if (rule.group(2).contains("gradient")) {
-                assertThat(rule.group(2)).as(rule.group(1).trim()).contains("var(--grid)");
-            }
-        }
+        assertThat(css).doesNotContainIgnoringCase("monospace");
+        assertThat(CssColorRules.misplacedDecorations(css)).isEmpty();
     }
 
     @Test
-    void FE_008_모서리는_radius_변수와_50퍼센트만_미디어_쿼리는_min_width_40em과_60em과_어두운_화면뿐이다() throws Exception {
+    void FE_008_모서리는_radius_변수만_미디어_쿼리는_min_width_40em과_60em과_어두운_화면뿐이다() throws Exception {
         String css = siteCssWithoutComments();
         Matcher radius = Pattern.compile("border-radius\\s*:\\s*([^;}]+)").matcher(css);
         List<String> values = new ArrayList<>();
@@ -172,10 +170,8 @@ class NoHardcodedThemeValuesTest {
         }
         assertThat(values)
                 .isNotEmpty()
-                .allSatisfy(
-                        v -> assertThat(v)
-                                .matches(
-                                        "var\\(--radius-(sm|md|lg|pill|mark|head-button|inner|card|panel|seat)\\)|50%|50% 50% 0 0 / 100% 100% 0 0"));
+                .allSatisfy(v -> assertThat(v)
+                        .matches("var\\(--radius-(sm|md|lg|pill|mark|head-button|inner|card|panel|seat)\\)"));
         assertThat(Pattern.compile("@media\\s*([^{]+)\\{")
                         .matcher(css)
                         .results()

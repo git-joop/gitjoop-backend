@@ -16,4 +16,9 @@ public record HomeRepoView(
         @Nullable String language,
         @Nullable String languageTone,
         @Nullable String totalStars,
-        @Nullable String todayStars) {}
+        @Nullable String todayStars) {
+
+    public boolean hasMeta() {
+        return language != null || totalStars != null || todayStars != null;
+    }
+}

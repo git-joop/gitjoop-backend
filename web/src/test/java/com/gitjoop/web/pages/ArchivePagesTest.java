@@ -294,22 +294,23 @@ class ArchivePagesTest {
     // ── 빈 상태 ────────────────────────────────────────────
 
     @Test
-    void W1_none은_최근_메일_미리보기_없이_서비스_소개와_구독_폼이다() throws Exception {
+    void W1_none은_주운_레포_없이_서비스_소개와_구독_폼이다() throws Exception {
         String html = render("home", "none");
-        assertThat(html).contains("이렇게 받아요", "자주 묻는 질문", "subscribe-form");
-        assertThat(html).doesNotContain("최근 메일 미리보기", "mail-frame", "오늘의 탑10", "지난 메일 모아 보기");
+        assertThat(html).contains("매일 아침 8시,", "자주 묻는 질문", "subscribe-form");
+        assertThat(html).doesNotContain("주운 레포</h2>", "이런 레포도 주웠어요", "이만큼 읽어요", "오늘의 탑10");
     }
 
     @Test
-    void W1_latest는_구독_폼과_최근_메일_미리보기와_그날_전체_보기_링크가_있다() throws Exception {
+    void W1_latest는_구독_폼과_주운_레포_판과_날짜별_소개_링크가_있다() throws Exception {
         String html = render("home", "latest");
         DigestView digest = samples.digestFull();
         assertThat(html)
                 .contains(
                         "subscribe-form",
                         "action=\"/subscribe\"",
-                        "최근 메일 미리보기",
-                        "href=\"" + digest.pageUrl() + "\">" + digest.dateLabel() + " 메일 전체 보기 →</a>");
+                        "오늘 주운 레포",
+                        digest.dateLabel(),
+                        "<a href=\"/archive/dates\">지난 날짜 보기</a>");
         assertThat(html).doesNotContain("오늘의 탑10", "첫 메일이 나가면");
         assertThat(html).doesNotContain("이메일 주소 형식을 확인해 주세요.", "동의가 필요해요."); // errors 없음
     }
@@ -453,7 +454,7 @@ class ArchivePagesTest {
 
     @Test
     void digest_조각은_W9가_h1로_날짜를_쓰고_W1은_digest를_그리지_않는다() throws Exception {
-        // FE-011(DEC-32): W1은 digest 조각 대신 latest 메일 모양 틀을 그린다
+        // FE-011(DEC-32): W1은 digest 조각 대신 latest 주운 레포 판을 그린다(FE-038)
         String detail = render("archive-detail", "full");
         String home = render("home", "latest");
         DigestView full = samples.digestFull();

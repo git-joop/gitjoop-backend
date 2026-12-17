@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<span class="logo-plate" th:fragment="logo"><img class="logo__img" th:src="@{/brand/svg/logo-horizontal.svg}" th:alt="${theme.logoText}" alt="깃줍" width="105" height="40"></span>
+<th:block th:fragment="logo(burrow)"><picture th:if="${burrow}"><source media="(prefers-color-scheme: dark)" th:srcset="@{/brand/svg/logo-horizontal-dark.svg}" width="95" height="40"><img class="logo__img" th:src="@{/brand/svg/logo-horizontal.svg}" th:alt="${theme.logoText}" alt="깃줍" width="105" height="40"></picture><span class="logo-plate" th:unless="${burrow}"><img class="logo__img" th:src="@{/brand/svg/logo-horizontal.svg}" th:alt="${theme.logoText}" alt="깃줍" width="105" height="40"></span></th:block>
 </body>
 </html>
