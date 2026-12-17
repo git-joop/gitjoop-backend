@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<!--/* FE-037 테스트용: 아직 부르는 화면이 없는 장면·아이콘 조각을 그린다. */-->
+<head th:replace="~{fragments/head :: head}"></head>
+<body>
+<h1>조각</h1>
+<div th:replace="~{fragments/scene :: burrow}"></div>
+<div th:replace="~{fragments/scene :: strip}"></div>
+<p><svg th:replace="~{fragments/icon :: star}"></svg> <svg th:replace="~{fragments/icon :: chevron}"></svg></p>
+</body>
+</html>

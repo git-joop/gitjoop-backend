@@ -477,6 +477,9 @@ class TemplateRulesTest {
             assertThat(TemplateRules.w5(
                             "fragments/mascot.html", "<img th:src=\"@{|/brand/svg/${file}.svg|}\" alt=\"\">"))
                     .isEmpty();
+            String source = "<picture><source th:srcset=\"@{/brand/svg/scene-strip-desktop.svg}\"></picture>";
+            failsWith(TemplateRules.w5("pages/home.html", source), TemplateRules.W5);
+            assertThat(TemplateRules.w5("fragments/scene.html", source)).isEmpty();
         }
 
         @Test

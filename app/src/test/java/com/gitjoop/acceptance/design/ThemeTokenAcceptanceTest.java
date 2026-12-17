@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-17 흙과 별, 토큰 30개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-17 흙과 별 30개 + 땅굴 38개, 토큰 68개). */
     static final Map<String, String> DESIGN_LIGHT = ordered(
             "bg", "#fbf4ec",
             "surface", "#f4e4d2",
@@ -48,9 +48,47 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "on-tile-3", "#1e1611",
             "tile-4", "#1e1611",
             "on-tile-4", "#fbf4ec",
-            "mark", "#fce3a6");
+            "mark", "#fce3a6",
+            "page", "#ffffff",
+            "ink", "#1e1611",
+            "text-soft", "#5c5048",
+            "ink-link", "#7a4a2e",
+            "card", "#ffffff",
+            "card-line", "#ebe3da",
+            "story", "#fdf6ec",
+            "sky-top", "#f6fbfd",
+            "sky-mid", "#eaf5f7",
+            "sky-low", "#dceff2",
+            "sky-read", "#e3f1f4",
+            "field", "#ffffff",
+            "field-line", "#a08f82",
+            "on-paper", "#1e1611",
+            "on-paper-soft", "#5c5048",
+            "on-paper-link", "#7a4a2e",
+            "seat", "#f8ead9",
+            "seat-lead", "#ffd171",
+            "sheet", "#fdf6ec",
+            "sheet-inner", "#ffffff",
+            "close", "#fff3dc",
+            "close-disc", "#ffe2a6",
+            "shadow", "#965c1e",
+            "mail-page", "#f1f4f5",
+            "lang-js", "#f1d64a",
+            "lang-rust", "#c98a63",
+            "lang-ts", "#3f78c0",
+            "lang-html", "#dd5f3b",
+            "lang-shell", "#7fbf4d",
+            "lang-python", "#3a6ea0",
+            "lang-csharp", "#4d8f3a",
+            "lang-go", "#3fa7a3",
+            "lang-java", "#a8552f",
+            "lang-cpp", "#b4587f",
+            "lang-c", "#6a5a94",
+            "lang-kotlin", "#8a5fc0",
+            "lang-swift", "#e8793e",
+            "lang-other", "#8b8079");
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-17 흙과 별, 토큰 30개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-17 흙과 별 30개 + 땅굴 38개, 토큰 68개). */
     static final Map<String, String> DESIGN_DARK = ordered(
             "bg", "#1c140f",
             "surface", "#2a1e16",
@@ -81,7 +119,45 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "on-tile-3", "#1e1611",
             "tile-4", "#f8ebdc",
             "on-tile-4", "#1c140f",
-            "mark", "#5a4100");
+            "mark", "#5a4100",
+            "page", "#15100c",
+            "ink", "#fff6ea",
+            "text-soft", "#d6c4b3",
+            "ink-link", "#ffc95c",
+            "card", "#211913",
+            "card-line", "#392c22",
+            "story", "#211913",
+            "sky-top", "#0f151c",
+            "sky-mid", "#16202a",
+            "sky-low", "#22303d",
+            "sky-read", "#1b2733",
+            "field", "#ffffff",
+            "field-line", "#a08f82",
+            "on-paper", "#1e1611",
+            "on-paper-soft", "#5c5048",
+            "on-paper-link", "#7a4a2e",
+            "seat", "#e6cdb2",
+            "seat-lead", "#ffd171",
+            "sheet", "#fffaf3",
+            "sheet-inner", "#f8ead9",
+            "close", "#211913",
+            "close-disc", "#ffd171",
+            "shadow", "#15100c",
+            "mail-page", "#15100c",
+            "lang-js", "#f1d64a",
+            "lang-rust", "#c98a63",
+            "lang-ts", "#3f78c0",
+            "lang-html", "#dd5f3b",
+            "lang-shell", "#7fbf4d",
+            "lang-python", "#3a6ea0",
+            "lang-csharp", "#4d8f3a",
+            "lang-go", "#3fa7a3",
+            "lang-java", "#a8552f",
+            "lang-cpp", "#b4587f",
+            "lang-c", "#6a5a94",
+            "lang-kotlin", "#8a5fc0",
+            "lang-swift", "#e8793e",
+            "lang-other", "#8b8079");
 
     /** DESIGN.md §2.2 재는 쌍: 글자 7개 × 바탕 3개. */
     private static final List<String> TEXTS = List.of("text", "text-muted", "star-text", "link", "up", "down", "error");
@@ -100,20 +176,43 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             new String[] {"on-tile-4", "tile-4"},
             new String[] {"text", "mark"});
 
+    /** DESIGN.md §11.6 재는 쌍: 글자 3개 × 바탕 8개. */
+    private static final List<String> BURROW_TEXTS = List.of("ink", "text-soft", "ink-link");
+
+    private static final List<String> BURROW_GROUNDS =
+            List.of("page", "card", "story", "sky-top", "sky-mid", "sky-low", "sky-read", "close");
+
+    /** DESIGN.md §11.6 재는 쌍: 글자 / 배경. */
+    private static final List<String[]> BURROW_PAIRS = List.of(
+            new String[] {"page", "ink"},
+            new String[] {"error", "page"},
+            new String[] {"error", "sky-mid"},
+            new String[] {"error", "sky-low"},
+            new String[] {"error", "close"},
+            new String[] {"up", "page"},
+            new String[] {"down", "page"},
+            new String[] {"on-paper", "field"},
+            new String[] {"on-paper", "seat"},
+            new String[] {"on-paper", "seat-lead"},
+            new String[] {"on-paper", "sheet"},
+            new String[] {"on-paper", "sheet-inner"},
+            new String[] {"on-paper-soft", "field"},
+            new String[] {"on-paper-link", "sheet"});
+
     /** WCAG 2.1 AA 글자 기준. */
     private static final double MIN_CONTRAST = 4.5;
 
     @Test
-    void 기준1_theme_yml의_라이트_색_30개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_LIGHT).hasSize(30);
+    void 기준1_theme_yml의_라이트_색_68개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_LIGHT).hasSize(68);
         assertThat(themeColors(realThemeYaml(), "light"))
                 .as("[기준1] theme.yml colors.light = DESIGN.md YAML colors.light (이름·순서·값)")
                 .containsExactlyEntriesOf(DESIGN_LIGHT);
     }
 
     @Test
-    void 기준1_theme_yml의_다크_색_30개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_DARK).hasSize(30);
+    void 기준1_theme_yml의_다크_색_68개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_DARK).hasSize(68);
         assertThat(themeColors(realThemeYaml(), "dark"))
                 .as("[기준1] theme.yml colors.dark = DESIGN.md YAML colors.dark (이름·순서·값)")
                 .containsExactlyEntriesOf(DESIGN_DARK);
@@ -162,7 +261,7 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
     // ── 도우미 ──────────────────────────────────────────────────
 
-    /** DESIGN.md §2.2 재는 쌍 전체(글자 / 배경). */
+    /** DESIGN.md §2.2·§11.6 재는 쌍 전체(글자 / 배경). */
     static List<String[]> pairs() {
         List<String[]> pairs = new ArrayList<>();
         for (String text : TEXTS) {
@@ -171,6 +270,12 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             }
         }
         pairs.addAll(ON_PAIRS);
+        for (String text : BURROW_TEXTS) {
+            for (String ground : BURROW_GROUNDS) {
+                pairs.add(new String[] {text, ground});
+            }
+        }
+        pairs.addAll(BURROW_PAIRS);
         return pairs;
     }
 

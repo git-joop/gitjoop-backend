@@ -4,8 +4,15 @@
     --radius-lg: 18px;
     --radius-pill: 999px;
     --radius-mark: 2px;
+    --radius-head-button: 10px;
+    --radius-inner: 14px;
+    --radius-card: 16px;
+    --radius-panel: 20px;
+    --radius-seat: 26%;
     --border-thick: 2px;
     --border-thin: 1px;
+    --border-field: 1.5px;
+    --border-flow: 5px;
     --space-1: 4px;
     --space-2: 8px;
     --space-3: 12px;

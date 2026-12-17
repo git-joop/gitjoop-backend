@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 class FragmentProbeController {
 
     static final String PATH = "/_test/fragments";
+    static final String BURROW_PATH = "/_test/burrow-fragments";
 
     private final DigestSamples samples;
     private final FormSamples forms;
@@ -87,5 +88,12 @@ class FragmentProbeController {
         model.addAttribute("compact", compact);
         model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 설명", noindex));
         return "probe/layout";
+    }
+
+    /** FE-037: 아직 부르는 화면이 없는 장면·아이콘 조각을 그린다. */
+    @GetMapping(BURROW_PATH)
+    String burrow(Model model) {
+        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 설명", false));
+        return "probe/burrow";
     }
 }

@@ -143,25 +143,44 @@ final class RenderedChecks {
 
     /**
      * W-5 ②③: {@code <img>}·{@code <link>}·{@code <source>}가 가리키는 {@code /brand/} 파일이 {@code static/brand/}에 있고, 웹
-     * 페이지({@code publicBaseUrl}이 없음)의 {@code <img>}는 {@code /brand/svg/…svg}만 부른다. 메일은 공개 기준 주소를 떼고 본다.
+     * 페이지({@code publicBaseUrl}이 없음)의 {@code <img>}·{@code <source>}는 {@code /brand/svg/…svg}만 부른다. 메일은 공개 기준 주소를
+     * 떼고 본다.
      */
     static List<String> brand(String name, Document doc, String publicBaseUrl) {
         List<String> out = new ArrayList<>();
-        for (Element e : doc.select("img[src], link[href], source[src], source[srcset]")) {
-            String url = e.hasAttr("href") ? e.attr("href") : e.hasAttr("src") ? e.attr("src") : e.attr("srcset");
-            String path = publicBaseUrl != null && url.startsWith(publicBaseUrl)
-                    ? url.substring(publicBaseUrl.length())
-                    : url;
-            path = path.replaceFirst("[?#].*", "");
-            if (!path.startsWith("/brand/")) {
-                continue;
+        for (Element e : doc.select("img, link, source")) {
+            for (String url : addresses(e)) {
+                String path = publicBaseUrl != null && url.startsWith(publicBaseUrl)
+                        ? url.substring(publicBaseUrl.length())
+                        : url;
+                path = path.replaceFirst("[?#].*", "");
+                if (!path.startsWith("/brand/")) {
+                    continue;
+                }
+                if (path.contains("..") || !Files.isRegularFile(STATIC.resolve(path.substring(1)))) {
+                    out.add(message(
+                            "W-5", name, "<" + e.tagName() + ">가 부르는 " + path + " 파일이 static/brand/에 없습니다", W5_HOW));
+                }
+                if (publicBaseUrl == null && !e.tagName().equals("link") && !path.matches("/brand/svg/[^/]+\\.svg")) {
+                    out.add(message(
+                            "W-5", name, "웹 <" + e.tagName() + ">가 " + path + "를 부릅니다(/brand/svg/…svg가 아님)", W5_HOW));
+                }
             }
-            if (path.contains("..") || !Files.isRegularFile(STATIC.resolve(path.substring(1)))) {
-                out.add(message(
-                        "W-5", name, "<" + e.tagName() + ">가 부르는 " + path + " 파일이 static/brand/에 없습니다", W5_HOW));
+        }
+        return out;
+    }
+
+    /** {@code href}·{@code src}의 주소와 {@code srcset}에 쉼표로 이은 후보마다의 주소(뒤의 {@code 2x}·{@code 640w}는 뺌). */
+    static List<String> addresses(Element e) {
+        List<String> out = new ArrayList<>();
+        for (String key : List.of("href", "src")) {
+            if (e.hasAttr(key)) {
+                out.add(e.attr(key).trim());
             }
-            if (publicBaseUrl == null && e.tagName().equals("img") && !path.matches("/brand/svg/[^/]+\\.svg")) {
-                out.add(message("W-5", name, "웹 <img>가 " + path + "를 부릅니다(/brand/svg/…svg가 아님)", W5_HOW));
+        }
+        for (String candidate : e.attr("srcset").split(",", -1)) {
+            if (!candidate.isBlank()) {
+                out.add(candidate.trim().split("\\s+", -1)[0]);
             }
         }
         return out;
