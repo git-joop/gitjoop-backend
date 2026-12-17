@@ -163,7 +163,7 @@ class NoHardcodedThemeValuesTest {
     }
 
     @Test
-    void FE_008_모서리는_radius_변수와_50퍼센트만_미디어_쿼리는_min_width_40em과_어두운_화면뿐이다() throws Exception {
+    void FE_008_모서리는_radius_변수와_50퍼센트만_미디어_쿼리는_min_width_40em과_60em과_어두운_화면뿐이다() throws Exception {
         String css = siteCssWithoutComments();
         Matcher radius = Pattern.compile("border-radius\\s*:\\s*([^;}]+)").matcher(css);
         List<String> values = new ArrayList<>();
@@ -172,15 +172,18 @@ class NoHardcodedThemeValuesTest {
         }
         assertThat(values)
                 .isNotEmpty()
-                .allSatisfy(v -> assertThat(v)
-                        .matches("var\\(--radius-(sm|md|lg|pill|mark)\\)|50%|50% 50% 0 0 / 100% 100% 0 0"));
+                .allSatisfy(
+                        v -> assertThat(v)
+                                .matches(
+                                        "var\\(--radius-(sm|md|lg|pill|mark|head-button|inner|card|panel|seat)\\)|50%|50% 50% 0 0 / 100% 100% 0 0"));
         assertThat(Pattern.compile("@media\\s*([^{]+)\\{")
                         .matcher(css)
                         .results()
                         .map(r -> r.group(1).trim())
                         .distinct()
                         .toList())
-                .containsExactlyInAnyOrder("(min-width: 40em)", "(prefers-color-scheme: dark)");
+                .contains("(min-width: 40em)", "(prefers-color-scheme: dark)")
+                .isSubsetOf("(min-width: 40em)", "(min-width: 60em)", "(prefers-color-scheme: dark)");
     }
 
     @ParameterizedTest(name = "{0}")

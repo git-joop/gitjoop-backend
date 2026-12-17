@@ -776,6 +776,21 @@ class RenderedPagesTest {
                     .isEmpty();
         }
 
+        /** FE-037: {@code <source srcset>}의 후보도 모두 본다. 없는 파일·PNG는 실패하고 있는 SVG는 통과한다(06 W-5 ②③). */
+        @Test
+        void W_5_source_srcset() {
+            String img = "<img src=\"/brand/svg/scene-strip-mobile.svg\" alt=\"\"></picture>";
+            failsWith(page("<h1>x</h1><picture><source srcset=\"/brand/svg/scene-strip-tablet.svg\">" + img), "W-5");
+            failsWith(page("<h1>x</h1><picture><source srcset=\"/brand/png/scene-mail-basic.png\">" + img), "W-5");
+            failsWith(
+                    page("<h1>x</h1><picture><source srcset=\"/brand/svg/scene-strip-desktop.svg 1x,"
+                            + " /brand/svg/scene-strip-tablet.svg 2x\">" + img),
+                    "W-5");
+            assertThat(page("<h1>x</h1><picture><source media=\"(min-width: 40em)\""
+                            + " srcset=\"/brand/svg/scene-strip-desktop.svg\">" + img))
+                    .isEmpty();
+        }
+
         @ParameterizedTest
         @ValueSource(strings = {"null", "Optional[3]", "??greeting_ko??", "${digest.subject}", "[[${site.name}]]"})
         void R_7(String leftover) {

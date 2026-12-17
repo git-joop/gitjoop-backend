@@ -12,8 +12,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -45,14 +49,32 @@ class BrandAssetsTest {
             "mole-11-confused",
             "mole-12-empty");
 
-    /** 웹 SVG 10개: 자리마다 하나와 가로형 로고 (FE-029, DEC-33). */
-    static final List<String> SVG_FILES = Stream.concat(
-                    Stream.of("logo-horizontal.svg"), SLOTS.stream().map(s -> s + ".svg"))
+    /** 땅굴 장면·땅 띠 SVG 8개와 gitjoop-docs {@code planning/brand/scene/} 원본(커밋 {@code 3baeed2})의 SHA-256 (FE-037, DEC-44). */
+    static final Map<String, String> SCENES = Map.of(
+            "scene-burrow-desktop.svg", "fff1681f16a15f91a22e1202a458169240a449e13e5877dddd08e8282dafb580",
+            "scene-burrow-desktop-dark.svg", "a07db0f27e0df3cd853ee3e292f0014b8e72913eb8893e143797a34a31fbeeb9",
+            "scene-burrow-mobile.svg", "e14ffd7d0ee36bc8e0e29177be14983bb21b5835f9d2bad745a44419a6866560",
+            "scene-burrow-mobile-dark.svg", "6ad86df6b56da43199c7629a57ff891cd0f5084ebe256f6ddbeba99a79a3eb81",
+            "scene-strip-desktop.svg", "5587bae48288595f65bece64fb48559f675e3f81ffb9a594d7dfd354d081cb94",
+            "scene-strip-desktop-dark.svg", "efa20a554dc1629fc8e9c415c8372d7d624fe5b790ed7b224a6b1e2f717fae04",
+            "scene-strip-mobile.svg", "eb27be6263445c18940441e8d1680a296fe93de7ec09a24dd957489a6354b134",
+            "scene-strip-mobile-dark.svg", "cd3bca9985c377988414fde91646533c6befbcb42b665de8e942045307caf61c");
+
+    /** 메일 머리 땅굴 그림 (FE-037, DESIGN.md §8.1). */
+    static final List<String> MAIL_SCENES =
+            List.of("scene-mail-basic.png", "scene-mail-cheering.png", "scene-mail-sleepy.png");
+
+    /** 웹 SVG 19개: 자리마다 하나, 가로형 로고와 어두운 화면 로고, 장면·땅 띠 8개 (FE-029, DEC-33, FE-037). */
+    static final List<String> SVG_FILES = Stream.of(
+                    Stream.of("logo-horizontal.svg", "logo-horizontal-dark.svg"),
+                    SLOTS.stream().map(s -> s + ".svg"),
+                    SCENES.keySet().stream())
+            .flatMap(Function.identity())
             .sorted()
             .toList();
 
-    /** 메일 PNG 28개(자리마다 3크기, 로고)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로). */
-    static final List<String> PNG_FILES = Stream.concat(
+    /** 메일 PNG 31개(자리마다 3크기, 로고, 땅굴 그림 3개)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로). */
+    static final List<String> PNG_FILES = Stream.of(
                     Stream.of(
                             "app-icon-192.png",
                             "app-icon-512.png",
@@ -61,7 +83,9 @@ class BrandAssetsTest {
                             "favicon-32.png",
                             "favicon-48.png",
                             "logo-horizontal-2x.png"),
-                    SLOTS.stream().flatMap(s -> Stream.of(s + ".png", s + "-160.png", s + "-80.png")))
+                    SLOTS.stream().flatMap(s -> Stream.of(s + ".png", s + "-160.png", s + "-80.png")),
+                    MAIL_SCENES.stream())
+            .flatMap(Function.identity())
             .sorted()
             .toList();
 
@@ -95,9 +119,9 @@ class BrandAssetsTest {
     }
 
     @Test
-    void brand_폴더에는_SVG_10개와_PNG_34개만_있다() throws IOException {
-        assertThat(SVG_FILES).hasSize(10);
-        assertThat(PNG_FILES).hasSize(34).noneMatch(f -> f.matches("mole-0[567].*"));
+    void brand_폴더에는_SVG_19개와_PNG_37개만_있다() throws IOException {
+        assertThat(SVG_FILES).hasSize(19);
+        assertThat(PNG_FILES).hasSize(37).noneMatch(f -> f.matches("mole-0[567].*"));
         assertThat(fileNames(BRAND)).containsExactly("png", "svg");
         assertThat(fileNames(BRAND.resolve("svg"))).containsExactlyElementsOf(SVG_FILES);
         assertThat(fileNames(BRAND.resolve("png"))).containsExactlyElementsOf(PNG_FILES);
@@ -208,7 +232,7 @@ class BrandAssetsTest {
                 .isEmpty();
     }
 
-    /** FE-029: 두더지 PNG는 정사각형, -160은 160×160, -80은 80×80, 로고는 210×80이다(DESIGN.md §5.1). */
+    /** FE-029: 두더지 PNG는 정사각형, -160은 160×160, -80은 80×80, 로고는 210×80, 메일 땅굴 그림은 1280×392다(DESIGN.md §5.1). */
     @Test
     void PNG_크기() throws IOException {
         for (String slot : SLOTS) {
@@ -219,6 +243,21 @@ class BrandAssetsTest {
             assertSize(slot + "-80.png", 80, 80);
         }
         assertSize("logo-horizontal-2x.png", 210, 80);
+        for (String scene : MAIL_SCENES) {
+            assertSize(scene, 1280, 392);
+        }
+    }
+
+    /** FE-037: 장면·땅 띠 SVG는 기획 원본과 바이트까지 같다(DESIGN.md §11.3). */
+    @Test
+    void 장면_SVG는_기획_원본과_바이트까지_같다() throws Exception {
+        for (Map.Entry<String, String> scene : SCENES.entrySet()) {
+            byte[] bytes = Files.readAllBytes(BRAND.resolve("svg/" + scene.getKey()));
+            assertThat(HexFormat.of()
+                            .formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
+                    .as(scene.getKey())
+                    .isEqualTo(scene.getValue());
+        }
     }
 
     static void assertSize(String file, int width, int height) throws IOException {
