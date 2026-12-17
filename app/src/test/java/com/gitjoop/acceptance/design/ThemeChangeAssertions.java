@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
@@ -27,11 +28,19 @@ final class ThemeChangeAssertions {
 
     /** 실제 theme.yml에서 {@code colors.light.<token>}만 {@code value}로 바꾼 임시 파일. */
     static Path changedThemeFile(String token, String value) {
+        return changedThemeFile(Map.of(token, value));
+    }
+
+    /** 실제 theme.yml에서 {@code colors.light}의 주어진 토큰들만 바꾼 임시 파일. */
+    static Path changedThemeFile(Map<String, String> values) {
         String original = DesignAcceptanceSupport.realThemeYaml();
-        assertThat(original).as("바꿀 값은 실제 테마에 없는 값").doesNotContainIgnoringCase(value);
-        String changed = DesignAcceptanceSupport.withLightColor(original, token, value);
+        String changed = original;
+        for (Map.Entry<String, String> e : values.entrySet()) {
+            assertThat(original).as("바꿀 값은 실제 테마에 없는 값").doesNotContainIgnoringCase(e.getValue());
+            changed = DesignAcceptanceSupport.withLightColor(changed, e.getKey(), e.getValue());
+        }
         try {
-            Path file = Files.createTempFile("gitjoop-theme-" + token + "-", ".yml");
+            Path file = Files.createTempFile("gitjoop-theme-", ".yml");
             file.toFile().deleteOnExit();
             Files.writeString(file, changed, StandardCharsets.UTF_8);
             return file;
@@ -95,10 +104,7 @@ final class ThemeChangeAssertions {
     /** 정기 메일의 1위 순위 칩. */
     static Element leadChip(String html) {
         Document doc = Jsoup.parse(html);
-        Element chip = doc.select("span:matchesOwn(^위$)").stream()
-                .filter(s -> s.text().equals("1위"))
-                .findFirst()
-                .orElse(null);
+        Element chip = doc.selectFirst("span:matchesOwn(^1위$)");
         assertThat(chip).as("1위 칩").isNotNull();
         return chip;
     }

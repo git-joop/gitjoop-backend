@@ -114,7 +114,7 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오4 (DEC-33, F-042, F-043): 정기 메일 머리 졸림 80×80, 환영 메일 머리 응원 80×80, 인증 메일은 로고만, 메일 로고 PNG 105×40")
+            "TE-024 시나리오4 (DEC-33, F-042, F-043): 정기 메일 졸린 땅굴 그림, 환영 메일 응원 땅굴 그림, 인증 메일 기본 땅굴 그림(모두 640×196), 메일 로고 PNG 105×40")
     void scenario4MailHeads() throws Exception {
         data.activeSubscriber(SUBSCRIBER);
         runDay(DAY, normalDay());
@@ -136,12 +136,17 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
                     .containsExactly(MAIL_PNG + "logo-horizontal-2x.png 105×40 alt=\"깃줍\"");
         });
         soft.assertThat(describe(mails.get("정기 메일").select("img").get(1)))
-                .as("정기 메일 머리 표정(졸림)")
-                .isEqualTo(MAIL_PNG + "mole-04-sleepy-160.png 80×80 alt=\"좋은 아침이에요\"");
+                .as("정기 메일 땅굴 그림(졸림)")
+                .isEqualTo(MAIL_PNG + "scene-mail-sleepy.png 640×196 alt=\"좋은 아침이에요\"");
         soft.assertThat(describe(mails.get("환영 메일").select("img").get(1)))
-                .as("환영 메일 머리 표정(응원)")
-                .isEqualTo(MAIL_PNG + "mole-09-cheering-160.png 80×80 alt=\"환영해요\"");
-        soft.assertThat(mails.get("인증 메일").select("img")).as("인증 메일 그림은 로고만").hasSize(1);
+                .as("환영 메일 땅굴 그림(응원)")
+                .isEqualTo(MAIL_PNG + "scene-mail-cheering.png 640×196 alt=\"환영해요\"");
+        soft.assertThat(mails.get("인증 메일").select("img").stream()
+                        .skip(1)
+                        .map(this::describe)
+                        .toList())
+                .as("인증 메일 로고 뒤 그림은 땅굴 그림(기본) 하나")
+                .containsExactly(MAIL_PNG + "scene-mail-basic.png 640×196 alt=\"반가워요\"");
         soft.assertAll();
     }
 

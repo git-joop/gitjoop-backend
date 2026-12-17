@@ -181,27 +181,23 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         OutgoingMail mail = sendDailyMail();
 
-        // HTML: 전체 소개는 "이름 ↗" 링크 + "자세히 보기", 짧은 소개는 이름만 있는 링크 한 줄
+        // HTML: 이름 링크는 모두 이름만, 전체 소개에만 "자세히 보기"
         List<String[]> links = githubLinks(mail.html());
         assertThat(links).hasSize(10);
         for (int rank = 1; rank <= 10; rank++) {
             String[] link = links.get(rank - 1);
-            if (rank == SHORT_RANK) {
-                assertThat(link[1]).as("짧은 소개 한 줄의 이름 링크").isEqualTo(repoAt(rank));
-            } else {
-                assertThat(link[1]).as("전체 소개 카드의 이름 링크").isEqualTo(repoAt(rank) + " ↗");
-            }
+            assertThat(link[1]).as("%d위 이름 링크", rank).isEqualTo(repoAt(rank));
         }
-        assertThat(count(mail.html(), "자세히 보기 →")).isEqualTo(9);
+        assertThat(count(mail.html(), "자세히 보기")).isEqualTo(9);
         assertThat(mail.html()).doesNotContain("archive/2026-11-25#owner" + SHORT_RANK + "--repo" + SHORT_RANK);
 
-        // 텍스트: "5위 ▲1 owner5/repo5 · ★ 오늘 +950 · 총 9,500" 한 줄 (순위 · 순위 변화 · 이름 · ★ 오늘 · 총)
+        // 텍스트: "5위 ▲1 owner5/repo5  오늘 +950  총 9,500" 한 줄 (순위, 순위 변화, 이름, 오늘, 총)
         List<String> lines = mail.text().lines().toList();
         String shortLine = lines.stream()
-                .filter(l -> l.contains(repoAt(SHORT_RANK) + " · ★ 오늘"))
+                .filter(l -> l.contains(repoAt(SHORT_RANK) + "  오늘"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(shortLine).isEqualTo(SHORT_RANK + "위 ▲1 " + repoAt(SHORT_RANK) + " · ★ 오늘 +950 · 총 9,500");
+        assertThat(shortLine).isEqualTo(SHORT_RANK + "위 ▲1 " + repoAt(SHORT_RANK) + "  오늘 +950  총 9,500");
         int index = lines.indexOf(shortLine);
         assertThat(String.join("\n", lines.subList(0, index)))
                 .contains(repoAt(SHORT_RANK - 1))

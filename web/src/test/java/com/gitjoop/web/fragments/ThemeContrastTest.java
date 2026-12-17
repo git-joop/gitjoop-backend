@@ -32,8 +32,8 @@ class ThemeContrastTest {
             Map.entry("text-muted", SURFACES),
             Map.entry("star-text", SURFACES),
             Map.entry("link", SURFACES),
-            Map.entry("up", List.of("bg", "surface", "paper", "page")),
-            Map.entry("down", List.of("bg", "surface", "paper", "page")),
+            Map.entry("up", List.of("bg", "surface", "paper", "page", "card")),
+            Map.entry("down", List.of("bg", "surface", "paper", "page", "card")),
             Map.entry("error", List.of("bg", "surface", "paper", "page", "sky-mid", "sky-low", "close")),
             Map.entry("on-accent", List.of("accent")),
             Map.entry("on-star", List.of("star")),
@@ -122,7 +122,9 @@ class ThemeContrastTest {
             Map.entry("on-paper-soft/field", new double[] {7.7, 7.7}),
             Map.entry("on-paper-link/sheet", new double[] {6.8, 7.1}),
             Map.entry("up/page", new double[] {5.8, 7.4}),
-            Map.entry("down/page", new double[] {6.7, 8.2}));
+            Map.entry("down/page", new double[] {6.7, 8.2}),
+            Map.entry("up/card", new double[] {5.8, 6.8}),
+            Map.entry("down/card", new double[] {6.7, 7.5}));
 
     @Test
     void 재는_쌍은_DESIGN_2_2와_11_6_표의_쌍과_같다() {

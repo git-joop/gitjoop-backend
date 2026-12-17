@@ -74,7 +74,34 @@ class MailDesignTest {
     static String imageStyle(int width, int height, ThemeView theme) {
         return "display:block;border:0;outline:none;text-decoration:none;width:" + width + "px;height:" + height
                 + "px;font-family:" + theme.fontMail() + ";font-size:13px;line-height:16px;color:"
-                + theme.light().get("text-muted") + ";";
+                + theme.light().get("text-soft") + ";";
+    }
+
+    /** 메일마다 한 장인 땅굴 그림(DESIGN.md §8.1): 640×196, 좁은 화면에서 폭에 맞춰 줄어든다. */
+    static Element scene(Document doc, String file, String alt, ThemeView theme) {
+        Elements scenes = doc.select("img[src*=scene-mail-]");
+        assertThat(scenes).as("땅굴 그림").hasSize(1);
+        Element img = scenes.getFirst();
+        assertThat(img.attr("src")).isEqualTo(PNG + file + ".png");
+        assertThat(img.attr("alt")).isEqualTo(alt);
+        assertThat(img.attr("width")).isEqualTo("640");
+        assertThat(img.attr("height")).isEqualTo("196");
+        assertThat(img.attr("style"))
+                .isEqualTo("display:block;border:0;outline:none;text-decoration:none;width:100%;max-width:640px;"
+                        + "height:auto;font-family:" + theme.fontMail() + ";font-size:13px;line-height:16px;color:"
+                        + theme.light().get("text-soft") + ";");
+        return img;
+    }
+
+    /** 정기·환영 메일의 글자 링크: 머리의 수신 거부(첫 링크)는 {@code text-soft}, 나머지는 {@code ink-link}, 모두 밑줄. */
+    static void assertLinkColors(Document doc) {
+        Elements links = doc.select("a");
+        assertThat(links).hasSizeGreaterThan(10);
+        assertThat(links.getFirst().text()).isEqualTo("수신 거부");
+        for (Element a : links) {
+            String token = a.equals(links.getFirst()) ? "text-soft" : "ink-link";
+            assertThat(a.attr("style")).as(a.text()).contains("color:" + c(token) + ";", "text-decoration:underline;");
+        }
     }
 
     /** 모든 {@code <img>}: {@code {base}/brand/png/…png}, 비지 않은 alt, width·height 속성. svg·data:·cid: 주소 없음. */
@@ -92,11 +119,9 @@ class MailDesignTest {
         assertThat(html).doesNotContainPattern("(?i)\\.svg\\b|data:|cid:|background-image");
     }
 
-    /** 순위 칩: 자기 글자가 {@code 위}이고 숫자 {@code <span>}을 품어 전체 글자가 {@code rankLabel}인 {@code <span>}. */
+    /** 순위 표시: 자기 글자가 {@code rankLabel}인 {@code <span>}. */
     static Element chip(Document doc, RepoCardView card) {
-        Elements chips = new Elements(doc.select("span:matchesOwn(^위$)").stream()
-                .filter(s -> s.text().equals(card.rankLabel()))
-                .toList());
+        Elements chips = doc.select("span:matchesOwn(^" + card.rankLabel() + "$)");
         assertThat(chips).as(card.rankLabel() + " 칩").hasSize(1);
         return chips.getFirst();
     }
@@ -222,80 +247,65 @@ class MailDesignTest {
     }
 
     @Test
-    void 정기_메일의_글자_링크는_모두_link_색이다() {
+    void 정기_메일의_글자_링크는_머리의_수신_거부만_text_soft이고_나머지는_ink_link_색_밑줄이다() {
         Document doc = Jsoup.parse(daily(samples.digestFull(), ROLES));
-        Elements links = doc.select("a");
-        assertThat(links).hasSizeGreaterThan(10);
-        for (Element a : links) {
-            assertThat(a.attr("style")).as(a.text()).contains("color:" + c("link") + ";");
-        }
+        assertLinkColors(doc);
         assertThat(doc.html()).doesNotContain(c("accent"));
     }
 
     @Test
-    void 인증_메일의_버튼은_accent_배경에_on_accent_글자이고_주소_링크는_link다() {
+    void 인증_메일의_버튼은_accent_배경에_on_accent_글자이고_주소_링크는_ink_link다() {
         Document doc = Jsoup.parse(verify(ROLES));
         Element button = doc.selectFirst("a:matchesOwn(^구독 확인하러 가기$)");
         assertThat(button).isNotNull();
-        assertThat(button.attr("style")).contains("color:" + c("on-accent") + ";", "padding:12px 24px;");
+        assertThat(button.attr("style")).contains("color:" + c("on-accent") + ";", "padding:13px 24px;");
         Element cell = button.parent();
         assertThat(cell.tagName()).isEqualTo("td");
         assertThat(cell.attr("bgcolor")).isEqualTo(c("accent"));
-        assertThat(cell.attr("style")).contains("border-radius:999px;", "background-color:" + c("accent") + ";");
+        assertThat(cell.attr("style")).contains("border-radius:12px;", "background-color:" + c("accent") + ";");
         Element address = doc.selectFirst("a:matchesOwn(^" + Pattern.quote(VERIFY_URL) + "$)");
-        assertThat(address.attr("style")).contains("color:" + c("link") + ";");
+        assertThat(address.attr("style")).contains("color:" + c("ink-link") + ";");
         assertThat(address.attr("href")).isEqualTo(VERIFY_URL);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"full", "small"})
-    void 일위_칩은_star_배경에_on_star_글자_나머지는_paper_배경에_text_글자이고_모두_2px_border_알약이며_숫자는_고정폭이다(String scenario) {
+    void 일위_표시는_star_배경에_on_star_글자_나머지는_ink_배경에_card_글자이고_모두_테두리_없는_14px_알약이며_숫자는_본문_글꼴이다(String scenario) {
         DigestView digest = samples.digest(scenario);
         Document doc = Jsoup.parse(daily(digest, ROLES));
-        String mono = "font-family:" + ROLES.fontMailMono() + ";";
         String body = "font-family:" + ROLES.fontMail() + ";";
+        assertThat(doc.html()).as("고정폭 숫자 없음").doesNotContain(ROLES.fontMailMono());
         for (RepoCardView card : digest.newRepos()) {
-            Element chip = chip(doc, card);
-            String style = chip.attr("style");
+            String style = chip(doc, card).attr("style");
             assertThat(style)
-                    .as(card.rankLabel() + " 칩의 위는 본문 글꼴")
-                    .contains(body, "border-radius:999px;", "border:2px solid " + c("border") + ";")
-                    .doesNotContain(mono);
-            assertThat(chip.children()).as(card.rankLabel() + " 칩의 숫자").hasSize(1);
-            assertThat(chip.child(0).text()).isEqualTo(String.valueOf(card.rank()));
-            assertThat(chip.child(0).attr("style"))
-                    .as(card.rankLabel() + " 칩 숫자는 고정폭")
-                    .contains(mono);
+                    .as(card.rankLabel() + " 표시")
+                    .contains(body, "border-radius:999px;", "padding:4px 12px;", "font-size:14px;", "font-weight:bold;")
+                    .doesNotContain("border:");
             if (card.rank() == 1) {
                 assertThat(style).contains("background-color:" + c("star") + ";", "color:" + c("on-star") + ";");
             } else {
                 assertThat(style)
-                        .contains("background-color:" + c("paper") + ";", "color:" + c("text") + ";")
+                        .contains("background-color:" + c("ink") + ";", "color:" + c("card") + ";")
                         .doesNotContain(c("star"));
             }
             Element row = item(doc, card);
             if (card.rankChange() != null) {
                 Element change = row.selectFirst("span:matchesOwn(^" + Pattern.quote(card.rankChange()) + "$)");
-                assertThat(change.attr("style")).as(card.rankLabel() + " 순위 변화").contains(mono);
+                assertThat(change.attr("style")).as(card.rankLabel() + " 순위 변화").contains(body);
             }
-            Element stars = row.selectFirst("*:matchesOwn(^★ 오늘 )");
+            Element stars = row.selectFirst("p:matchesOwn(^오늘 )");
             assertThat(stars.attr("style"))
-                    .as(card.rankLabel() + " 스타 줄의 한글은 본문 글꼴")
-                    .contains(body)
-                    .doesNotContain(mono);
+                    .as(card.rankLabel() + " 스타 줄")
+                    .contains(body, "font-size:13px;", "color:" + c("text-soft") + ";");
             assertThat(stars.children().eachText())
                     .as(card.rankLabel() + " 스타 수")
                     .containsExactly(card.todayStars(), card.totalStars());
-            for (Element number : stars.children()) {
-                assertThat(number.attr("style"))
-                        .as(card.rankLabel() + " 스타 수는 고정폭")
-                        .contains(mono);
-            }
+            assertThat(stars.text()).doesNotContain("·").doesNotContain("★");
         }
     }
 
     @Test
-    void 정기_메일_머리에는_로고와_졸린_얼굴_인증_메일_머리에는_로고만_있다() {
+    void 정기_메일은_로고와_졸린_땅굴_그림_인증_메일은_로고와_기본_땅굴_그림으로_시작한다() {
         Document daily = Jsoup.parse(daily(samples.digestFull(), ROLES));
         Element logo = daily.selectFirst("img[src=" + PNG + "logo-horizontal-2x.png]");
         assertThat(logo).isNotNull();
@@ -303,23 +313,20 @@ class MailDesignTest {
         assertThat(logo.attr("width")).isEqualTo("105");
         assertThat(logo.attr("height")).isEqualTo("40");
         assertThat(logo.attr("style")).isEqualTo(imageStyle(105, 40, ROLES));
-        Element sleepy = daily.selectFirst("img[src=" + PNG + "mole-04-sleepy-160.png]");
-        assertThat(sleepy).isNotNull();
-        assertThat(sleepy.attr("alt")).isEqualTo("좋은 아침이에요");
-        assertThat(sleepy.attr("width")).isEqualTo("80");
-        assertThat(sleepy.attr("height")).isEqualTo("80");
-        assertThat(sleepy.attr("style")).isEqualTo(imageStyle(80, 80, ROLES));
+        Element sleepy = scene(daily, "scene-mail-sleepy", "좋은 아침이에요", ROLES);
         Element head = logo.closest("td[bgcolor]");
-        assertThat(head.attr("bgcolor")).isEqualTo(c("surface"));
-        assertThat(head.select("img")).containsExactly(logo, sleepy);
-        assertThat(daily.select("img")).first().isEqualTo(logo);
+        assertThat(head.attr("bgcolor")).isEqualTo(c("sky-read"));
+        assertThat(head.select("img")).containsExactly(logo);
+        assertThat(daily.select("img").subList(0, 2)).containsExactly(logo, sleepy);
 
         Document verify = Jsoup.parse(verify(ROLES));
-        assertThat(verify.select("img")).singleElement().satisfies(img -> {
+        Element basic = scene(verify, "scene-mail-basic", "반가워요", ROLES);
+        assertThat(verify.select("img")).hasSize(2).last().isEqualTo(basic);
+        assertThat(verify.select("img")).first().satisfies(img -> {
             assertThat(img.attr("src")).isEqualTo(PNG + "logo-horizontal-2x.png");
             assertThat(img.attr("alt")).isEqualTo("깃줍");
             assertThat(img.attr("style")).isEqualTo(imageStyle(105, 40, ROLES));
-            assertThat(img.closest("td[bgcolor]").attr("bgcolor")).isEqualTo(c("surface"));
+            assertThat(img.closest("td[bgcolor]").attr("bgcolor")).isEqualTo(c("sky-read"));
         });
     }
 
@@ -352,8 +359,8 @@ class MailDesignTest {
             Element cell = img.parent();
             assertThat(cell.attr("width")).isEqualTo("40");
             assertThat(cell.attr("valign")).isEqualTo("middle");
-            assertThat(cell.previousElementSibling())
-                    .as("순위 칩 칸 바로 오른쪽")
+            assertThat(cell.nextElementSibling())
+                    .as("순위 표시 칸 바로 왼쪽")
                     .isEqualTo(chip(doc, card).closest("td"));
         }
     }
@@ -446,52 +453,49 @@ class MailDesignTest {
     }
 
     @Test
-    void 본문_판은_2px_border_18px_모서리에_머리_surface_본문_paper이고_왜_주목받나요는_surface_상자다() {
+    void 본문_판은_테두리_없이_위쪽_16px_모서리에_머리_sky_read_본문_card이고_왜_주목받나요는_story_상자다() {
         Document doc = Jsoup.parse(daily(samples.digestFull(), ROLES));
-        Element frame = doc.selectFirst("table[style*=border-radius:18px]");
-        assertThat(frame.attr("style")).contains("border:2px solid " + c("border") + ";");
-        assertThat(frame.attr("bgcolor")).isEqualTo(c("paper"));
-        assertThat(doc.selectFirst("body").attr("style")).contains("background-color:" + c("bg") + ";");
+        Element frame = doc.selectFirst("table[style*=border-radius:16px 16px 0 0]");
+        assertThat(frame.attr("style")).doesNotContain("border:");
+        assertThat(frame.attr("bgcolor")).isEqualTo(c("card"));
+        assertThat(frame.selectFirst("td").attr("bgcolor")).isEqualTo(c("sky-read"));
+        assertThat(doc.selectFirst("body").attr("style")).contains("background-color:" + c("mail-page") + ";");
         Elements why = doc.select("strong:matchesOwn(^왜 주목받나요\\?$)");
         assertThat(why).isNotEmpty();
         for (Element label : why) {
-            assertThat(label.attr("style")).contains("color:" + c("star-text") + ";", "font-size:14px;");
+            assertThat(label.attr("style")).contains("color:" + c("ink") + ";", "font-size:14px;");
             Element box = label.closest("table");
-            assertThat(box.attr("bgcolor")).isEqualTo(c("surface"));
-            assertThat(box.attr("style")).contains("background-color:" + c("surface") + ";", "border-radius:12px;");
+            assertThat(box.attr("bgcolor")).isEqualTo(c("story"));
+            assertThat(box.attr("style")).contains("background-color:" + c("story") + ";", "border-radius:14px;");
             assertThat(box.outerHtml()).doesNotContain("border-left");
         }
         assertThat(doc.text()).doesNotContain("•");
     }
 
-    /** FE-034 (DEC-43, DESIGN.md §8): 짙은 border는 바깥 판과 순위 칩에만, 항목 사이와 꼬리말 위는 1px divider. */
+    /** DEC-44, DESIGN.md §8: 선은 항목 사이의 1px card-line뿐이고 구역의 첫 항목 위와 꼬리말 위에는 없다. */
     @ParameterizedTest
     @ValueSource(strings = {"full", "small", "empty-handed"})
-    void 구분선은_divider이고_border는_바깥_판과_순위_칩에만_있다(String scenario) {
+    void 구분선은_항목_사이의_1px_card_line뿐이고_짙은_테두리가_없다(String scenario) {
         DigestView digest = samples.digest(scenario);
         Document doc = Jsoup.parse(daily(digest, ROLES));
-        for (RepoCardView card : digest.newRepos()) {
-            assertThat(item(doc, card).attr("style")).contains("border-top:1px solid " + c("divider") + ";");
+        List<Element> news =
+                digest.newRepos().stream().map(card -> item(doc, card)).toList();
+        List<Element> stays =
+                digest.stayRepos().stream().map(line -> stayRow(doc, line)).toList();
+        for (List<Element> section : List.of(news, stays)) {
+            for (Element item : section) {
+                assertThat(item.attr("style"))
+                        .contains(
+                                "border-top:1px solid " + c("card-line") + ";",
+                                "border-top-width:" + (item.equals(section.getFirst()) ? "0" : "1px") + ";");
+            }
         }
-        for (StayLineView line : digest.stayRepos()) {
-            assertThat(stayRow(doc, line).attr("style")).contains("border-top:1px solid " + c("divider") + ";");
-        }
-        assertThat(doc.select("a:matchesOwn(^지난 메일 모아 보기 →$)")
-                        .first()
-                        .closest("td")
-                        .attr("style"))
-                .contains("border-top:1px solid " + c("divider") + ";");
-        Elements dark = doc.select("[style*=solid " + c("border") + "]");
-        assertThat(dark)
-                .hasSize(1 + digest.newRepos().size() + digest.stayRepos().size())
-                .allSatisfy(e -> assertThat(e.is("table[style*=border-radius:18px]") || e.is("span:matchesOwn(^위$)"))
-                        .as(e.tagName() + " " + e.attr("style"))
-                        .isTrue());
+        assertThat(doc.select("[style*=solid]")).hasSize(news.size() + stays.size());
     }
 
-    /** FE-034 (DEC-43): 항목은 한 칸이고 맨 윗줄이 순위 줄이라 순위 칩이 그림·이름보다 앞이다. face가 없으면 그림도 빈 칸도 없다. */
+    /** DESIGN.md §8: 항목은 한 칸이고 맨 윗줄이 순위 줄이다. 순위 표시 앞에는 응원 얼굴(1위)만 온다. face가 없으면 그림도 빈 칸도 없다. */
     @Test
-    void 항목은_한_칸이고_순위_칩이_맨_앞이며_face가_없으면_빈_자리도_없다() {
+    void 항목은_한_칸이고_순위_표시_앞에는_응원_얼굴만_있으며_face가_없으면_빈_자리도_없다() {
         DigestView digest = samples.digestFull();
         Document doc = Jsoup.parse(daily(digest, ROLES));
         for (RepoCardView card : digest.newRepos()) {
@@ -499,7 +503,9 @@ class MailDesignTest {
             Element top = item.child(0);
             assertThat(top.tagName()).isEqualTo("table");
             assertThat(top.select("tr")).hasSize(1);
-            assertThat(top.selectFirst("td").text()).isEqualTo(card.rankLabel());
+            Elements topCells = top.select("td");
+            assertThat(topCells.get(card.face() == null ? 0 : 1).text()).isEqualTo(card.rankLabel());
+            assertThat(topCells.getFirst().select("img")).hasSize(card.face() == null ? 0 : 1);
             assertThat(item.text()).startsWith(card.rankLabel());
             assertThat(top.select("a")).isEmpty();
             assertThat(item.select("a[href=" + card.githubUrl() + "]")).hasSize(1);
@@ -536,13 +542,14 @@ class MailDesignTest {
         }
     }
 
-    /** FE-030 수용 기준: 실제 theme.yml로 그린 메일의 본문 판·버튼·태그 값(DESIGN.md §8, DEC-31). */
+    /** 실제 theme.yml로 그린 메일의 본문 판·버튼·태그 값(DESIGN.md §8, DEC-44). */
     @Test
-    void 실제_테마로_그린_메일은_흙과_별_값이다() {
+    void 실제_테마로_그린_메일은_땅굴_값이다() {
         Document doc = Jsoup.parse(daily(samples.digestFull(), REAL));
-        Element frame = doc.selectFirst("table[style*=border-radius:18px]");
+        Element frame = doc.selectFirst("table[style*=border-radius:16px 16px 0 0]");
         assertThat(frame).isNotNull();
-        assertThat(frame.attr("style")).contains("border:2px solid #1e1611;");
+        assertThat(frame.attr("style")).contains("background-color:#ffffff;").doesNotContain("border:");
+        assertThat(frame.selectFirst("td").attr("bgcolor")).isEqualTo("#e3f1f4");
         Element tag = doc.selectFirst("span:matchesOwn(^다시 왔어요$)");
         assertThat(tag).isNotNull();
         assertThat(tag.attr("style")).contains("background-color:#ffd8d2;", "color:#8e2f27;", "font-size:13px;");
@@ -552,6 +559,6 @@ class MailDesignTest {
         assertThat(button.attr("style")).contains("color:#fffdf9;");
         Element cell = button.parent();
         assertThat(cell.attr("bgcolor")).isEqualTo("#7a4a2e");
-        assertThat(cell.attr("style")).contains("border-radius:999px;", "background-color:#7a4a2e;");
+        assertThat(cell.attr("style")).contains("border-radius:12px;", "background-color:#7a4a2e;");
     }
 }

@@ -10,6 +10,7 @@ import com.gitjoop.core.view.ThemeView;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -17,7 +18,7 @@ import org.springframework.core.io.ClassPathResource;
 /**
  * FE-004 수용 기준 "Gmail·네이버 메일 폭에서 깨지지 않는다(미리 보기 HTML 파일을 보내 확인)"용 파일을 만든다.
  * 실제 theme.yml과 가짜 데이터(DigestSamples·AlertSamples)로 렌더링한 메일을 {@code mail/build/mail-preview/}에 쓴다.
- * 이 파일을 메일 본문으로 보내거나 브라우저 폭 360px·600px에서 열어 확인한다.
+ * 이 파일을 메일 본문으로 보내거나 브라우저 폭 360px·720px에서 열어 확인한다.
  */
 class MailPreviewFilesTest {
 
@@ -43,6 +44,17 @@ class MailPreviewFilesTest {
                     theme);
             Files.writeString(dir.resolve("daily-" + scenario + ".html"), renderer.render("mail/daily.html", model));
             Files.writeString(dir.resolve("daily-" + scenario + ".txt"), renderer.render("mail/daily.txt", model));
+        }
+        for (boolean hasDigest : new boolean[] {true, false}) {
+            Map<String, Object> welcome = new HashMap<>();
+            welcome.put("digest", hasDigest ? samples.digestFull() : null);
+            welcome.put("unsubscribeUrl", base + "/unsubscribe?token=sample");
+            welcome.put("previewMode", false);
+            welcome.put("site", site);
+            welcome.put("theme", theme);
+            String name = hasDigest ? "welcome" : "welcome-no-digest";
+            Files.writeString(dir.resolve(name + ".html"), renderer.render("mail/welcome.html", welcome));
+            Files.writeString(dir.resolve(name + ".txt"), renderer.render("mail/welcome.txt", welcome));
         }
         Map<String, Object> verify =
                 Map.of("verifyUrl", base + "/subscribe/verify?token=sample", "site", site, "theme", theme);

@@ -133,28 +133,28 @@ class WelcomeMailDesignTest {
             assertThat(top10(doc)).isNotNull();
             assertInOrder(
                     body,
-                    "구독을 환영해요",
                     "수신 거부",
+                    "구독을 환영해요",
                     THANKS,
                     "새로 들어온 레포",
                     digest.newRepos().getFirst().rankLabel(),
                     digest.newRepos().getLast().fullName(),
                     "계속 있는 레포",
                     digest.stayRepos().getLast().fullName(),
-                    "지난 메일 모아 보기 →",
+                    "지난 메일 모아 보기",
                     "이 메일은 깃줍을 구독한 분께 보내요.",
                     "수신 거부");
         } else {
             assertThat(top10(doc)).isNull();
             assertThat(doc.select("img[width=40]")).isEmpty();
-            assertInOrder(body, "구독을 환영해요", "수신 거부", THANKS, "지난 메일 모아 보기 →", "이 메일은 깃줍을 구독한 분께 보내요.", "수신 거부");
+            assertInOrder(body, "수신 거부", "구독을 환영해요", THANKS, "지난 메일 모아 보기", "이 메일은 깃줍을 구독한 분께 보내요.", "수신 거부");
         }
         assertThat(doc.title()).isEqualTo("[깃줍] 구독을 환영해요");
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void 머리에_로고와_웃는_얼굴이_있고_졸린_얼굴은_없다(boolean hasDigest) {
+    void 머리에_로고가_그_아래에_응원_땅굴_그림이_있고_졸린_그림은_없다(boolean hasDigest) {
         Document doc = Jsoup.parse(html(digestOrNull(hasDigest), false, ROLES));
         Element logo = doc.selectFirst("img[src=" + PNG + "logo-horizontal-2x.png]");
         assertThat(logo).isNotNull();
@@ -162,16 +162,13 @@ class WelcomeMailDesignTest {
         assertThat(logo.attr("width")).isEqualTo("105");
         assertThat(logo.attr("height")).isEqualTo("40");
         assertThat(logo.attr("style")).isEqualTo(MailDesignTest.imageStyle(105, 40, ROLES));
-        Element happy = doc.selectFirst("img[src=" + PNG + "mole-09-cheering-160.png][width=80]");
-        assertThat(happy).isNotNull();
-        assertThat(happy.attr("alt")).isEqualTo("환영해요");
-        assertThat(happy.attr("height")).isEqualTo("80");
-        assertThat(happy.attr("style")).isEqualTo(MailDesignTest.imageStyle(80, 80, ROLES));
+        Element scene = MailDesignTest.scene(doc, "scene-mail-cheering", "환영해요", ROLES);
         Element head = logo.closest("td[bgcolor]");
-        assertThat(head.attr("bgcolor")).isEqualTo(ROLES.light().get("surface"));
-        assertThat(head.select("img")).containsExactly(logo, happy);
-        assertThat(head.select("td:matchesOwn(^구독을 환영해요$)").attr("style"))
-                .contains("font-size:22px;", "font-weight:bold;");
+        assertThat(head.attr("bgcolor")).isEqualTo(ROLES.light().get("sky-read"));
+        assertThat(head.select("img")).containsExactly(logo);
+        assertThat(doc.select("img").get(1)).isEqualTo(scene);
+        assertThat(head.select("p:matchesOwn(^구독을 환영해요$)").attr("style"))
+                .contains("font-size:30px;", "font-weight:bold;");
         assertThat(doc.select("img")).first().isEqualTo(logo);
         assertThat(doc.html()).doesNotContain("sleepy").doesNotContain("좋은 아침이에요");
     }
@@ -209,21 +206,16 @@ class WelcomeMailDesignTest {
         assertThat(links).hasSize(2);
         assertThat(links).allSatisfy(a -> assertThat(a.attr("href")).isEqualTo(UNSUBSCRIBE_URL));
         assertThat(links.getFirst().closest("td[bgcolor]").attr("bgcolor"))
-                .isEqualTo(ROLES.light().get("surface"));
-        assertThat(links.getLast().closest("td[bgcolor]").text()).contains("지난 메일 모아 보기 →");
+                .isEqualTo(ROLES.light().get("sky-read"));
+        assertThat(links.getLast().closest("td[bgcolor]").text()).contains("지난 메일 모아 보기");
         assertThat(doc.select("a[href=" + UNSUBSCRIBE_URL + "]")).hasSize(2);
-        assertThat(doc.selectFirst("a:matchesOwn(^지난 메일 모아 보기 →$)").attr("href"))
-                .isEqualTo(BASE + "/archive/dates");
+        assertThat(doc.selectFirst("a:matchesOwn(^지난 메일 모아 보기$)").attr("href")).isEqualTo(BASE + "/archive/dates");
     }
 
     @Test
-    void 글자_링크는_모두_link_색이고_accent를_쓰지_않는다() {
+    void 글자_링크는_머리의_수신_거부만_text_soft이고_나머지는_ink_link_색이며_accent를_쓰지_않는다() {
         Document doc = Jsoup.parse(html(samples.digestFull(), true, ROLES));
-        for (Element a : doc.select("a")) {
-            assertThat(a.attr("style"))
-                    .as(a.text())
-                    .contains("color:" + ROLES.light().get("link") + ";");
-        }
+        MailDesignTest.assertLinkColors(doc);
         assertThat(doc.html()).doesNotContain(ROLES.light().get("accent"));
         assertThat(doc.text()).doesNotContain("•");
     }
@@ -286,7 +278,7 @@ class WelcomeMailDesignTest {
                 order.add(line.fullName());
             }
         }
-        order.add("지난 메일 모아 보기 → " + BASE + "/archive/dates");
+        order.add("지난 메일 모아 보기: " + BASE + "/archive/dates");
         order.add("수신 거부: " + UNSUBSCRIBE_URL);
         assertInOrder(text, order.toArray(String[]::new));
         assertThat(text.split(Pattern.quote(UNSUBSCRIBE_URL), -1)).hasSize(3);
@@ -297,7 +289,7 @@ class WelcomeMailDesignTest {
             assertThat(text)
                     .doesNotContain("새로 들어온 레포")
                     .doesNotContain("계속 있는 레포")
-                    .doesNotContain("★");
+                    .doesNotContain("총 ");
         }
         assertThat(text).doesNotContain("<").doesNotContain(PREVIEW_STRIP);
     }

@@ -8,41 +8,45 @@
 <meta name="supported-color-schemes" content="light">
 <title th:text="|[${site.name}] 구독 인증을 완료해 주세요|">[깃줍] 구독 인증을 완료해 주세요</title>
 </head>
-<body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['bg']};color:${theme.light['text']};font-family:${theme.fontMail};|"><div
-      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['bg']};|">링크를 열고 "구독 확인" 버튼을 누르면 구독이 완료돼요.</div>
+<body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['mail-page']};color:${theme.light['ink']};font-family:${theme.fontMail};|"><div
+      th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['mail-page']};|">링크를 열고 "구독 확인" 버튼을 누르면 구독이 완료돼요.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-       th:style="|width:100%;background-color:${theme.light['bg']};|" th:attr="bgcolor=${theme.light['bg']}">
+       th:style="|width:100%;background-color:${theme.light['mail-page']};|" th:attr="bgcolor=${theme.light['mail-page']}">
   <tr>
     <td align="center" style="padding:16px 8px;">
-      <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
-             th:style="|width:100%;max-width:600px;background-color:${theme.light['bg']};font-family:${theme.fontMail};color:${theme.light['text']};|">
+      <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0"
+             th:style="|width:100%;max-width:640px;background-color:${theme.light['mail-page']};font-family:${theme.fontMail};color:${theme.light['ink']};|">
         <tr>
           <td style="padding:0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['paper']};border:2px solid ${theme.light['border']};border-radius:18px;border-collapse:separate;|"
-                   th:attr="bgcolor=${theme.light['paper']}">
+                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px 16px 0 0;|"
+                   th:attr="bgcolor=${theme.light['card']}">
               <tr>
-                <td th:style="|padding:20px 24px;background-color:${theme.light['surface']};border-radius:16px 16px 0 0;color:${theme.light['text']};|"
-                    th:attr="bgcolor=${theme.light['surface']}"><img th:replace="~{mail/fragments/images.html :: logo}"></td>
+                <td th:replace="~{mail/fragments/cards.html :: head(null, '구독 인증을 완료해 주세요', null)}">머리말</td>
               </tr>
               <tr>
-                <td th:style="|padding:24px;background-color:${theme.light['paper']};border-radius:0 0 16px 16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text']};word-break:keep-all;overflow-wrap:break-word;|"
-                    th:attr="bgcolor=${theme.light['paper']}">
-                  <p th:style="|margin:0 0 12px 0;font-size:22px;line-height:1.4;font-weight:bold;color:${theme.light['text']};|">구독 인증을 완료해 주세요</p>
+                <td th:replace="~{mail/fragments/cards.html :: scene('scene-mail-basic', '반가워요')}">땅굴 그림</td>
+              </tr>
+              <tr>
+                <td th:style="|padding:32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|"
+                    th:attr="bgcolor=${theme.light['card']}">
                   <p style="margin:0 0 24px 0;">구독을 신청해 주셔서 고마워요. 아래 버튼을 누르면 구독 확인 페이지가 열려요. 그 페이지에서 "구독 확인" 버튼을 누르면 구독이 완료돼요.</p>
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
                     <tr>
-                      <td th:style="|border-radius:999px;background-color:${theme.light['accent']};|" th:attr="bgcolor=${theme.light['accent']}"><a
+                      <td th:style="|border-radius:12px;background-color:${theme.light['accent']};|" th:attr="bgcolor=${theme.light['accent']}"><a
                           th:href="${verifyUrl}"
-                          th:style="|display:inline-block;padding:12px 24px;font-family:${theme.fontMail};font-size:15px;line-height:1.5;font-weight:bold;color:${theme.light['on-accent']};text-decoration:none;border-radius:999px;|">구독 확인하러 가기</a></td>
+                          th:style="|display:inline-block;padding:13px 24px;font-family:${theme.fontMail};font-size:15px;line-height:1.5;font-weight:bold;color:${theme.light['on-accent']};text-decoration:none;border-radius:12px;|">구독 확인하러 가기</a></td>
                     </tr>
                   </table>
-                  <p th:style="|margin:0 0 4px 0;font-size:13px;line-height:1.7;color:${theme.light['text-muted']};|">버튼이 열리지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.</p>
-                  <p style="margin:0 0 24px 0;font-size:13px;line-height:1.7;word-break:break-all;"><a
-                      th:href="${verifyUrl}" th:style="|color:${theme.light['link']};text-decoration:underline;|"
+                  <p th:style="|margin:0 0 4px 0;font-size:13px;line-height:1.7;color:${theme.light['text-soft']};|">버튼이 열리지 않으면 아래 주소를 브라우저에 붙여 넣어 주세요.</p>
+                  <p style="margin:0;font-size:13px;line-height:1.7;word-break:break-all;"><a
+                      th:href="${verifyUrl}" th:style="|color:${theme.light['ink-link']};text-decoration:underline;|"
                       th:text="${verifyUrl}">https://example.com/subscribe/verify?token=...</a></p>
-                  <p th:style="|margin:0;font-size:13px;line-height:1.7;color:${theme.light['text-muted']};|">링크는 24시간 동안만 쓸 수 있어요. 신청한 적이 없다면 이 메일은 무시해 주세요. 24시간이 지나면 신청 정보는 삭제돼요.</p>
                 </td>
+              </tr>
+              <tr>
+                <td th:style="|padding:24px 6%;background-color:${theme.light['story']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};word-break:keep-all;overflow-wrap:break-word;|"
+                    th:attr="bgcolor=${theme.light['story']}">링크는 24시간 동안만 쓸 수 있어요. 신청한 적이 없다면 이 메일은 무시해 주세요. 24시간이 지나면 신청 정보는 삭제돼요.</td>
               </tr>
             </table>
           </td>
