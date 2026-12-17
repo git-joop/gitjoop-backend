@@ -233,7 +233,7 @@ class RepoPageTest {
     void 이유도_자세한_분석도_없으면_가장_최근_소개_구역이_없다() throws Exception {
         Element main = main("no-body");
         assertThat(main.select(".repo-latest, details")).isEmpty();
-        assertThat(main.text()).doesNotContain("그날 소개 보기 자세한", "왜 주목받나요?");
+        assertThat(main.text()).doesNotContain("자세한 분석", "할 때 쓴 글이라", "왜 주목받나요?");
     }
 
     @Test
@@ -369,6 +369,13 @@ class RepoPageTest {
                         samples.repoPage(scenario).hasAbout()
                                 ? List.of("repo-body__about", "repo-body__info", "repo-body__log", "repo-body__similar")
                                 : List.of("repo-body__info", "repo-body__log", "repo-body__similar"));
+    }
+
+    @Test
+    void 큰_제목은_40em부터_최대_48rem이다() throws Exception {
+        String wide = RenderedCss.minWidth(RenderedCss.publicPage(mvc), "40em");
+        assertThat(RenderedCss.declaration(wide, ".burrow-head .repo-head__title", "max-width"))
+                .isEqualTo("48rem");
     }
 
     @Test
