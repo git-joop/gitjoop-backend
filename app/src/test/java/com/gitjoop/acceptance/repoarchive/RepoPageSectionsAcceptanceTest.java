@@ -11,8 +11,8 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 
 /**
- * 레포 상세 W10 구역 인수 테스트 (TE-017, F-013): 구역 순서(머리 → 주요 기능 → 어떤 레포인가요 → 정보·설명 변경 내역 → 가장 최근
- * 자세한 분석 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·주요 기능·어떤 레포인가요·설명 변경 내역·"설명 고친 날"을
+ * 레포 상세 W10 구역 인수 테스트 (TE-017, F-013): 구역 순서(머리 → 쉽게 설명하면 → 주요 기능 → 어떤 레포인가요 → 왜
+ * 주목받나요? → 레포 정보·설명 변경 내역 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·주요 기능·어떤 레포인가요·설명 변경 내역·"설명 고친 날"을
  * 숨기는 것. 레포 설명은 실제 레포 설명 작업을 가짜 AI 응답으로 돌려 만들고, 토픽은 가짜 GraphQL 레포 정보 갱신으로 받는다.
  */
 class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
@@ -50,13 +50,15 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(sections(page))
-                .containsExactly("주요 기능", "어떤 레포인가요", "정보", "설명 변경 내역", "가장 최근 자세한 분석", "깃줍 소개 기록", "비슷한 레포");
+                .containsExactly("쉽게 설명하면", "주요 기능", "어떤 레포인가요", "왜 주목받나요?", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
         Element main = page.doc().selectFirst("main");
-        assertThat(main.select("h1").text()).isEqualTo("sec/main");
+        assertThat(main.select("h1").text()).isEqualTo("sec/main hook " + DAY_2);
+        assertThat(main.select(".repo-head__name").text()).isEqualTo("sec/main");
         assertThat(main.select("h1, h2").first().tagName()).as("머리(h1)가 맨 위").isEqualTo("h1");
         assertThat(main.select(".repo-about h3").stream().map(Element::text))
                 .containsExactly("무엇을 하나요", "어떻게 동작하나요", "누구에게 맞나요");
-        assertThat(page.doc().selectFirst(".repo-head__summary").text()).isEqualTo("구역을 보는 레포");
+        assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
+                .isEqualTo("구역을 보는 레포");
         assertThat(page.doc().selectFirst(".repo-head__tag").text()).isEqualTo("개발 도구");
         assertThat(hasInfoRow(page, "설명 고친 날")).isTrue();
         assertThat(page.doc().select(".similar-list a").stream().map(a -> a.attr("href")))
@@ -64,7 +66,8 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.doc().select(".intro-log__day").stream().map(a -> a.attr("href")))
                 .as("깃줍 소개 기록 최신순")
                 .containsExactly("/archive/2026-11-21#sec--main", "/archive/2026-11-20#sec--main");
-        assertThat(page.doc().selectFirst("p.detail-day a").text()).isEqualTo("11월 21일 소개 전체 보기 →");
+        assertThat(page.doc().selectFirst(".repo-latest__note").text())
+                .isEqualTo("11월 21일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요. 그날 소개 보기");
     }
 
     @Test
@@ -74,13 +77,13 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page page = open("/repos/bare/repo");
 
         assertThat(page.status()).isEqualTo(200);
-        assertThat(sections(page)).containsExactly("정보", "가장 최근 자세한 분석", "깃줍 소개 기록");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "깃줍 소개 기록");
         assertThat(page.doc().select(".repo-head__tag")).as("분류 없음").isEmpty();
         assertThat(page.doc().select("ul.repo-features, .repo-about, ul.change-list"))
                 .isEmpty();
         assertThat(hasInfoRow(page, "설명 고친 날")).isFalse();
         assertThat(hasInfoRow(page, "처음 소개")).isTrue();
-        assertThat(page.doc().selectFirst(".repo-head__summary").text())
+        assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
                 .as("한 문장 설명은 최근 전체 소개의 한 줄 소개")
                 .isEqualTo("bare/repo 한 줄 소개 " + DAY_1);
     }

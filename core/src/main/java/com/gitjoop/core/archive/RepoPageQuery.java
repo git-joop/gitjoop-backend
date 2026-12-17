@@ -19,10 +19,8 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroLogView;
-import com.gitjoop.core.view.LatestDetailView;
 import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.ParagraphView;
-import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
 import com.gitjoop.core.view.RepoInfoView;
@@ -106,7 +104,6 @@ public class RepoPageQuery {
                 repo.getOwner(),
                 repo.getName(),
                 "https://github.com/" + repo.getFullName(),
-                DisplayText.tile(repo.getOwner()),
                 images.visible(repoId)
                         .map(i -> new RepoImageView(i.url(), i.width(), i.height(), repo.getFullName() + " 레포 이미지"))
                         .orElse(null),
@@ -119,7 +116,6 @@ public class RepoPageQuery {
                 current == null ? null : description(current),
                 info(repo, lastEntry, language, intros.getLast(), current),
                 current == null ? List.of() : changes(versions),
-                latestFull == null || latest == null ? null : latestDetail(latestFull, latest),
                 latest,
                 intros.stream().map(i -> log(i, anchorId)).toList(),
                 similar(repoId, current, repo.getTopics(), language)));
@@ -186,21 +182,7 @@ public class RepoPageQuery {
         return new LatestIntroView(
                 assembler.card(row, date),
                 day + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개할 때 쓴 글이라 지금과 다를 수 있어요.",
-                dayUrl(date, anchorId),
-                day + " 소개 전체 보기 →");
-    }
-
-    private static @Nullable LatestDetailView latestDetail(Introduction intro, LatestIntroView latest) {
-        RepoCardView card = latest.card();
-        if (!card.hasDetail()) {
-            return null;
-        }
-        LocalDate date = intro.getRun().getRunDate();
-        return new LatestDetailView(
-                DisplayText.fullDateLabel(date) + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개",
-                latest.dayUrl(),
-                latest.dayLinkLabel(),
-                card);
+                dayUrl(date, anchorId));
     }
 
     private static IntroLogView log(Introduction intro, String anchorId) {

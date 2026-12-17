@@ -119,10 +119,10 @@ class ViewContractTest {
                                 + "boolean latest, String headline, String countLabel, boolean hasNew"),
                 Arguments.of(
                         RepoPageView.class,
-                        "String fullName, String owner, String name, String githubUrl, TileView tile, "
+                        "String fullName, String owner, String name, String githubUrl, "
                                 + "RepoImageView image, String headline, String summary, String language, String languageTone, String categoryLabel, "
                                 + "List<String> topics, RepoDescriptionView description, RepoInfoView info, "
-                                + "List<DescriptionChangeView> changes, LatestDetailView latestDetail, LatestIntroView latest, "
+                                + "List<DescriptionChangeView> changes, LatestIntroView latest, "
                                 + "List<IntroLogView> log, List<SimilarRepoView> similar"),
                 Arguments.of(
                         HomePreviewView.class,
@@ -144,11 +144,7 @@ class ViewContractTest {
                         "String starsLabel, String starsAsOfLabel, String language, String licenseLabel, "
                                 + "String firstIntroLabel, String descriptionDateLabel"),
                 Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
-                Arguments.of(
-                        LatestDetailView.class,
-                        "String headingNote, String dayUrl, String dayLinkLabel, RepoCardView card"),
-                Arguments.of(
-                        LatestIntroView.class, "RepoCardView card, String dayNote, String dayUrl, String dayLinkLabel"),
+                Arguments.of(LatestIntroView.class, "RepoCardView card, String dayNote, String dayUrl"),
                 Arguments.of(
                         IntroLogView.class,
                         "String dateLabel, String rankLabel, MoleFace face, String line, boolean shortOnly, "

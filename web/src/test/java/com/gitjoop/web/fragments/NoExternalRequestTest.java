@@ -72,7 +72,11 @@ class NoExternalRequestTest {
     }
 
     @ParameterizedTest(name = "{0}: {1}")
-    @CsvSource({"pages/repo-archive.html, archive.js", "pages/archive-detail.html, detail.js"})
+    @CsvSource({
+        "pages/repo-archive.html, archive.js",
+        "pages/archive-detail.html, detail.js",
+        "pages/repo.html, detail.js"
+    })
     void 표의_짝은_통과한다(String path, String file) {
         assertThat(ScriptTable.violations(path, "<body><script th:src=\"@{/js/" + file + "}\" defer></script></body>"))
                 .isEmpty();

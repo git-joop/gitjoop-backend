@@ -243,7 +243,7 @@ class ArchiveControllerTest {
                                 "meta",
                                 new PageMeta(
                                         repo.fullName() + " · 깃줍",
-                                        repo.latestDetail().card().oneLiner(),
+                                        repo.latest().card().oneLiner(),
                                         false)));
     }
 
@@ -267,7 +267,6 @@ class ArchiveControllerTest {
                 "vercel",
                 "next.js",
                 "https://github.com/vercel/next.js",
-                sample.tile(),
                 null,
                 null,
                 null,
@@ -278,7 +277,6 @@ class ArchiveControllerTest {
                 null,
                 sample.info(),
                 List.of(),
-                null,
                 null,
                 sample.log(),
                 List.of());

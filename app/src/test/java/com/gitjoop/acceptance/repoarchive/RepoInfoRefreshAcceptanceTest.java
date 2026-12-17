@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * 레포 정보 갱신 인수 테스트 (TE-017, F-050): 관리 실행 {@code POST /admin/repo-info/refresh}(BE-070)로 갱신하면 W10 별 수·기준일이
- * 바뀌고, 레포 이미지가 있으면 W10에 {@code <img>}가 나온다. 관리에서 이미지를 숨기면 공개 이미지 주소는 404이고 W10은 글자 타일로
- * 돌아간다. 운영자 알림은 모든 레포를 받지 못한 날만 간다. GitHub GraphQL·이미지 호스트는 가짜이고 실제 클라이언트 빈은 없다.
+ * 바뀌고, 레포 이미지가 있으면 W10에 {@code <img>}가 나온다. 관리에서 이미지를 숨기면 공개 이미지 주소는 404이고 W10 머리에는
+ * 그림도 글자 타일도 없다. 운영자 알림은 모든 레포를 받지 못한 날만 간다. GitHub GraphQL·이미지 호스트는 가짜이고 실제 클라이언트 빈은 없다.
  */
 class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
@@ -102,7 +102,7 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(img.attr("alt")).isEqualTo(REPO + " 레포 이미지");
         assertThat(img.attr("width")).isEqualTo("1280");
         assertThat(img.attr("height")).isEqualTo("640");
-        assertThat(page.doc().select("main .tile--head"))
+        assertThat(page.doc().select("main .repo-head .tile"))
                 .as("이미지가 있으면 글자 타일이 없다")
                 .isEmpty();
 
@@ -117,7 +117,7 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    void F050_관리에서_이미지를_숨기면_공개_이미지_주소는_404이고_W10은_글자_타일이다() throws Exception {
+    void F050_관리에서_이미지를_숨기면_공개_이미지_주소는_404이고_W10_머리에_그림도_글자_타일도_없다() throws Exception {
         publishDay(LocalDate.of(2026, 11, 20), REPO);
         repoInfo.givenRepo(REPO, FakeRepoInfoClient.Response.of(REPO).withImage(IMAGE_URL));
         repoImages.givenImage(IMAGE_URL, 1280, 640);
@@ -131,9 +131,7 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(open(src).status()).as("숨긴 이미지의 공개 주소").isEqualTo(404);
         Page hidden = open("/repos/" + REPO);
         assertThat(hidden.doc().select("main img.repo-image")).isEmpty();
-        Element tile = hidden.doc().selectFirst("main .tile--head");
-        assertThat(tile).as("글자 타일로 돌아간다").isNotNull();
-        assertThat(tile.text()).isEqualTo("S");
+        assertThat(hidden.doc().select("main .repo-head .tile")).as("글자 타일도 없다").isEmpty();
 
         postOnAdminPort("/admin/repos/" + REPO + "/image", "hidden", "false");
         assertThat(open("/repos/" + REPO).doc().select("main img.repo-image"))

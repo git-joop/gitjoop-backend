@@ -39,8 +39,8 @@ class RepoPageSamplesTest {
         assertThat(v.description().flow()).isNotEmpty();
         assertThat(v.categoryLabel()).isNotNull();
         assertThat(v.changes()).extracting(DescriptionChangeView::text).containsExactly(FIRST_WRITTEN);
-        assertThat(v.latestDetail()).isNotNull();
-        assertThat(v.latestDetail().card().detailView()).isNotNull();
+        assertThat(v.latest()).isNotNull();
+        assertThat(v.latest().card().detailView()).isNotNull();
         assertThat(v.log()).extracting(IntroLogView::shortOnly).contains(true, false);
     }
 
@@ -52,7 +52,7 @@ class RepoPageSamplesTest {
         assertThat(v.categoryLabel()).isNull();
         assertThat(v.changes()).isEmpty();
         assertThat(v.info().descriptionDateLabel()).isNull();
-        assertThat(v.summary()).isEqualTo(v.latestDetail().card().oneLiner());
+        assertThat(v.summary()).isEqualTo(v.latest().card().oneLiner());
     }
 
     @Test
@@ -61,14 +61,13 @@ class RepoPageSamplesTest {
 
         assertThat(v.image()).isNull();
         assertThat(v.description()).isNotNull();
-        assertThat(v.tile().letter()).isEqualTo("A");
     }
 
     @Test
     void repo_short_only는_전체_소개가_없다() {
         RepoPageView v = samples.repoPage("repo-short-only");
 
-        assertThat(v.latestDetail()).isNull();
+        assertThat(v.latest()).isNull();
         assertThat(v.summary()).isNull();
         assertThat(v.description()).isNull();
         assertThat(v.log()).allSatisfy(l -> assertThat(l.shortOnly()).isTrue());

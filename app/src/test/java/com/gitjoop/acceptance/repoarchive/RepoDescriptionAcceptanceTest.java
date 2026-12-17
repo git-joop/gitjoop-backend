@@ -56,7 +56,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .as("since 앞에만 소개된 레포는 AI에 묻지 않는다")
                 .isZero();
         Page created = open("/repos/new/one");
-        assertThat(created.doc().selectFirst(".repo-head__summary").text()).isEqualTo("새 레포를 한 문장으로");
+        assertThat(summary(created)).isEqualTo("새 레포를 한 문장으로");
         assertThat(created.doc().selectFirst(".repo-head__tag").text()).isEqualTo("개발 도구");
         assertThat(created.doc().select("ul.repo-features li").stream().map(Element::text))
                 .containsExactly("빠른 검사", "자동 고침", "설정 없음");
@@ -89,7 +89,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .as("고쳐 쓰기 요청에 바뀐 부분이 들어 있다")
                 .contains("고쳐 써", "Now exports PDF to EPUB");
         Page page = open("/repos/" + repo);
-        assertThat(page.doc().selectFirst(".repo-head__summary").text()).isEqualTo("PDF와 EPUB을 다루는 도구");
+        assertThat(summary(page)).isEqualTo("PDF와 EPUB을 다루는 도구");
         assertThat(changes(page))
                 .containsExactly("2026년 11월 21일 EPUB 내보내기가 추가됐어요", "2026년 11월 20일 깃줍이 이 레포 설명을 처음 썼어요.");
         assertThat(page.mainText()).contains("설명 고친 날 2026년 11월 21일");
@@ -120,7 +120,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
         givenDescription(repo, Description.of("공백 레포", DescriptionCategory.OTHER));
         assertThat(runOn(DAY_1, DAY_1).created()).isEqualTo(1);
         Page before = open("/repos/" + repo);
-        String summaryBefore = before.doc().selectFirst(".repo-head__summary").text();
+        String summaryBefore = summary(before);
         List<String> changesBefore = changes(before);
 
         long day2 = publishDay(DAY_2, repo).runId();
@@ -141,10 +141,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .as("판단 프롬프트 AI 요청이 없다")
                 .isZero();
         Page after = open("/repos/" + repo);
-        assertThat(after.doc().selectFirst(".repo-head__summary").text())
-                .as("한 문장 설명 그대로")
-                .isEqualTo(summaryBefore)
-                .isEqualTo("공백 레포");
+        assertThat(summary(after)).as("한 문장 설명 그대로").isEqualTo(summaryBefore).isEqualTo("공백 레포");
         assertThat(changes(after)).as("설명 변경 내역 그대로").isEqualTo(changesBefore);
     }
 
@@ -174,7 +171,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(next.created()).as("다음 날 다시 시도해 만든다").isEqualTo(1);
         Page page = open("/repos/cost/second");
-        assertThat(page.doc().selectFirst(".repo-head__summary").text()).isEqualTo("미뤄진 레포");
+        assertThat(summary(page)).isEqualTo("미뤄진 레포");
         assertThat(changes(page)).containsExactly("2026년 11월 21일 깃줍이 이 레포 설명을 처음 썼어요.");
     }
 
@@ -196,5 +193,10 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.sectionTitles()).doesNotContain("주요 기능", "어떤 레포인가요", "설명 변경 내역");
         assertThat(jdbc.queryForObject("select count(*) from repo_description", Long.class))
                 .isZero();
+    }
+
+    /** 한 문장 설명. 전체 소개가 있는 레포는 화면의 큰 제목이 hook이라 메타 설명에서 찾는다(FE-036). */
+    private static String summary(Page page) {
+        return page.doc().selectFirst("meta[name=description]").attr("content");
     }
 }

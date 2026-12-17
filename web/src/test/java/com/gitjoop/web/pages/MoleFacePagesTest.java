@@ -127,16 +127,16 @@ class MoleFacePagesTest {
         var log = new RepoPageSamples("https://gitjoop.test")
                 .repoPage(path.substring(w10.length()))
                 .log();
-        Elements faces = render(path).select("main img:not(.repo-image)");
+        Elements faces = render(path).select("main img:not(.repo-image, .scene__img)");
         assertThat(faces).hasSize(log.size());
         for (int i = 0; i < faces.size(); i++) {
             Element img = faces.get(i);
             assertThat(img.attr("src"))
                     .isEqualTo("/brand/svg/" + log.get(i).face().file() + ".svg");
             assertThat(img.attr("alt")).isEqualTo(log.get(i).face().alt());
-            assertThat(img.attr("width")).isEqualTo("44");
-            assertThat(img.attr("height")).isEqualTo("44");
-            assertThat(img.parent().hasClass("mascot--small")).isTrue();
+            assertThat(img.attr("width")).isEqualTo("60");
+            assertThat(img.attr("height")).isEqualTo("60");
+            assertThat(img.parent().hasClass("seat")).isTrue();
             assertThat(img.parent().parent().hasClass("intro-log__row")).isTrue();
         }
     }

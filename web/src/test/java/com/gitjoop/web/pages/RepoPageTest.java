@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroLogView;
+import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.web.WebSliceTest;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Stream;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
@@ -23,7 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-018 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §5.3)를 RepoPageSamples 다섯 시나리오로 그린다. */
+/** FE-018·FE-036 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 다섯 시나리오로 그린다. */
 @WebSliceTest
 class RepoPageTest {
 
@@ -51,7 +53,7 @@ class RepoPageTest {
     }
 
     static List<String> sectionTitles(Element main) {
-        return main.select("h2.section__title").eachText();
+        return main.select("h2").eachText();
     }
 
     @Test
@@ -59,25 +61,30 @@ class RepoPageTest {
         RepoPageView repo = samples.repoPage("repo");
         Element main = main("repo");
         assertThat(sectionTitles(main))
-                .containsExactly(
-                        "주요 기능",
-                        "어떤 레포인가요",
-                        "정보",
-                        "설명 변경 내역",
-                        "가장 최근 자세한 분석 · " + repo.latestDetail().headingNote(),
-                        "깃줍 소개 기록",
-                        "비슷한 레포");
+                .containsExactly("쉽게 설명하면", "주요 기능", "어떤 레포인가요", "왜 주목받나요?", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
         assertThat(main.select("section.repo-about > h3").eachText())
                 .containsExactly("무엇을 하나요", "어떻게 동작하나요", "누구에게 맞나요");
-        Element head = main.selectFirst("section.repo-head");
-        assertThat(head.child(0).text()).isEqualTo("← 레포 아카이브");
+        Element head = main.selectFirst("section.repo-head > .wrap");
+        assertThat(head.children())
+                .extracting(e -> e.classNames().iterator().next())
+                .containsExactly(
+                        "repo-head__back", "repo-image", "repo-head__name", "repo-head__title", "repo-head__actions");
+        assertThat(head.child(0).text()).isEqualTo("레포 아카이브로");
         assertThat(head.selectFirst("a").attr("href")).isEqualTo("/archive");
-        assertThat(head.selectFirst("h1").text()).isEqualTo(repo.fullName());
-        assertThat(head.selectFirst(".repo-head__summary").text()).isEqualTo(repo.summary());
+        assertThat(head.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
+        assertThat(head.select(".repo-head__name b").text()).isEqualTo(repo.name());
+        assertThat(main.select("h1").eachText()).containsExactly(repo.headline());
+        assertThat(repo.headline()).isEqualTo(repo.latest().card().hook());
         assertThat(head.select(".repo-head__meta > span").eachText())
-                .containsExactly(repo.language(), repo.categoryLabel(), "#linter #javascript #typescript");
+                .containsExactly(
+                        repo.language(),
+                        "스타 " + repo.info().starsLabel(),
+                        repo.categoryLabel(),
+                        "#linter #javascript #typescript");
+        assertThat(head.select(".lang-dot.lang-dot--" + repo.languageTone() + "[aria-hidden=true]"))
+                .hasSize(1);
         Element github = head.selectFirst("a.button");
-        assertThat(github.text()).isEqualTo("GitHub에서 보기 ↗");
+        assertThat(github.text()).isEqualTo("GitHub에서 보기");
         assertThat(github.attr("href")).isEqualTo(repo.githubUrl());
         assertThat(main.select("ul.repo-features > li").eachText())
                 .containsExactlyElementsOf(repo.description().features());
@@ -132,63 +139,108 @@ class RepoPageTest {
     void 레포_설명이_없으면_주요_기능_어떤_레포인가요_변경_내역_분류_설명_고친_날이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-no-description");
         Element main = main("repo-no-description");
-        assertThat(sectionTitles(main))
-                .containsExactly("정보", "가장 최근 자세한 분석 · " + repo.latestDetail().headingNote(), "깃줍 소개 기록", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "깃줍 소개 기록", "비슷한 레포");
         assertThat(main.text()).doesNotContain("주요 기능", "어떤 레포인가요", "설명 변경 내역", "설명 고친 날", "개발 도구");
         assertThat(main.select(".repo-head__tag, ul.repo-features, section.repo-about, ul.change-list"))
                 .isEmpty();
-        assertThat(main.selectFirst(".repo-head__summary").text()).isEqualTo(repo.summary());
+        assertThat(main.select("h1").text()).isEqualTo(repo.headline());
     }
 
     @Test
-    void 공개된_전체_소개가_없으면_가장_최근_자세한_분석_구역과_한_문장이_없다() throws Exception {
+    void 전체_소개도_레포_설명도_없으면_이름이_h1_하나이고_설명_구역과_펼치기가_없다() throws Exception {
+        RepoPageView repo = samples.repoPage("repo-short-only");
         Element main = main("repo-short-only");
-        assertThat(sectionTitles(main)).containsExactly("정보", "깃줍 소개 기록", "비슷한 레포");
-        assertThat(main.text()).doesNotContain("가장 최근 자세한 분석", "그날 쓴 분석 펼치기");
-        assertThat(main.select("details, .repo-head__summary")).isEmpty();
+        assertThat(sectionTitles(main)).containsExactly("레포 정보", "깃줍 소개 기록", "비슷한 레포");
+        assertThat(main.text()).doesNotContain("가장 최근 자세한 분석", "그날 쓴 분석 펼치기", "자세한 분석 펼치기");
+        assertThat(main.select("details, .repo-head__name, .repo-latest, .repo-body__about"))
+                .isEmpty();
+        assertThat(main.select("h1").eachText()).containsExactly(repo.fullName());
+        assertThat(main.selectFirst("section.repo-head").text()).containsOnlyOnce(repo.fullName());
     }
 
     @Test
-    void 가장_최근_자세한_분석은_접힌_details이고_자세한_분석_부분만_그린다() throws Exception {
+    void 전체_소개가_없고_레포_설명만_있으면_한_문장_설명이_h1이고_쉬운_설명이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo");
-        var latest = repo.latestDetail();
-        Element section = main("repo").selectFirst("section.repo-latest");
-        Element details = section.selectFirst("> details.intro-detail");
+        Element main = main("description-only");
+        assertThat(main.select("h1").eachText()).containsExactly(repo.summary());
+        assertThat(main.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
+        assertThat(sectionTitles(main)).containsExactly("주요 기능", "어떤 레포인가요", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+    }
+
+    @Test
+    void 쉬운_설명은_details_밖에_문단마다_p다() throws Exception {
+        List<String> paragraphs = samples.repoPage("repo").latest().card().easyParagraphs();
+        Element easy = main("repo").selectFirst("section.intro-easy");
+        assertThat(paragraphs).hasSizeGreaterThan(1);
+        assertThat(easy.select("> p").eachText()).containsExactlyElementsOf(paragraphs);
+        assertThat(easy.closest("details")).isNull();
+    }
+
+    @Test
+    void 가장_최근_소개는_이유_상자_안내와_링크_접힌_자세한_분석_순서다() throws Exception {
+        LatestIntroView latest = samples.repoPage("repo").latest();
+        Element section = main("repo").selectFirst("section.repo-latest[aria-label=가장 최근 소개]");
+        assertThat(section.children())
+                .extracting(e -> e.classNames().iterator().next())
+                .containsExactly("intro-reason", "repo-latest__note", "intro-detail");
+        Element reason = section.child(0);
+        assertThat(reason.select("> h2").text()).isEqualTo("왜 주목받나요?");
+        assertThat(reason.select("> p").eachText())
+                .containsExactly(latest.card().reason(), "근거: " + latest.card().evidenceText());
+        Element note = section.child(1);
+        assertThat(note.text()).isEqualTo(latest.dayNote() + " 그날 소개 보기");
+        assertThat(note.closest("details")).isNull();
+        assertThat(note.select("a").attr("href"))
+                .isEqualTo(latest.dayUrl())
+                .matches("/archive/\\d{4}-\\d{2}-\\d{2}#.+");
+        Element details = section.child(2);
         assertThat(details.hasAttr("open")).isFalse();
-        Element summary = details.selectFirst("> summary");
-        assertThat(summary.ownText()).isEqualTo("그날 쓴 분석 펼치기");
-        assertThat(summary.selectFirst(".intro-detail__note").text()).isEqualTo("그날 기준이라 지금과 다를 수 있어요");
-        Element day = details.selectFirst("> p.detail-day > a");
-        assertThat(day.text()).isEqualTo(latest.dayLinkLabel()).isEqualTo("11월 25일 소개 전체 보기 →");
-        assertThat(day.attr("href")).isEqualTo(latest.dayUrl()).matches("/archive/\\d{4}-\\d{2}-\\d{2}#.+");
-        assertThat(main("repo").text()).doesNotContain("날짜별 소개에서");
+        assertThat(details.select("> summary .intro-detail__open").text()).isEqualTo("자세한 분석 펼치기");
+        assertThat(details.select("> summary .intro-detail__close").text()).isEqualTo("자세한 분석 접기");
+        assertThat(details.select("> p.detail-end > a[data-detail-close]").text())
+                .isEqualTo("접기");
         assertThat(details.select("nav.detail-toc")).hasSize(1);
         assertThat(details.select("section.detail-section"))
                 .hasSize(latest.card().detailView().sections().size());
+        assertThat(main("repo").text()).doesNotContain("날짜별 소개에서", "가장 최근 자세한 분석", "그날 쓴 분석 펼치기");
         assertThat(section.text())
-                .doesNotContain(
-                        "쉽게 설명하면",
-                        "왜 주목받나요?",
-                        latest.card().hook(),
-                        latest.card().oneLiner(),
-                        latest.card().easyExplanation());
+                .doesNotContain("쉽게 설명하면", latest.card().hook(), latest.card().oneLiner());
+        assertThat(latest.card().easyParagraphs())
+                .isNotEmpty()
+                .allSatisfy(p -> assertThat(section.text()).doesNotContain(p));
     }
 
     @Test
-    void 줄글_자세한_분석이면_상자_안에_pre_line_하나만_있고_목차_소제목이_없다() throws Exception {
-        var latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
-                .latestDetail();
-        Element details = main("prose-detail").selectFirst("section.repo-latest details");
+    void 이유가_없는_줄글_분석이면_상자_없이_안내와_줄글_펼치기만_있다() throws Exception {
+        LatestIntroView latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
+                .latest();
+        Element section = main("prose-detail").selectFirst("section.repo-latest");
+        assertThat(latest.card().reason()).isNull();
+        assertThat(section.children())
+                .extracting(e -> e.classNames().iterator().next())
+                .containsExactly("repo-latest__note", "intro-detail");
         assertThat(latest.card().detailView()).isNull();
-        Element body = details.selectFirst(".detail-body");
+        Element body = section.selectFirst("details .detail-body");
         assertThat(body.select("p.pre-line")).hasSize(1);
         assertThat(body.selectFirst("p.pre-line").wholeText())
                 .isEqualTo(latest.card().detail());
-        assertThat(details.select("nav.detail-toc, section.detail-section, figure.detail-flow"))
+        assertThat(section.select("nav.detail-toc, section.detail-section, figure.detail-flow"))
                 .isEmpty();
-        Element day = details.selectFirst("p.detail-day > a");
-        assertThat(day.text()).isEqualTo(latest.dayLinkLabel());
-        assertThat(day.attr("href")).isEqualTo(latest.dayUrl());
+        assertThat(section.select(".repo-latest__note a").attr("href")).isEqualTo(latest.dayUrl());
+    }
+
+    @Test
+    void 이유도_자세한_분석도_없으면_가장_최근_소개_구역이_없다() throws Exception {
+        Element main = main("no-body");
+        assertThat(main.select(".repo-latest, details")).isEmpty();
+        assertThat(main.text()).doesNotContain("자세한 분석", "할 때 쓴 글이라", "왜 주목받나요?");
+    }
+
+    @Test
+    void 비슷한_레포가_0개면_그_카드만_없다() throws Exception {
+        Element main = main("no-similar");
+        assertThat(main.select(".repo-body__similar, .similar-list")).isEmpty();
+        assertThat(sectionTitles(main)).contains("레포 정보", "깃줍 소개 기록").doesNotContain("비슷한 레포");
     }
 
     @Test
@@ -204,6 +256,11 @@ class RepoPageTest {
         assertThat(main("repo-no-description").select("section.repo-head p.repo-head__meta"))
                 .as("언어·토픽만")
                 .hasSize(1);
+    }
+
+    @Test
+    void 언어가_없으면_언어_점도_없다() throws Exception {
+        assertThat(main("topics-only").select(".lang-dot")).isEmpty();
     }
 
     @Test
@@ -223,15 +280,9 @@ class RepoPageTest {
     }
 
     @Test
-    void 이미지가_없으면_머리에_꾸밈_타일이_있다() throws Exception {
-        RepoPageView repo = samples.repoPage("repo-no-image");
-        Element main = main("repo-no-image");
-        assertThat(main.select("img.repo-image")).isEmpty();
-        Element tile = main.selectFirst("section.repo-head .tile.tile--head");
-        assertThat(tile).isNotNull();
-        assertThat(tile.attr("aria-hidden")).isEqualTo("true");
-        assertThat(tile.text()).isEqualTo(repo.tile().letter());
-        assertThat(tile.hasClass("tile--" + repo.tile().tone())).isTrue();
+    void 이미지가_없으면_머리에_아무_그림도_타일도_없다() throws Exception {
+        assertThat(main("repo-no-image").select("section.repo-head img, section.repo-head .tile"))
+                .isEmpty();
     }
 
     @Test
@@ -254,16 +305,20 @@ class RepoPageTest {
         for (int i = 0; i < rows.size(); i++) {
             IntroLogView entry = repo.log().get(i);
             Element row = rows.get(i);
-            Element face = row.selectFirst("> .mascot.mascot--small > img");
+            Element face = row.selectFirst("> .seat > img");
             assertThat(face.attr("src")).isEqualTo("/brand/svg/" + entry.face().file() + ".svg");
             assertThat(face.attr("alt")).isEqualTo(entry.face().alt());
-            assertThat(face.attr("width")).isEqualTo("44");
+            assertThat(face.parent().hasClass("seat--lead"))
+                    .isEqualTo(entry.rankLabel().equals("1위"));
+            assertThat(row.selectFirst(".rank-chip").hasClass("rank-chip--lead"))
+                    .isEqualTo(entry.rankLabel().equals("1위"));
+            assertThat(face.attr("width")).isEqualTo("60");
             assertThat(row.selectFirst(".intro-log__date").text()).isEqualTo(entry.dateLabel());
             assertThat(row.selectFirst(".intro-log__rank").text()).isEqualTo(entry.rankLabel());
             String line = entry.shortOnly() ? "짧은 소개만 보낸 날" : entry.line();
             assertThat(row.selectFirst(".intro-log__line").text()).isEqualTo(line);
             Element day = row.selectFirst("a.intro-log__day");
-            assertThat(day.text()).isEqualTo("그날 소개 →");
+            assertThat(day.text()).isEqualTo("그날 소개 보기");
             assertThat(day.attr("href")).isEqualTo(entry.dayUrl());
         }
         assertThat(rows.select(".intro-log__line.muted").eachText()).containsOnly("짧은 소개만 보낸 날");
@@ -282,6 +337,8 @@ class RepoPageTest {
                         repo.similar().stream().map(SimilarRepoView::pageUrl).toList());
         for (Element a : links) {
             assertThat(a.selectFirst(".tile.tile--small").attr("aria-hidden")).isEqualTo("true");
+            assertThat(a.selectFirst(".tile").classNames()).containsExactly("tile", "tile--small");
+            assertThat(a.attr("href")).endsWith("/" + a.select("b").text());
         }
     }
 
@@ -293,6 +350,53 @@ class RepoPageTest {
         assertThat(main.text()).doesNotContain("생긴 지", "소개 횟수", "번 소개", "회 소개");
         // BE-081: 다시 돌아온 소개 날의 기록 한 줄(돌아온 안내 "N번째로 탑10에 돌아왔어요.")만 빼고 횟수 글자가 없다
         assertThat(main.text()).doesNotContainPattern("[0-9]+번(?!째로 탑10에 돌아왔어요)");
-        assertThat(Jsoup.parse(html).select("script")).isEmpty();
+        assertThat(Jsoup.parse(html).select("script").eachAttr("src")).containsExactly("/js/detail.js");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scenarios")
+    void 땅굴_머리_띠와_땅_띠가_있고_h1은_하나이며_링크_글에_화살표가_없다(String scenario) throws Exception {
+        Document doc = Jsoup.parse(html(scenario));
+        assertThat(doc.body().classNames()).containsExactly("burrow", "burrow--read");
+        assertThat(doc.select("main h1")).hasSize(1);
+        assertThat(doc.selectFirst("main > .burrow-head").nextElementSibling().hasClass("scene--strip"))
+                .isTrue();
+        assertThat(doc.select("a").eachText())
+                .allSatisfy(text -> assertThat(text).doesNotContain("→", "←", "↗"));
+        assertThat(doc.select(".repo-body > *"))
+                .extracting(e -> e.className().replaceAll(".*(repo-body__\\w+).*", "$1"))
+                .containsExactlyElementsOf(
+                        samples.repoPage(scenario).hasAbout()
+                                ? List.of("repo-body__about", "repo-body__info", "repo-body__log", "repo-body__similar")
+                                : List.of("repo-body__info", "repo-body__log", "repo-body__similar"));
+    }
+
+    @Test
+    void 큰_제목은_40em부터_최대_48rem이다() throws Exception {
+        String wide = RenderedCss.minWidth(RenderedCss.publicPage(mvc), "40em");
+        assertThat(RenderedCss.declaration(wide, ".burrow-head .repo-head__title", "max-width"))
+                .isEqualTo("48rem");
+    }
+
+    @Test
+    void 넓은_화면_두_칸은_60em부터이고_가운데_줄이_1fr이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.declaration(css, ".repo-body", "padding-bottom")).isEqualTo("var(--space-7)");
+        assertThat(css)
+                .as("땅 띠 아래 간격은 공통 규칙(.burrow-head + .scene--strip)만 쓴다")
+                .doesNotContainPattern("\\.repo-body \\{[^}]*padding(-block|-top)?:");
+        String wide = css.substring(css.lastIndexOf("@media (min-width: 60em)"));
+        assertThat(wide)
+                .containsPattern("\\.repo-body \\{\\s*grid-template-columns: minmax\\(0, 1fr\\) 21\\.25rem;\\s*"
+                        + "grid-template-rows: auto 1fr auto;[^}]*gap: 2\\.5rem 72px;")
+                .containsPattern(
+                        "\\.repo-body__similar \\{\\s*grid-column: 2;\\s*grid-row: 2 / span 2;\\s*align-self: start;");
+        assertThat(wide)
+                .as("설명 덩어리가 없으면 소개 기록이 왼쪽 칸 맨 위")
+                .containsPattern("\\.repo-body__info:first-child ~ \\.repo-body__log \\{\\s*grid-row: 1 / span 3;");
+        assertThat(RenderedCss.declaration(css, ".info-list__row", "grid-template-columns"))
+                .isEqualTo("6rem minmax(0, 1fr)");
+        assertThat(RenderedCss.rule(css, ".info-list dd")).doesNotContain("font-weight", "text-align");
+        assertThat(RenderedCss.declaration(css, ".repo-about h3", "font-size")).isEqualTo("1.1875rem");
     }
 }

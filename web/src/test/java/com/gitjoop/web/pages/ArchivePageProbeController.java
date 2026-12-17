@@ -15,7 +15,7 @@ import com.gitjoop.core.view.HomeRepoView;
 import com.gitjoop.core.view.HomeSampleView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
-import com.gitjoop.core.view.LatestDetailView;
+import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.ParagraphView;
@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  *
  * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
  * 새 형식·이전 줄글·없음 카드, FE-007), home {@code returned}·{@code no-reason}·{@code no-values}(FE-038), repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
- * 없음)·{@code topics-only}(토픽만, FE-026).
+ * 없음)·{@code topics-only}(토픽만, FE-026)·{@code no-body}(이유도 자세한 분석도 없음)·{@code no-similar}·{@code description-only}(FE-036).
  */
 @Controller
 class ArchivePageProbeController {
@@ -177,6 +177,10 @@ class ArchivePageProbeController {
         return switch (scenario) {
             case "prose-detail" -> proseDetailRepo(base);
             case "no-meta" -> withHead(base, withoutInfo(base.info()), null, null, List.of());
+            case "no-body" ->
+                withLatest(base, new LatestIntroView(noDetailCard(), "안내", "/archive/2026-11-25#no--detail"));
+            case "no-similar" -> withoutSimilar(base);
+            case "description-only" -> withoutLatest(base);
             case "topics-only" -> withHead(base, base.info(), null, null, List.of("linter"));
             default -> repoPages.repoPage(scenario);
         };
@@ -184,8 +188,8 @@ class ArchivePageProbeController {
 
     /** FE-026: 가장 최근 자세한 분석 카드가 줄글({@code detailView == null}, {@code detail}만 있음)인 W10. */
     static RepoPageView proseDetailRepo(RepoPageView base) {
-        LatestDetailView l = Objects.requireNonNull(base.latestDetail());
-        return withLatest(base, new LatestDetailView(l.headingNote(), l.dayUrl(), l.dayLinkLabel(), proseCard()));
+        LatestIntroView l = Objects.requireNonNull(base.latest());
+        return withLatest(base, new LatestIntroView(proseCard(), l.dayNote(), l.dayUrl()));
     }
 
     static RepoPageView withHead(
@@ -199,7 +203,6 @@ class ArchivePageProbeController {
                 r.owner(),
                 r.name(),
                 r.githubUrl(),
-                r.tile(),
                 r.image(),
                 r.headline(),
                 r.summary(),
@@ -210,7 +213,6 @@ class ArchivePageProbeController {
                 r.description(),
                 info,
                 r.changes(),
-                r.latestDetail(),
                 r.latest(),
                 r.log(),
                 r.similar());
@@ -221,13 +223,56 @@ class ArchivePageProbeController {
         return new RepoInfoView(null, null, null, null, i.firstIntroLabel(), i.descriptionDateLabel());
     }
 
-    private static RepoPageView withLatest(RepoPageView r, LatestDetailView latest) {
+    /** FE-036: 비슷한 레포가 0개인 W10. */
+    static RepoPageView withoutSimilar(RepoPageView r) {
         return new RepoPageView(
                 r.fullName(),
                 r.owner(),
                 r.name(),
                 r.githubUrl(),
-                r.tile(),
+                r.image(),
+                r.headline(),
+                r.summary(),
+                r.language(),
+                r.languageTone(),
+                r.categoryLabel(),
+                r.topics(),
+                r.description(),
+                r.info(),
+                r.changes(),
+                r.latest(),
+                r.log(),
+                List.of());
+    }
+
+    /** FE-036: 전체 소개 없이 레포 설명만 있는 W10. 큰 제목이 한 문장 설명이다. */
+    static RepoPageView withoutLatest(RepoPageView r) {
+        return new RepoPageView(
+                r.fullName(),
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
+                r.image(),
+                r.summary(),
+                r.summary(),
+                r.language(),
+                r.languageTone(),
+                r.categoryLabel(),
+                r.topics(),
+                r.description(),
+                r.info(),
+                r.changes(),
+                null,
+                r.log(),
+                r.similar());
+    }
+
+    private static RepoPageView withLatest(RepoPageView r, LatestIntroView latest) {
+        return new RepoPageView(
+                r.fullName(),
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
                 r.image(),
                 r.headline(),
                 r.summary(),
@@ -239,7 +284,6 @@ class ArchivePageProbeController {
                 r.info(),
                 r.changes(),
                 latest,
-                r.latest(),
                 r.log(),
                 r.similar());
     }

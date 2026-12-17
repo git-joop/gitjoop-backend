@@ -168,7 +168,7 @@ class SampleViewsTest {
 
     @Test
     void 레포의_가장_최근_자세한_분석은_흐름_있는_새_형식이다() {
-        RepoCardView latest = repoPages.repoPage("repo").latestDetail().card();
+        RepoCardView latest = repoPages.repoPage("repo").latest().card();
 
         assertThat(latest).isNotNull();
         assertThat(latest.detail()).isNull();
@@ -228,15 +228,15 @@ class SampleViewsTest {
                 .extracting(IntroLogView::shortOnly)
                 .containsOnly(true, false);
         assertThat(archives.archive("empty").items()).isEmpty();
-        assertThat(repoPages.repoPage("repo").latestDetail().card().kind()).isEqualTo(CardKind.FULL);
-        assertThat(repoPages.repoPage("repo").latestDetail().card().face()).isEqualTo(MoleFace.CHEERING);
+        assertThat(repoPages.repoPage("repo").latest().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(repoPages.repoPage("repo").latest().card().face()).isEqualTo(MoleFace.CHEERING);
         assertThat(repoPages.repoPage("repo").log())
                 .extracting(IntroLogView::line)
                 .anySatisfy(line -> assertThat(line).contains("번째로 탑10에 돌아왔어요."));
         assertThat(archives.archive("list").items())
                 .extracting(ArchiveItemView::countLabel)
                 .contains("새 레포 없음");
-        assertThat(repoPages.repoPage("repo-short-only").latestDetail()).isNull();
+        assertThat(repoPages.repoPage("repo-short-only").latest()).isNull();
         assertThat(repoPages.repoPage("repo-short-only").log()).isNotEmpty();
         assertThat(forms.formErrors("blank")).isEmpty();
         assertThat(forms.formErrors("invalid-email")).containsExactly(SubscribeError.INVALID_EMAIL);

@@ -8,7 +8,6 @@ public record RepoPageView(
         String owner,
         String name,
         String githubUrl,
-        TileView tile,
         @Nullable RepoImageView image,
         @Nullable String headline,
         @Nullable String summary,
@@ -19,12 +18,17 @@ public record RepoPageView(
         @Nullable RepoDescriptionView description,
         RepoInfoView info,
         List<DescriptionChangeView> changes,
-        @Nullable LatestDetailView latestDetail,
         @Nullable LatestIntroView latest,
         List<IntroLogView> log,
         List<SimilarRepoView> similar) {
 
     public boolean hasMeta() {
         return info.starsLabel() != null || language != null || categoryLabel != null || !topics.isEmpty();
+    }
+
+    public boolean hasAbout() {
+        return description != null
+                || (latest != null
+                        && (latest.hasBody() || !latest.card().easyParagraphs().isEmpty()));
     }
 }

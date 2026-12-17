@@ -37,6 +37,9 @@ class CardStyleTest {
                 .contains("padding: var(--space-4) 1.25rem;")
                 .doesNotContain("border-left");
         assertThat(rule(".intro-reason > h4")).contains("color: var(--text);", "font-size: 1rem;", "font-weight: 700;");
+        assertThat(rule(".intro-reason__title"))
+                .as("W10은 같은 모양의 h2")
+                .contains("font-family: inherit;", "font-size: 1rem;", "font-weight: 700;");
         assertThat(css()).as("왼쪽 굵은 선 없음").doesNotContainPattern("border-left:\\s*([2-9]|[0-9.]+rem)");
     }
 
@@ -89,7 +92,6 @@ class CardStyleTest {
         String dark = darkBlock(css()).replaceAll("(?m)^    ", "");
         assertThat(RenderedCss.declaration(dark, ".mascot", "background")).isEqualTo("var(--mascot-bg)");
         assertThat(RenderedCss.declaration(dark, ".mascot", "border-radius")).isEqualTo("var(--radius-lg)");
-        assertThat(RenderedCss.declaration(dark, ".mascot--small", "padding")).isEqualTo("var(--space-1)");
         assertThat(RenderedCss.declaration(dark, ".logo-plate", "background")).isEqualTo("var(--mascot-bg)");
         assertThat(RenderedCss.declaration(dark, ".logo-plate", "border-radius"))
                 .isEqualTo("var(--radius-pill)");
