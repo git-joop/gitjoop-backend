@@ -427,9 +427,18 @@ class AdminRepoQueryTest {
                         new AdminRepoVersionView("11/20", "새로 만들기", "변경 2026-11-20", false));
         assertThat(page.calls())
                 .containsExactly(
-                        new AdminRepoCallView("12/2", "관리자 다시 만들기", "실패", null, null, "호출 실패: Read timed out", null),
                         new AdminRepoCallView(
-                                "12/1", "고쳐 쓸지 판단", "성공", "영향 없음: 배지만 바뀜", "$0.01", null, "{\"raw\": true}"));
+                                "12/2", "관리자 다시 만들기", "실패", null, null, null, "호출 실패: Read timed out", null, null),
+                        new AdminRepoCallView(
+                                "12/1",
+                                "고쳐 쓸지 판단",
+                                "성공",
+                                "claude-test",
+                                "영향 없음: 배지만 바뀜",
+                                "$0.01",
+                                null,
+                                null,
+                                "{\"raw\": true}"));
         assertThat(query.archivedFullName("ACME", "turbo")).contains("Acme/Turbo");
     }
 
@@ -490,5 +499,35 @@ class AdminRepoQueryTest {
         assertThat(images.image("a/noimg")).isEmpty();
         assertThat(images.setHidden("a/missing", true)).isEmpty();
         assertThat(images.image("a/missing")).isEmpty();
+    }
+
+    /** BE-107 수용 기준: A7 호출 기록의 다시 요청 행은 모델 뒤에 표시가 붙고, 거절된 행은 거절이 채워진다 (DEC-45). */
+    @Test
+    void A7_호출_기록은_모델과_거절과_다시_요청을_보인다() {
+        Repo repo = archived("acme/refused", TODAY);
+        RepoDescriptionCall refused =
+                call(repo, DescriptionCallKind.REWRITE, LocalDate.of(2026, 12, 1), DescriptionCallStatus.FAILED, "0");
+        refused.recordRefusal("cyber", "보안 공격 방법으로 읽힐 수 있어요");
+        refused.setFailureReason("claude-test 거절(cyber)");
+        RepoDescriptionCall retried =
+                call(repo, DescriptionCallKind.REWRITE, LocalDate.of(2026, 12, 1), DescriptionCallStatus.OK, "0.05");
+        retried.markFallback();
+        RepoDescriptionCall bareRefusal =
+                call(repo, DescriptionCallKind.JUDGE, LocalDate.of(2026, 12, 2), DescriptionCallStatus.FAILED, "0");
+        bareRefusal.recordRefusal(null, " ");
+        RepoDescriptionCall skipped = call(
+                repo, DescriptionCallKind.JUDGE, LocalDate.of(2026, 12, 2), DescriptionCallStatus.SKIPPED_COST, null);
+        skipped.markFallback();
+        em.flush();
+
+        List<AdminRepoCallView> calls =
+                query.repoPage("acme", "refused").orElseThrow().calls();
+
+        assertThat(calls)
+                .extracting(AdminRepoCallView::model)
+                .containsExactly(null, "claude-test", "claude-test (거절 뒤 다시 요청)", "claude-test");
+        assertThat(calls)
+                .extracting(AdminRepoCallView::refusal)
+                .containsExactly(null, "claude-test 거절 · 분류 없음", null, "claude-test 거절 · cyber · 보안 공격 방법으로 읽힐 수 있어요");
     }
 }

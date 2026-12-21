@@ -37,6 +37,8 @@ final class AdminText {
     private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter ANALYZED_AT = DateTimeFormatter.ofPattern("M/d HH:mm");
     private static final String SEPARATOR = " · ";
+    private static final String NO_REFUSAL_CATEGORY = "분류 없음";
+    private static final String FALLBACK_SUFFIX = " (거절 뒤 다시 요청)";
 
     private AdminText() {}
 
@@ -260,5 +262,27 @@ final class AdminText {
         }
         String label = affects ? "영향 있음" : "영향 없음";
         return reason == null || reason.isBlank() ? label : label + ": " + reason;
+    }
+
+    static @Nullable String refusal(
+            @Nullable String refusalModel, @Nullable String category, @Nullable String explanation) {
+        if (refusalModel == null) {
+            return null;
+        }
+        String text = refusalModel + " 거절" + SEPARATOR
+                + (category == null || category.isBlank() ? NO_REFUSAL_CATEGORY : category);
+        return explanation == null || explanation.isBlank() ? text : text + SEPARATOR + explanation;
+    }
+
+    static @Nullable String callRefusal(
+            @Nullable String model, @Nullable String category, @Nullable String explanation) {
+        return category == null && explanation == null ? null : refusal(model, category, explanation);
+    }
+
+    static @Nullable String callModel(@Nullable String model, boolean fallback) {
+        if (model == null) {
+            return null;
+        }
+        return fallback ? model + FALLBACK_SUFFIX : model;
     }
 }

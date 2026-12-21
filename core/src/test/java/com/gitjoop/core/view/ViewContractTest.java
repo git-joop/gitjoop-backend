@@ -231,7 +231,7 @@ class ViewContractTest {
                         AdminRepoView.class,
                         "int rank, String rankLabel, String fullName, String githubUrl, "
                                 + "String anchorId, String kindLabel, String volumeLabel, String skipLabel, String shortReasonLabel, String shortReasonDetail, "
-                                + "String analysisStatus, String aiRawOutput, String aiFailureReason, String cost, "
+                                + "String analysisStatus, String aiRawOutput, String aiFailureReason, String aiModel, String refusal, String cost, "
                                 + "String analyzedAtLabel, String inputUrl, String reanalyzeUrl, boolean reanalyzable"),
                 Arguments.of(
                         AdminAnalysisInputView.class,
@@ -240,7 +240,7 @@ class ViewContractTest {
                 Arguments.of(
                         AdminSettingsView.class,
                         "String environmentLabel, boolean previewMode, String llmModel, "
-                                + "String llmEffort, String dailyCostLimit, boolean scheduleEnabled, boolean deadlineEnabled, "
+                                + "String llmEffort, String llmFallbackModel, String dailyCostLimit, boolean scheduleEnabled, boolean deadlineEnabled, "
                                 + "String publicBaseUrl, String operatorAddress, List<AdminSecretView> secrets"),
                 Arguments.of(AdminSecretView.class, "String name, boolean present"),
                 Arguments.of(
@@ -266,8 +266,8 @@ class ViewContractTest {
                         "String dateLabel, String kindLabel, String changeNote, boolean current"),
                 Arguments.of(
                         AdminRepoCallView.class,
-                        "String dateLabel, String kindLabel, String statusLabel, String judgement, String cost, "
-                                + "String failureReason, String aiRawOutput"),
+                        "String dateLabel, String kindLabel, String statusLabel, String model, String judgement, String cost, "
+                                + "String failureReason, String refusal, String aiRawOutput"),
                 Arguments.of(
                         AdminConfirmView.class,
                         "LocalDate date, String dateLabel, String dateValue, " + "String actionUrl, String cancelUrl"));

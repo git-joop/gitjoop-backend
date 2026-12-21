@@ -16,6 +16,8 @@ public record AdminRepoView(
         String analysisStatus,
         @Nullable String aiRawOutput,
         @Nullable String aiFailureReason,
+        @Nullable String aiModel,
+        @Nullable String refusal,
         @Nullable String cost,
         @Nullable String analyzedAtLabel,
         String inputUrl,

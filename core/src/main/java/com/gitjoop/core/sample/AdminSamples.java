@@ -32,6 +32,10 @@ public final class AdminSamples {
     private static final String STAYING_LABEL = "계속 있는 레포";
     private static final String LINE_LABEL = "계속 있는 레포 한 줄";
     private static final String STAYING_SKIP = "계속 있는 레포라 AI를 부르지 않아요";
+    private static final String MAIN_MODEL = "claude-opus-5-5";
+    private static final String FALLBACK_MODEL = "claude-opus-4-8";
+    private static final String REFUSED_CYBER = MAIN_MODEL + " 거절 · cyber · 보안 취약점을 악용하는 방법으로 읽힐 수 있어요";
+    private static final String BOTH_REFUSED = MAIN_MODEL + " 거절(cyber) 뒤 " + FALLBACK_MODEL + ": 거절(분류 없음)";
 
     private final String baseUrl;
 
@@ -262,6 +266,8 @@ public final class AdminSamples {
                                 "DONE",
                                 fullOutput(1),
                                 null,
+                                FALLBACK_MODEL,
+                                REFUSED_CYBER,
                                 "$0.31",
                                 "12/2 06:41",
                                 true),
@@ -272,10 +278,12 @@ public final class AdminSamples {
                                 "dance-ui",
                                 "짧은 소개",
                                 "AI 실패",
-                                "응답이 REFUSAL로 끝남",
+                                BOTH_REFUSED,
                                 "FAILED",
                                 "{\"stop_reason\":\"refusal\"}",
-                                "응답이 REFUSAL로 끝남",
+                                BOTH_REFUSED,
+                                FALLBACK_MODEL,
+                                MAIN_MODEL + " 거절 · cyber",
                                 "$0.12",
                                 "12/2 06:42",
                                 true),
@@ -346,6 +354,8 @@ public final class AdminSamples {
                                 null,
                                 null,
                                 "NO_CHANGE",
+                                null,
+                                null,
                                 null,
                                 null,
                                 null,
@@ -457,6 +467,8 @@ public final class AdminSamples {
                 null,
                 null,
                 null,
+                null,
+                null,
                 false);
     }
 
@@ -490,6 +502,40 @@ public final class AdminSamples {
                 rank,
                 owner,
                 name,
+                volumeLabel,
+                reasonLabel,
+                reasonDetail,
+                analysisStatus,
+                rawOutput,
+                failureReason,
+                rawOutput == null ? null : MAIN_MODEL,
+                null,
+                cost,
+                analyzedAt,
+                reanalyzable);
+    }
+
+    private static AdminRepoView adminRepo(
+            LocalDate date,
+            int rank,
+            String owner,
+            String name,
+            String volumeLabel,
+            @Nullable String reasonLabel,
+            @Nullable String reasonDetail,
+            String analysisStatus,
+            @Nullable String rawOutput,
+            @Nullable String failureReason,
+            @Nullable String aiModel,
+            @Nullable String refusal,
+            @Nullable String cost,
+            @Nullable String analyzedAt,
+            boolean reanalyzable) {
+        return adminRepo(
+                date,
+                rank,
+                owner,
+                name,
                 FIRST_LABEL,
                 volumeLabel,
                 null,
@@ -498,6 +544,8 @@ public final class AdminSamples {
                 analysisStatus,
                 rawOutput,
                 failureReason,
+                aiModel,
+                refusal,
                 cost,
                 analyzedAt,
                 reanalyzable);
@@ -516,6 +564,8 @@ public final class AdminSamples {
             String analysisStatus,
             @Nullable String rawOutput,
             @Nullable String failureReason,
+            @Nullable String aiModel,
+            @Nullable String refusal,
             @Nullable String cost,
             @Nullable String analyzedAt,
             boolean reanalyzable) {
@@ -535,6 +585,8 @@ public final class AdminSamples {
                 analysisStatus,
                 rawOutput,
                 failureReason,
+                aiModel,
+                refusal,
                 cost,
                 analyzedAt,
                 repoUrl + "/input",
@@ -576,8 +628,9 @@ public final class AdminSamples {
                         new AdminSettingsView(
                                 "운영",
                                 false,
-                                "claude-opus-5-5",
+                                MAIN_MODEL,
                                 "low",
+                                FALLBACK_MODEL,
                                 "$5.00",
                                 true,
                                 true,
@@ -591,8 +644,9 @@ public final class AdminSamples {
                         new AdminSettingsView(
                                 "개발",
                                 true,
-                                "claude-opus-5-5",
+                                MAIN_MODEL,
                                 "low",
+                                FALLBACK_MODEL,
                                 "$1.00",
                                 false,
                                 false,
@@ -692,21 +746,34 @@ public final class AdminSamples {
                                                 "12/2",
                                                 "관리자 다시 만들기",
                                                 "성공",
+                                                MAIN_MODEL,
                                                 null,
                                                 "$0.08",
+                                                null,
                                                 null,
                                                 "{\n  \"summary\": \"코드를 빠르게 검사하는 린터예요.\"\n}"),
                                         new AdminRepoCallView(
                                                 "11/28",
                                                 "고쳐 쓸지 판단",
                                                 "성공",
+                                                MAIN_MODEL,
                                                 "영향 없음: 배지와 버전 숫자만 바뀌었어요",
                                                 "$0.01",
                                                 null,
+                                                null,
                                                 "{\"affects\": false}"),
                                         new AdminRepoCallView(
-                                                "11/25", "고쳐 쓰기", "실패", null, null, "호출 실패: Read timed out", null),
-                                        new AdminRepoCallView("11/24", "고쳐 쓰기", "한도로 미룸", null, null, null, null))));
+                                                "11/25",
+                                                "고쳐 쓰기",
+                                                "실패",
+                                                null,
+                                                null,
+                                                null,
+                                                "호출 실패: Read timed out",
+                                                null,
+                                                null),
+                                        new AdminRepoCallView(
+                                                "11/24", "고쳐 쓰기", "한도로 미룸", null, null, null, null, null, null))));
             case "hidden" ->
                 new AdminScreen<>(
                         adminHeader(RunEnvironment.PRODUCTION),
@@ -717,8 +784,27 @@ public final class AdminSamples {
                                 true,
                                 repoDescription(),
                                 List.of(new AdminRepoVersionView("11/28", "새로 만들기", null, true)),
-                                List.of(new AdminRepoCallView(
-                                        "11/28", "새로 만들기", "성공", null, "$0.07", null, "{\"summary\": \"UI 조각 모음\"}"))));
+                                List.of(
+                                        new AdminRepoCallView(
+                                                "11/28",
+                                                "새로 만들기",
+                                                "성공",
+                                                FALLBACK_MODEL + " (거절 뒤 다시 요청)",
+                                                null,
+                                                "$0.07",
+                                                null,
+                                                null,
+                                                "{\"summary\": \"UI 조각 모음\"}"),
+                                        new AdminRepoCallView(
+                                                "11/28",
+                                                "새로 만들기",
+                                                "실패",
+                                                MAIN_MODEL,
+                                                null,
+                                                "$0.00",
+                                                MAIN_MODEL + " 거절(cyber)",
+                                                REFUSED_CYBER,
+                                                null))));
             case "none" ->
                 new AdminScreen<>(
                         adminHeader(RunEnvironment.DEVELOPMENT),
@@ -733,9 +819,11 @@ public final class AdminSamples {
                                         "12/2",
                                         "새로 만들기",
                                         "실패",
+                                        MAIN_MODEL,
                                         null,
                                         "$0.03",
                                         "응답을 읽을 수 없음: JSON이 아님 (Unexpected character)",
+                                        null,
                                         "죄송하지만 JSON으로 답할 수 없어요."))));
             default -> throw unknown("admin/repo", scenario);
         };
