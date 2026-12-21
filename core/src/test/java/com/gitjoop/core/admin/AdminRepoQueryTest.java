@@ -1,6 +1,7 @@
 package com.gitjoop.core.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.describe.DescriptionCallKind;
@@ -529,5 +530,60 @@ class AdminRepoQueryTest {
         assertThat(calls)
                 .extracting(AdminRepoCallView::refusal)
                 .containsExactly(null, "claude-test 거절 · 분류 없음", null, "claude-test 거절 · cyber · 보안 공격 방법으로 읽힐 수 있어요");
+    }
+
+    /**
+     * BE-109 수용 기준: 호출 행의 거절 여부는 refused로만 판단한다. 분류·설명이 없는 거절도 거절로 보이고, 한도로 미룬 다시 요청
+     * 행은 부르려던 다시 요청 모델이 보인다 (02 §6.5, gitjoop-docs#327).
+     */
+    @Test
+    void A7_거절은_refused로_판단하고_한도로_미룬_다시_요청_행은_다시_요청_모델을_보인다() {
+        Repo repo = archived("acme/bare", TODAY);
+        LocalDate day = LocalDate.of(2026, 12, 3);
+        RepoDescriptionCall ok = modelCall(repo, day, DescriptionCallStatus.OK, "claude-opus-5-5", "0.05");
+        RepoDescriptionCall jsonFailed = modelCall(repo, day, DescriptionCallStatus.FAILED, "claude-opus-5-5", "0.05");
+        jsonFailed.setFailureReason("응답을 읽을 수 없음: JSON이 아님");
+        RepoDescriptionCall skipped =
+                call(repo, DescriptionCallKind.NEW, day, DescriptionCallStatus.SKIPPED_COST, null);
+        RepoDescriptionCall mainRefused = modelCall(repo, day, DescriptionCallStatus.FAILED, "claude-opus-5-5", "0");
+        mainRefused.recordRefusal(null, null);
+        RepoDescriptionCall fallbackRefused =
+                modelCall(repo, day, DescriptionCallStatus.FAILED, "claude-opus-4-8", "0");
+        fallbackRefused.markFallback();
+        fallbackRefused.recordRefusal(null, null);
+        RepoDescriptionCall cyber = modelCall(repo, day, DescriptionCallStatus.FAILED, "claude-opus-5-5", "0");
+        cyber.recordRefusal("cyber", "보안 공격 방법으로 읽힐 수 있어요");
+        RepoDescriptionCall skippedFallback =
+                call(repo, DescriptionCallKind.NEW, day, DescriptionCallStatus.SKIPPED_COST, null);
+        skippedFallback.markFallbackSkipped("claude-opus-4-8");
+        em.flush();
+
+        List<AdminRepoCallView> calls =
+                query.repoPage("acme", "bare").orElseThrow().calls();
+
+        assertThat(List.of(ok, jsonFailed, skipped, skippedFallback))
+                .extracting(RepoDescriptionCall::isRefused)
+                .containsOnly(false);
+        assertThat(List.of(mainRefused, fallbackRefused, cyber))
+                .extracting(RepoDescriptionCall::isRefused)
+                .containsOnly(true);
+        assertThat(calls)
+                .extracting(AdminRepoCallView::model, AdminRepoCallView::refusal, AdminRepoCallView::cost)
+                .containsExactly(
+                        tuple("claude-opus-4-8 (거절 뒤 다시 요청)", null, null),
+                        tuple("claude-opus-5-5", "claude-opus-5-5 거절 · cyber · 보안 공격 방법으로 읽힐 수 있어요", "$0.00"),
+                        tuple("claude-opus-4-8 (거절 뒤 다시 요청)", "claude-opus-4-8 거절 · 분류 없음", "$0.00"),
+                        tuple("claude-opus-5-5", "claude-opus-5-5 거절 · 분류 없음", "$0.00"),
+                        tuple(null, null, null),
+                        tuple("claude-opus-5-5", null, "$0.05"),
+                        tuple("claude-opus-5-5", null, "$0.05"));
+    }
+
+    private RepoDescriptionCall modelCall(
+            Repo repo, LocalDate date, DescriptionCallStatus status, String model, String cost) {
+        RepoDescriptionCall c = new RepoDescriptionCall(repo.getId(), DescriptionCallKind.NEW, date, status, null, NOW);
+        c.recordResponse(model, 10, 20, new BigDecimal(cost), "");
+        em.persist(c);
+        return c;
     }
 }

@@ -65,6 +65,9 @@ public class RepoDescriptionCall {
     @Column(name = "failure_reason")
     private @Nullable String failureReason;
 
+    @Column(name = "refused", nullable = false)
+    private boolean refused;
+
     @Column(name = "refusal_category")
     private @Nullable String refusalCategory;
 
@@ -104,12 +107,18 @@ public class RepoDescriptionCall {
     }
 
     public void recordRefusal(@Nullable String category, @Nullable String explanation) {
+        this.refused = true;
         this.refusalCategory = category;
         this.refusalExplanation = explanation;
     }
 
     public void markFallback() {
         this.fallback = true;
+    }
+
+    public void markFallbackSkipped(String fallbackModel) {
+        this.fallback = true;
+        this.model = fallbackModel;
     }
 
     public void recordJudgement(boolean affects, @Nullable String reason) {
@@ -187,6 +196,10 @@ public class RepoDescriptionCall {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public boolean isRefused() {
+        return refused;
     }
 
     public @Nullable String getRefusalCategory() {
