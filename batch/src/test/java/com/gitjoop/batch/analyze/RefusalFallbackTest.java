@@ -8,6 +8,7 @@ import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -173,6 +174,43 @@ class RefusalFallbackTest {
                 .divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
     }
 
+    /** {@code lastIntro}에 전체 소개로 공개됐고 오늘 README가 바뀌어 다시 돌아온 대기 행. */
+    Introduction returning(String fullName, int rank, LocalDate lastIntro) {
+        String[] parts = fullName.split("/", -1);
+        Repo repo = repos.save(new Repo(parts[0], parts[1], lastIntro, clock.instant()));
+        DailyRun before = runs.save(new DailyRun(lastIntro, DailyRunStatus.SENT, clock.instant()));
+        TrendingSnapshot beforeSnapshot = snapshots.save(new TrendingSnapshot(before, true, 25, clock.instant()));
+        entries.save(new TrendingEntry(beforeSnapshot, repo, rank, fullName + " 설명", "Go", 10_000, 100));
+        RepoDetailSnapshot old = new RepoDetailSnapshot(
+                repo,
+                before,
+                DetailScope.FULL,
+                true,
+                ZonedDateTime.of(lastIntro.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
+        old.setReadme("# " + fullName + "\n\n설치 방법\n");
+        details.save(old);
+        Introduction first = new Introduction(before, repo, rank, IntroVolume.FULL, clock.instant());
+        first.setTop10(true);
+        first.recordEntry(EntryKind.FIRST, lastIntro, null, null);
+        first.recordAnalysis("첫 소개", null, "그때의 한 줄", "쉽게", null, "[]", "{}", clock.instant());
+        introductions.save(first);
+
+        entries.save(new TrendingEntry(
+                snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go", 20_000, 300));
+        RepoDetailSnapshot today = new RepoDetailSnapshot(
+                repo,
+                run,
+                DetailScope.FULL,
+                true,
+                ZonedDateTime.of(DAY.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
+        today.setReadme("# " + fullName + "\n\n설치 방법\n\n브라우저 확장 지원\n");
+        details.save(today);
+        Introduction intro = new Introduction(run, repo, rank, IntroVolume.RETURN, clock.instant());
+        intro.setTop10(true);
+        intro.recordEntry(EntryKind.RETURNED, DAY, 2, lastIntro);
+        return introductions.save(intro);
+    }
+
     // ── AI 분석 단계 ─────────────────────────────────────
 
     @Test
@@ -206,6 +244,34 @@ class RefusalFallbackTest {
         assertThat(saved.getInputTokens()).isEqualTo(3_000);
         assertThat(saved.getOutputTokens()).isEqualTo(500);
         assertThat(costs.spentInDb(run.getId())).as("하루 AI 비용").isEqualByComparingTo(price(1_000, 500, 5, 25));
+    }
+
+    @Test
+    void 다시_돌아온_레포도_거절_뒤_다시_요청이_정상이면_다시_돌아온_소개로_저장된다() {
+        Introduction intro = returning("octo/back", 1, DAY.minusDays(10));
+        LlmResponse answered = new LlmResponse(
+                "{\"hook\":\"다시 요청으로 돌아온 훅\",\"reason\":\"브라우저 확장이 생겼어요.\",\"evidenceIds\":[\"readme\"]}",
+                LlmResponse.StopReason.END_TURN,
+                1_000,
+                500);
+        llm.on("octo/back", byModel(refusal("cyber", 2_000, 0), answered));
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(llm.requests.get(0).systemPrompt()).isEqualTo(AnalysisPrompt.RETURN_SYSTEM_PROMPT);
+        assertThat(llm.requests.get(1)).isEqualTo(llm.requests.get(0).toFallback());
+        Introduction saved = reload(intro);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.RETURN);
+        assertThat(saved.getShortReason()).isNull();
+        assertThat(saved.getHook()).isEqualTo("다시 요청으로 돌아온 훅");
+        assertThat(saved.getOneLiner()).isEqualTo("그때의 한 줄");
+        assertThat(saved.getAiFailureReason()).isNull();
+        assertThat(saved.getAiModel()).isEqualTo(FALLBACK);
+        assertThat(saved.getRefusalModel()).isEqualTo(MAIN);
+        assertThat(saved.getRefusalCategory()).isEqualTo("cyber");
+        assertThat(saved.getCostUsd()).isEqualByComparingTo(price(1_000, 500, 5, 25));
     }
 
     @Test
@@ -417,5 +483,33 @@ class RefusalFallbackTest {
         assertThat(after.getRefusalModel()).isNull();
         assertThat(after.getRefusalCategory()).isNull();
         assertThat(after.getRefusalExplanation()).isNull();
+    }
+
+    @Test
+    void 다시_분석의_첫_호출이_응답_없이_실패하면_이전_거절_칸을_비우고_모델과_비용은_그대로다() {
+        Introduction intro = pending("octo/cat", 1);
+        llm.on("octo/cat", byModel(refusal("bio", 2_000, 0), ok("처음 훅")));
+        step.run(run.getId());
+        Introduction before = reload(intro);
+        assertThat(before.getRefusalModel()).isEqualTo(MAIN);
+        assertThat(before.getRefusalCategory()).isEqualTo("bio");
+        assertThat(before.getRefusalExplanation()).isEqualTo(EXPLANATION);
+        llm.on("octo/cat", r -> {
+            throw new LlmClientException("Claude 호출 실패 (HTTP 529, request-id 없음): overloaded");
+        });
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        Introduction after = reload(intro);
+        assertThat(after.getAiFailureReason()).isEqualTo("호출 실패: Claude 호출 실패 (HTTP 529, request-id 없음): overloaded");
+        assertThat(after.getRefusalModel()).as("이번 다시 분석에는 거절이 없음").isNull();
+        assertThat(after.getRefusalCategory()).isNull();
+        assertThat(after.getRefusalExplanation()).isNull();
+        assertThat(after.getAiModel()).as("응답이 없으면 그대로").isEqualTo(FALLBACK);
+        assertThat(after.getHook()).isEqualTo("처음 훅");
+        assertThat(after.getCostUsd()).isEqualByComparingTo(before.getCostUsd());
+        assertThat(after.getInputTokens()).isEqualTo(before.getInputTokens());
+        assertThat(after.getAiRawOutput()).isEqualTo(before.getAiRawOutput());
+        assertThat(after.getAnalyzedAt()).isEqualTo(before.getAnalyzedAt());
     }
 }

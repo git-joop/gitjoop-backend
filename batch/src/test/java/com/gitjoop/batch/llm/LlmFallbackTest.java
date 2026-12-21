@@ -72,6 +72,16 @@ class LlmFallbackTest {
                 .isEqualByComparingTo(BigDecimal.ZERO);
     }
 
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(strings = {"", " ", "\t"})
+    void 빈_분류의_출력_0토큰_거절은_분류_없음과_같이_비용_0이다(String category) {
+        assertThat(LlmFallback.billed(refusal(category, 0))).isFalse();
+        assertThat(AnalysisUsage.of(LlmRequest.Model.MAIN, refusal(category, 0), llm)
+                        .cost())
+                .isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(LlmFallback.stopFailure(refusal(category, 0))).isEqualTo("거절(분류 없음)");
+    }
+
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"bio", "frontier_llm", "reasoning_extraction", "처음_보는_분류"})
     void 그_밖의_분류_거절은_토큰_곱하기_요청_모델_단가다(String category) {

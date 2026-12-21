@@ -21,6 +21,7 @@ public final class LlmFallback {
         }
         String category = response.refusalCategory();
         return category != null
+                && !category.isBlank()
                 && !UNBILLED_CATEGORIES.contains(category.strip().toLowerCase(Locale.ROOT));
     }
 

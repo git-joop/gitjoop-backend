@@ -290,6 +290,12 @@ public class Introduction {
         this.refusalExplanation = refusalExplanation;
     }
 
+    public void clearRefusal() {
+        this.refusalModel = null;
+        this.refusalCategory = null;
+        this.refusalExplanation = null;
+    }
+
     public boolean fixFinalVolume(Instant now) {
         if (finalVolume == volume) {
             return false;

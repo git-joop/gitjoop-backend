@@ -150,6 +150,8 @@ class IntroductionResultWriter {
             intro.recordReanalysisFailure(failureReason, clock.instant());
             if (usage != null) {
                 addUsage(intro, usage);
+            } else {
+                intro.clearRefusal();
             }
         });
     }
