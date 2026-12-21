@@ -105,6 +105,26 @@ class AdminSettingsTest {
         assertThat(settings.operatorAddress()).isEqualTo(TestGitjoopProperties.OPERATOR_ADDRESS_VALUE);
     }
 
+    /** BE-107 수용 기준: A5 모델에 다시 요청 모델(기본 설정 claude-opus-4-8)이 들어간다 (DEC-45). */
+    @Test
+    void 다시_요청_모델은_기본_설정값이다() {
+        AdminSettingsView settings = service(properties(Map.of()), RunEnvironment.DEVELOPMENT, new MockEnvironment())
+                .settings();
+
+        assertThat(settings.llmFallbackModel()).isEqualTo("claude-opus-4-8");
+    }
+
+    @Test
+    void 다시_요청_모델은_설정을_따른다() {
+        AdminSettingsView settings = service(
+                        properties(Map.of("gitjoop.llm.fallback-model", "claude-test-fallback")),
+                        RunEnvironment.DEVELOPMENT,
+                        new MockEnvironment())
+                .settings();
+
+        assertThat(settings.llmFallbackModel()).isEqualTo("claude-test-fallback");
+    }
+
     @Test
     void 스케줄러와_마감_설정을_읽는다() {
         MockEnvironment spring = new MockEnvironment()

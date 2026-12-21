@@ -124,6 +124,8 @@ class AdminPageProbeController {
                         r.analysisStatus(),
                         "raw " + XSS,
                         "fail " + XSS,
+                        r.aiModel(),
+                        r.refusal(),
                         r.cost(),
                         r.analyzedAtLabel(),
                         r.inputUrl(),

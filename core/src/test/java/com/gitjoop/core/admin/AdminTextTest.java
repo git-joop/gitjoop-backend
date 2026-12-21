@@ -95,4 +95,23 @@ class AdminTextTest {
         assertThat(Arrays.stream(DescriptionCallStatus.values()).map(AdminText::statusLabel))
                 .containsExactly("성공", "실패", "한도로 미룸");
     }
+
+    /** BE-107: 거절 문구는 {모델} 거절 · {분류 또는 "분류 없음"} · {설명}이고 설명이 없으면 뒤를 뺀다 (02 §6.5). */
+    @Test
+    void 거절_문구() {
+        assertThat(AdminText.refusal("m", "cyber", "설명")).isEqualTo("m 거절 · cyber · 설명");
+        assertThat(AdminText.refusal("m", null, "설명")).isEqualTo("m 거절 · 분류 없음 · 설명");
+        assertThat(AdminText.refusal("m", " ", null)).isEqualTo("m 거절 · 분류 없음");
+        assertThat(AdminText.refusal("m", "cyber", "")).isEqualTo("m 거절 · cyber");
+        assertThat(AdminText.refusal(null, "cyber", "설명")).isNull();
+        assertThat(AdminText.callRefusal("m", null, null)).isNull();
+        assertThat(AdminText.callRefusal("m", "cyber", null)).isEqualTo("m 거절 · cyber");
+    }
+
+    @Test
+    void 호출_모델은_다시_요청이면_표시를_붙인다() {
+        assertThat(AdminText.callModel("m", false)).isEqualTo("m");
+        assertThat(AdminText.callModel("m", true)).isEqualTo("m (거절 뒤 다시 요청)");
+        assertThat(AdminText.callModel(null, true)).isNull();
+    }
 }

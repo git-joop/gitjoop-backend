@@ -604,6 +604,46 @@ class AdminQueryServiceTest {
         assertThat(service.inputView(TODAY, "owner1/Repo1", Optional.empty())).isEmpty();
     }
 
+    // ── BE-107 AI 모델·거절 표시 (DEC-45, 02-architecture.md §6.5) ──────────
+
+    @Test
+    void A2_거절_뒤_다시_요청_모델이_쓴_행은_글을_쓴_모델과_거절을_보인다() {
+        DailyRun run = run(DAY, DailyRunStatus.SENT);
+        intro(run, 1, IntroVolume.FULL, null, "0.3")
+                .recordModel("claude-opus-4-8", "claude-opus-5-5", "cyber", "보안 공격 방법으로 읽힐 수 있어요");
+        intro(run, 2, IntroVolume.FULL, null, "0.2").recordModel("claude-opus-5-5", null, null, null);
+        intro(run, 3, IntroVolume.SHORT, ShortReason.DETAIL_FAILED, null);
+        flush();
+
+        List<AdminRepoView> views = service.runDetail(DAY, Set.of()).repos();
+
+        assertThat(views.get(0).aiModel()).isEqualTo("claude-opus-4-8");
+        assertThat(views.get(0).refusal()).isEqualTo("claude-opus-5-5 거절 · cyber · 보안 공격 방법으로 읽힐 수 있어요");
+        assertThat(views.get(1).aiModel()).isEqualTo("claude-opus-5-5");
+        assertThat(views.get(1).refusal()).isNull();
+        assertThat(views.get(2).aiModel()).isNull();
+        assertThat(views.get(2).refusal()).isNull();
+    }
+
+    @Test
+    void A2_분류가_없는_거절은_분류_없음이고_설명이_없으면_설명_부분이_빠진다() {
+        DailyRun run = run(DAY, DailyRunStatus.SENT);
+        intro(run, 1, IntroVolume.FULL, null, "0.3").recordModel("claude-opus-4-8", "claude-opus-5-5", null, "설명만 있음");
+        intro(run, 2, IntroVolume.FULL, null, "0.3").recordModel("claude-opus-4-8", "claude-opus-5-5", "cyber", null);
+        intro(run, 3, IntroVolume.SHORT, ShortReason.AI_FAILED, "0.1")
+                .recordModel("claude-opus-4-8", "claude-opus-5-5", null, null);
+        flush();
+
+        List<AdminRepoView> views = service.runDetail(DAY, Set.of()).repos();
+
+        assertThat(views)
+                .extracting(AdminRepoView::refusal)
+                .containsExactly(
+                        "claude-opus-5-5 거절 · 분류 없음 · 설명만 있음",
+                        "claude-opus-5-5 거절 · cyber",
+                        "claude-opus-5-5 거절 · 분류 없음");
+    }
+
     @Test
     void 확인_화면_값() {
         var confirm = service.confirm(DAY);

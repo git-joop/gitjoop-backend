@@ -8,6 +8,7 @@ public record AdminSettingsView(
         boolean previewMode,
         String llmModel,
         String llmEffort,
+        String llmFallbackModel,
         @Nullable String dailyCostLimit,
         boolean scheduleEnabled,
         boolean deadlineEnabled,

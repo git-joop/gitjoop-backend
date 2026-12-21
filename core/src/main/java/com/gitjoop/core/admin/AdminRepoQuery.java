@@ -130,9 +130,11 @@ public class AdminRepoQuery {
                         DisplayText.shortDateLabel(c.getCallDate()),
                         AdminText.kindLabel(c.getKind()),
                         AdminText.statusLabel(c.getStatus()),
+                        AdminText.callModel(c.getModel(), c.isFallback()),
                         AdminText.judgement(c.getAffects(), c.getJudgeReason()),
                         AdminText.cost(c.getCostUsd()),
                         c.getFailureReason(),
+                        AdminText.callRefusal(c.getModel(), c.getRefusalCategory(), c.getRefusalExplanation()),
                         c.getAiRawOutput()))
                 .toList();
         return new AdminRepoPageView(

@@ -130,6 +130,8 @@ class EscapedTextTest {
                 r.analysisStatus(),
                 MARKER,
                 MARKER,
+                r.aiModel(),
+                r.refusal(),
                 r.cost(),
                 r.analyzedAtLabel(),
                 r.inputUrl(),
@@ -196,7 +198,7 @@ class EscapedTextTest {
                         d.who(),
                         d.changeNote()),
                 List.of(new AdminRepoVersionView("12/2", "관리자 다시 만들기", MARKER, true)),
-                List.of(new AdminRepoCallView("12/2", "관리자 다시 만들기", "성공", null, "$0.08", null, MARKER)));
+                List.of(new AdminRepoCallView("12/2", "관리자 다시 만들기", "성공", null, null, "$0.08", null, null, MARKER)));
         given(repoQuery.repoPage(anyString(), anyString())).willReturn(Optional.of(marked));
 
         String html = render(admin(get("/admin/repos/acme/turbo-lint"), HOST));

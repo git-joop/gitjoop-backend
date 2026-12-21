@@ -112,6 +112,35 @@ class AdminSampleViewsTest {
         assertThat(repo.anchorId()).isEqualTo("acme--turbo-lint");
     }
 
+    /** BE-107: failed 시나리오에 거절 뒤 다시 요청이 성공한 행과 둘 다 거절한 행, A7 hidden에 거절·다시 요청 호출 행이 있다 (DEC-45). */
+    @Test
+    void 거절과_다시_요청_시나리오() {
+        List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
+        assertThat(repos)
+                .anySatisfy(r -> {
+                    assertThat(r.volumeLabel()).isEqualTo("전체 소개");
+                    assertThat(r.aiModel()).isEqualTo("claude-opus-4-8");
+                    assertThat(r.refusal()).startsWith("claude-opus-5-5 거절 · cyber · ");
+                })
+                .anySatisfy(r -> {
+                    assertThat(r.shortReasonLabel()).isEqualTo("AI 실패");
+                    assertThat(r.aiModel()).isEqualTo("claude-opus-4-8");
+                    assertThat(r.refusal()).isNotNull();
+                    assertThat(r.aiFailureReason()).contains("claude-opus-4-8: 거절(");
+                })
+                .anyMatch(r -> r.refusal() == null && r.aiModel() != null)
+                .anyMatch(r -> r.aiModel() == null);
+        assertThat(samples.adminRun("sent").model().repos())
+                .allSatisfy(r -> assertThat(r.aiModel()).isEqualTo("claude-opus-5-5"));
+
+        List<AdminRepoCallView> calls = samples.adminRepo("hidden").model().calls();
+        assertThat(calls)
+                .anyMatch(c -> "claude-opus-4-8 (거절 뒤 다시 요청)".equals(c.model()))
+                .anyMatch(c -> c.refusal() != null && c.statusLabel().equals("실패"));
+        assertThat(samples.adminSettings("production").model().llmFallbackModel())
+                .isEqualTo("claude-opus-4-8");
+    }
+
     @Test
     void A4_A5_확인_시나리오() {
         assertThat(samples.adminInput("default").model().systemPrompt()).isNotBlank();
