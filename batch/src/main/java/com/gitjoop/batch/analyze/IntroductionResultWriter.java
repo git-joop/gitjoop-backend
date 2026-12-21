@@ -1,6 +1,7 @@
 package com.gitjoop.batch.analyze;
 
 import com.gitjoop.batch.llm.AnalysisUsage;
+import com.gitjoop.batch.llm.LlmRefusal;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.intro.Introduction;
@@ -149,6 +150,8 @@ class IntroductionResultWriter {
             intro.recordReanalysisFailure(failureReason, clock.instant());
             if (usage != null) {
                 addUsage(intro, usage);
+            } else {
+                intro.clearRefusal();
             }
         });
     }
@@ -168,6 +171,16 @@ class IntroductionResultWriter {
                 usage.cost(),
                 usage.rawOutput(),
                 clock.instant());
+        recordModel(intro, usage);
+    }
+
+    private static void recordModel(Introduction intro, AnalysisUsage usage) {
+        LlmRefusal refusal = usage.refusal();
+        intro.recordModel(
+                usage.model(),
+                refusal == null ? null : refusal.model(),
+                refusal == null ? null : refusal.category(),
+                refusal == null ? null : refusal.explanation());
     }
 
     int sweepDeadlinePassed(long runId) {
@@ -213,5 +226,6 @@ class IntroductionResultWriter {
                 usage.cost(),
                 usage.rawOutput(),
                 clock.instant());
+        recordModel(intro, usage);
     }
 }

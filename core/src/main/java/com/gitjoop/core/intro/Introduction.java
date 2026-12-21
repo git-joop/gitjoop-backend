@@ -114,6 +114,18 @@ public class Introduction {
     @Column(name = "ai_failure_reason")
     private @Nullable String aiFailureReason;
 
+    @Column(name = "ai_model")
+    private @Nullable String aiModel;
+
+    @Column(name = "refusal_model")
+    private @Nullable String refusalModel;
+
+    @Column(name = "refusal_category")
+    private @Nullable String refusalCategory;
+
+    @Column(name = "refusal_explanation")
+    private @Nullable String refusalExplanation;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -265,6 +277,23 @@ public class Introduction {
         this.aiRawOutput = rawOutput;
         this.analyzedAt = now;
         this.updatedAt = now;
+    }
+
+    public void recordModel(
+            String aiModel,
+            @Nullable String refusalModel,
+            @Nullable String refusalCategory,
+            @Nullable String refusalExplanation) {
+        this.aiModel = aiModel;
+        this.refusalModel = refusalModel;
+        this.refusalCategory = refusalCategory;
+        this.refusalExplanation = refusalExplanation;
+    }
+
+    public void clearRefusal() {
+        this.refusalModel = null;
+        this.refusalCategory = null;
+        this.refusalExplanation = null;
     }
 
     public boolean fixFinalVolume(Instant now) {
@@ -426,5 +455,21 @@ public class Introduction {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public @Nullable String getAiModel() {
+        return aiModel;
+    }
+
+    public @Nullable String getRefusalModel() {
+        return refusalModel;
+    }
+
+    public @Nullable String getRefusalCategory() {
+        return refusalCategory;
+    }
+
+    public @Nullable String getRefusalExplanation() {
+        return refusalExplanation;
     }
 }

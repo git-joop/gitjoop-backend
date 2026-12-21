@@ -27,7 +27,10 @@ public class AnthropicLlmClientConfiguration {
     @Bean
     public LlmClient llmClient(AnthropicClient anthropicClient, GitjoopProperties properties) {
         return new AnthropicLlmClient(
-                anthropicClient, properties.llm().model(), properties.llm().effort());
+                anthropicClient,
+                properties.llm().model(),
+                properties.llm().fallbackModel(),
+                properties.llm().effort());
     }
 
     static String requireApiKey(String apiKey) {

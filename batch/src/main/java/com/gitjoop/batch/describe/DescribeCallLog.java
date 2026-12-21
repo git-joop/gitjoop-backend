@@ -1,6 +1,7 @@
 package com.gitjoop.batch.describe;
 
 import com.gitjoop.batch.llm.AnalysisUsage;
+import com.gitjoop.batch.llm.LlmRefusal;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.DescriptionCallKind;
 import com.gitjoop.core.describe.DescriptionCallStatus;
@@ -46,8 +47,19 @@ final class DescribeCallLog {
     }
 
     void skipped(DescribeDay day, long repoId, DescriptionCallKind kind, long snapshotId) {
-        tx.executeWithoutResult(
-                status -> calls.save(newCall(day, repoId, kind, DescriptionCallStatus.SKIPPED_COST, snapshotId)));
+        skipped(day, repoId, kind, snapshotId, null);
+    }
+
+    void skipped(
+            DescribeDay day, long repoId, DescriptionCallKind kind, long snapshotId, @Nullable String fallbackReason) {
+        tx.executeWithoutResult(status -> {
+            RepoDescriptionCall row = newCall(day, repoId, kind, DescriptionCallStatus.SKIPPED_COST, snapshotId);
+            if (fallbackReason != null) {
+                row.markFallback();
+                row.setFailureReason(fallbackReason);
+            }
+            calls.save(row);
+        });
         day.countSkippedCost();
     }
 
@@ -57,11 +69,15 @@ final class DescribeCallLog {
             DescriptionCallKind kind,
             long snapshotId,
             String reason,
-            @Nullable AnalysisUsage usage) {
+            @Nullable AnalysisUsage usage,
+            boolean fallback) {
         tx.executeWithoutResult(status -> {
             RepoDescriptionCall row = newCall(day, repoId, kind, DescriptionCallStatus.FAILED, snapshotId);
             if (usage != null) {
                 recordUsage(row, usage);
+            }
+            if (fallback) {
+                row.markFallback();
             }
             row.setFailureReason(reason);
             calls.save(row);
@@ -74,6 +90,7 @@ final class DescribeCallLog {
             long repoId,
             long snapshotId,
             AnalysisUsage usage,
+            boolean fallback,
             DescribeOutput.Judgement judgement,
             long descriptionId,
             String readmeHash) {
@@ -81,6 +98,9 @@ final class DescribeCallLog {
             RepoDescriptionCall row =
                     newCall(day, repoId, DescriptionCallKind.JUDGE, DescriptionCallStatus.OK, snapshotId);
             recordUsage(row, usage);
+            if (fallback) {
+                row.markFallback();
+            }
             row.recordJudgement(judgement.affects(), judgement.reason());
             calls.save(row);
             if (!judgement.affects()) {
@@ -97,7 +117,8 @@ final class DescribeCallLog {
             DescriptionKind descriptionKind,
             RepoDescriptionContent content,
             long snapshotId,
-            AnalysisUsage usage) {
+            AnalysisUsage usage,
+            boolean fallback) {
         tx.executeWithoutResult(status -> {
             descriptions.findCurrent(repoId).ifPresent(old -> {
                 old.retire();
@@ -107,6 +128,9 @@ final class DescribeCallLog {
                     new RepoDescription(repoId, descriptionKind, day.today(), content, snapshotId, clock.instant()));
             RepoDescriptionCall row = newCall(day, repoId, kind, DescriptionCallStatus.OK, snapshotId);
             recordUsage(row, usage);
+            if (fallback) {
+                row.markFallback();
+            }
             row.setDescriptionId(description.getId());
             calls.save(row);
         });
@@ -117,8 +141,11 @@ final class DescribeCallLog {
         return new RepoDescriptionCall(repoId, kind, day.today(), status, snapshotId, clock.instant());
     }
 
-    private void recordUsage(RepoDescriptionCall row, AnalysisUsage usage) {
-        row.recordResponse(
-                properties.llm().model(), usage.inputTokens(), usage.outputTokens(), usage.cost(), usage.rawOutput());
+    private static void recordUsage(RepoDescriptionCall row, AnalysisUsage usage) {
+        row.recordResponse(usage.model(), usage.inputTokens(), usage.outputTokens(), usage.cost(), usage.rawOutput());
+        LlmRefusal refusal = usage.refusal();
+        if (refusal != null) {
+            row.recordRefusal(refusal.category(), refusal.explanation());
+        }
     }
 }

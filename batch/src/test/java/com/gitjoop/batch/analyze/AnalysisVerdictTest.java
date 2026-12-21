@@ -24,7 +24,7 @@ class AnalysisVerdictTest {
     @Test
     void refusal과_max_tokens는_본문이_JSON이어도_실패() {
         assertThat(AnalysisVerdict.judge(response(ScriptedLlmClient.VALID, LlmResponse.StopReason.REFUSAL)))
-                .isEqualTo(new AnalysisVerdict.Failed("응답이 REFUSAL로 끝남"));
+                .isEqualTo(new AnalysisVerdict.Failed("거절(분류 없음)"));
         assertThat(AnalysisVerdict.judge(response(ScriptedLlmClient.VALID, LlmResponse.StopReason.MAX_TOKENS)))
                 .isEqualTo(new AnalysisVerdict.Failed("응답이 MAX_TOKENS로 끝남"));
     }

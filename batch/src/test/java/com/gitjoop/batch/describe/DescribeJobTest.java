@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.gitjoop.batch.llm.LlmClientException;
+import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
 import com.gitjoop.core.config.CoreConfiguration;
@@ -41,6 +42,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.assertj.core.groups.Tuple;
@@ -405,9 +407,13 @@ class DescribeJobTest {
         assertThat(onlyCall(text).getFailureReason()).isEqualTo("응답을 읽을 수 없음: JSON이 아님");
         assertThat(onlyCall(error).getFailureReason()).contains("HTTP 500");
         assertThat(onlyCall(error).getCostUsd()).isNull();
-        assertThat(onlyCall(refused).getFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
-        assertThat(List.of(missing, text, error, refused))
+        List<RepoDescriptionCall> refusedCalls = calls.findByRepoIdOrderByIdDesc(id(refused), Limit.unlimited());
+        assertThat(refusedCalls)
+                .extracting(RepoDescriptionCall::getFailureReason)
+                .containsExactly("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)", "claude-opus-5-5 거절(분류 없음)");
+        assertThat(List.of(missing, text, error))
                 .allSatisfy(r -> assertThat(onlyCall(r).getStatus()).isEqualTo(DescriptionCallStatus.FAILED));
+        assertThat(refusedCalls).allSatisfy(c -> assertThat(c.getStatus()).isEqualTo(DescriptionCallStatus.FAILED));
         assertThat(descriptions.findAll()).isEmpty();
     }
 
@@ -440,6 +446,112 @@ class DescribeJobTest {
         assertThat(b.getHow().flow()).hasSize(6);
         assertThat(b.getWho()).hasSize(3);
         assertThat(onlyCall(six).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+    }
+
+    // ── BE-106: 거절이면 다시 요청 모델로 1번 더 (02-architecture.md §2.7 ②, DEC-45) ──
+
+    static LlmResponse refusal(String category, long inputTokens, long outputTokens) {
+        return new LlmResponse("", LlmResponse.StopReason.REFUSAL, inputTokens, outputTokens, category, "분류기가 거절했어요");
+    }
+
+    static Function<LlmRequest, LlmResponse> byModel(LlmResponse main, LlmResponse fallback) {
+        return r -> r.model() == LlmRequest.Model.MAIN ? main : fallback;
+    }
+
+    @Test
+    void BE_106_새로_만들기가_거절되고_다시_요청이_성공하면_FAILED와_OK_2행이고_다음_날_다시_시도하지_않는다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        llm.describe = byModel(refusal("cyber", 100_000, 0), FakeDescribeLlm.ok(FakeDescribeLlm.VALID));
+
+        job.run();
+
+        assertThat(llm.describeRequests())
+                .extracting(LlmRequest::model)
+                .containsExactly(LlmRequest.Model.MAIN, LlmRequest.Model.FALLBACK);
+        assertThat(llm.describeRequests().get(1))
+                .isEqualTo(llm.describeRequests().get(0).toFallback());
+        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited());
+        assertThat(rows).hasSize(2);
+        RepoDescriptionCall fallback = rows.get(0);
+        RepoDescriptionCall refused = rows.get(1);
+        assertThat(refused.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
+        assertThat(refused.getKind()).isEqualTo(DescriptionCallKind.NEW);
+        assertThat(refused.isFallback()).isFalse();
+        assertThat(refused.getModel()).isEqualTo("claude-opus-5-5");
+        assertThat(refused.getRefusalCategory()).isEqualTo("cyber");
+        assertThat(refused.getRefusalExplanation()).isEqualTo("분류기가 거절했어요");
+        assertThat(refused.getFailureReason()).isEqualTo("claude-opus-5-5 거절(cyber)");
+        assertThat(refused.getCostUsd()).as("청구되지 않는 거절").isEqualByComparingTo("0");
+        assertThat(refused.getInputTokens()).isEqualTo(100_000);
+        assertThat(fallback.getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(fallback.getKind()).isEqualTo(DescriptionCallKind.NEW);
+        assertThat(fallback.isFallback()).isTrue();
+        assertThat(fallback.getModel()).isEqualTo("claude-opus-4-8");
+        assertThat(fallback.getRefusalCategory()).isNull();
+        assertThat(fallback.getFailureReason()).isNull();
+        assertThat(fallback.getCostUsd()).as("10만 × $5 + 1만 × $25").isEqualByComparingTo("0.75");
+        assertThat(fallback.getDescriptionId())
+                .isEqualTo(descriptions.findCurrent(id(cat)).orElseThrow().getId());
+        assertThat(calls.dailyAiCost(TODAY)).isEqualByComparingTo("0.75");
+
+        clock.set(TODAY.plusDays(1), LocalTime.of(8, 30));
+        job.run();
+
+        assertThat(llm.requests).as("성공한 종류라 다음 날 다시 시도 대상이 아님").hasSize(2);
+    }
+
+    @Test
+    void BE_106_판단이_거절되고_다시_요청_모델이_영향_있다고_하면_고쳐_쓰기는_주_모델부터_부른다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, README.replace("cat help", "cat help\ncat paint"));
+        llm.judge = byModel(refusal("bio", 1_000, 0), FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true)));
+
+        job.run();
+
+        assertThat(llm.judgeRequests())
+                .extracting(LlmRequest::model)
+                .containsExactly(LlmRequest.Model.MAIN, LlmRequest.Model.FALLBACK);
+        assertThat(llm.describeRequests()).extracting(LlmRequest::model).containsExactly(LlmRequest.Model.MAIN);
+        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited());
+        assertThat(rows)
+                .extracting(
+                        RepoDescriptionCall::getKind,
+                        RepoDescriptionCall::getStatus,
+                        RepoDescriptionCall::isFallback,
+                        RepoDescriptionCall::getModel)
+                .startsWith(
+                        Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.OK, false, "claude-opus-5-5"),
+                        Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.OK, true, "claude-opus-4-8"),
+                        Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.FAILED, false, "claude-opus-5-5"));
+        assertThat(rows.get(2).getCostUsd()).as("bio 거절은 청구").isEqualByComparingTo("0.004");
+        assertThat(rows.get(1).getAffects()).isTrue();
+    }
+
+    @Test
+    void BE_106_거절_뒤_한도를_넘으면_다시_요청은_SKIPPED_COST_1행이고_다음_날_다시_시도한다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        jdbc.update("update introduction set cost_usd = 4.5 where repo_id = ?", id(cat));
+        llm.describe = byModel(refusal("bio", 100_000, 10_000), FakeDescribeLlm.ok(FakeDescribeLlm.VALID));
+
+        job.run();
+
+        assertThat(llm.requests).as("거절 $0.6로 $5.1 > $5라 다시 요청하지 않음").hasSize(1);
+        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited());
+        assertThat(rows)
+                .extracting(RepoDescriptionCall::getStatus, RepoDescriptionCall::isFallback)
+                .containsExactly(
+                        Tuple.tuple(DescriptionCallStatus.SKIPPED_COST, true),
+                        Tuple.tuple(DescriptionCallStatus.FAILED, false));
+        assertThat(rows.get(0).getFailureReason()).isEqualTo("claude-opus-5-5 거절(bio) 뒤 비용 한도로 다시 요청하지 않음");
+        assertThat(rows.get(0).getCostUsd()).isNull();
+
+        clock.set(TODAY.plusDays(1), LocalTime.of(8, 30));
+        job.run();
+
+        assertThat(llm.requests).hasSize(3);
+        assertThat(descriptions.findCurrent(id(cat))).isPresent();
     }
 
     @Test

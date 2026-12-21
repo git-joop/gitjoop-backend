@@ -65,6 +65,15 @@ public class RepoDescriptionCall {
     @Column(name = "failure_reason")
     private @Nullable String failureReason;
 
+    @Column(name = "refusal_category")
+    private @Nullable String refusalCategory;
+
+    @Column(name = "refusal_explanation")
+    private @Nullable String refusalExplanation;
+
+    @Column(name = "fallback", nullable = false)
+    private boolean fallback;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -92,6 +101,15 @@ public class RepoDescriptionCall {
         this.outputTokens = Math.toIntExact(outputTokens);
         this.costUsd = costUsd;
         this.aiRawOutput = rawOutput;
+    }
+
+    public void recordRefusal(@Nullable String category, @Nullable String explanation) {
+        this.refusalCategory = category;
+        this.refusalExplanation = explanation;
+    }
+
+    public void markFallback() {
+        this.fallback = true;
     }
 
     public void recordJudgement(boolean affects, @Nullable String reason) {
@@ -169,5 +187,17 @@ public class RepoDescriptionCall {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public @Nullable String getRefusalCategory() {
+        return refusalCategory;
+    }
+
+    public @Nullable String getRefusalExplanation() {
+        return refusalExplanation;
+    }
+
+    public boolean isFallback() {
+        return fallback;
     }
 }
