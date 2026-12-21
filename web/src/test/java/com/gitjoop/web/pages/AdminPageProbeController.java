@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * <ul>
  *   <li>{@code env}: 공통 머리의 실행 환경을 바꾼다(시나리오 값 대신). 띠 색 검사용.</li>
  *   <li>{@code notice}: 안내를 바꾼다. {@code none}이면 null.</li>
- *   <li>AdminSamples에 없는 A2 시나리오: {@code xss}(AI 원본 출력·실패 이유·레포 이름에 HTML), {@code all-buttons}(실행 버튼 둘 다 보임).</li>
+ *   <li>AdminSamples에 없는 A2 시나리오: {@code xss}(AI 원본 출력·실패 이유·AI 모델·거절·레포 이름에 HTML), {@code all-buttons}(실행 버튼 둘 다 보임).</li>
  * </ul>
  */
 @Controller
@@ -124,8 +124,8 @@ class AdminPageProbeController {
                         r.analysisStatus(),
                         "raw " + XSS,
                         "fail " + XSS,
-                        r.aiModel(),
-                        r.refusal(),
+                        "model " + XSS,
+                        "refusal " + XSS,
                         r.cost(),
                         r.analyzedAtLabel(),
                         r.inputUrl(),

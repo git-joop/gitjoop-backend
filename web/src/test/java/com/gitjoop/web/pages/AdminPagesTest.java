@@ -426,12 +426,13 @@ class AdminPagesTest {
     void A2_레포_표는_04_10_2_순서로_구분과_AI를_부르지_않은_이유_칸이_있고_이유가_없으면_빈_칸이다() throws Exception {
         Document html = Jsoup.parse(render("run", "failed"));
         assertThat(html.select("table.repos thead th").eachText())
-                .containsExactly("순위", "레포", "구분", "분량", "AI를 부르지 않은 이유", "짧은 소개 사유", "비용", "분석 시각", "AI 입력", "다시 분석");
+                .containsExactly(
+                        "순위", "레포", "구분", "분량", "AI를 부르지 않은 이유", "짧은 소개 사유", "AI 모델", "비용", "분석 시각", "AI 입력", "다시 분석");
         List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
         assertThat(repos).anyMatch(r -> r.skipLabel() != null).anyMatch(r -> r.skipLabel() == null);
         for (AdminRepoView repo : repos) {
             var cells = html.getElementById(repo.anchorId()).select("> td");
-            assertThat(cells).as(repo.fullName()).hasSize(10);
+            assertThat(cells).as(repo.fullName()).hasSize(11);
             assertThat(cells.get(2).text()).isEqualTo(repo.kindLabel());
             assertThat(cells.get(3).text()).isEqualTo(repo.volumeLabel());
             var skip = cells.get(4);
@@ -442,7 +443,7 @@ class AdminPagesTest {
                 assertThat(skip.select("> span.text-muted").eachText()).containsExactly(repo.skipLabel());
             }
         }
-        assertThat(html.select("tr.repo-detail > td").eachAttr("colspan")).containsOnly("10");
+        assertThat(html.select("tr.repo-detail > td").eachAttr("colspan")).containsOnly("11");
         assertThat(RenderedCss.resolve(
                         RenderedCss.declaration(renderedAdminCss(), ".text-muted", "color"),
                         RenderedCss.rootVariables(renderedAdminCss())))
@@ -499,6 +500,17 @@ class AdminPagesTest {
                         esc("raw " + AdminPageProbeController.XSS),
                         esc("fail " + AdminPageProbeController.XSS),
                         esc("detail " + AdminPageProbeController.XSS));
+    }
+
+    @Test
+    void A2_AI_모델과_거절의_HTML은_이스케이프된다() throws Exception {
+        String html = render("run", "xss");
+        assertThat(html)
+                .doesNotContain(AdminPageProbeController.XSS)
+                .doesNotContain("<script")
+                .contains(
+                        "<td>" + esc("model " + AdminPageProbeController.XSS) + "</td>",
+                        "<p>" + esc("refusal " + AdminPageProbeController.XSS) + "</p>");
     }
 
     @Test

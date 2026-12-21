@@ -11,6 +11,7 @@
         <tr><th scope="row">실행 환경</th><td th:text="${settings.environmentLabel}">운영</td></tr>
         <tr><th scope="row">미리보기 모드</th><td th:text="${settings.previewMode} ? '켜짐' : '꺼짐'">꺼짐</td></tr>
         <tr><th scope="row">AI 모델</th><td th:text="${settings.llmModel}">model</td></tr>
+        <tr><th scope="row">거절 시 다시 요청할 모델</th><td th:text="${settings.llmFallbackModel}">model</td></tr>
         <tr><th scope="row">effort</th><td th:text="${settings.llmEffort}">low</td></tr>
         <tr><th scope="row">하루 비용 한도</th><td th:text="${settings.dailyCostLimit}">$5.00</td></tr>
         <tr><th scope="row">스케줄러</th><td th:text="${settings.scheduleEnabled} ? '켜짐' : '꺼짐'">켜짐</td></tr>

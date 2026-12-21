@@ -80,6 +80,7 @@
                     <th scope="col">날짜</th>
                     <th scope="col">종류</th>
                     <th scope="col">상태</th>
+                    <th scope="col">모델</th>
                     <th scope="col">판단 결과와 이유</th>
                     <th scope="col">비용</th>
                     <th scope="col">실패 이유</th>
@@ -90,12 +91,17 @@
                     <td class="num" th:text="${call.dateLabel}">12/2</td>
                     <td th:text="${call.kindLabel}">관리자 다시 만들기</td>
                     <td th:text="${call.statusLabel}">성공</td>
+                    <td th:text="${call.model}">claude-opus-5-5</td>
                     <td th:text="${call.judgement}">영향 없음</td>
                     <td class="num" th:text="${call.cost}">$0.08</td>
-                    <td th:text="${call.failureReason}">호출 실패</td>
+                    <td>
+                        <span th:if="${call.failureReason != null}" th:text="${call.failureReason}">호출 실패</span>
+                        <span class="reason-detail" th:if="${call.refusal != null}"
+                              th:text="${call.refusal}">claude-opus-5-5 거절 · cyber</span>
+                    </td>
                 </tr>
                 <tr class="repo-detail">
-                    <td colspan="6">
+                    <td colspan="7">
                         <details>
                             <summary>AI 원본 출력</summary>
                             <pre th:text="${call.aiRawOutput ?: '(기록 없음)'}">(기록 없음)</pre>
