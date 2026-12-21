@@ -122,6 +122,50 @@ class FakeExternalClientsTest {
     }
 
     @Test
+    void LLM_요청_모델별로_거절_분류_설명_출력_토큰이_다른_응답을_준다() {
+        FakeLlmClient client = new FakeLlmClient(clock);
+        client.forPrompt(
+                "owner1/repo1",
+                FakeLlmClient.Behavior.refusal("cyber", "설명"),
+                FakeLlmClient.Behavior.success("{\"hook\":\"다시\"}").withTokens(10, 20));
+        client.forPrompt("owner2/repo2", FakeLlmClient.Behavior.refusal(null, null));
+        client.defaultBehavior(
+                FakeLlmClient.Behavior.success("{\"hook\":\"주\"}"), FakeLlmClient.Behavior.stop(StopReason.MAX_TOKENS));
+
+        LlmRequest main = request("owner1/repo1");
+        LlmResponse refused = client.complete(main);
+        assertThat(refused.stopReason()).isEqualTo(StopReason.REFUSAL);
+        assertThat(refused.refusalCategory()).isEqualTo("cyber");
+        assertThat(refused.refusalExplanation()).isEqualTo("설명");
+        assertThat(refused.inputTokens()).isEqualTo(1_000);
+        assertThat(refused.outputTokens()).isZero();
+        LlmResponse fallback = client.complete(main.toFallback());
+        assertThat(fallback.stopReason()).isEqualTo(StopReason.END_TURN);
+        assertThat(fallback.text()).isEqualTo("{\"hook\":\"다시\"}");
+        assertThat(fallback.outputTokens()).isEqualTo(20);
+        assertThat(fallback.refusalCategory()).isNull();
+
+        LlmResponse bothMain = client.complete(request("owner2/repo2"));
+        LlmResponse bothFallback = client.complete(request("owner2/repo2").toFallback());
+        assertThat(bothMain.refused()).isTrue();
+        assertThat(bothFallback.refused()).as("동작 하나만 주면 두 모델에 같은 동작").isTrue();
+        assertThat(bothFallback.refusalCategory()).isNull();
+
+        assertThat(client.complete(request("other/repo")).text()).isEqualTo("{\"hook\":\"주\"}");
+        assertThat(client.complete(request("other/repo").toFallback()).stopReason())
+                .isEqualTo(StopReason.MAX_TOKENS);
+        assertThat(client.requests())
+                .extracting(LlmRequest::model)
+                .containsExactly(
+                        LlmRequest.Model.MAIN,
+                        LlmRequest.Model.FALLBACK,
+                        LlmRequest.Model.MAIN,
+                        LlmRequest.Model.FALLBACK,
+                        LlmRequest.Model.MAIN,
+                        LlmRequest.Model.FALLBACK);
+    }
+
+    @Test
     void LLM_지연은_시계를_밀거나_실제로_기다리고_취소되면_실패한다() throws Exception {
         FakeLlmClient client = new FakeLlmClient(clock);
         client.forPrompt("slow-clock", FakeLlmClient.Behavior.success("{}").withAdvanceClock(Duration.ofMinutes(30)));
