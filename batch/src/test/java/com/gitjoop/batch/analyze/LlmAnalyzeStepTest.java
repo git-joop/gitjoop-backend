@@ -634,7 +634,7 @@ class LlmAnalyzeStepTest {
     // ── 실패 (F-024) ───────────────────────────────────────
 
     @Test
-    void 오류_JSON_아님_refusal_max_tokens는_다시_요청하지_않고_짧은_소개로_저장된다() {
+    void 오류_JSON_아님_max_tokens는_다시_요청하지_않고_refusal은_다시_요청_모델로_1번_더_부른_뒤_짧은_소개로_저장된다() {
         DailyRun run = run(DAY1);
         Introduction error = pending(run, "fail/error", 1);
         Introduction notJson = pending(run, "fail/text", 2);
@@ -652,9 +652,12 @@ class LlmAnalyzeStepTest {
 
         step.run(run.getId());
 
-        for (String name : List.of("fail/error", "fail/text", "fail/refusal", "fail/max", "fail/empty", "good/repo")) {
+        for (String name : List.of("fail/error", "fail/text", "fail/max", "fail/empty", "good/repo")) {
             assertThat(llm.requestsFor(name)).as(name).isEqualTo(1);
         }
+        assertThat(llm.requestsFor("fail/refusal"))
+                .as("BE-106: 거절만 다시 요청 모델로 1번 더")
+                .isEqualTo(2);
         for (Introduction intro : List.of(error, notJson, refusal, maxTokens, emptyObject)) {
             Introduction saved = reload(intro);
             assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
@@ -670,7 +673,8 @@ class LlmAnalyzeStepTest {
         assertThat(reload(error).getAiRawOutput()).as("응답이 오지 않음").isNull();
         assertThat(reload(error).getAiFailureReason()).isEqualTo("호출 실패: 500");
         assertThat(reload(refusal).getAiRawOutput()).isEqualTo("");
-        assertThat(reload(refusal).getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(reload(refusal).getAiFailureReason())
+                .isEqualTo("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(reload(maxTokens).getAiRawOutput()).isEqualTo("{\"hook\":\"잘");
         assertThat(reload(maxTokens).getAiFailureReason()).isEqualTo("응답이 MAX_TOKENS로 끝남");
         assertThat(reload(notJson).getAiRawOutput()).isEqualTo("죄송하지만 JSON이 아니에요");
@@ -683,7 +687,7 @@ class LlmAnalyzeStepTest {
 
         // 재실행: 짧은 소개로 바뀐 레포는 다시 부르지 않는다 (02-architecture.md §2.4)
         step.run(run.getId());
-        assertThat(llm.requests).hasSize(6);
+        assertThat(llm.requests).hasSize(7);
     }
 
     // ── 처리 중 오류로 남은 행의 단계 끝 정리 (gitjoop-docs#105) ──

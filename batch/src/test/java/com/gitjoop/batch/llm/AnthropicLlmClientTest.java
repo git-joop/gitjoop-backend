@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * 실제 {@link AnthropicLlmClient}가 SDK로 보내는 요청과 응답 해석 (01-backend-setup.md §5.1).
@@ -72,6 +73,7 @@ class AnthropicLlmClientTest {
                         .timeout(Duration.ofSeconds(10))
                         .build(),
                 "claude-opus-5-5",
+                "claude-opus-4-8",
                 "low");
     }
 
@@ -135,6 +137,65 @@ class AnthropicLlmClientTest {
     }
 
     @Test
+    void BE_106_거절이면_stop_details의_분류와_설명을_돌려주고_다른_응답이면_둘_다_null이다() {
+        nextBody.set("""
+                {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5",
+                 "content":[],
+                 "stop_reason":"refusal","stop_sequence":null,
+                 "stop_details":{"type":"refusal","category":"cyber","explanation":"사이버 보안 분류기"},
+                 "usage":{"input_tokens":1234,"output_tokens":0}}""");
+
+        LlmResponse refused = client().complete(request());
+
+        assertThat(refused.stopReason()).isEqualTo(LlmResponse.StopReason.REFUSAL);
+        assertThat(refused.refusalCategory()).isEqualTo("cyber");
+        assertThat(refused.refusalExplanation()).isEqualTo("사이버 보안 분류기");
+        assertThat(refused.text()).isEmpty();
+        assertThat(refused.inputTokens()).isEqualTo(1234);
+
+        nextBody.set("""
+                {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5",
+                 "content":[],
+                 "stop_reason":"refusal","stop_sequence":null,
+                 "stop_details":{"type":"refusal","category":"cryptanalysis","explanation":null},
+                 "usage":{"input_tokens":1,"output_tokens":0}}""");
+        LlmResponse unknownCategory = client().complete(request());
+        assertThat(unknownCategory.refusalCategory()).as("SDK가 모르는 분류도 글자 그대로").isEqualTo("cryptanalysis");
+        assertThat(unknownCategory.refusalExplanation()).isNull();
+
+        nextBody.set("""
+                {"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5",
+                 "content":[],
+                 "stop_reason":"refusal","stop_sequence":null,
+                 "stop_details":{"type":"refusal","category":null,"explanation":null},
+                 "usage":{"input_tokens":1,"output_tokens":0}}""");
+        assertThat(client().complete(request()).refusalCategory()).isNull();
+
+        nextBody.set(message("end_turn", ScriptedLlmClient.VALID));
+        LlmResponse normal = client().complete(request());
+        assertThat(normal.refusalCategory()).isNull();
+        assertThat(normal.refusalExplanation()).isNull();
+    }
+
+    @Test
+    void BE_106_다시_요청은_모델만_다시_요청_모델이고_나머지_요청은_같으며_fallbacks를_보내지_않는다() {
+        nextBody.set(message("end_turn", ScriptedLlmClient.VALID));
+
+        client().complete(request());
+        client().complete(request().toFallback());
+
+        JsonNode main = JSON.readTree(bodies.get(0));
+        JsonNode fallback = JSON.readTree(bodies.get(1));
+        assertThat(main.get("model").asString()).isEqualTo("claude-opus-5-5");
+        assertThat(fallback.get("model").asString()).isEqualTo("claude-opus-4-8");
+        assertThat(((ObjectNode) fallback).put("model", "claude-opus-5-5"))
+                .as("시스템·사용자 프롬프트·스키마·max_tokens·effort가 같다")
+                .isEqualTo(main);
+        assertThat(fallback.has("fallbacks")).isFalse();
+        assertThat(fallback.has("thinking")).isFalse();
+    }
+
+    @Test
     void model_context_window_exceeded는_max_tokens와_같이_짧은_소개_대상으로_돌려준다() {
         nextBody.set(message("model_context_window_exceeded", "{\"hook\":"));
         assertThat(client().complete(request()).stopReason()).isEqualTo(LlmResponse.StopReason.MAX_TOKENS);
@@ -182,6 +243,7 @@ class AnthropicLlmClientTest {
                         .maxRetries(0)
                         .build(),
                 "claude-opus-5-5",
+                "claude-opus-4-8",
                 "low");
 
         assertThatThrownBy(() -> configured.complete(request())).isInstanceOf(LlmClientException.class);

@@ -1,5 +1,6 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.llm.LlmFallback;
 import com.gitjoop.batch.llm.LlmResponse;
 import org.jspecify.annotations.Nullable;
 
@@ -36,11 +37,8 @@ sealed interface AnalysisVerdict {
     }
 
     private static @Nullable Failed stopped(LlmResponse response) {
-        if (response.stopReason() == LlmResponse.StopReason.REFUSAL
-                || response.stopReason() == LlmResponse.StopReason.MAX_TOKENS) {
-            return new Failed("응답이 " + response.stopReason().name() + "로 끝남");
-        }
-        return null;
+        String failure = LlmFallback.stopFailure(response);
+        return failure == null ? null : new Failed(failure);
     }
 
     static final String PROCESSING_ERROR = "처리 중 오류로 결과를 저장하지 못함";

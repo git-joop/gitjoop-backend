@@ -125,7 +125,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         assertShortWithoutRetry(runId, 1, "AI_FAILED");
         assertShortWithoutRetry(runId, 2, "AI_FAILED");
-        assertThat(requestsFor(1)).hasSize(1);
+        assertThat(requestsFor(1)).as("BE-106: 거절은 다시 요청 모델로 1번 더(DEC-45)").hasSize(2);
         assertThat(requestsFor(2)).hasSize(1);
     }
 

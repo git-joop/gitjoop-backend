@@ -1,6 +1,7 @@
 package com.gitjoop.core.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -67,14 +68,23 @@ public record GitjoopProperties(
 
     public record Llm(
             @NotBlank @DefaultValue("claude-opus-5-5") String model,
+            @NotBlank @DefaultValue("claude-opus-4-8") String fallbackModel,
 
             @NotBlank @Pattern(regexp = EFFORT_PATTERN, message = "low·medium·high·xhigh·max 중 하나여야 합니다") @DefaultValue("low")
             String effort,
 
             @NotNull @PositiveOrZero @DefaultValue("4") BigDecimal inputPricePerMtok,
             @NotNull @PositiveOrZero @DefaultValue("20") BigDecimal outputPricePerMtok,
+            @NotNull @PositiveOrZero @DefaultValue("5") BigDecimal fallbackInputPricePerMtok,
+            @NotNull @PositiveOrZero @DefaultValue("25") BigDecimal fallbackOutputPricePerMtok,
             @NotNull @PositiveOrZero @DefaultValue("5") BigDecimal dailyCostLimitUsd,
-            @Positive @DefaultValue("20000") int maxInputChars) {}
+            @Positive @DefaultValue("20000") int maxInputChars) {
+
+        @AssertTrue(message = "주 모델(model)과 달라야 합니다")
+        public boolean isFallbackModelDifferent() {
+            return fallbackModel == null || !fallbackModel.strip().equals(model == null ? null : model.strip());
+        }
+    }
 
     public record Subscription(
             @NotNull @DurationMin(nanos = 1) @DefaultValue("24h")

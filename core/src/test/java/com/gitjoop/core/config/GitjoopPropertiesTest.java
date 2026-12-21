@@ -271,6 +271,46 @@ class GitjoopPropertiesTest {
                 "gitjoop.llm.daily-cost-limit-usd=0");
     }
 
+    // ── BE-106: 거절 시 다시 요청할 모델 (01-backend-setup.md §6.1, DEC-45) ──────
+
+    @Test
+    void 다시_요청_모델과_단가의_기본값은_Opus_4_8과_5_25다() {
+        runner.withPropertyValues(TestGitjoopProperties.required()).run(context -> {
+            assertThat(context).hasNotFailed();
+            GitjoopProperties.Llm llm = context.getBean(GitjoopProperties.class).llm();
+            assertThat(llm.fallbackModel()).isEqualTo("claude-opus-4-8");
+            assertThat(llm.fallbackInputPricePerMtok()).isEqualByComparingTo(BigDecimal.valueOf(5));
+            assertThat(llm.fallbackOutputPricePerMtok()).isEqualByComparingTo(BigDecimal.valueOf(25));
+        });
+    }
+
+    @Test
+    void 다시_요청_모델이_비었으면_시작되지_않는다() {
+        시작되지_않는다("gitjoop.llm.fallback-model", "gitjoop.llm.fallback-model=");
+        시작되지_않는다("gitjoop.llm.fallback-model", "gitjoop.llm.fallback-model=  ");
+    }
+
+    @Test
+    void 다시_요청_모델이_주_모델과_같으면_시작되지_않는다() {
+        runner.withPropertyValues(TestGitjoopProperties.required())
+                .withPropertyValues("gitjoop.llm.model=claude-opus-4-8", "gitjoop.llm.fallback-model=claude-opus-4-8")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure())
+                            .rootCause()
+                            .hasMessageContaining("fallbackModelDifferent")
+                            .hasMessageContaining("주 모델(model)과 달라야 합니다");
+                });
+        시작된다("gitjoop.llm.model=claude-opus-4-8", "gitjoop.llm.fallback-model=claude-opus-4-7");
+    }
+
+    @Test
+    void 다시_요청_모델의_단가도_0_이상이어야_한다() {
+        시작되지_않는다("gitjoop.llm.fallback-input-price-per-mtok", "gitjoop.llm.fallback-input-price-per-mtok=-0.01");
+        시작되지_않는다("gitjoop.llm.fallback-output-price-per-mtok", "gitjoop.llm.fallback-output-price-per-mtok=-1");
+        시작된다("gitjoop.llm.fallback-input-price-per-mtok=0", "gitjoop.llm.fallback-output-price-per-mtok=0");
+    }
+
     // ── BE-022: 비밀값 toString (01-backend-setup.md §6.1) ───────────────────
 
     @Test

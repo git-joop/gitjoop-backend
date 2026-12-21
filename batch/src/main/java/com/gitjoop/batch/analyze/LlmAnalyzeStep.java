@@ -2,6 +2,9 @@ package com.gitjoop.batch.analyze;
 
 import com.gitjoop.batch.llm.AnalysisUsage;
 import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmFallback;
+import com.gitjoop.batch.llm.LlmRefusal;
+import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
@@ -16,6 +19,7 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
@@ -200,52 +204,86 @@ public class LlmAnalyzeStep implements AnalyzeStep {
         }
 
         private void analyze(AnalysisJob job) {
-            switch (beforeCall()) {
-                case SKIP -> {
-                    return;
-                }
-                case DEADLINE_PASSED -> {
-                    writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
-                    return;
-                }
-                case COST_LIMIT -> {
-                    writer.toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, null);
-                    costs.alertIfOverLimit(runId, spent());
-                    return;
-                }
-                case CALL -> {}
-            }
-            LlmResponse response;
-            try {
-                response = llm.complete(job.request());
-            } catch (RuntimeException e) {
-                saveFailure(job, e);
+            if (!admitted(job, null)) {
                 return;
             }
-            Responded answered = responded(response);
-            AnalysisUsage usage = answered.usage();
-            if (answered.late()) {
-                writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
+            LlmRequest request = job.request();
+            Attempt first = attempt(job, request, null);
+            if (first == null) {
                 return;
             }
-            switch (job.judge(response)) {
+            Attempt last = first;
+            LlmRefusal refusal = null;
+            if (LlmFallback.retries(request, first.response())) {
+                refusal = Objects.requireNonNull(first.usage().refusal());
+                log.info("AI가 거절해 다시 요청 모델로 1번 더 부릅니다 {}: {}", job.fullName(), refusal.describe());
+                if (!admitted(job, first.usage())) {
+                    return;
+                }
+                last = attempt(job, request.toFallback(), first.usage());
+                if (last == null) {
+                    return;
+                }
+            }
+            AnalysisUsage usage = last.usage();
+            switch (job.judge(last.response())) {
                 case AnalysisVerdict.Full full -> writer.saveFull(job, full.output(), usage);
                 case AnalysisVerdict.Returned returned -> writer.saveReturn(job, returned.output(), usage);
                 case AnalysisVerdict.Failed failed -> {
-                    log.warn("AI 실패로 짧은 소개로 저장합니다 {}: {}", job.fullName(), failed.reason());
-                    writer.toAiFailed(job, failed.reason(), usage);
+                    String reason = refusal == null
+                            ? failed.reason()
+                            : LlmFallback.afterRefusal(refusal, properties.llm(), failed.reason());
+                    log.warn("AI 실패로 짧은 소개로 저장합니다 {}: {}", job.fullName(), reason);
+                    writer.toAiFailed(job, reason, usage);
                 }
             }
         }
 
-        private void saveFailure(AnalysisJob job, RuntimeException e) {
+        private boolean admitted(AnalysisJob job, @Nullable AnalysisUsage usage) {
+            return switch (beforeCall()) {
+                case SKIP -> false;
+                case DEADLINE_PASSED -> {
+                    writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
+                    yield false;
+                }
+                case COST_LIMIT -> {
+                    writer.toShort(job, AnalysisStatus.COST_LIMIT, ShortReason.COST_LIMIT, usage);
+                    costs.alertIfOverLimit(runId, spent());
+                    yield false;
+                }
+                case CALL -> true;
+            };
+        }
+
+        private @Nullable Attempt attempt(AnalysisJob job, LlmRequest request, @Nullable AnalysisUsage before) {
+            LlmResponse response;
+            try {
+                response = llm.complete(request);
+            } catch (RuntimeException e) {
+                saveFailure(job, e, before);
+                return null;
+            }
+            Responded answered = responded(request.model(), response);
+            AnalysisUsage usage = before == null ? answered.usage() : before.then(answered.usage());
+            if (answered.late()) {
+                writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, usage);
+                return null;
+            }
+            return new Attempt(response, usage);
+        }
+
+        private void saveFailure(AnalysisJob job, RuntimeException e, @Nullable AnalysisUsage before) {
             switch (failed()) {
                 case ABORTED -> log.info("AI 분석 중단으로 호출이 취소되어 대기로 둡니다: {}", job.fullName());
                 case DEADLINE_PASSED ->
-                    writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, null);
+                    writer.toShort(job, AnalysisStatus.DEADLINE_PASSED, ShortReason.DEADLINE_PASSED, before);
                 case IN_TIME -> {
                     log.warn("AI 호출 실패 {}: {}", job.fullName(), LogSafe.describe(e));
-                    writer.toAiFailed(job, AnalysisVerdict.callFailure(e), null);
+                    LlmRefusal refusal = before == null ? null : before.refusal();
+                    String reason = refusal == null
+                            ? AnalysisVerdict.callFailure(e)
+                            : LlmFallback.afterRefusal(refusal, properties.llm(), AnalysisVerdict.callFailure(e));
+                    writer.toAiFailed(job, reason, before);
                 }
             }
         }
@@ -264,9 +302,9 @@ public class LlmAnalyzeStep implements AnalyzeStep {
             return Gate.CALL;
         }
 
-        private synchronized Responded responded(LlmResponse response) {
+        private synchronized Responded responded(LlmRequest.Model model, LlmResponse response) {
             callEnded();
-            AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
+            AnalysisUsage usage = AnalysisUsage.of(model, response, properties.llm());
             spent = spent.add(usage.cost());
             return new Responded(usage, passed(deadline));
         }
@@ -299,6 +337,8 @@ public class LlmAnalyzeStep implements AnalyzeStep {
     }
 
     private record Responded(AnalysisUsage usage, boolean late) {}
+
+    private record Attempt(LlmResponse response, AnalysisUsage usage) {}
 
     private enum Gate {
         CALL,

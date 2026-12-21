@@ -2,6 +2,7 @@ package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
+import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
@@ -49,6 +50,11 @@ class CostLimitAlerter {
     BigDecimal spentInDb(long runId) {
         return Objects.requireNonNull(tx.execute(
                 status -> calls.dailyAiCost(em.find(DailyRun.class, runId).getRunDate())));
+    }
+
+    BigDecimal spentOnDayOf(long introId) {
+        return Objects.requireNonNull(tx.execute(status ->
+                calls.dailyAiCost(em.find(Introduction.class, introId).getRun().getRunDate())));
     }
 
     boolean overLimit(BigDecimal spent) {

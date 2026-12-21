@@ -33,9 +33,12 @@ gitjoop:
     send-at: "08:00"
   llm:
     model: claude-opus-5-5
+    fallback-model: claude-opus-4-8
     effort: low
     input-price-per-mtok: 4
     output-price-per-mtok: 20
+    fallback-input-price-per-mtok: 5
+    fallback-output-price-per-mtok: 25
     daily-cost-limit-usd: 5
   describe:
     since: ${GITJOOP_DESCRIBE_SINCE:}

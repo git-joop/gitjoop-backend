@@ -2,6 +2,8 @@ package com.gitjoop.batch.describe;
 
 import com.gitjoop.batch.llm.AnalysisUsage;
 import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmFallback;
+import com.gitjoop.batch.llm.LlmRefusal;
 import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.core.config.GitjoopProperties;
@@ -57,23 +59,31 @@ final class RepoDescriber {
             return;
         }
         LlmRequest request = prompt.judge(source.fullName(), diff, state.content());
-        LlmResponse response = call(day, repoId, DescriptionCallKind.JUDGE, source.snapshotId(), request);
-        if (response == null) {
+        Answer answer = answer(day, repoId, DescriptionCallKind.JUDGE, source.snapshotId(), request);
+        if (answer == null) {
             return;
         }
-        AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
-        String stopFailure = stopFailure(response);
-        DescribeOutput.JudgeRead read = stopFailure == null ? DescribeOutput.readJudgement(response.text()) : null;
+        String stopFailure = LlmFallback.stopFailure(answer.response());
+        DescribeOutput.JudgeRead read = stopFailure == null
+                ? DescribeOutput.readJudgement(answer.response().text())
+                : null;
         if (read == null || read.judgement() == null) {
             String reason = stopFailure != null
                     ? stopFailure
                     : "응답을 읽을 수 없음: " + Objects.requireNonNull(read).failure();
-            failed(day, repoId, DescriptionCallKind.JUDGE, source.snapshotId(), reason, usage);
+            failed(day, repoId, DescriptionCallKind.JUDGE, source.snapshotId(), answer, reason);
             return;
         }
         DescribeOutput.Judgement judgement = read.judgement();
         callLog.judged(
-                day, repoId, source.snapshotId(), usage, judgement, state.descriptionId(), decision.readmeHash());
+                day,
+                repoId,
+                source.snapshotId(),
+                answer.usage(),
+                answer.fallback(),
+                judgement,
+                state.descriptionId(),
+                decision.readmeHash());
         if (judgement.affects()) {
             describe(day, repoId, source, DescriptionCallKind.REWRITE, diff);
         }
@@ -104,18 +114,18 @@ final class RepoDescriber {
                 source.readme(),
                 current.orElse(null),
                 current.isPresent() ? diff : null);
-        LlmResponse response = call(day, repoId, kind, source.snapshotId(), prompt.describe(input));
-        if (response == null) {
-            return Outcome.FAILED;
+        Answer answer = answer(day, repoId, kind, source.snapshotId(), prompt.describe(input));
+        if (answer == null) {
+            return day.overLimit() ? Outcome.COST_LIMIT : Outcome.FAILED;
         }
-        AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
-        String stopFailure = stopFailure(response);
-        DescribeOutput.Read read = stopFailure == null ? DescribeOutput.read(response.text()) : null;
+        String stopFailure = LlmFallback.stopFailure(answer.response());
+        DescribeOutput.Read read =
+                stopFailure == null ? DescribeOutput.read(answer.response().text()) : null;
         if (read == null || read.content() == null) {
             String reason = stopFailure != null
                     ? stopFailure
                     : "응답을 읽을 수 없음: " + Objects.requireNonNull(read).failure();
-            failed(day, repoId, kind, source.snapshotId(), reason, usage);
+            failed(day, repoId, kind, source.snapshotId(), answer, reason);
             return Outcome.FAILED;
         }
         RepoDescriptionContent content = read.content();
@@ -125,7 +135,8 @@ final class RepoDescriber {
             case ADMIN -> DescriptionKind.ADMIN;
             case REWRITE, JUDGE -> DescriptionKind.REWRITE;
         };
-        callLog.described(day, repoId, kind, descriptionKind, saved, source.snapshotId(), usage);
+        callLog.described(
+                day, repoId, kind, descriptionKind, saved, source.snapshotId(), answer.usage(), answer.fallback());
         if (current.isPresent()) {
             day.countRewritten();
         } else {
@@ -139,8 +150,38 @@ final class RepoDescriber {
         return new RepoDescriptionContent(c.summary(), c.features(), c.category(), c.what(), c.how(), c.who(), null);
     }
 
-    private @Nullable LlmResponse call(
+    private @Nullable Answer answer(
             DescribeDay day, long repoId, DescriptionCallKind kind, long snapshotId, LlmRequest request) {
+        LlmResponse response = call(day, repoId, kind, snapshotId, request, null);
+        if (response == null) {
+            return null;
+        }
+        AnalysisUsage usage = AnalysisUsage.of(request.model(), response, properties.llm());
+        if (!LlmFallback.retries(request, response)) {
+            return new Answer(response, usage, null);
+        }
+        LlmRefusal refusal = Objects.requireNonNull(usage.refusal());
+        callLog.failed(day, repoId, kind, snapshotId, refusal.describe(), usage, false);
+        log.warn("레포 설명 {} 거절 (레포 {}): {}. 다시 요청 모델로 1번 더 부릅니다", kind, repoId, refusal.describe());
+        if (day.overLimit()) {
+            callLog.skipped(day, repoId, kind, snapshotId, LlmFallback.costLimitAfterRefusal(refusal));
+            return null;
+        }
+        LlmRequest fallback = request.toFallback();
+        LlmResponse second = call(day, repoId, kind, snapshotId, fallback, refusal);
+        if (second == null) {
+            return null;
+        }
+        return new Answer(second, AnalysisUsage.of(fallback.model(), second, properties.llm()), refusal);
+    }
+
+    private @Nullable LlmResponse call(
+            DescribeDay day,
+            long repoId,
+            DescriptionCallKind kind,
+            long snapshotId,
+            LlmRequest request,
+            @Nullable LlmRefusal refusal) {
         try {
             return llm.complete(request);
         } catch (RuntimeException e) {
@@ -151,33 +192,35 @@ final class RepoDescriber {
             }
             log.warn("레포 설명 {} AI 호출 실패 (레포 {}): {}", kind, repoId, LogSafe.describe(e));
             String message = e.getMessage();
+            String failure =
+                    "호출 실패: " + (message != null ? message : e.getClass().getSimpleName());
             callLog.failed(
                     day,
                     repoId,
                     kind,
                     snapshotId,
-                    "호출 실패: " + (message != null ? message : e.getClass().getSimpleName()),
-                    null);
+                    refusal == null ? failure : LlmFallback.afterRefusal(refusal, properties.llm(), failure),
+                    null,
+                    refusal != null);
             return null;
         }
     }
 
     private void failed(
-            DescribeDay day,
-            long repoId,
-            DescriptionCallKind kind,
-            long snapshotId,
-            String reason,
-            AnalysisUsage usage) {
-        callLog.failed(day, repoId, kind, snapshotId, reason, usage);
+            DescribeDay day, long repoId, DescriptionCallKind kind, long snapshotId, Answer answer, String failure) {
+        LlmRefusal refusal = answer.refusedBefore();
+        String reason = refusal == null ? failure : LlmFallback.afterRefusal(refusal, properties.llm(), failure);
+        callLog.failed(day, repoId, kind, snapshotId, reason, answer.usage(), answer.fallback());
         log.warn("레포 설명 {} 실패 (레포 {}): {}", kind, repoId, reason);
     }
 
-    private static @Nullable String stopFailure(LlmResponse response) {
-        if (response.stopReason() == LlmResponse.StopReason.REFUSAL
-                || response.stopReason() == LlmResponse.StopReason.MAX_TOKENS) {
-            return "응답이 " + response.stopReason().name() + "로 끝남";
+    private record Answer(
+            LlmResponse response,
+            AnalysisUsage usage,
+            @Nullable LlmRefusal refusedBefore) {
+
+        boolean fallback() {
+            return refusedBefore != null;
         }
-        return null;
     }
 }

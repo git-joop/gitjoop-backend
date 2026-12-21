@@ -8,8 +8,10 @@ import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.RefusalStopDetails;
 import com.anthropic.models.messages.StopReason;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -21,11 +23,13 @@ public class AnthropicLlmClient implements LlmClient {
 
     private final AnthropicClient client;
     private final String model;
+    private final String fallbackModel;
     private final OutputConfig.Effort effort;
 
-    public AnthropicLlmClient(AnthropicClient client, String model, String effort) {
+    public AnthropicLlmClient(AnthropicClient client, String model, String fallbackModel, String effort) {
         this.client = client;
         this.model = model;
+        this.fallbackModel = fallbackModel;
         this.effort = OutputConfig.Effort.of(effort);
     }
 
@@ -46,8 +50,16 @@ public class AnthropicLlmClient implements LlmClient {
                 .collect(Collectors.joining());
         LlmResponse.StopReason stop =
                 message.stopReason().map(AnthropicLlmClient::stopReason).orElse(LlmResponse.StopReason.OTHER);
+        Optional<RefusalStopDetails> details = message.stopDetails();
         return new LlmResponse(
-                text, stop, message.usage().inputTokens(), message.usage().outputTokens());
+                text,
+                stop,
+                message.usage().inputTokens(),
+                message.usage().outputTokens(),
+                details.flatMap(RefusalStopDetails::category)
+                        .flatMap(category -> category._value().asString())
+                        .orElse(null),
+                details.flatMap(RefusalStopDetails::explanation).orElse(null));
     }
 
     static String failureMessage(AnthropicException e) {
@@ -66,7 +78,7 @@ public class AnthropicLlmClient implements LlmClient {
                     .build());
         }
         MessageCreateParams.Builder builder = MessageCreateParams.builder()
-                .model(model)
+                .model(request.model() == LlmRequest.Model.FALLBACK ? fallbackModel : model)
                 .maxTokens(request.maxTokens())
                 .outputConfig(output.build())
                 .addUserMessage(request.userPrompt());

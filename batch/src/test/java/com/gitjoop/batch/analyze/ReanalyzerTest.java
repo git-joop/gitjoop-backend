@@ -152,13 +152,14 @@ class ReanalyzerTest {
     }
 
     BigDecimal cost(LlmResponse response) {
-        return AnalysisUsage.of(response, properties.llm()).cost();
+        return AnalysisUsage.of(LlmRequest.Model.MAIN, response, properties.llm())
+                .cost();
     }
 
     @Test
     void AI_실패_짧은_소개를_다시_분석해_성공하면_전체_소개가_되고_비용은_더해진다() {
         Introduction intro = pending("octo/cat", 1, true);
-        LlmResponse refused = response(null, LlmResponse.StopReason.REFUSAL, 900, 10);
+        LlmResponse refused = response(null, LlmResponse.StopReason.MAX_TOKENS, 900, 10);
         llm.on("octo/cat", r -> refused);
         step.run(run.getId()); // 정기 배치: AI 실패 짧은 소개
         jdbc.update("update introduction set final_volume = 'SHORT' where id = ?", intro.getId()); // 메일 준비가 고정함
@@ -209,9 +210,13 @@ class ReanalyzerTest {
         assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(after.getShortReason()).isNull();
         assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-        assertThat(after.getAiFailureReason()).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(after.getAiFailureReason()).isEqualTo("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(after.getAiRawOutput()).isEqualTo(REFUSED);
-        assertThat(after.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(refused)));
+        assertThat(after.getCostUsd())
+                .isEqualByComparingTo(cost(first)
+                        .add(cost(refused))
+                        .add(AnalysisUsage.of(LlmRequest.Model.FALLBACK, refused, properties.llm())
+                                .cost()));
     }
 
     @Test

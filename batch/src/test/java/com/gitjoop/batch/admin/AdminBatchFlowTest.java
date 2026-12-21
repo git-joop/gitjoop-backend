@@ -221,11 +221,14 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(after.get("one_liner")).isEqualTo(before.get("one_liner"));
         assertThat(after.get("volume")).isEqualTo("FULL");
         assertThat(after.get("final_volume")).isEqualTo("FULL");
-        assertThat(after.get("ai_failure_reason")).isEqualTo("응답이 REFUSAL로 끝남");
+        assertThat(after.get("ai_failure_reason")).isEqualTo("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(after.get("ai_raw_output")).isEqualTo("거절");
         assertThat((BigDecimal) after.get("cost_usd"))
                 .isEqualByComparingTo(((BigDecimal) before.get("cost_usd"))
                         .add(cost(
+                                AdminFakes.Llm.refusal().inputTokens(),
+                                AdminFakes.Llm.refusal().outputTokens()))
+                        .add(fallbackCost(
                                 AdminFakes.Llm.refusal().inputTokens(),
                                 AdminFakes.Llm.refusal().outputTokens())));
         assertThat(alerts.types).isEmpty();
@@ -366,6 +369,14 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(admin.analysisInput(PAST, "nobody/none")).isEmpty();
         assertThat(admin.analysisInput(PAST.minusDays(1), AdminFakes.Trending.name(1)))
                 .isEmpty();
+    }
+
+    private BigDecimal fallbackCost(long inputTokens, long outputTokens) {
+        GitjoopProperties.Llm llmProps = properties.llm();
+        return llmProps.fallbackInputPricePerMtok()
+                .multiply(BigDecimal.valueOf(inputTokens))
+                .add(llmProps.fallbackOutputPricePerMtok().multiply(BigDecimal.valueOf(outputTokens)))
+                .divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
     }
 
     private BigDecimal cost(long inputTokens, long outputTokens) {

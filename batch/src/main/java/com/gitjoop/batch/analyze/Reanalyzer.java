@@ -2,10 +2,13 @@ package com.gitjoop.batch.analyze;
 
 import com.gitjoop.batch.llm.AnalysisUsage;
 import com.gitjoop.batch.llm.LlmClient;
+import com.gitjoop.batch.llm.LlmFallback;
+import com.gitjoop.batch.llm.LlmRefusal;
 import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.log.LogSafe;
+import java.util.Objects;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,15 +66,37 @@ public class Reanalyzer {
         AnalysisJob job = Optional.ofNullable(target.job())
                 .orElseThrow(
                         () -> new IllegalStateException("다시 분석할 입력이 없습니다(" + target.availability() + "): " + introId));
+        GitjoopProperties.Llm llmSettings = properties.llm();
+        LlmRequest request = job.request();
         LlmResponse response;
         try {
-            response = llm.complete(job.request());
+            response = llm.complete(request);
         } catch (RuntimeException e) {
             log.warn("다시 분석 AI 호출 실패 {}: {}", job.fullName(), LogSafe.describe(e));
             writer.saveReanalysisFailure(job, AnalysisVerdict.callFailure(e), null);
             return Outcome.AI_FAILED;
         }
-        AnalysisUsage usage = AnalysisUsage.of(response, properties.llm());
+        AnalysisUsage usage = AnalysisUsage.of(request.model(), response, llmSettings);
+        LlmRefusal refusal = null;
+        if (LlmFallback.retries(request, response)) {
+            refusal = Objects.requireNonNull(usage.refusal());
+            if (costs.overLimit(costs.spentOnDayOf(introId).add(usage.cost()))) {
+                String reason = LlmFallback.costLimitAfterRefusal(refusal);
+                log.warn("다시 분석 AI 실패 {}: {}", job.fullName(), reason);
+                writer.saveReanalysisFailure(job, reason, usage);
+                return Outcome.AI_FAILED;
+            }
+            LlmRequest fallback = request.toFallback();
+            try {
+                response = llm.complete(fallback);
+            } catch (RuntimeException e) {
+                log.warn("다시 분석 다시 요청 호출 실패 {}: {}", job.fullName(), LogSafe.describe(e));
+                writer.saveReanalysisFailure(
+                        job, LlmFallback.afterRefusal(refusal, llmSettings, AnalysisVerdict.callFailure(e)), usage);
+                return Outcome.AI_FAILED;
+            }
+            usage = usage.then(AnalysisUsage.of(fallback.model(), response, llmSettings));
+        }
         return switch (job.judge(response)) {
             case AnalysisVerdict.Full full -> {
                 writer.saveReanalysis(job, full.output(), usage);
@@ -84,8 +109,11 @@ public class Reanalyzer {
                 yield Outcome.DONE;
             }
             case AnalysisVerdict.Failed failed -> {
-                log.warn("다시 분석 AI 실패 {}: {}", job.fullName(), failed.reason());
-                writer.saveReanalysisFailure(job, failed.reason(), usage);
+                String reason = refusal == null
+                        ? failed.reason()
+                        : LlmFallback.afterRefusal(refusal, llmSettings, failed.reason());
+                log.warn("다시 분석 AI 실패 {}: {}", job.fullName(), reason);
+                writer.saveReanalysisFailure(job, reason, usage);
                 yield Outcome.AI_FAILED;
             }
         };
