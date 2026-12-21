@@ -104,8 +104,8 @@ class AdminTextTest {
         assertThat(AdminText.refusal("m", " ", null)).isEqualTo("m 거절 · 분류 없음");
         assertThat(AdminText.refusal("m", "cyber", "")).isEqualTo("m 거절 · cyber");
         assertThat(AdminText.refusal(null, "cyber", "설명")).isNull();
-        assertThat(AdminText.callRefusal("m", null, null)).isNull();
-        assertThat(AdminText.callRefusal("m", "cyber", null)).isEqualTo("m 거절 · cyber");
+        assertThat(AdminText.callRefusal("m", false, null, null)).isNull();
+        assertThat(AdminText.callRefusal("m", true, "cyber", null)).isEqualTo("m 거절 · cyber");
     }
 
     @Test

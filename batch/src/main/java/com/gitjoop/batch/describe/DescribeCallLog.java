@@ -55,7 +55,7 @@ final class DescribeCallLog {
         tx.executeWithoutResult(status -> {
             RepoDescriptionCall row = newCall(day, repoId, kind, DescriptionCallStatus.SKIPPED_COST, snapshotId);
             if (fallbackReason != null) {
-                row.markFallback();
+                row.markFallbackSkipped(properties.llm().fallbackModel());
                 row.setFailureReason(fallbackReason);
             }
             calls.save(row);

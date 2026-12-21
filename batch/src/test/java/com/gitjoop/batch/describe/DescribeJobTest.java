@@ -554,6 +554,95 @@ class DescribeJobTest {
         assertThat(descriptions.findCurrent(id(cat))).isPresent();
     }
 
+    // ── BE-109: 호출 행의 거절은 refused 칸으로, 한도로 미룬 다시 요청 행은 다시 요청 모델 (02 §4.1, gitjoop-docs#327) ──
+
+    @Test
+    void BE_109_두_모델이_모두_stop_details_없이_거절하면_두_행_모두_refused이고_분류는_비어_있다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        LlmResponse bare = new LlmResponse("", LlmResponse.StopReason.REFUSAL, 1_000, 0, null, null);
+        llm.describe = byModel(bare, bare);
+
+        job.run();
+
+        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited());
+        assertThat(rows)
+                .extracting(
+                        RepoDescriptionCall::getStatus,
+                        RepoDescriptionCall::isFallback,
+                        RepoDescriptionCall::getModel,
+                        RepoDescriptionCall::isRefused,
+                        RepoDescriptionCall::getRefusalCategory,
+                        RepoDescriptionCall::getRefusalExplanation)
+                .containsExactly(
+                        Tuple.tuple(DescriptionCallStatus.FAILED, true, "claude-opus-4-8", true, null, null),
+                        Tuple.tuple(DescriptionCallStatus.FAILED, false, "claude-opus-5-5", true, null, null));
+        assertThat(rows).allSatisfy(r -> assertThat(r.getCostUsd()).isEqualByComparingTo("0"));
+    }
+
+    @Test
+    void BE_109_분류가_있는_거절_행도_refused이다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        llm.describe = byModel(refusal("cyber", 100_000, 0), FakeDescribeLlm.ok(FakeDescribeLlm.VALID));
+
+        job.run();
+
+        assertThat(calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited()))
+                .extracting(
+                        RepoDescriptionCall::getStatus,
+                        RepoDescriptionCall::isRefused,
+                        RepoDescriptionCall::getRefusalCategory)
+                .containsExactly(
+                        Tuple.tuple(DescriptionCallStatus.OK, false, null),
+                        Tuple.tuple(DescriptionCallStatus.FAILED, true, "cyber"));
+    }
+
+    @Test
+    void BE_109_거절이_아닌_성공_JSON_오류_한도_미룸_행은_refused가_거짓이다() {
+        Repo broken = repo("octo/broken");
+        Repo cat = repo("octo/cat");
+        Repo late = repo("octo/late");
+        introduce(TODAY, broken, 1, README);
+        introduce(TODAY, cat, 2, README);
+        introduce(TODAY, late, 3, README);
+        jdbc.update("update introduction set cost_usd = 3.9 where repo_id = ?", id(broken));
+        llm.describe =
+                r -> FakeDescribeLlm.ok(r.userPrompt().contains("octo/broken") ? "JSON 아님" : FakeDescribeLlm.VALID);
+
+        job.run();
+
+        assertThat(List.of(onlyCall(broken), onlyCall(cat), onlyCall(late)))
+                .extracting(RepoDescriptionCall::getStatus, RepoDescriptionCall::isRefused)
+                .containsExactly(
+                        Tuple.tuple(DescriptionCallStatus.FAILED, false),
+                        Tuple.tuple(DescriptionCallStatus.OK, false),
+                        Tuple.tuple(DescriptionCallStatus.SKIPPED_COST, false));
+        assertThat(onlyCall(late).getModel()).as("다시 요청이 아닌 한도 미룸 행은 모델이 없음").isNull();
+    }
+
+    @Test
+    void BE_109_거절_뒤_한도로_미룬_다시_요청_행은_다시_요청_모델이고_비용은_0이다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        jdbc.update("update introduction set cost_usd = 4.5 where repo_id = ?", id(cat));
+        llm.describe = byModel(refusal("bio", 100_000, 10_000), FakeDescribeLlm.ok(FakeDescribeLlm.VALID));
+
+        job.run();
+
+        RepoDescriptionCall skipped =
+                calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited()).get(0);
+        assertThat(skipped.getStatus()).isEqualTo(DescriptionCallStatus.SKIPPED_COST);
+        assertThat(skipped.isFallback()).isTrue();
+        assertThat(skipped.getModel()).isEqualTo("claude-opus-4-8");
+        assertThat(skipped.isRefused()).isFalse();
+        assertThat(skipped.getCostUsd()).as("부르지 않았으니 비용 없음").isNull();
+        assertThat(skipped.getInputTokens()).isNull();
+        assertThat(calls.dailyAiCost(TODAY))
+                .as("소개 $4.5 + 거절 $0.6, 미룬 행은 더하지 않음")
+                .isEqualByComparingTo("5.1");
+    }
+
     @Test
     void 판단이_실패하면_다음_날_다시_판단한다() {
         Repo cat = describedYesterday();

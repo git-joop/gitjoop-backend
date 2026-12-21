@@ -134,7 +134,8 @@ public class AdminRepoQuery {
                         AdminText.judgement(c.getAffects(), c.getJudgeReason()),
                         AdminText.cost(c.getCostUsd()),
                         c.getFailureReason(),
-                        AdminText.callRefusal(c.getModel(), c.getRefusalCategory(), c.getRefusalExplanation()),
+                        AdminText.callRefusal(
+                                c.getModel(), c.isRefused(), c.getRefusalCategory(), c.getRefusalExplanation()),
                         c.getAiRawOutput()))
                 .toList();
         return new AdminRepoPageView(

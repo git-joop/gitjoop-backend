@@ -275,8 +275,8 @@ final class AdminText {
     }
 
     static @Nullable String callRefusal(
-            @Nullable String model, @Nullable String category, @Nullable String explanation) {
-        return category == null && explanation == null ? null : refusal(model, category, explanation);
+            @Nullable String model, boolean refused, @Nullable String category, @Nullable String explanation) {
+        return refused ? refusal(model, category, explanation) : null;
     }
 
     static @Nullable String callModel(@Nullable String model, boolean fallback) {
