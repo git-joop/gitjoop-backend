@@ -29,6 +29,7 @@ import com.gitjoop.core.view.admin.AdminRepoPageView;
 import com.gitjoop.core.view.admin.AdminRepoVersionView;
 import com.gitjoop.core.view.admin.AdminRepoView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
+import com.gitjoop.core.view.admin.AdminSettingsView;
 import com.gitjoop.web.WebSliceTest;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -52,7 +53,7 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 /**
  * R-10 이스케이프 시나리오 (06-code-rules.md §4 R-10). 바깥 글자 자리에 표지 글자를 넣은 모델을 이 테스트 안에서 만들어(공용 샘플은 그대로) 실제
- * 컨트롤러로 그리고(A2·A4·A7·W9·W1), 그 자리의 보이는 글자에 표지 글자가 그대로 있으며 결과 전체에 src 없는 script·on… 속성이 없음을 본다. W10은 BE-072·FE-018 작업
+ * 컨트롤러로 그리고(A2·A4·A5·A7·W9·W1), 그 자리의 보이는 글자에 표지 글자가 그대로 있으며 결과 전체에 src 없는 script·on… 속성이 없음을 본다. W10은 BE-072·FE-018 작업
  * 중이라 뺀다(모든 렌더링 결과 검사는 {@link RenderedPagesTest}).
  */
 @WebSliceTest
@@ -154,6 +155,109 @@ class EscapedTextTest {
                         List.of(
                                 new Place("AI 원본 출력", "h3:containsOwn(AI 원본 출력) + pre"),
                                 new Place("AI 실패 이유", "h3:containsOwn(AI 실패 이유) + pre"))))
+                .isEmpty();
+    }
+
+    @Test
+    void A2_AI_모델과_거절() throws Exception {
+        AdminRunDetailView sample = admins.adminRun("failed").model();
+        AdminRepoView r = sample.repos().getFirst();
+        AdminRepoView marked = new AdminRepoView(
+                r.rank(),
+                r.rankLabel(),
+                r.fullName(),
+                r.githubUrl(),
+                r.anchorId(),
+                r.kindLabel(),
+                r.volumeLabel(),
+                r.skipLabel(),
+                r.shortReasonLabel(),
+                r.shortReasonDetail(),
+                r.analysisStatus(),
+                r.aiRawOutput(),
+                r.aiFailureReason(),
+                MARKER,
+                MARKER,
+                r.cost(),
+                r.analyzedAtLabel(),
+                r.inputUrl(),
+                r.reanalyzeUrl(),
+                r.reanalyzable());
+        given(query.runDetail(any(), any()))
+                .willReturn(new AdminRunDetailView(
+                        sample.summary(),
+                        sample.exists(),
+                        List.of(marked),
+                        sample.mailUrl(),
+                        sample.previewResendable(),
+                        sample.batchRunnable()));
+
+        String html = render(admin(get("/admin/runs/" + SampleCommon.ADMIN_TODAY), HOST));
+
+        assertThat(violations(
+                        "A2 날짜 상세",
+                        html,
+                        List.of(
+                                new Place("AI 모델", "table.repos tr.repo > td:nth-child(7)"),
+                                new Place("거절", "tr.repo-detail details > summary + p"))))
+                .isEmpty();
+    }
+
+    @Test
+    void A5_AI_모델과_거절_시_다시_요청할_모델() throws Exception {
+        AdminSettingsView s = admins.adminSettings("production").model();
+        given(query.settings())
+                .willReturn(new AdminSettingsView(
+                        s.environmentLabel(),
+                        s.previewMode(),
+                        MARKER,
+                        s.llmEffort(),
+                        MARKER,
+                        s.dailyCostLimit(),
+                        s.scheduleEnabled(),
+                        s.deadlineEnabled(),
+                        s.publicBaseUrl(),
+                        s.operatorAddress(),
+                        s.secrets()));
+
+        String html = render(admin(get("/admin/settings"), HOST));
+
+        assertThat(violations(
+                        "A5 설정 확인",
+                        html,
+                        List.of(
+                                new Place("AI 모델", "table.settings tr:has(th:containsOwn(AI 모델)) td"),
+                                new Place(
+                                        "거절 시 다시 요청할 모델", "table.settings tr:has(th:containsOwn(거절 시 다시 요청할 모델)) td"))))
+                .isEmpty();
+    }
+
+    @Test
+    void A7_호출_모델과_거절() throws Exception {
+        AdminRepoPageView s = admins.adminRepo("hidden").model();
+        AdminRepoPageView marked = new AdminRepoPageView(
+                s.fullName(),
+                s.githubUrl(),
+                s.publicUrl(),
+                s.remakeUrl(),
+                s.imageLabel(),
+                s.hasImage(),
+                s.imageHidden(),
+                s.imageUrl(),
+                s.imageActionUrl(),
+                s.description(),
+                s.versions(),
+                List.of(new AdminRepoCallView("11/28", "새로 만들기", "실패", MARKER, null, "$0.00", "거절", MARKER, null)));
+        given(repoQuery.repoPage(anyString(), anyString())).willReturn(Optional.of(marked));
+
+        String html = render(admin(get("/admin/repos/acme/turbo-lint"), HOST));
+
+        assertThat(violations(
+                        "A7 레포 상세",
+                        html,
+                        List.of(
+                                new Place("호출 모델", "table.calls tr.call > td:nth-child(4)"),
+                                new Place("거절", "table.calls tr.call > td:nth-child(7) > .reason-detail"))))
                 .isEmpty();
     }
 

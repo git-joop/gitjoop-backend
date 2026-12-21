@@ -237,15 +237,16 @@ class AdminRepoPagesTest {
     @Test
     void A7_호출_기록은_칸마다_값이고_행마다_details_안_pre에_AI_원본_출력이다() throws Exception {
         Document doc = render("repo", "described");
-        assertThat(texts(doc, "table.calls thead th")).containsExactly("날짜", "종류", "상태", "판단 결과와 이유", "비용", "실패 이유");
+        assertThat(texts(doc, "table.calls thead th"))
+                .containsExactly("날짜", "종류", "상태", "모델", "판단 결과와 이유", "비용", "실패 이유");
         List<Element> calls = doc.select("table.calls tbody tr.call");
         assertThat(calls.stream().map(r -> cellsJoined(r)))
                 .containsExactly(
-                        "12/2|관리자 다시 만들기|성공||$0.08|",
-                        "11/28|고쳐 쓸지 판단|성공|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
-                        "11/25|고쳐 쓰기|실패|||호출 실패: Read timed out",
-                        "11/24|고쳐 쓰기|한도로 미룸|||");
-        List<Element> details = doc.select("table.calls tbody tr.repo-detail td[colspan=6] > details");
+                        "12/2|관리자 다시 만들기|성공|claude-opus-5-5||$0.08|",
+                        "11/28|고쳐 쓸지 판단|성공|claude-opus-5-5|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
+                        "11/25|고쳐 쓰기|실패||||호출 실패: Read timed out",
+                        "11/24|고쳐 쓰기|한도로 미룸||||");
+        List<Element> details = doc.select("table.calls tbody tr.repo-detail td[colspan=7] > details");
         assertThat(details).hasSize(4);
         assertThat(details)
                 .allSatisfy(d -> assertThat(d.selectFirst("summary").text()).isEqualTo("AI 원본 출력"));
