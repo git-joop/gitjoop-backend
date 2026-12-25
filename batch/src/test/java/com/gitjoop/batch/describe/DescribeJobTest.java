@@ -1130,11 +1130,36 @@ class DescribeJobTest {
         introduce(TODAY, cat, 1, PAINT);
         job.run();
         assertThat(latestCall(cat).getAffects()).isFalse();
+        assertThat(descriptions.findRetryTargets(TODAY.plusDays(1), TODAY))
+                .as("영향 없음은 다시 시도 대상이 아님")
+                .isEmpty();
 
         llm.reset();
         runOn(TODAY.plusDays(1));
 
         assertThat(llm.requests).isEmpty();
+    }
+
+    @Test
+    void BE_120_어제가_SEND_MISSED면_README가_바뀐_레포도_다음_날_호출이_없다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, PAINT);
+        jdbc.update("update daily_run set status = 'SEND_MISSED' where run_date = ?", TODAY);
+        int rows = calls.findAll().size();
+
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.requests).as("공개되지 않은 날의 소개").isEmpty();
+        assertThat(calls.findAll()).hasSize(rows);
+    }
+
+    @Test
+    void BE_120_현재_설명이_없는_레포는_어제_보지_못한_레포에_들지_않는다() {
+        Repo bare = repo("octo/bare");
+        introduce(TODAY, bare, 1, README);
+
+        assertThat(descriptions.findCurrent(id(bare))).isEmpty();
+        assertThat(descriptions.findRetryTargets(TODAY.plusDays(1), TODAY)).isEmpty();
     }
 
     @Test
