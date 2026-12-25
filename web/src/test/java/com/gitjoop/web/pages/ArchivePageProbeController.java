@@ -15,7 +15,7 @@ import com.gitjoop.core.view.HomeRepoView;
 import com.gitjoop.core.view.HomeSampleView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
-import com.gitjoop.core.view.LatestIntroView;
+import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.ParagraphView;
@@ -179,16 +179,18 @@ class ArchivePageProbeController {
         return switch (scenario) {
             case "prose-detail" -> proseDetailRepo(base);
             case "no-meta" -> withHead(base, withoutInfo(base.info()), null, null, List.of());
-            case "new-detail" -> withLatestCard(base, detailCard());
-            case "xss-detail" -> withLatestCard(base, xssCard());
+            case "new-detail" -> withIntroCard(base, detailCard());
+            case "xss-detail" -> withIntroCard(base, xssCard());
             case "digest-full" ->
-                withLatestCard(base, samples.digestFull().newRepos().getFirst());
+                withIntroCard(base, samples.digestFull().newRepos().getFirst());
             case "digest-small" ->
-                withLatestCard(base, samples.digestSmall().newRepos().getFirst());
+                withIntroCard(base, samples.digestSmall().newRepos().getFirst());
             case "no-body" ->
-                withLatest(base, new LatestIntroView(noDetailCard(), "안내", "/archive/2026-11-25#no--detail"));
+                withIntro(
+                        base,
+                        new IntroArticleView(noDetailCard(), "소개", "안내", "/archive/2026-11-25#no--detail", false));
             case "no-similar" -> withoutSimilar(base);
-            case "description-only" -> withoutLatest(base);
+            case "description-only" -> withoutIntro(base);
             case "topics-only" -> withHead(base, base.info(), null, null, List.of("linter"));
             default -> repoPages.repoPage(scenario);
         };
@@ -196,12 +198,12 @@ class ArchivePageProbeController {
 
     /** FE-026: 가장 최근 자세한 분석 카드가 줄글({@code detailView == null}, {@code detail}만 있음)인 W10. */
     static RepoPageView proseDetailRepo(RepoPageView base) {
-        return withLatestCard(base, proseCard());
+        return withIntroCard(base, proseCard());
     }
 
-    private static RepoPageView withLatestCard(RepoPageView base, RepoCardView card) {
-        LatestIntroView l = Objects.requireNonNull(base.latest());
-        return withLatest(base, new LatestIntroView(card, l.dayNote(), l.dayUrl()));
+    private static RepoPageView withIntroCard(RepoPageView base, RepoCardView card) {
+        IntroArticleView i = Objects.requireNonNull(base.intro());
+        return withIntro(base, new IntroArticleView(card, i.dayLabel(), i.dayNote(), i.dayUrl(), i.openDetail()));
     }
 
     static RepoPageView withHead(
@@ -225,7 +227,8 @@ class ArchivePageProbeController {
                 r.description(),
                 info,
                 r.changes(),
-                r.latest(),
+                r.intro(),
+                r.introDays(),
                 r.log(),
                 r.similar());
     }
@@ -252,13 +255,14 @@ class ArchivePageProbeController {
                 r.description(),
                 r.info(),
                 r.changes(),
-                r.latest(),
+                r.intro(),
+                r.introDays(),
                 r.log(),
                 List.of());
     }
 
     /** FE-036: 전체 소개 없이 레포 설명만 있는 W10. 큰 제목이 한 문장 설명이다. */
-    static RepoPageView withoutLatest(RepoPageView r) {
+    static RepoPageView withoutIntro(RepoPageView r) {
         return new RepoPageView(
                 r.fullName(),
                 r.owner(),
@@ -275,11 +279,12 @@ class ArchivePageProbeController {
                 r.info(),
                 r.changes(),
                 null,
+                List.of(),
                 r.log(),
                 r.similar());
     }
 
-    private static RepoPageView withLatest(RepoPageView r, LatestIntroView latest) {
+    private static RepoPageView withIntro(RepoPageView r, IntroArticleView intro) {
         return new RepoPageView(
                 r.fullName(),
                 r.owner(),
@@ -295,7 +300,8 @@ class ArchivePageProbeController {
                 r.description(),
                 r.info(),
                 r.changes(),
-                latest,
+                intro,
+                r.introDays(),
                 r.log(),
                 r.similar());
     }

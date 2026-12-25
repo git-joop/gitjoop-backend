@@ -221,7 +221,7 @@ class ArchiveControllerTest {
     void 레포_상세는_repo와_이름_제목_한_줄_요약_설명을_넘긴다() throws Exception {
         RepoPageView repo = repoPages.repoPage("repo");
         String[] parts = repo.fullName().split("/", -1);
-        given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
+        given(archive.repoPage(parts[0], parts[1], null)).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/" + repo.fullName()))
                 .andExpect(status().isOk())
@@ -235,7 +235,7 @@ class ArchiveControllerTest {
     void 레포_설명이_없으면_메타_설명은_최근_전체_소개_oneLiner다() throws Exception {
         RepoPageView repo = repoPages.repoPage("repo-no-description");
         String[] parts = repo.fullName().split("/", -1);
-        given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
+        given(archive.repoPage(parts[0], parts[1], null)).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/" + repo.fullName()))
                 .andExpect(status().isOk())
@@ -243,7 +243,7 @@ class ArchiveControllerTest {
                                 "meta",
                                 new PageMeta(
                                         repo.fullName() + " · 깃줍",
-                                        repo.latest().card().oneLiner(),
+                                        repo.intro().card().oneLiner(),
                                         false)));
     }
 
@@ -251,7 +251,7 @@ class ArchiveControllerTest {
     void 전체_소개가_없는_레포는_설명이_기본값이다() throws Exception {
         RepoPageView repo = repoPages.repoPage("repo-short-only");
         String[] parts = repo.fullName().split("/", -1);
-        given(archive.repoPage(parts[0], parts[1])).willReturn(Optional.of(repo));
+        given(archive.repoPage(parts[0], parts[1], null)).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/" + repo.fullName()))
                 .andExpect(status().isOk())
@@ -278,9 +278,10 @@ class ArchiveControllerTest {
                 sample.info(),
                 List.of(),
                 null,
+                List.of(),
                 sample.log(),
                 List.of());
-        given(archive.repoPage("vercel", "next.js")).willReturn(Optional.of(repo));
+        given(archive.repoPage("vercel", "next.js", null)).willReturn(Optional.of(repo));
 
         mvc.perform(get("/repos/vercel/next.js"))
                 .andExpect(status().isOk())
@@ -288,9 +289,45 @@ class ArchiveControllerTest {
                 .andExpect(model().attribute("meta", new PageMeta("vercel/next.js · 깃줍", DEFAULT_DESCRIPTION, false)));
     }
 
+    /** BE-119 (02 §6.1·§6.7): date는 엄격한 yyyy-MM-dd로 읽어 넘기고, 주소에 date가 있으면 noindex다. */
+    @Test
+    void 날짜가_있는_레포_상세는_그_날짜를_넘기고_noindex다() throws Exception {
+        RepoPageView repo = repoPages.repoPage("repo-dated");
+        given(archive.repoPage("acme", "turbo-lint", LocalDate.of(2026, 11, 20)))
+                .willReturn(Optional.of(repo));
+
+        mvc.perform(get("/repos/acme/turbo-lint?date=2026-11-20"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/repo"))
+                .andExpect(model().attribute("repo", repo))
+                .andExpect(model().attribute("meta", new PageMeta("acme/turbo-lint · 깃줍", repo.summary(), true)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2026-1-5", "abc", "", "2026-02-30", "20261120", "2026-11-20x"})
+    void 틀린_날짜는_404가_아니라_날짜가_없는_것이고_noindex다(String date) throws Exception {
+        RepoPageView repo = repoPages.repoPage("repo");
+        given(archive.repoPage("acme", "turbo-lint", null)).willReturn(Optional.of(repo));
+
+        mvc.perform(get("/repos/acme/turbo-lint").param("date", date))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("repo", repo))
+                .andExpect(model().attribute("meta", new PageMeta("acme/turbo-lint · 깃줍", repo.summary(), true)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2026-11-20", "abc"})
+    void 없는_레포는_날짜가_있어도_404다(String date) throws Exception {
+        given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.empty());
+
+        expectNotFoundPage(
+                mvc.perform(get("/repos/nobody/nothing").param("date", date).accept(MediaType.TEXT_HTML))
+                        .andReturn());
+    }
+
     @Test
     void 공개된_소개가_없는_레포는_404와_error_404다() throws Exception {
-        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.empty());
+        given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.empty());
 
         expectNotFoundPage(mvc.perform(get("/repos/nobody/nothing").accept(MediaType.TEXT_HTML))
                 .andReturn());

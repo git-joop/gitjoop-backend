@@ -18,7 +18,8 @@ public record RepoPageView(
         @Nullable RepoDescriptionView description,
         RepoInfoView info,
         List<DescriptionChangeView> changes,
-        @Nullable LatestIntroView latest,
+        @Nullable IntroArticleView intro,
+        List<IntroDayView> introDays,
         List<IntroLogView> log,
         List<SimilarRepoView> similar) {
 
@@ -27,8 +28,10 @@ public record RepoPageView(
     }
 
     public boolean hasAbout() {
-        return description != null
-                || (latest != null
-                        && (latest.hasBody() || !latest.card().easyParagraphs().isEmpty()));
+        return description != null || intro != null;
+    }
+
+    public boolean hasIntroDays() {
+        return !introDays.isEmpty();
     }
 }

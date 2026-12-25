@@ -75,6 +75,7 @@ class ArchivePagesTest {
                 Arguments.of("archive-detail", "preview"),
                 Arguments.of("archive-detail", "small"),
                 Arguments.of("repo", "repo"),
+                Arguments.of("repo", "repo-dated"),
                 Arguments.of("repo", "repo-no-description"),
                 Arguments.of("repo", "repo-no-image"),
                 Arguments.of("repo", "repo-short-only"),
@@ -396,11 +397,11 @@ class ArchivePagesTest {
     void W10_repo는_가장_최근_자세한_분석과_소개_기록이_최신순이다() throws Exception {
         String html = render("repo", "repo");
         var repo = repoPages.repoPage("repo");
-        RepoCardView intro = repo.latest().card();
+        RepoCardView intro = repo.intro().card();
         Element latest = Jsoup.parse(html).getElementById(intro.anchorId());
         assertThat(latest.attr("aria-label")).isEqualTo("가장 최근 소개");
         assertThat(latest.selectFirst(".repo-latest__note").text())
-                .isEqualTo(repo.latest().dayNote() + " 그날 소개 보기");
+                .isEqualTo(repo.intro().dayNote() + " 그날 소개 보기");
         assertThat(html).contains(repo.headline());
         assertThat(latest.text())
                 .contains("왜 주목받나요?", intro.reason(), "근거: " + intro.evidenceText())

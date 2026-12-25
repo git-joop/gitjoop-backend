@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -89,7 +90,7 @@ public class ArchiveQueryService {
                 .toList();
     }
 
-    public Optional<RepoPageView> repoPage(String owner, String name) {
-        return repoPages.repoPage(owner, name);
+    public Optional<RepoPageView> repoPage(String owner, String name, @Nullable LocalDate date) {
+        return repoPages.repoPage(owner, name, date);
     }
 }

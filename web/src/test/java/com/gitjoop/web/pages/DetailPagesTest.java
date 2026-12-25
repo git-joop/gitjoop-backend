@@ -210,7 +210,7 @@ class DetailPagesTest {
         Document doc = Jsoup.parse(render("repo", "repo"));
         RepoCardView intro = new RepoPageSamples("https://gitjoop.test")
                 .repoPage("repo")
-                .latest()
+                .intro()
                 .card();
         assertThat(intro.detailView()).isNotNull();
         assertDetail(doc, card(doc, intro.anchorId()), intro.detailView());
