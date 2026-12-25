@@ -457,6 +457,20 @@ class SubscriptionServiceTest {
         }
 
         @Test
+        void NUL이_든_토큰은_모르는_토큰으로_보고_아무것도_지우지_않는다() {
+            subscribeAndGetToken(EMAIL);
+            String token = stored(EMAIL).getUnsubscribeToken();
+
+            for (String withNul : List.of("\0", token + "\0", "\0" + token)) {
+                assertThat(service.hasSubscriberFor(withNul)).isFalse();
+                service.unsubscribe(withNul);
+            }
+
+            assertThat(subscribers.count()).isEqualTo(1);
+            assertThat(service.hasSubscriberFor(token)).isTrue();
+        }
+
+        @Test
         void 삭제된_주소로_다시_신청하면_처음과_같은_과정을_거친다() {
             String firstToken = subscribeAndGetToken(EMAIL);
             service.activate(firstToken);

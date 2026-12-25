@@ -243,11 +243,11 @@ public class SubscriptionService {
     }
 
     public boolean hasSubscriberFor(String unsubscribeToken) {
-        return !isBlank(unsubscribeToken) && subscribers.existsByUnsubscribeToken(unsubscribeToken);
+        return canBeStoredToken(unsubscribeToken) && subscribers.existsByUnsubscribeToken(unsubscribeToken);
     }
 
     public void unsubscribe(String unsubscribeToken) {
-        if (isBlank(unsubscribeToken)) {
+        if (!canBeStoredToken(unsubscribeToken)) {
             return;
         }
         Optional<Long> deletedId = tx.execute(status -> subscribers
@@ -274,6 +274,10 @@ public class SubscriptionService {
 
     private LocalDate today(Instant now) {
         return LocalDate.ofInstant(now, CoreConfiguration.ZONE);
+    }
+
+    private static boolean canBeStoredToken(String token) {
+        return !isBlank(token) && token.indexOf('\0') < 0;
     }
 
     private static boolean isBlank(String value) {

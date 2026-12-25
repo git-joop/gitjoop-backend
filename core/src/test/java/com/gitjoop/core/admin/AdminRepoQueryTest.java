@@ -267,6 +267,20 @@ class AdminRepoQueryTest {
     }
 
     @Test
+    void q의_NUL은_지우고_찾는다() {
+        archived("Acme/Turbo-Lint", TODAY);
+        archived("byte/dance", TODAY);
+        em.flush();
+
+        assertThat(query.repoList("\0")).isEqualTo(query.repoList(null));
+        assertThat(query.repoList("\0 tur\0bo \0")).isEqualTo(query.repoList("turbo"));
+        assertThat(query.repoList("tur\0bo").query()).isEqualTo("turbo");
+        assertThat(query.repoList("tur\0bo").rows())
+                .extracting(AdminRepoListRowView::fullName)
+                .containsExactly("Acme/Turbo-Lint");
+    }
+
+    @Test
     void 레포_설명_상태_라벨은_가장_최근_호출_기준_4가지다() {
         Repo has = archived("a/has", TODAY);
         description(has, DescriptionKind.NEW, LocalDate.of(2026, 11, 28), true);

@@ -28,7 +28,7 @@ final class ArchiveSearch {
     }
 
     static ArchiveSearch of(@Nullable String raw) {
-        String query = raw == null ? "" : raw.strip();
+        String query = raw == null ? "" : raw.replace("\0", "").strip();
         if (query.length() > MAX_QUERY_LENGTH) {
             int end = Character.isHighSurrogate(query.charAt(MAX_QUERY_LENGTH - 1))
                     ? MAX_QUERY_LENGTH - 1
