@@ -6,6 +6,7 @@ import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.describe.DescriptionHow;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.intro.DetailDoc;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -90,5 +91,29 @@ class PromptPartsTest {
                           },
                           "who" : [ "누구 문단" ]
                         }""");
+    }
+
+    /** BE-117: 자르는 자리가 이모지 한가운데면 이모지를 빼고, 안내의 N은 최대 길이 그대로다 (01-backend-setup.md §5.1). */
+    @Test
+    void 자르는_자리가_이모지_한가운데면_한_칸_앞에서_자르고_안내는_최대_길이다() {
+        String wrapped = PromptParts.wrap(PromptParts.TAG_README, null, "가".repeat(9) + "🚀" + "나", 10);
+
+        assertThat(wrapped).isEqualTo("<readme>\n" + "가".repeat(9) + "\n</readme>\n(글이 길어 앞 10자만 넣었어요. 전체 12자)");
+        assertThat(StandardCharsets.UTF_8.newEncoder().canEncode(wrapped)).isTrue();
+    }
+
+    @Test
+    void 이모지가_최대_길이_안에서_끝나면_이모지까지_들어간다() {
+        String wrapped = PromptParts.wrap(PromptParts.TAG_README, null, "가".repeat(8) + "🚀" + "🚀", 10);
+
+        assertThat(wrapped).isEqualTo("<readme>\n" + "가".repeat(8) + "🚀\n</readme>\n(글이 길어 앞 10자만 넣었어요. 전체 12자)");
+    }
+
+    @Test
+    void 이모지가_없는_글과_최대_길이_이하인_글은_그대로다() {
+        assertThat(PromptParts.wrap(PromptParts.TAG_README, null, "가".repeat(11), 10))
+                .isEqualTo("<readme>\n" + "가".repeat(10) + "\n</readme>\n(글이 길어 앞 10자만 넣었어요. 전체 11자)");
+        assertThat(PromptParts.wrap(PromptParts.TAG_README, null, "가".repeat(8) + "🚀", 10))
+                .isEqualTo("<readme>\n" + "가".repeat(8) + "🚀\n</readme>");
     }
 }
