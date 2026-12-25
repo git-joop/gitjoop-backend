@@ -7,4 +7,5 @@ public record FetchedRepoInfo(
         String nodeId,
         RepoInfo info,
         boolean usesCustomOpenGraphImage,
-        @Nullable String openGraphImageUrl) {}
+        @Nullable String openGraphImageUrl,
+        @Nullable FetchedDailyStat dailyStat) {}

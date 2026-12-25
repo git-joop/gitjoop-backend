@@ -8,17 +8,23 @@ import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDailyStat;
+import com.gitjoop.core.repo.RepoDailyStatRepository;
 import com.gitjoop.core.repo.RepoRepository;
+import com.gitjoop.core.trending.TrendingEntryRepository;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,11 +39,14 @@ public class RepoInfoRefresher {
     private static final Logger log = LoggerFactory.getLogger(RepoInfoRefresher.class);
 
     static final Duration RETRY_DELAY = Duration.ofSeconds(30);
+    static final int DAILY_STAT_LISTED_DAYS = 30;
 
     private final RepoInfoClient client;
     private final RepoImageFetcher images;
     private final RepoRepository repos;
     private final IntroductionRepository introductions;
+    private final TrendingEntryRepository trendingEntries;
+    private final RepoDailyStatRepository dailyStats;
     private final OperatorAlertPort alerts;
     private final TransactionTemplate tx;
     private final Clock clock;
@@ -50,6 +59,8 @@ public class RepoInfoRefresher {
             RepoImageFetcher images,
             RepoRepository repos,
             IntroductionRepository introductions,
+            TrendingEntryRepository trendingEntries,
+            RepoDailyStatRepository dailyStats,
             OperatorAlertPort alerts,
             PlatformTransactionManager transactionManager,
             Clock clock,
@@ -59,6 +70,8 @@ public class RepoInfoRefresher {
         this.images = images;
         this.repos = repos;
         this.introductions = introductions;
+        this.trendingEntries = trendingEntries;
+        this.dailyStats = dailyStats;
         this.alerts = alerts;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
@@ -121,17 +134,12 @@ public class RepoInfoRefresher {
         LocalDate today = LocalDate.ofInstant(clock.instant(), CoreConfiguration.ZONE);
         List<Target> targets = Objects.requireNonNull(tx.execute(status -> introductions.findArchivedRepos().stream()
                 .filter(r -> !onlyUnfetched || r.getInfoDate() == null)
-                .map(r -> new Target(Objects.requireNonNull(r.getId()), r.getGithubNodeId(), r.getOwner(), r.getName()))
+                .map(Target::of)
                 .toList()));
-        List<Target> withId = targets.stream().filter(t -> t.nodeId() != null).toList();
-        List<Target> withoutId =
-                targets.stream().filter(t -> t.nodeId() == null).toList();
         Tally tally = new Tally();
-        for (List<Target> chunk : chunks(withId)) {
-            refreshChunk(chunk, true, today, tally);
-        }
-        for (List<Target> chunk : chunks(withoutId)) {
-            refreshChunk(chunk, false, today, tally);
+        StatTally stats = new StatTally();
+        for (Chunk chunk : chunks(targets)) {
+            refreshChunk(chunk, today, tally, onlyUnfetched ? null : stats);
         }
         Summary summary = new Summary(targets.size(), tally.received, tally.missing, tally.failed);
         log.info(
@@ -143,34 +151,141 @@ public class RepoInfoRefresher {
         if (!onlyUnfetched && summary.targets() > 0 && summary.received() == 0) {
             alert(today, summary, Objects.requireNonNullElse(tally.firstFailure, "알 수 없음"));
         }
+        if (!onlyUnfetched) {
+            int others = recordOthers(targets, today, stats);
+            int statTargets = targets.size() + others;
+            log.info(
+                    "레포 하루 기록 끝: 대상 {}개, 저장 {}개, 못 받음 {}개",
+                    statTargets,
+                    stats.saved,
+                    statTargets - stats.saved - stats.alreadySaved);
+        }
         return summary;
     }
 
-    private List<List<Target>> chunks(List<Target> targets) {
-        List<List<Target>> out = new ArrayList<>();
-        for (int i = 0; i < targets.size(); i += batchSize) {
-            out.add(targets.subList(i, Math.min(i + batchSize, targets.size())));
+    private int recordOthers(List<Target> archived, LocalDate today, StatTally stats) {
+        List<Target> others;
+        try {
+            others = findOthers(archived, today);
+        } catch (RuntimeException e) {
+            throwIfInterrupted(e);
+            log.warn("레포 하루 기록의 그 밖의 대상을 읽지 못함 ({})", LogSafe.describe(e));
+            return 0;
+        }
+        for (Chunk chunk : chunks(others)) {
+            try {
+                recordChunk(chunk, today, stats);
+            } catch (CancellationException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                throwIfInterrupted(e);
+                log.warn("레포 하루 기록 묶음 {}개를 처리하지 못함 ({})", chunk.targets().size(), LogSafe.describe(e));
+            }
+        }
+        return others.size();
+    }
+
+    private List<Target> findOthers(List<Target> archived, LocalDate today) {
+        Set<Long> archivedIds = archived.stream().map(Target::repoId).collect(Collectors.toSet());
+        return trendingEntries.findReposListedSince(today.minusDays(DAILY_STAT_LISTED_DAYS)).stream()
+                .map(Target::of)
+                .filter(t -> !archivedIds.contains(t.repoId()))
+                .toList();
+    }
+
+    private void recordChunk(Chunk chunk, LocalDate today, StatTally stats) {
+        List<@Nullable FetchedRepoInfo> fetched = fetchChunk(chunk, new Tally());
+        if (fetched == null) {
+            return;
+        }
+        Instant fetchedAt = clock.instant();
+        for (int i = 0; i < fetched.size(); i++) {
+            FetchedRepoInfo info = fetched.get(i);
+            if (info != null) {
+                saveDailyStat(chunk.targets().get(i).repoId(), info, today, fetchedAt, stats);
+            }
+        }
+    }
+
+    private void saveDailyStat(long repoId, FetchedRepoInfo info, LocalDate today, Instant fetchedAt, StatTally stats) {
+        throwIfInterrupted(null);
+        try {
+            StatResult result =
+                    Objects.requireNonNull(tx.execute(status -> writeDailyStat(repoId, info, today, fetchedAt)));
+            if (result == StatResult.SAVED) {
+                stats.saved++;
+            } else if (result == StatResult.ALREADY_SAVED) {
+                stats.alreadySaved++;
+            }
+        } catch (RuntimeException e) {
+            throwIfInterrupted(e);
+            log.warn("레포 {}의 하루 기록을 저장하지 못함 ({})", repoId, LogSafe.describe(e));
+        }
+    }
+
+    private StatResult writeDailyStat(long repoId, FetchedRepoInfo info, LocalDate today, Instant fetchedAt) {
+        Repo repo = repos.findById(repoId).orElse(null);
+        if (repo == null) {
+            return StatResult.NO_VALUE;
+        }
+        updateNodeId(repo, info);
+        if (dailyStats.existsByRepoIdAndStatDate(repoId, today)) {
+            return StatResult.ALREADY_SAVED;
+        }
+        FetchedDailyStat stat = info.dailyStat();
+        if (stat == null) {
+            return StatResult.NO_VALUE;
+        }
+        dailyStats.save(new RepoDailyStat(
+                repo,
+                today,
+                fetchedAt,
+                info.info().stars(),
+                stat.forks(),
+                stat.openIssues(),
+                stat.pushedAt(),
+                info.info().topics()));
+        return StatResult.SAVED;
+    }
+
+    private static void updateNodeId(Repo repo, FetchedRepoInfo info) {
+        if (!info.nodeId().equals(repo.getGithubNodeId())) {
+            repo.setGithubNodeId(info.nodeId());
+        }
+    }
+
+    private List<Chunk> chunks(List<Target> targets) {
+        List<Chunk> out = new ArrayList<>();
+        for (boolean byId : new boolean[] {true, false}) {
+            List<Target> group =
+                    targets.stream().filter(t -> (t.nodeId() != null) == byId).toList();
+            for (int i = 0; i < group.size(); i += batchSize) {
+                out.add(new Chunk(group.subList(i, Math.min(i + batchSize, group.size())), byId));
+            }
         }
         return out;
     }
 
-    private void refreshChunk(List<Target> chunk, boolean byId, LocalDate today, Tally tally) {
-        if (Thread.currentThread().isInterrupted()) {
-            throw cancelled(null);
+    private @Nullable List<@Nullable FetchedRepoInfo> fetchChunk(Chunk chunk, Tally tally) {
+        throwIfInterrupted(null);
+        List<@Nullable FetchedRepoInfo> fetched = fetchWithRetry(chunk.targets(), chunk.byId(), tally);
+        throwIfInterrupted(null);
+        if (fetched != null && fetched.size() != chunk.targets().size()) {
+            log.warn("레포 정보 묶음 {}개의 응답이 {}개라 쓰지 않음", chunk.targets().size(), fetched.size());
+            tally.failure("묶음 응답 개수가 요청과 다름");
+            return null;
         }
-        List<@Nullable FetchedRepoInfo> fetched = fetchWithRetry(chunk, byId, tally);
-        if (Thread.currentThread().isInterrupted()) {
-            throw cancelled(null);
-        }
+        return fetched;
+    }
+
+    private void refreshChunk(Chunk requested, LocalDate today, Tally tally, @Nullable StatTally stats) {
+        List<Target> chunk = requested.targets();
+        List<@Nullable FetchedRepoInfo> fetched = fetchChunk(requested, tally);
         if (fetched == null) {
             tally.failed += chunk.size();
             return;
         }
-        if (fetched.size() != chunk.size()) {
-            tally.failed += chunk.size();
-            tally.failure("묶음 응답 개수가 요청과 다름");
-            return;
-        }
+        Instant fetchedAt = clock.instant();
         List<Long> saved = new ArrayList<>();
         tx.executeWithoutResult(status -> {
             for (int i = 0; i < chunk.size(); i++) {
@@ -186,9 +301,7 @@ public class RepoInfoRefresher {
                     tally.failure("응답에 레포 없음(삭제·비공개·접근 불가) " + target.owner() + "/" + target.name());
                 } else {
                     repo.updateInfo(info.info(), today);
-                    if (!info.nodeId().equals(repo.getGithubNodeId())) {
-                        repo.setGithubNodeId(info.nodeId());
-                    }
+                    updateNodeId(repo, info);
                     tally.received++;
                     saved.add(target.repoId());
                 }
@@ -198,9 +311,10 @@ public class RepoInfoRefresher {
             FetchedRepoInfo info = fetched.get(i);
             long repoId = chunk.get(i).repoId();
             if (info != null && saved.contains(repoId)) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw cancelled(null);
+                if (stats != null) {
+                    saveDailyStat(repoId, info, today, fetchedAt, stats);
                 }
+                throwIfInterrupted(null);
                 images.sync(repoId, info);
             }
         }
@@ -211,9 +325,7 @@ public class RepoInfoRefresher {
             try {
                 return fetch(chunk, byId);
             } catch (RepoInfoClientException e) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw cancelled(e);
-                }
+                throwIfInterrupted(e);
                 tally.failure("묶음 요청 실패 (" + LogSafe.describe(e) + ")");
                 if (attempt >= 2) {
                     log.warn("레포 정보 묶음 {}개를 다시 보내도 받지 못함: {}", chunk.size(), LogSafe.describe(e));
@@ -239,6 +351,12 @@ public class RepoInfoRefresher {
                 chunk.stream().map(t -> new RepoName(t.owner(), t.name())).toList());
     }
 
+    private static void throwIfInterrupted(@Nullable Throwable cause) {
+        if (Thread.currentThread().isInterrupted()) {
+            throw cancelled(cause);
+        }
+    }
+
     private static CancellationException cancelled(@Nullable Throwable cause) {
         CancellationException e = new CancellationException("레포 정보 갱신이 인터럽트되어 중단됨");
         if (cause != null) {
@@ -260,7 +378,26 @@ public class RepoInfoRefresher {
 
     public record Summary(int targets, int received, int missing, int failed) {}
 
-    private record Target(long repoId, @Nullable String nodeId, String owner, String name) {}
+    private record Target(long repoId, @Nullable String nodeId, String owner, String name) {
+
+        static Target of(Repo repo) {
+            return new Target(
+                    Objects.requireNonNull(repo.getId()), repo.getGithubNodeId(), repo.getOwner(), repo.getName());
+        }
+    }
+
+    private record Chunk(List<Target> targets, boolean byId) {}
+
+    private enum StatResult {
+        SAVED,
+        ALREADY_SAVED,
+        NO_VALUE
+    }
+
+    private static final class StatTally {
+        int saved;
+        int alreadySaved;
+    }
 
     private static final class Tally {
         int received;

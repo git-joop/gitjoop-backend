@@ -32,6 +32,10 @@ public interface TrendingEntryRepository extends JpaRepository<TrendingEntry, Lo
             @Param("before") LocalDate before,
             @Param("maxRank") int maxRank);
 
+    @Query("select r from Repo r where exists (select 1 from TrendingEntry e where e.repo = r"
+            + " and e.snapshot.success = true and e.snapshot.run.runDate >= :since) order by r.id")
+    List<Repo> findReposListedSince(@Param("since") LocalDate since);
+
     default Optional<String> findFirstRankFullName(DailyRun run) {
         return findFullNamesOfRank1(run, Limit.of(1)).stream().findFirst();
     }

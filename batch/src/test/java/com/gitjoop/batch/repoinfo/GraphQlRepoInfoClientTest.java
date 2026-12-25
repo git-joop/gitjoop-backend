@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.gitjoop.core.repo.RepoInfo;
+import java.time.Instant;
 import java.util.List;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,9 +70,58 @@ class GraphQlRepoInfoClientTest {
         assertThat(result).hasSize(2);
         assertThat(result.get(0))
                 .isEqualTo(new FetchedRepoInfo(
-                        "R_cat", CAT_INFO, true, "https://repository-images.githubusercontent.com/1/abc"));
+                        "R_cat", CAT_INFO, true, "https://repository-images.githubusercontent.com/1/abc", null));
         assertThat(result.get(1)).isNull();
         server.verify();
+    }
+
+    /** BE-112: 하루 기록 칸을 같은 조각으로 받는다. 열린 이슈 수는 이슈만 센다(PR 제외). */
+    @Test
+    void 포크_수와_열린_이슈_수와_마지막_푸시_시각을_하루_기록_값으로_읽는다() {
+        server.expect(requestTo(BASE + "/graphql"))
+                .andExpect(jsonPath(
+                        "$.query", Matchers.containsString("forkCount pushedAt issues(states: OPEN) { totalCount }")))
+                .andRespond(withSuccess(
+                        nodes(statNode("56", "\"2026-12-24T01:02:03Z\"", "{\"totalCount\":7}")),
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.fetchByIds(List.of("R_x")).getFirst().dailyStat())
+                .isEqualTo(new FetchedDailyStat(56, 7, Instant.parse("2026-12-24T01:02:03Z")));
+    }
+
+    @Test
+    void 빈_레포의_pushedAt이_null이면_하루_기록_값의_푸시_시각만_비어_있다() {
+        server.expect(requestTo(BASE + "/graphql"))
+                .andRespond(
+                        withSuccess(nodes(statNode("0", "null", "{\"totalCount\":0}")), MediaType.APPLICATION_JSON));
+
+        assertThat(client.fetchByIds(List.of("R_x")).getFirst().dailyStat())
+                .isEqualTo(new FetchedDailyStat(0, 0, null));
+    }
+
+    @Test
+    void 포크나_이슈_수나_푸시_시각을_읽지_못하면_하루_기록_값만_없고_레포_정보는_받는다() {
+        server.expect(requestTo(BASE + "/graphql"))
+                .andRespond(withSuccess(
+                        nodes(
+                                statNode("56", "null", "null"),
+                                statNode("null", "null", "{\"totalCount\":7}"),
+                                statNode("56", "\"어제\"", "{\"totalCount\":7}")),
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.fetchByIds(List.of("R_1", "R_2", "R_3"))).hasSize(3).allSatisfy(f -> {
+            assertThat(f.info().stars()).isEqualTo(9);
+            assertThat(f.dailyStat()).isNull();
+        });
+    }
+
+    private static String nodes(String... nodes) {
+        return "{\"data\":{\"nodes\":[" + String.join(",", nodes) + "]}}";
+    }
+
+    private static String statNode(String forks, String pushedAt, String issues) {
+        return "{\"id\":\"R_x\",\"stargazerCount\":9,\"forkCount\":" + forks + ",\"pushedAt\":" + pushedAt
+                + ",\"issues\":" + issues + "}";
     }
 
     @Test
@@ -86,7 +136,8 @@ class GraphQlRepoInfoClientTest {
                         "R_x",
                         new RepoInfo(0, null, null, List.of(), null, null),
                         false,
-                        "https://opengraph.githubassets.com/x"));
+                        "https://opengraph.githubassets.com/x",
+                        null));
     }
 
     @Test
@@ -111,7 +162,7 @@ class GraphQlRepoInfoClientTest {
 
         assertThat(result.get(0))
                 .isEqualTo(new FetchedRepoInfo(
-                        "R_cat", CAT_INFO, true, "https://repository-images.githubusercontent.com/1/abc"));
+                        "R_cat", CAT_INFO, true, "https://repository-images.githubusercontent.com/1/abc", null));
         assertThat(result.get(1)).isNull();
     }
 

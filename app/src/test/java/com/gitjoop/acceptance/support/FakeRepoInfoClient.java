@@ -1,10 +1,12 @@
 package com.gitjoop.acceptance.support;
 
+import com.gitjoop.batch.repoinfo.FetchedDailyStat;
 import com.gitjoop.batch.repoinfo.FetchedRepoInfo;
 import com.gitjoop.batch.repoinfo.RepoInfoClient;
 import com.gitjoop.batch.repoinfo.RepoInfoClientException;
 import com.gitjoop.batch.repoinfo.RepoName;
 import com.gitjoop.core.repo.RepoInfo;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -89,6 +91,10 @@ public class FakeRepoInfoClient implements RepoInfoClient {
     /** 부른 메서드와 그 묶음의 레포 이름(이름 묶음) 또는 node id(id 묶음). */
     public record Call(String method, List<String> keys) {}
 
+    /** 모든 레포가 같은 하루 기록 값(포크 100, 열린 이슈 10)으로 답한다. */
+    public static final FetchedDailyStat DAILY_STAT =
+            new FetchedDailyStat(100, 10, Instant.parse("2026-11-01T00:00:00Z"));
+
     private final Map<String, Response> responses = new ConcurrentHashMap<>();
     private final List<Call> calls = new CopyOnWriteArrayList<>();
     private volatile boolean failing;
@@ -163,6 +169,6 @@ public class FakeRepoInfoClient implements RepoInfoClient {
             return null;
         }
         return new FetchedRepoInfo(
-                nodeIdOf(fullName), response.info(), response.imageUrl() != null, response.imageUrl());
+                nodeIdOf(fullName), response.info(), response.imageUrl() != null, response.imageUrl(), DAILY_STAT);
     }
 }
