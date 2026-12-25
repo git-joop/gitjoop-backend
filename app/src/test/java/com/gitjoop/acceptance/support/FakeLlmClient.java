@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * 가짜 LLM. 응답 내용·끝난 이유·토큰 수·실패·지연을 정한다 (01-backend-setup.md §5.1, F-024, F-025, F-032).
@@ -171,7 +172,7 @@ public class FakeLlmClient implements LlmClient {
         }
     }
 
-    private final Map<String, ByModel> byPrompt = new ConcurrentHashMap<>();
+    private final Map<String, Function<LlmRequest, Behavior>> byPrompt = new ConcurrentHashMap<>();
     private final List<String> promptOrder = new CopyOnWriteArrayList<>();
     private final List<LlmRequest> requests = new CopyOnWriteArrayList<>();
     private volatile ByModel defaultBehavior;
@@ -205,7 +206,13 @@ public class FakeLlmClient implements LlmClient {
 
     /** 사용자 프롬프트에 {@code contains}가 들어 있는 요청에, 주 모델이면 {@code main}, 다시 요청이면 {@code fallback}을 쓴다. */
     public void forPrompt(String contains, Behavior main, Behavior fallback) {
-        if (byPrompt.put(contains, new ByModel(main, fallback)) == null) {
+        ByModel byModel = new ByModel(main, fallback);
+        forPrompt(contains, request -> byModel.of(request.model()));
+    }
+
+    /** 사용자 프롬프트에 {@code contains}가 들어 있는 요청에, 받은 요청을 보고 정한 동작을 쓴다 (예: 메시지에 적힌 근거 ID를 그대로 돌려줌). */
+    public void forPrompt(String contains, Function<LlmRequest, Behavior> answer) {
+        if (byPrompt.put(contains, answer) == null) {
             promptOrder.add(contains);
         }
     }
@@ -252,7 +259,7 @@ public class FakeLlmClient implements LlmClient {
         String prompt = request.userPrompt() == null ? "" : request.userPrompt();
         for (String key : promptOrder) {
             if (prompt.contains(key)) {
-                return byPrompt.get(key).of(request.model());
+                return byPrompt.get(key).apply(request);
             }
         }
         return defaultBehavior.of(request.model());
