@@ -6,6 +6,7 @@ import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -27,6 +28,7 @@ import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionCall;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.describe.RepoDescriptionRepository.RetryTarget;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
@@ -1044,6 +1046,274 @@ class DescribeJobTest {
         assertThat(descriptions.findAll()).isEmpty();
     }
 
+    // ── BE-120: 호출 행 없이 끝난 레포를 다음 날 다시 시도 (02-architecture.md §2.7 ② 4-2·4-3) ──
+
+    static final String PAINT = README.replace("cat help", "cat help\ncat paint");
+
+    @Test
+    void BE_120_판단_뒤_고쳐_쓰기_전_조회가_실패하면_다음_날_소개_없이도_판단_없이_REWRITE_1번이고_그다음_날은_호출이_없다() {
+        Repo cat = judgedButNotRewrittenToday();
+
+        runOn(TODAY.plusDays(1));
+
+        assertRewrittenWithoutJudge(cat);
+
+        llm.reset();
+        runOn(TODAY.plusDays(2));
+
+        assertThat(llm.requests).isEmpty();
+    }
+
+    @Test
+    void BE_120_판단_뒤_고쳐_쓰기_호출이_인터럽트돼도_다음_날_판단_없이_REWRITE_1번이고_그다음_날은_호출이_없다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, PAINT);
+        llm.judge = r -> FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+        llm.describe = r -> {
+            Thread.currentThread().interrupt();
+            throw new LlmClientException("Claude 호출 실패: 인터럽트");
+        };
+        try {
+            assertThatThrownBy(job::run).isInstanceOf(CancellationException.class);
+        } finally {
+            Thread.interrupted();
+        }
+        assertLastCallIsAffectingJudge(cat);
+
+        llm.reset();
+        runOn(TODAY.plusDays(1));
+
+        assertRewrittenWithoutJudge(cat);
+
+        llm.reset();
+        runOn(TODAY.plusDays(2));
+
+        assertThat(llm.requests).isEmpty();
+    }
+
+    @Test
+    void BE_120_판단만_끝난_레포는_며칠_뒤에도_다시_시도한다() {
+        Repo cat = judgedButNotRewrittenToday();
+
+        runOn(TODAY.plusDays(4));
+
+        assertRewrittenWithoutJudge(cat);
+    }
+
+    @Test
+    void BE_120_판단만_끝난_뒤_관리_다시_만들기가_성공하면_다음_날_호출이_없다() {
+        Repo cat = judgedButNotRewrittenToday();
+        assertThat(job.regenerate("octo/cat")).isEqualTo(RepoDescriptionRegenerateResult.DONE);
+
+        llm.reset();
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(latestCall(cat).getKind()).isEqualTo(DescriptionCallKind.ADMIN);
+    }
+
+    @Test
+    void BE_120_판단만_끝난_뒤_관리_다시_만들기가_실패하면_다음_날_REWRITE한다() {
+        Repo cat = judgedButNotRewrittenToday();
+        llm.describe = r -> FakeDescribeLlm.ok("레포 설명이에요");
+        assertThat(job.regenerate("octo/cat")).isEqualTo(RepoDescriptionRegenerateResult.AI_FAILED);
+
+        llm.reset();
+        runOn(TODAY.plusDays(1));
+
+        assertRewrittenWithoutJudge(cat);
+    }
+
+    @Test
+    void BE_120_판단이_영향_없음이면_다음_날_호출이_없다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, PAINT);
+        job.run();
+        assertThat(latestCall(cat).getAffects()).isFalse();
+
+        llm.reset();
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.requests).isEmpty();
+    }
+
+    @Test
+    void BE_120_판단만_끝난_레포가_다시_소개되면_오늘_소개_묶음에서_판단부터_한다() {
+        Repo cat = judgedButNotRewrittenToday();
+        introduce(TODAY.plusDays(1), cat, 1, PAINT);
+
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).isEmpty();
+        assertThat(latestCall(cat).getAffects()).isFalse();
+    }
+
+    @Test
+    void BE_120_판단_전_조회가_실패한_레포는_오래전_REWRITE_행이_있어도_다음_날_소개_없이_JUDGE부터_한다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, "# Dog\n\n완전히 다른 레포가 되었어요.\n\n## 쓰기\ndog bark\ndog sit\ndog run\ndog eat\n");
+        job.run();
+        assertThat(latestCall(cat).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
+        assertThat(latestCall(cat).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        int rows = calls.findAll().size();
+        LocalDate missed = TODAY.plusDays(5);
+        introduce(missed, cat, 1, "# Dog\n\n완전히 다른 레포가 되었어요.\n\n## 쓰기\ndog bark\ndog sit\ndog run\ndog eat\ndog nap\n");
+        llm.reset();
+        clock.set(missed, LocalTime.of(8, 30));
+        RepoDescriptionRepository broken = mock(RepoDescriptionRepository.class, delegatesTo(descriptions));
+        doThrow(new QueryTimeoutException("테스트")).when(broken).findCurrent(id(cat));
+        assertThat(jobWith(broken).run()).contains(new DescribeJob.Summary(0, 0, 0, 1, 0));
+        assertThat(llm.requests).isEmpty();
+        assertThat(calls.findAll()).hasSize(rows);
+
+        runOn(missed.plusDays(1));
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.judgeRequests().getFirst().userPrompt()).contains("+dog nap");
+        assertThat(llm.describeRequests()).isEmpty();
+        assertThat(latestCall(cat).getKind()).isEqualTo(DescriptionCallKind.JUDGE);
+        assertThat(latestCall(cat).getCallDate()).isEqualTo(missed.plusDays(1));
+    }
+
+    @Test
+    void BE_120_08시_30분에_발송_중이던_날의_레포는_다음_날_README_변화를_판단하고_영향이_있으면_고쳐_쓴다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, PAINT);
+        jdbc.update("update daily_run set status = 'SENDING' where run_date = ?", TODAY);
+        job.run();
+        assertThat(llm.requests).isEmpty();
+        jdbc.update("update daily_run set status = 'SENT' where run_date = ?", TODAY);
+        llm.judge = r -> FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).hasSize(1);
+        assertThat(latestCall(cat).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
+        assertThat(latestCall(cat).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+    }
+
+    @Test
+    void BE_120_어제_소개됐고_README가_그대로이거나_공백만_바뀐_레포는_다음_날_호출과_행이_없다() {
+        Repo same = repo("octo/same");
+        Repo spaces = repo("octo/spaces");
+        clock.set(TODAY.minusDays(1), LocalTime.of(8, 30));
+        introduce(TODAY.minusDays(1), same, 1, README);
+        introduce(TODAY.minusDays(1), spaces, 2, README);
+        job.run();
+        introduce(TODAY, same, 1, README);
+        introduce(TODAY, spaces, 2, README.replace("cat draw", "cat   draw"));
+        runOn(TODAY);
+        llm.reset();
+        int rows = calls.findAll().size();
+
+        runOn(TODAY.plusDays(1));
+
+        assertThat(descriptions.findRetryTargets(TODAY.plusDays(1), TODAY))
+                .as("어제 보지 못한 레포로 들지만")
+                .extracting(RetryTarget::getRepoId, RetryTarget::getUnseen)
+                .containsExactly(Tuple.tuple(id(same), true), Tuple.tuple(id(spaces), true));
+        assertThat(llm.requests).isEmpty();
+        assertThat(calls.findAll()).hasSize(rows);
+    }
+
+    @Test
+    void BE_120_그저께_소개됐고_호출_행이_없는_레포는_어제_보지_못한_레포에_들지_않는다() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, PAINT);
+
+        assertThat(descriptions.findRetryTargets(TODAY.plusDays(1), TODAY))
+                .extracting(RetryTarget::getRepoId)
+                .containsExactly(id(cat));
+
+        runOn(TODAY.plusDays(2));
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(descriptions.findRetryTargets(TODAY.plusDays(2), TODAY.plusDays(1)))
+                .isEmpty();
+    }
+
+    @Test
+    void BE_120_어제_관리_다시_만들기만_있었던_레포는_어제_보지_못한_레포로_보고_그_뒤_바뀐_README를_판단한다() {
+        Repo cat = describedYesterday();
+        assertThat(job.regenerate("octo/cat")).isEqualTo(RepoDescriptionRegenerateResult.DONE);
+        introduce(TODAY, cat, 1, PAINT);
+        llm.reset();
+
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).isEmpty();
+    }
+
+    @Test
+    void BE_120_실패_뒤_관리_다시_만들기가_성공한_레포를_어제_보지_못했으면_REWRITE가_아니라_JUDGE부터_한다() {
+        Repo cat = rewriteFailedToday();
+        llm.reset();
+        assertThat(job.regenerate("octo/cat")).isEqualTo(RepoDescriptionRegenerateResult.DONE);
+        introduce(TODAY.plusDays(1), cat, 1, PAINT.replace("cat paint", "cat paint\ncat nap"));
+        llm.reset();
+
+        runOn(TODAY.plusDays(2));
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).isEmpty();
+    }
+
+    @Test
+    void BE_120_다시_시도할_때_한도를_넘었으면_SKIPPED_COST가_남고_다음_날_다시_시도한다() {
+        Repo judged = judgedButNotRewrittenToday();
+        Repo missed = repo("octo/missed");
+        introduce(TODAY.minusDays(2), missed, 2, README);
+        runOn(TODAY);
+        assertThat(onlyCall(missed).getKind()).isEqualTo(DescriptionCallKind.NEW);
+        jdbc.update("update repo_description_call set call_date = ? where repo_id = ?", TODAY.minusDays(1), id(missed));
+        introduce(TODAY, missed, 2, PAINT);
+        Repo costly = repo("octo/costly");
+        introduce(TODAY.plusDays(1), costly, 1, null);
+        jdbc.update("update introduction set cost_usd = 5.01 where repo_id = ?", id(costly));
+        llm.reset();
+
+        runOn(TODAY.plusDays(1));
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(List.of(latestCall(judged), latestCall(missed)))
+                .extracting(
+                        RepoDescriptionCall::getKind, RepoDescriptionCall::getStatus, RepoDescriptionCall::getCallDate)
+                .containsExactly(
+                        Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.SKIPPED_COST, TODAY.plusDays(1)),
+                        Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.SKIPPED_COST, TODAY.plusDays(1)));
+
+        runOn(TODAY.plusDays(2));
+
+        assertThat(llm.describeRequests()).hasSize(1);
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(latestCall(judged).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(latestCall(missed).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+    }
+
+    @Test
+    void BE_120_다시_시도_묶음은_종류와_상관없이_마지막_소개일_최신순_순위순이고_한_레포는_한_번만_든다() {
+        Repo older = judgedButNotRewrittenToday();
+        Repo second = repo("octo/second");
+        Repo first = repo("octo/first");
+        introduce(TODAY.minusDays(2), second, 5, README);
+        introduce(TODAY.minusDays(2), first, 6, README);
+        runOn(TODAY);
+        LocalDate next = TODAY.plusDays(1);
+        introduce(next, second, 2, PAINT);
+        introduce(next, first, 1, PAINT);
+        jdbc.update(
+                "update repo_description_call set status = 'FAILED', description_id = null where repo_id = ?",
+                id(second));
+
+        assertThat(descriptions.findRetryTargets(next.plusDays(1), next))
+                .extracting(RetryTarget::getRepoId, RetryTarget::getUnseen)
+                .containsExactly(
+                        Tuple.tuple(id(first), true), Tuple.tuple(id(second), false), Tuple.tuple(id(older), false));
+    }
+
     // ── 관리 다시 만들기 ─────────────────────────────────────
 
     @Test
@@ -1153,6 +1423,57 @@ class DescribeJobTest {
             Thread.currentThread().interrupt();
             throw new LlmClientException("Claude 호출 실패: 인터럽트", e);
         }
+    }
+
+    /** 오늘 "영향 있음" 판단은 저장됐지만 고쳐 쓰기의 호출 전 조회가 실패한 레포. */
+    Repo judgedButNotRewrittenToday() {
+        Repo cat = describedYesterday();
+        introduce(TODAY, cat, 1, PAINT);
+        llm.judge = r -> FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+        RepoDescriptionRepository broken = mock(RepoDescriptionRepository.class, delegatesTo(descriptions));
+        doAnswer(invocation -> {
+                    if (latestCall(cat).getKind() == DescriptionCallKind.JUDGE) {
+                        throw new QueryTimeoutException("테스트");
+                    }
+                    return descriptions.findCurrent(id(cat));
+                })
+                .when(broken)
+                .findCurrent(id(cat));
+        assertThat(jobWith(broken).run()).contains(new DescribeJob.Summary(0, 0, 1, 1, 0));
+        assertThat(llm.describeRequests()).isEmpty();
+        assertLastCallIsAffectingJudge(cat);
+        llm.reset();
+        return cat;
+    }
+
+    void assertLastCallIsAffectingJudge(Repo repo) {
+        RepoDescriptionCall last = latestCall(repo);
+        assertThat(last.getKind()).isEqualTo(DescriptionCallKind.JUDGE);
+        assertThat(last.getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(last.getAffects()).isTrue();
+    }
+
+    void assertRewrittenWithoutJudge(Repo repo) {
+        assertThat(llm.judgeRequests()).isEmpty();
+        assertThat(llm.describeRequests()).hasSize(1);
+        assertThat(llm.describeRequests().getFirst().userPrompt())
+                .contains("<readme_diff>")
+                .contains("+cat paint");
+        RepoDescription current = descriptions.findCurrent(id(repo)).orElseThrow();
+        assertThat(current.getKind()).isEqualTo(DescriptionKind.REWRITE);
+        assertThat(latestCall(repo).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
+        assertThat(latestCall(repo).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(latestCall(repo).getDescriptionId()).isEqualTo(current.getId());
+    }
+
+    void runOn(LocalDate date) {
+        clock.set(date, LocalTime.of(8, 30));
+        job.run();
+    }
+
+    DescribeJob jobWith(RepoDescriptionRepository rows) {
+        return new DescribeJob(
+                llm, repoInfo, repos, runs, snapshots, rows, calls, properties, transactionManager, clock);
     }
 
     DescribeJob jobWith(RepoDescriptionCallRepository callRows) {
