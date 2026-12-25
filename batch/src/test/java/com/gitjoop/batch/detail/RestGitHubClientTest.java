@@ -5,16 +5,28 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.SequenceInputStream;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Iterator;
 import java.util.List;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -175,6 +187,127 @@ class RestGitHubClientTest {
         assertThatThrownBy(() -> client.fetchRepo("octo", "cat")).isInstanceOf(GitHubClientException.class);
         assertThatThrownBy(() -> client.fetchReadme("octo", "cat")).isInstanceOf(GitHubClientException.class);
         assertThatThrownBy(() -> client.fetchRepo("octo", "gone")).isInstanceOf(GitHubClientException.class);
+        server.verify();
+    }
+
+    // ── 레포 문서 (BE-121) ───────────────────────────────────
+
+    static final String TREE = BASE + "/repos/octo/cat/git/trees/HEAD?recursive=1";
+
+    @Test
+    void 파일_목록에서_경로_모드_종류_크기만_읽고_잘린_목록도_받은_만큼_돌려준다() {
+        server.expect(requestTo(TREE))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Accept", RestGitHubClient.JSON))
+                .andExpect(header("Authorization", "Bearer secret-token"))
+                .andRespond(withSuccess("""
+                        {"sha":"a","extra":{"tree":[{"path":"가짜"}]},"tree":[
+                         {"path":"docs","mode":"040000","type":"tree","sha":"b","url":"u"},
+                         {"path":"docs/보안.md","mode":"100644","type":"blob","sha":"c","size":1234,"more":{"size":9},"url":"u"},
+                         {"path":"link.md","mode":"120000","type":"blob","size":12}],"truncated":true}""", MediaType.APPLICATION_JSON));
+
+        assertThat(client.fetchFiles("octo", "cat"))
+                .containsExactly(
+                        new RepoFile("docs", "040000", "tree", 0),
+                        new RepoFile("docs/보안.md", "100644", "blob", 1234),
+                        new RepoFile("link.md", "120000", "blob", 12));
+        server.verify();
+    }
+
+    @Test
+    void 항목_20000개의_파일_목록을_스트림에서_읽는다() {
+        InputStream body = treeOf(20_000);
+        server.expect(requestTo(TREE))
+                .andRespond(withSuccess(new InputStreamResource(body), MediaType.APPLICATION_JSON));
+
+        List<RepoFile> files = client.fetchFiles("octo", "cat");
+
+        assertThat(files).hasSize(20_000);
+        assertThat(files.getFirst()).isEqualTo(new RepoFile("docs/page-0.md", "100644", "blob", 1000));
+        assertThat(files.getLast()).isEqualTo(new RepoFile("docs/page-19999.md", "100644", "blob", 20_999));
+        server.verify();
+    }
+
+    /** 앞에서 모양이 틀어진 목록: 스트림에서 읽으면 뒤가 남고, 문자열로 다 받으면 끝까지 읽힌다. */
+    @Test
+    void 파일_목록을_끝까지_받아_두지_않고_스트림에서_읽는다() throws IOException {
+        InputStream rest = treeOf(20_000);
+        InputStream broken = new ByteArrayInputStream("{\"tree\":[x".getBytes(StandardCharsets.UTF_8));
+        server.expect(requestTo(TREE))
+                .andRespond(withSuccess(
+                        new InputStreamResource(new SequenceInputStream(broken, rest)), MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.fetchFiles("octo", "cat")).isInstanceOf(GitHubClientException.class);
+
+        assertThat(rest.read()).as("읽지 않은 뒷부분이 남아 있음").isNotEqualTo(-1);
+        server.verify();
+    }
+
+    /** 응답을 통째로 만들지 않고 항목마다 흘려보낸다. */
+    private static InputStream treeOf(int count) {
+        Iterator<byte[]> parts = Stream.of(
+                        Stream.of("{\"sha\":\"a\",\"tree\":["),
+                        IntStream.range(0, count).mapToObj(i -> (i == 0 ? "" : ",") + """
+                                {"path":"docs/page-%d.md","mode":"100644","type":"blob","sha":"%040d","size":%d,\
+                                "url":"https://api.github.test/repos/octo/cat/git/blobs/%040d"}""".formatted(i, i, 1000 + i, i)),
+                        Stream.of("],\"truncated\":false}"))
+                .flatMap(part -> part)
+                .map(part -> part.getBytes(StandardCharsets.UTF_8))
+                .iterator();
+        return new InputStream() {
+            private byte[] part = new byte[0];
+            private int next;
+
+            @Override
+            public int read() {
+                byte[] one = new byte[1];
+                return read(one, 0, 1) < 0 ? -1 : one[0] & 0xff;
+            }
+
+            @Override
+            public int read(byte[] buffer, int offset, int length) {
+                if (next == part.length) {
+                    if (!parts.hasNext()) {
+                        return -1;
+                    }
+                    part = parts.next();
+                    next = 0;
+                }
+                int copied = Math.min(length, part.length - next);
+                System.arraycopy(part, next, buffer, offset, copied);
+                next += copied;
+                return copied;
+            }
+        };
+    }
+
+    @Test
+    void 파일_목록을_받지_못하거나_읽지_못하면_GitHubClientException이다() {
+        server.expect(requestTo(TREE))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN).body("{\"message\":\"limit\"}"));
+        server.expect(requestTo(TREE)).andRespond(withResourceNotFound());
+        server.expect(requestTo(TREE)).andRespond(withException(new SocketTimeoutException("늦음")));
+        server.expect(requestTo(TREE)).andRespond(withSuccess("{\"tree\":[{\"path\":\"a", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(TREE)).andRespond(withSuccess("{\"message\":\"x\"}", MediaType.APPLICATION_JSON));
+
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> client.fetchFiles("octo", "cat")).isInstanceOf(GitHubClientException.class);
+        }
+        server.verify();
+    }
+
+    @Test
+    void 문서는_경로_조각마다_인코딩해_원문으로_받고_없으면_비어_있다() {
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/docs/a%20b%23c%3F%25/%EB%B3%B4%EC%95%88.md"))
+                .andExpect(header("Accept", RestGitHubClient.RAW))
+                .andRespond(withSuccess("# 보안".getBytes(StandardCharsets.UTF_8), MediaType.APPLICATION_OCTET_STREAM));
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/gone.md")).andRespond(withResourceNotFound());
+        server.expect(requestTo(BASE + "/repos/octo/cat/contents/error.md")).andRespond(withServerError());
+
+        assertThat(client.fetchDocument("octo", "cat", "docs/a b#c?%/보안.md")).contains("# 보안");
+        assertThat(client.fetchDocument("octo", "cat", "gone.md")).isEmpty();
+        assertThatThrownBy(() -> client.fetchDocument("octo", "cat", "error.md"))
+                .isInstanceOf(GitHubClientException.class);
         server.verify();
     }
 }

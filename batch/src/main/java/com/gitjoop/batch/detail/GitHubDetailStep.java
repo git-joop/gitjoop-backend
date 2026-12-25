@@ -10,6 +10,8 @@ import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailDocument;
+import com.gitjoop.core.repo.RepoDetailDocumentRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
 import com.gitjoop.core.repo.RepoRepository;
@@ -46,6 +48,8 @@ public class GitHubDetailStep implements DetailStep {
     private final RepoRepository repos;
     private final RepoDetailSnapshotRepository snapshots;
     private final ReleaseRepository releases;
+    private final RepoDetailDocumentRepository documents;
+    private final RepoDocFetcher docFetcher;
     private final TransactionTemplate tx;
     private final TransactionTemplate newTx;
     private final Clock clock;
@@ -58,6 +62,7 @@ public class GitHubDetailStep implements DetailStep {
             RepoRepository repos,
             RepoDetailSnapshotRepository snapshots,
             ReleaseRepository releases,
+            RepoDetailDocumentRepository documents,
             PlatformTransactionManager transactionManager,
             Clock clock) {
         this.gitHub = gitHub;
@@ -67,6 +72,8 @@ public class GitHubDetailStep implements DetailStep {
         this.repos = repos;
         this.snapshots = snapshots;
         this.releases = releases;
+        this.documents = documents;
+        this.docFetcher = new RepoDocFetcher(gitHub);
         this.tx = new TransactionTemplate(transactionManager);
         this.newTx = new TransactionTemplate(transactionManager);
         this.newTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -129,7 +136,8 @@ public class GitHubDetailStep implements DetailStep {
                         Objects.requireNonNull(intro.getId()),
                         Objects.requireNonNull(intro.getRepo().getId()),
                         intro.getRepo().getOwner(),
-                        intro.getRepo().getName()))
+                        intro.getRepo().getName(),
+                        intro.getPlannedVolume() == IntroVolume.FULL))
                 .toList();
     }
 
@@ -162,8 +170,9 @@ public class GitHubDetailStep implements DetailStep {
             String newReleaseTag = previousCutoff.isPresent() && !toKeep.isEmpty()
                     ? toKeep.getFirst().tag()
                     : null;
+            List<FetchedRepoDoc> docs = target.fullIntro() ? docFetcher.fetch(owner, name, readme.get()) : List.of();
             return new Fetched(
-                    null, formal, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), fetchedAt);
+                    null, formal, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), docs, fetchedAt);
         } catch (GitHubClientException e) {
             // 앱 종료 때 HTTP 클라이언트가 인터럽트를 GitHubClientException으로 바꿔 던진다.
             if (Thread.currentThread().isInterrupted()) {
@@ -214,6 +223,7 @@ public class GitHubDetailStep implements DetailStep {
             }
         }
         snapshots.save(snapshot);
+        saveDocuments(snapshot, fetched.docs());
 
         if (fetched.info() != null && fetched.info().createdAt() != null) {
             repo.setGithubCreatedAt(fetched.info().createdAt());
@@ -232,6 +242,13 @@ public class GitHubDetailStep implements DetailStep {
             intro.setNewReleaseTag(fetched.newReleaseTag());
         } else {
             markDetailFailed(intro);
+        }
+    }
+
+    private void saveDocuments(RepoDetailSnapshot snapshot, List<FetchedRepoDoc> docs) {
+        for (int i = 0; i < docs.size(); i++) {
+            FetchedRepoDoc doc = docs.get(i);
+            documents.save(new RepoDetailDocument(snapshot, i + 1, doc.kind(), doc.path(), doc.content()));
         }
     }
 
@@ -254,7 +271,8 @@ public class GitHubDetailStep implements DetailStep {
         releases.save(release);
     }
 
-    private record Target(long runId, LocalDate runDate, long introId, long repoId, String owner, String name) {}
+    private record Target(
+            long runId, LocalDate runDate, long introId, long repoId, String owner, String name, boolean fullIntro) {}
 
     private record Texts(@Nullable String readme, @Nullable String changelog) {}
 
@@ -266,6 +284,7 @@ public class GitHubDetailStep implements DetailStep {
             @Nullable GitHubRepoInfo info,
             @Nullable String readme,
             @Nullable String changelog,
+            List<FetchedRepoDoc> docs,
             Instant fetchedAt) {
 
         static Fetched failed(
@@ -282,6 +301,7 @@ public class GitHubDetailStep implements DetailStep {
                     info,
                     null,
                     changelog,
+                    List.of(),
                     at);
         }
     }

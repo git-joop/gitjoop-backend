@@ -12,4 +12,8 @@ public interface GitHubClient {
     Optional<String> fetchChangelog(String owner, String name);
 
     List<GitHubRelease> fetchReleases(String owner, String name);
+
+    List<RepoFile> fetchFiles(String owner, String name);
+
+    Optional<String> fetchDocument(String owner, String name, String path);
 }
