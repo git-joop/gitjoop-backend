@@ -228,7 +228,7 @@ class RepoArchivePageTest {
         Document doc = open("/archive/dates");
 
         assertThat(doc.select("main h1").text()).isEqualTo("날짜별 소개");
-        assertThat(doc.select("main h1 + p").text()).isEqualTo("그날 메일로 보낸 레포와 자세한 분석이에요. 메일의 ‘자세히 보기’도 여기로 와요.");
+        assertThat(doc.select("main h1 + p").text()).isEqualTo("그날 메일로 보낸 레포예요. 자세한 분석은 레포마다 있는 링크에서 볼 수 있어요.");
         Element box = doc.selectFirst("main .archive-box");
         assertThat(box).isNotNull();
         assertThat(box.text()).isEqualTo("레포 이름이나 하는 일로 찾고 싶다면 레포 아카이브");
@@ -273,10 +273,7 @@ class RepoArchivePageTest {
         List<String> expected = current.isEmpty() ? List.of() : List.of(current);
         assertThat(doc.select("[aria-current=page]").eachAttr("href")).containsExactlyElementsOf(expected);
         assertThat(doc.select("script").eachAttr("src"))
-                .containsExactlyElementsOf(
-                        page.startsWith("archive-detail") || page.startsWith("repo?")
-                                ? List.of("/js/detail.js")
-                                : List.of());
+                .containsExactlyElementsOf(page.startsWith("repo?") ? List.of("/js/detail.js") : List.of());
     }
 
     @Test

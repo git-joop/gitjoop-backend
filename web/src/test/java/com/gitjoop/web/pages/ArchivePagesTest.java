@@ -246,7 +246,7 @@ class ArchivePagesTest {
     }
 
     @Test
-    void 웹_전용_필드가_나오고_자세한_분석은_접혀_있다() throws Exception {
+    void 웹_전용_필드가_나오고_자세한_분석은_W10에_접혀_있다() throws Exception {
         String html = render("archive-detail", "full");
         RepoCardView first = samples.digestFull().newRepos().getFirst();
         String block = cardBlock(html, first.anchorId());
@@ -254,15 +254,15 @@ class ArchivePagesTest {
                 .contains(first.hook(), "쉽게 설명하면", first.ageLabel())
                 .contains(first.easyParagraphs())
                 .doesNotContain(first.oneLiner());
-        assertThat(block).contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>");
-        assertThat(Jsoup.parseBodyFragment(block).select("details.intro-detail nav.detail-toc"))
+        String repo = render("repo", "digest-full");
+        assertThat(repo).contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>");
+        assertThat(Jsoup.parse(repo).select("details.intro-detail nav.detail-toc"))
                 .hasSize(1);
         RepoCardView prose = samples.digestSmall().newRepos().getFirst();
         assertThat(prose.detail()).isNotNull();
-        assertThat(cardBlock(render("archive-detail", "small"), prose.anchorId()))
-                .contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>");
-        assertThat(html).containsPattern("<details class=\"intro-detail\" id=\"[^\"]+:detail\">");
-        assertThat(html).doesNotContain("<details open", "open=\"open\"");
+        assertThat(render("repo", "digest-small")).contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>", prose.detail());
+        assertThat(repo).containsPattern("<details class=\"intro-detail\" id=\"[^\"]+:detail\">");
+        assertThat(repo).doesNotContain("<details open", "open=\"open\"");
     }
 
     @ParameterizedTest
@@ -302,9 +302,13 @@ class ArchivePagesTest {
         String html = render("archive-detail", "xss");
         assertThat(html).doesNotContain("<script>alert", "<b>굵게</b>");
         String escaped = "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;&lt;b&gt;굵게&lt;/b&gt;";
-        for (String field : List.of("hook", "oneLiner", "easy", "reason", "evidence", "detail")) {
+        for (String field : List.of("hook", "oneLiner", "easy", "reason", "evidence")) {
             assertThat(html).as(field).contains(field + " " + escaped);
         }
+        assertThat(render("repo", "xss-detail"))
+                .as("자세한 분석은 W10")
+                .contains("detail " + escaped)
+                .doesNotContain("<script>alert", "<b>굵게</b>");
     }
 
     // ── 빈 상태 ────────────────────────────────────────────

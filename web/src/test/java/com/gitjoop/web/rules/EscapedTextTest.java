@@ -22,6 +22,7 @@ import com.gitjoop.core.view.HomeRepoView;
 import com.gitjoop.core.view.HomeSampleView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
@@ -335,10 +336,25 @@ class EscapedTextTest {
                 d.newCount(),
                 d.countLabel(),
                 newRepos,
-                d.stayRepos(),
+                d.stayRepos().stream().map(EscapedTextTest::withTitle).toList(),
                 d.emptyHandedFace(),
                 d.archiveUrl(),
                 d.pageUrl());
+    }
+
+    static StayLineView withTitle(StayLineView l) {
+        return new StayLineView(
+                l.fullName(),
+                l.githubUrl(),
+                l.anchorId(),
+                l.detailUrl(),
+                l.repoLink(),
+                l.rank(),
+                l.rankLabel(),
+                l.dayLabel(),
+                l.rankMove(),
+                l.releaseLabel(),
+                MARKER);
     }
 
     static RepoCardView withOneLiner(RepoCardView c, String oneLiner) {
@@ -370,7 +386,7 @@ class EscapedTextTest {
     }
 
     @Test
-    void W9_아카이브_날짜별_상세_카드_한_줄_소개() throws Exception {
+    void W9_아카이브_날짜별_상세_카드_한_줄_소개와_계속_있는_레포의_제목() throws Exception {
         given(archive.digest(any())).willReturn(Optional.of(markedDigest()));
 
         String html = render(get("/archive/2025-11-25"));
@@ -381,7 +397,8 @@ class EscapedTextTest {
                         List.of(
                                 new Place("카드 한 줄 소개", "article.card > p.pre-line"),
                                 new Place("쉬운 설명", ".intro-easy p"),
-                                new Place("목차 이름", ".digest-contents__label"))))
+                                new Place("목차 이름", ".digest-contents__label"),
+                                new Place("계속 있는 레포의 제목", ".stay-row__title"))))
                 .isEmpty();
     }
 

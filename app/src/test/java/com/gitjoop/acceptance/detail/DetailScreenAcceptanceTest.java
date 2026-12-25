@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
+import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
@@ -19,8 +20,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * TE-013 3~6: 자세한 분석 새 형식의 화면(F-041, W9·W10), 이전 줄글 행, 다시 분석(F-038), 메일 변화 없음(DEC-2).
- * 화면은 렌더링된 HTML만 본다(03-frontend-stack.md §3, 04-ui-design.md §7.6).
+ * TE-013 3~6: 자세한 분석 새 형식의 화면(F-041, W10. W9는 링크만, DEC-50), 이전 줄글 행, 다시 분석(F-038), 메일 변화 없음(DEC-2).
+ * 화면은 렌더링된 HTML만 본다(03-frontend-stack.md §3, 04-ui-design.md §7.6·§7.7).
  */
 class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
 
@@ -28,6 +29,8 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     private static final int RICH = 1;
 
     private static final String ARCHIVE = "/archive/" + D2;
+
+    private static final String RICH_PAGE = "/repos/" + repo(RICH);
 
     private static final List<String> RICH_HEADINGS = List.of(
             "1. " + FIRST_HEADING,
@@ -65,11 +68,21 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     // ── 3. F-041 화면 ──────────────────────────────────────────
 
     @Test
-    @DisplayName("F-041 W9: 새 형식 카드는 목차가 같은 문서의 소제목 id로 이어지고, 소제목이 \"1. 어떤 프로젝트인가요\"부터 번호순이며, 흐름 단계가 단계 수만큼 상자다")
+    @DisplayName(
+            "F-041 W9 → W10: 날짜별 상세에는 펼치기가 없고, 레포 상세 링크로 간 새 형식 분석은 목차가 같은 문서의 소제목 id로 이어지고, 소제목이 \"1. 어떤 프로젝트인가요\"부터 번호순이며, 흐름 단계가 단계 수만큼 상자다")
     void archiveShowsNewFormat() throws Exception {
         publishedNewFormatDay();
 
-        assertNewFormat(ARCHIVE);
+        Document day = page(ARCHIVE);
+        assertThat(day.select("details, script")).as("W9에는 펼치기와 스크립트가 없다").isEmpty();
+        String href = card(day, RICH).select("p.card__more > a").attr("href");
+        assertThat(href).startsWith(MailLinks.BASE_URL + RICH_PAGE + "?date=" + D2 + "#");
+        String target = href.substring(href.indexOf('#') + 1);
+        String path = href.substring(MailLinks.BASE_URL.length(), href.indexOf('#'));
+        assertThat(page(path).select("details.intro-detail").eachAttr("id"))
+                .as("링크의 앵커는 W10의 펼치기")
+                .containsExactly(target);
+        assertNewFormat(path);
     }
 
     @Test
@@ -77,36 +90,33 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     void repoPageShowsNewFormat() throws Exception {
         publishedNewFormatDay();
 
-        assertNewFormat("/repos/" + repo(RICH));
+        assertNewFormat(RICH_PAGE);
     }
 
     @Test
-    @DisplayName("F-041 꾸밈: 문단의 **굵게**는 <strong>, `명령어`는 <code>이고, 문단 속 <img …> 태그는 글자 그대로 보이며 img 요소가 없다 (W9·W10)")
+    @DisplayName("F-041 꾸밈: 문단의 **굵게**는 <strong>, `명령어`는 <code>이고, 문단 속 <img …> 태그는 글자 그대로 보이며 img 요소가 없다 (W10)")
     void paragraphMarksAreSafe() throws Exception {
         publishedNewFormatDay();
 
-        for (String path : List.of(ARCHIVE, "/repos/" + repo(RICH))) {
-            String html = html(path);
-            Element overview = section(card(Jsoup.parse(html), RICH), 1);
+        String path = RICH_PAGE;
+        String html = html(path);
+        Element overview = section(card(Jsoup.parse(html), RICH), 1);
 
-            assertThat(overview.select("p strong").eachText())
-                    .as("%s 첫 소제목 문단의 **%s** → <strong>", path, BOLD)
-                    .containsExactly(BOLD);
-            assertThat(overview.select("p code").eachText())
-                    .as("%s 첫 소제목 문단의 `%s` → <code>", path, CODE)
-                    .containsExactly(CODE);
-            assertThat(overview.text()).as("%s 문단에 표시(**, `)가 남지 않는다", path).doesNotContain("**", "`");
-            assertThat(overview.select("p").eachText())
-                    .as("%s 문단 속 HTML 태그는 보이는 글자 그대로다", path)
-                    .anySatisfy(t -> assertThat(t).contains(IMG_TAG));
-            assertThat(overview.select("img"))
-                    .as("%s 문단에 img 요소가 생기지 않는다", path)
-                    .isEmpty();
-            assertThat(html)
-                    .as("%s 응답 HTML에서 태그 글자는 이스케이프돼 있다", path)
-                    .contains("&lt;img src=x onerror=alert(1)&gt;")
-                    .doesNotContain(IMG_TAG);
-        }
+        assertThat(overview.select("p strong").eachText())
+                .as("%s 첫 소제목 문단의 **%s** → <strong>", path, BOLD)
+                .containsExactly(BOLD);
+        assertThat(overview.select("p code").eachText())
+                .as("%s 첫 소제목 문단의 `%s` → <code>", path, CODE)
+                .containsExactly(CODE);
+        assertThat(overview.text()).as("%s 문단에 표시(**, `)가 남지 않는다", path).doesNotContain("**", "`");
+        assertThat(overview.select("p").eachText())
+                .as("%s 문단 속 HTML 태그는 보이는 글자 그대로다", path)
+                .anySatisfy(t -> assertThat(t).contains(IMG_TAG));
+        assertThat(overview.select("img")).as("%s 문단에 img 요소가 생기지 않는다", path).isEmpty();
+        assertThat(html)
+                .as("%s 응답 HTML에서 태그 글자는 이스케이프돼 있다", path)
+                .contains("&lt;img src=x onerror=alert(1)&gt;")
+                .doesNotContain(IMG_TAG);
     }
 
     private void assertNewFormat(String path) throws Exception {
@@ -156,7 +166,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     // ── 4. 이전 줄글 ────────────────────────────────────────────
 
     @Test
-    @DisplayName("이전 줄글: detail만 있는 행(detail_doc 없음)은 W9·W10에서 줄글 한 문단이고 목차·소제목이 없다")
+    @DisplayName("이전 줄글: detail만 있는 행(detail_doc 없음)은 W10에서 줄글 한 문단이고 목차·소제목이 없다")
     void oldProseRowShowsOneParagraph() throws Exception {
         long runId = data.successfulSnapshot(D2, DailyRunStatus.SENT, TrendingFixtures.normal())
                 .runId();
@@ -170,34 +180,32 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
             i.analyzedAt(clock.instant());
         });
 
-        for (String path : List.of(ARCHIVE, "/repos/" + repo(1))) {
-            Element body = detailBody(card(page(path), 1));
+        String path = "/repos/" + repo(1);
+        Element body = detailBody(card(page(path), 1));
 
-            assertThat(body.children())
-                    .as("%s 자세한 분석은 줄글 한 문단", path)
-                    .singleElement()
-                    .satisfies(p -> {
-                        assertThat(p.tagName()).isEqualTo("p");
-                        assertThat(p.text()).isEqualTo(OLD_DETAIL);
-                    });
-            assertThat(body.select("nav.detail-toc")).as("%s 목차가 없다", path).isEmpty();
-            assertThat(body.select("section.detail-section"))
-                    .as("%s 소제목이 없다", path)
-                    .isEmpty();
-        }
+        assertThat(body.children())
+                .as("%s 자세한 분석은 줄글 한 문단", path)
+                .singleElement()
+                .satisfies(p -> {
+                    assertThat(p.tagName()).isEqualTo("p");
+                    assertThat(p.text()).isEqualTo(OLD_DETAIL);
+                });
+        assertThat(body.select("nav.detail-toc")).as("%s 목차가 없다", path).isEmpty();
+        assertThat(body.select("section.detail-section")).as("%s 소제목이 없다", path).isEmpty();
     }
 
     // ── 5. F-038 다시 분석 ───────────────────────────────────────
 
     @Test
-    @DisplayName("F-038: 줄글 행을 관리 페이지에서 다시 분석하면 W9에 새 형식이 보이고, DB의 detail 줄글은 그대로다")
+    @DisplayName("F-038: 줄글 행을 관리 페이지에서 다시 분석하면 W10에 새 형식이 보이고, DB의 detail 줄글은 그대로다")
     void reanalyzingProseRowShowsNewFormat() throws Exception {
         publishedNewFormatDay();
         int target = 3;
         String rowFilter = " where run_id = (select id from daily_run where run_date = ?)"
                 + " and repo_id = (select id from repository where full_name = ?)";
         jdbc.update("update introduction set detail_doc = null, detail = ?" + rowFilter, OLD_DETAIL, D2, repo(target));
-        Element before = detailBody(card(page(ARCHIVE), target));
+        String targetPage = "/repos/" + repo(target);
+        Element before = detailBody(card(page(targetPage), target));
         assertThat(before.select("nav.detail-toc")).as("다시 분석 전: 줄글 행에는 목차가 없다").isEmpty();
         assertThat(before.text()).as("다시 분석 전: 줄글이 보인다").isEqualTo(OLD_DETAIL);
         llm.reset();
@@ -206,7 +214,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         String location = reanalyze(D2, target);
 
         assertThat(location).as("다시 분석 결과 안내").contains("notice=REANALYZED");
-        Element after = detailBody(card(page(ARCHIVE), target));
+        Element after = detailBody(card(page(targetPage), target));
         assertThat(after.select("nav.detail-toc")).as("다시 분석 뒤: 목차가 있다").hasSize(1);
         assertThat(after.select("section.detail-section > h4").eachText())
                 .as("다시 분석 뒤: 소제목이 1. 어떤 프로젝트인가요부터 번호순")
@@ -228,8 +236,8 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     @DisplayName("DEC-2: 같은 날 정기 메일 HTML·텍스트에 자세한 분석의 소제목 문구와 문단 글이 없다")
     void dailyMailHasNoDetail() throws Exception {
         OutgoingMail mail = publishedNewFormatDay();
-        assertThat(detailBody(card(page(ARCHIVE), RICH)).text())
-                .as("대조군: 같은 날 W9에는 자세한 분석이 보인다")
+        assertThat(detailBody(card(page(RICH_PAGE), RICH)).text())
+                .as("대조군: 그날 분석은 W10에 자세한 분석이 보인다")
                 .contains(FIRST_HEADING, OVERVIEW_TEXT);
 
         List<String> forbidden = List.of(

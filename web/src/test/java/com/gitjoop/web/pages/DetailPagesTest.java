@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-007 수용 기준: 자세한 분석(목차·소제목·문단 조각·흐름 그림, 04 §7.6)을 W9·W10이 그린다. */
+/** FE-007 수용 기준: 자세한 분석(목차·소제목·문단 조각·흐름 그림, 04 §7.6)을 W10이 그린다(W9는 FE-046에서 뺌, DEC-50). */
 @WebSliceTest
 class DetailPagesTest {
 
@@ -55,13 +55,13 @@ class DetailPagesTest {
 
     @Test
     void 새_형식_카드는_목차_링크가_소제목마다_있고_같은_문서의_소제목_구역으로_간다() throws Exception {
-        Document doc = Jsoup.parse(render("archive-detail", "detail"));
+        Document doc = Jsoup.parse(render("repo", "new-detail"));
         assertDetail(doc, card(doc, ArchivePageProbeController.DETAIL_ANCHOR), ArchivePageProbeController.detailView());
     }
 
     @Test
     void 조각은_사이_공백_없이_strong_code_글자로_나온다() throws Exception {
-        String html = render("archive-detail", "detail");
+        String html = render("repo", "new-detail");
         assertThat(html).contains("<p><code>a</code>b<strong>c</strong></p>");
         assertThat(html).contains("<p><strong>Strata</strong>는 설정 파일을 읽는 도구예요.</p>");
         assertThat(html).contains("<span class=\"detail-flow__desc\">파일 하나를 <strong>고쳐요</strong></span>");
@@ -69,7 +69,7 @@ class DetailPagesTest {
 
     @Test
     void 조각의_HTML은_이스케이프되고_문단_안_요소는_strong_code뿐이다() throws Exception {
-        String html = render("archive-detail", "detail");
+        String html = render("repo", "new-detail");
         assertThat(html).contains("<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
         Document doc = Jsoup.parse(html);
         assertThat(doc.select("script").eachAttr("src")).containsExactly("/js/detail.js");
@@ -81,7 +81,7 @@ class DetailPagesTest {
 
     @Test
     void 흐름은_흐름_있는_소제목에만_마지막_문단_뒤에_단계_순서대로_있다() throws Exception {
-        Document doc = Jsoup.parse(render("archive-detail", "detail"));
+        Document doc = Jsoup.parse(render("repo", "new-detail"));
         Element detail = card(doc, ArchivePageProbeController.DETAIL_ANCHOR).selectFirst("details.intro-detail");
         assertThat(detail).isNotNull();
         for (DetailSectionView s : ArchivePageProbeController.detailView().sections()) {
@@ -116,7 +116,7 @@ class DetailPagesTest {
 
     @Test
     void 이전_줄글_카드는_pre_line_문단_하나이고_둘_다_없으면_details가_없다() throws Exception {
-        Document doc = Jsoup.parse(render("archive-detail", "detail"));
+        Document doc = Jsoup.parse(render("repo", "prose-detail"));
         Element prose = card(doc, "old--prose").selectFirst("details.intro-detail");
         assertThat(prose).isNotNull();
         Element body = onlyBody(prose);
@@ -124,16 +124,16 @@ class DetailPagesTest {
         assertThat(body.child(0).is("p.pre-line")).isTrue();
         assertThat(body.child(0).wholeText()).isEqualTo("줄글 자세한 분석\n둘째 줄");
         assertThat(prose.select("nav.detail-toc, section.detail-section")).isEmpty();
-        assertThat(card(doc, "no--detail").select("details")).isEmpty();
+        assertThat(Jsoup.parse(render("repo", "no-body")).select("details")).isEmpty();
     }
 
     @Test
     void 펼친_안쪽은_summary_다음의_detail_body와_글_끝_접기다() throws Exception {
-        Document doc = Jsoup.parse(render("archive-detail", "detail"));
-        Elements details = doc.select("details.intro-detail");
-        assertThat(details).hasSize(2);
-        for (Element d : details) {
-            onlyBody(d);
+        Document doc = Jsoup.parse(render("repo", "new-detail"));
+        for (Document d : List.of(doc, Jsoup.parse(render("repo", "prose-detail")))) {
+            Elements details = d.select("details.intro-detail");
+            assertThat(details).hasSize(1);
+            onlyBody(details.first());
         }
         Element body =
                 onlyBody(card(doc, ArchivePageProbeController.DETAIL_ANCHOR).selectFirst("details"));
@@ -217,8 +217,8 @@ class DetailPagesTest {
     }
 
     @Test
-    void W9_full_새_형식_카드가_샘플_소제목을_그린다() throws Exception {
-        Document doc = Jsoup.parse(render("archive-detail", "full"));
+    void W10은_날짜별_상세_full의_새_형식_카드도_샘플_소제목을_그린다() throws Exception {
+        Document doc = Jsoup.parse(render("repo", "digest-full"));
         RepoCardView first = new DigestSamples("https://gitjoop.test")
                 .digestFull()
                 .newRepos()
@@ -261,7 +261,7 @@ class DetailPagesTest {
         }
     }
 
-    /** W9·W10: summary, div.detail-body, 요약 줄로 가는 접기 링크 셋. */
+    /** W10: summary, div.detail-body, 요약 줄로 가는 접기 링크 셋. */
     Element onlyBody(Element details) {
         assertThat(details.children()).hasSize(3);
         assertThat(details.id()).endsWith(":detail");

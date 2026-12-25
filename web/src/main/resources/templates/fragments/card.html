@@ -9,6 +9,7 @@
         <h3 class="card__repo card__repo--title" th:if="${card.hook == null}"><a th:replace="~{fragments/repo-link :: repo-link(${card})}"></a></h3>
         <p th:replace="~{fragments/card :: card-stars(${card})}"></p>
         <th:block th:replace="~{fragments/card :: intro-body(${card})}"></th:block>
+        <p th:replace="~{fragments/card :: more-link(${card.fullName}, ${card.repoLink})}"></p>
     </article>
 </li>
 
@@ -17,6 +18,7 @@
     <h3 class="card__repo card__repo--title"><a th:replace="~{fragments/repo-link :: repo-link(${card})}"></a></h3>
     <p th:replace="~{fragments/card :: card-stars(${card})}"></p>
     <p class="muted small">오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.</p>
+    <p th:replace="~{fragments/card :: more-link(${card.fullName}, ${card.repoLink})}"></p>
 </li>
 
 <p class="repo-meta card__stars tnum" th:fragment="card-stars(card)"><span class="repo-meta__item"><svg th:replace="~{fragments/icon :: star}"></svg><span th:text="|오늘 ${card.todayStars}|">오늘 +1,234</span></span> <span class="repo-meta__item" th:text="|총 ${card.totalStars}|">총 5,678</span> <span class="repo-meta__item" th:if="${card.ageLabel != null}" th:text="${card.ageLabel}">생긴 지 6일</span></p>
@@ -25,12 +27,11 @@
     <span th:replace="~{fragments/rank :: stay-rank(${line})}"></span>
     <a class="card__name" th:href="${line.githubUrl}" th:text="${line.fullName}">owner/repo-a</a>
     <span class="stay-row__meta small tnum"><th:block th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block th:if="${line.releaseLabel != null}"> · <span th:replace="~{fragments/rank :: tag(${line.releaseLabel})}"></span></th:block></span>
+    <p class="stay-row__title" th:if="${line.title != null}" th:text="${line.title}">여러 코딩 에이전트를 가볍게 동시에 돌려 줘요</p>
+    <p th:replace="~{fragments/card :: more-link(${line.fullName}, ${line.repoLink})}"></p>
 </li>
 
-<article class="card" th:fragment="intro-card(card)" th:id="${card.anchorId}">
-    <h3 class="card__hook pre-line" th:if="${card.hook != null}" th:text="${card.hook}">hook</h3>
-    <th:block th:replace="~{fragments/card :: intro-body(${card})}"></th:block>
-</article>
+<p class="card__more" th:fragment="more-link(fullName, repoLink)" th:if="${repoLink != null}"><a th:href="${repoLink.url}" th:attr="aria-label=|${fullName} ${repoLink.label}|" th:text="${repoLink.label}">자세한 분석 보기</a></p>
 
 <th:block th:fragment="intro-body(card)">
     <p class="pre-line" th:if="${card.showOneLiner}" th:text="${card.oneLiner}">터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.</p>
@@ -43,7 +44,6 @@
         <h4 th:text="${card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</h4>
         <th:block th:replace="~{fragments/card :: reason-text(${card})}"></th:block>
     </div>
-    <th:block th:if="${card.hasDetail}"><details th:replace="~{fragments/card :: detail-fold(${card})}"></details></th:block>
 </th:block>
 
 <th:block th:fragment="reason-text(card)">
