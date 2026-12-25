@@ -181,6 +181,7 @@ class MailTemplatesTest {
                 c.githubUrl(),
                 c.anchorId(),
                 c.detailUrl(),
+                c.repoLink(),
                 c.rank(),
                 c.rankLabel(),
                 label,

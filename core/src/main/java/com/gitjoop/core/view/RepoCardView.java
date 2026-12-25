@@ -10,6 +10,7 @@ public record RepoCardView(
         String githubUrl,
         String anchorId,
         String detailUrl,
+        @Nullable RepoLinkView repoLink,
         int rank,
         String rankLabel,
         @Nullable String rankChange,

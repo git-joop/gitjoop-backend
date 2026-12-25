@@ -219,7 +219,7 @@ class SendStepTest {
         active("a@example.com");
         active("b@example.com");
         DailyRun run = preparedRun(false);
-        DigestService broken = new DigestService(null, null, null) {
+        DigestService broken = new DigestService(null, null, null, null, null) {
             @Override
             public DigestView build(DailyRun r) {
                 throw new IllegalStateException("테스트: 내용 조립 실패");

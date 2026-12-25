@@ -4,6 +4,7 @@ import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
+import com.gitjoop.core.digest.RepoLinks;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
@@ -11,7 +12,9 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoLinkView;
 import com.gitjoop.core.view.StayLineView;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -93,7 +96,8 @@ public final class DigestSamples {
                         "코드 주석으로 문서 사이트를 만들어 주는 도구예요.",
                         "11/10 이후 2번째로 탑10에 돌아왔어요.",
                         "마지막 소개 뒤 v3.0이 나오면서 한국어 검색을 지원하기 시작했어요.",
-                        "v3.0.0 릴리스 (11/23), CHANGELOG 업데이트"),
+                        "v3.0.0 릴리스 (11/23), CHANGELOG 업데이트",
+                        LocalDate.of(2026, 11, 10)),
                 returned(
                         5,
                         "▲6",
@@ -107,7 +111,8 @@ public final class DigestSamples {
                         "웹 화면 사이를 오가는 길을 정해 주는 도구예요.",
                         "10/30 이후 3번째로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
                         null,
-                        null),
+                        null,
+                        LocalDate.of(2026, 10, 30)),
                 shortLine(8, null, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
     }
 
@@ -119,12 +124,47 @@ public final class DigestSamples {
 
     private List<Stay> fullStay() {
         return List.of(
-                new Stay(2, "bigcorp/fast-db", "4일째", "1위→2위", "v2.1.0 릴리스"),
-                new Stay(4, "solo/tiny-ui", "2일째", "순위 그대로", null),
-                new Stay(6, "classic/steady", "6일째", null, null),
-                new Stay(7, "data/csv-kit", "3일째", "9위→7위", null),
-                new Stay(9, "giant/framework", "5일째", "8위→9위", "v10.0.0 릴리스"),
-                new Stay(10, "newbie/ai-review", "2일째", "7위→10위", null));
+                new Stay(
+                        2,
+                        "bigcorp/fast-db",
+                        "4일째",
+                        "1위→2위",
+                        "v2.1.0 릴리스",
+                        "데이터가 많아도 검색 결과가 바로 나와요",
+                        detailLink("bigcorp/fast-db", DATE.minusDays(3))),
+                new Stay(
+                        4,
+                        "solo/tiny-ui",
+                        "2일째",
+                        "순위 그대로",
+                        null,
+                        "버튼과 입력 칸을 바로 가져다 쓸 수 있어요",
+                        detailLink("solo/tiny-ui", DATE.minusDays(1))),
+                new Stay(
+                        6,
+                        "classic/steady",
+                        "6일째",
+                        null,
+                        null,
+                        "오래 켜 두어도 느려지지 않는 작업 관리 도구예요.",
+                        repoLink("classic/steady")),
+                new Stay(
+                        7,
+                        "data/csv-kit",
+                        "3일째",
+                        "9위→7위",
+                        null,
+                        "표 파일을 열지 않고도 원하는 줄만 뽑아 줘요",
+                        detailLink("data/csv-kit", DATE.minusDays(2))),
+                new Stay(
+                        9,
+                        "giant/framework",
+                        "5일째",
+                        "8위→9위",
+                        "v10.0.0 릴리스",
+                        "사람이 몰려도 멈추지 않는 웹 서비스를 만들어 줘요",
+                        detailLink("giant/framework", DATE.minusDays(4))),
+                new Stay(10, "newbie/ai-review", "2일째", "7위→10위", null, null, repoLink("newbie/ai-review")));
     }
 
     private List<RepoCardView> smallNew() {
@@ -151,26 +191,131 @@ public final class DigestSamples {
 
     private List<Stay> smallStay() {
         return List.of(
-                new Stay(2, "acme/turbo-lint", "2일째", "1위→2위", null),
-                new Stay(4, "bigcorp/fast-db", "5일째", "2위→4위", "v2.1.0 릴리스"),
-                new Stay(5, "solo/tiny-ui", "3일째", "순위 그대로", null),
-                new Stay(7, "classic/steady", "7일째", null, null),
-                new Stay(9, "data/csv-kit", "4일째", "7위→9위", null),
-                new Stay(10, "giant/framework", "6일째", "9위→10위", null));
+                new Stay(
+                        2,
+                        "acme/turbo-lint",
+                        "2일째",
+                        "1위→2위",
+                        null,
+                        "코드를 저장할 때마다 실수를 바로 짚어 줘요",
+                        detailLink("acme/turbo-lint", DATE.minusDays(1))),
+                new Stay(
+                        4,
+                        "bigcorp/fast-db",
+                        "5일째",
+                        "2위→4위",
+                        "v2.1.0 릴리스",
+                        "데이터가 많아도 검색 결과가 바로 나와요",
+                        detailLink("bigcorp/fast-db", DATE.minusDays(4))),
+                new Stay(
+                        5,
+                        "solo/tiny-ui",
+                        "3일째",
+                        "순위 그대로",
+                        null,
+                        "버튼과 입력 칸을 바로 가져다 쓸 수 있어요",
+                        detailLink("solo/tiny-ui", DATE.minusDays(2))),
+                new Stay(7, "classic/steady", "7일째", null, null, null, null),
+                new Stay(
+                        9,
+                        "data/csv-kit",
+                        "4일째",
+                        "7위→9위",
+                        null,
+                        "표 파일을 열지 않고도 원하는 줄만 뽑아 줘요",
+                        detailLink("data/csv-kit", DATE.minusDays(3))),
+                new Stay(
+                        10,
+                        "giant/framework",
+                        "6일째",
+                        "9위→10위",
+                        null,
+                        "사람이 몰려도 멈추지 않는 웹 서비스를 만들어 줘요",
+                        detailLink("giant/framework", DATE.minusDays(5))));
     }
 
     private List<Stay> emptyHandedStay() {
         return List.of(
-                new Stay(1, "acme/turbo-lint", "3일째", "순위 그대로", null),
-                new Stay(2, "bigcorp/fast-db", "6일째", "4위→2위", "v2.2.0 릴리스"),
-                new Stay(3, "team/doc-gen", "2일째", "순위 그대로", null),
-                new Stay(4, "solo/tiny-ui", "4일째", "5위→4위", null),
-                new Stay(5, "web/fast-router", "2일째", "순위 그대로", null),
-                new Stay(6, "classic/steady", "8일째", "7위→6위", null),
-                new Stay(7, "maker/pixel-art", "2일째", "8위→7위", null),
-                new Stay(8, "data/csv-kit", "5일째", "9위→8위", null),
-                new Stay(9, "giant/framework", "7일째", "10위→9위", null),
-                new Stay(10, "newbie/ai-review", "3일째", null, null));
+                new Stay(
+                        1,
+                        "acme/turbo-lint",
+                        "3일째",
+                        "순위 그대로",
+                        null,
+                        "코드를 저장할 때마다 실수를 바로 짚어 줘요",
+                        detailLink("acme/turbo-lint", DATE.minusDays(2))),
+                new Stay(
+                        2,
+                        "bigcorp/fast-db",
+                        "6일째",
+                        "4위→2위",
+                        "v2.2.0 릴리스",
+                        "데이터가 많아도 검색 결과가 바로 나와요",
+                        detailLink("bigcorp/fast-db", DATE.minusDays(5))),
+                new Stay(
+                        3,
+                        "team/doc-gen",
+                        "2일째",
+                        "순위 그대로",
+                        null,
+                        "코드 주석만 써 두면 문서 사이트가 생겨요",
+                        detailLink("team/doc-gen", DATE.minusDays(1))),
+                new Stay(
+                        4,
+                        "solo/tiny-ui",
+                        "4일째",
+                        "5위→4위",
+                        null,
+                        "버튼과 입력 칸을 바로 가져다 쓸 수 있어요",
+                        detailLink("solo/tiny-ui", DATE.minusDays(3))),
+                new Stay(
+                        5,
+                        "web/fast-router",
+                        "2일째",
+                        "순위 그대로",
+                        null,
+                        "웹 화면 사이를 기다리지 않고 오갈 수 있어요",
+                        detailLink("web/fast-router", DATE.minusDays(1))),
+                new Stay(
+                        6,
+                        "classic/steady",
+                        "8일째",
+                        "7위→6위",
+                        null,
+                        "오래 켜 두어도 느려지지 않는 작업 관리 도구예요.",
+                        repoLink("classic/steady")),
+                new Stay(
+                        7,
+                        "maker/pixel-art",
+                        "2일째",
+                        "8위→7위",
+                        null,
+                        "작은 점을 찍어 그림을 그리는 도구예요.",
+                        repoLink("maker/pixel-art")),
+                new Stay(
+                        8,
+                        "data/csv-kit",
+                        "5일째",
+                        "9위→8위",
+                        null,
+                        "표 파일을 열지 않고도 원하는 줄만 뽑아 줘요",
+                        detailLink("data/csv-kit", DATE.minusDays(4))),
+                new Stay(
+                        9,
+                        "giant/framework",
+                        "7일째",
+                        "10위→9위",
+                        null,
+                        "사람이 몰려도 멈추지 않는 웹 서비스를 만들어 줘요",
+                        detailLink("giant/framework", DATE.minusDays(6))),
+                new Stay(
+                        10,
+                        "newbie/ai-review",
+                        "3일째",
+                        null,
+                        null,
+                        "코드 리뷰를 AI에게 맡길 수 있어요",
+                        detailLink("newbie/ai-review", DATE.minusDays(2))));
     }
 
     private DigestView digest(boolean preview, List<RepoCardView> newRepos, List<Stay> stays) {
@@ -204,11 +349,21 @@ public final class DigestSamples {
                 "https://github.com/" + s.fullName(),
                 anchorId,
                 baseUrl + "/archive/" + DATE + "#" + anchorId,
+                s.repoLink(),
                 s.rank(),
                 s.rank() + "위",
                 s.dayLabel(),
                 s.rankMove(),
-                s.releaseLabel());
+                s.releaseLabel(),
+                s.title());
+    }
+
+    private RepoLinkView detailLink(String fullName, LocalDate fullDate) {
+        return RepoLinks.of(baseUrl, fullName, fullName.replace("/", "--"), fullDate);
+    }
+
+    private RepoLinkView repoLink(String fullName) {
+        return RepoLinks.of(baseUrl, fullName, fullName.replace("/", "--"), null);
     }
 
     private RepoCardView full(
@@ -236,6 +391,7 @@ public final class DigestSamples {
                 totalStars,
                 age,
                 fullName,
+                DATE,
                 new Texts(hook, label, oneLiner, null, easy, reason, evidence, detail));
     }
 
@@ -252,7 +408,8 @@ public final class DigestSamples {
             @Nullable String oneLiner,
             String returnNote,
             @Nullable String reason,
-            @Nullable String evidence) {
+            @Nullable String evidence,
+            LocalDate fullDate) {
         return card(
                 CardKind.RETURN,
                 rank,
@@ -263,6 +420,7 @@ public final class DigestSamples {
                 totalStars,
                 age,
                 fullName,
+                fullDate,
                 new Texts(hook, label, oneLiner, returnNote, null, reason, evidence, null));
     }
 
@@ -285,6 +443,7 @@ public final class DigestSamples {
                 totalStars,
                 age,
                 fullName,
+                null,
                 new Texts(null, null, null, null, null, null, null, null));
     }
 
@@ -298,6 +457,7 @@ public final class DigestSamples {
             @Nullable String totalStars,
             @Nullable String age,
             String fullName,
+            @Nullable LocalDate fullDate,
             Texts t) {
         String anchorId = fullName.replace("/", "--");
         return new RepoCardView(
@@ -306,6 +466,7 @@ public final class DigestSamples {
                 "https://github.com/" + fullName,
                 anchorId,
                 baseUrl + "/archive/" + DATE + "#" + anchorId,
+                fullDate == null ? repoLink(fullName) : detailLink(fullName, fullDate),
                 rank,
                 rank + "위",
                 rankChange,
@@ -341,7 +502,9 @@ public final class DigestSamples {
             String fullName,
             String dayLabel,
             @Nullable String rankMove,
-            @Nullable String releaseLabel) {}
+            @Nullable String releaseLabel,
+            @Nullable String title,
+            @Nullable RepoLinkView repoLink) {}
 
     private static DetailDoc turboLintDetail() {
         return new DetailDoc(List.of(

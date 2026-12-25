@@ -7,8 +7,10 @@ public record StayLineView(
         String githubUrl,
         String anchorId,
         String detailUrl,
+        @Nullable RepoLinkView repoLink,
         int rank,
         String rankLabel,
         String dayLabel,
         @Nullable String rankMove,
-        @Nullable String releaseLabel) {}
+        @Nullable String releaseLabel,
+        @Nullable String title) {}

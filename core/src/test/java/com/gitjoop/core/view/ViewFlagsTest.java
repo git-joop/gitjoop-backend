@@ -132,6 +132,7 @@ class ViewFlagsTest {
                     "https://github.com/" + fullName,
                     fullName.replace("/", "--"),
                     "https://gitjoop.example/archive/2026-12-03",
+                    null,
                     1,
                     "1위",
                     null,
@@ -163,7 +164,7 @@ class ViewFlagsTest {
         @Test
         void hasContents는_새로_들어온_레포가_2개_이상일_때만_참이고_계속_있는_레포는_세지_않는다() {
             StayLineView stay = new StayLineView(
-                    "o/stay", "https://github.com/o/stay", "o--stay", "/d", 2, "2위", "2일째", null, null);
+                    "o/stay", "https://github.com/o/stay", "o--stay", "/d", null, 2, "2위", "2일째", null, null, null);
             RepoCardView full = card(CardKind.FULL, null, 1);
             RepoCardView shortCard = card(CardKind.SHORT, null, 3);
 
@@ -340,6 +341,7 @@ class ViewFlagsTest {
                 "https://github.com/owner/name",
                 "owner--name",
                 "https://gitjoop.example/archive/2026-12-03#owner--name",
+                null,
                 rank,
                 rank + "위",
                 change,

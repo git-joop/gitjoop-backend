@@ -323,4 +323,59 @@ class ArchiveQueryCostTest {
         assertThat(digest.newRepos()).extracting(c -> c.evidenceText()).containsExactly("저장된 근거", "README 업데이트");
         assertThat(SqlRecorder.SQL).noneMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
     }
+
+    /** 앞선 공개일 {@code pastDays}개에 새로 들어온 뒤 마지막 날에는 모두 계속 있는 레포인 날. */
+    private DailyRun stayingDay(int repoCount, int pastDays, IntroVolume pastVolume) {
+        for (int n = 0; n < pastDays; n++) {
+            DailyRun past = new DailyRun(FIRST_DAY.plusDays(nextDay++), DailyRunStatus.SENT, NOW);
+            em.persist(past);
+            for (int r = 0; r < repoCount; r++) {
+                IntroductionBuilder.introduction(past, repos.get(r), r + 1, pastVolume, NOW)
+                        .hook("hook " + n)
+                        .save(em);
+            }
+        }
+        DailyRun run = new DailyRun(FIRST_DAY.plusDays(nextDay++), DailyRunStatus.SENT, NOW);
+        em.persist(run);
+        for (int r = 0; r < repoCount; r++) {
+            IntroductionBuilder.introduction(run, repos.get(r), r + 1, IntroVolume.LINE, NOW)
+                    .with(i -> i.recordEntry(EntryKind.STAYING, run.getRunDate().minusDays(1), null, null))
+                    .save(em);
+        }
+        em.flush();
+        em.clear();
+        return run;
+    }
+
+    private long digestStatements(DailyRun run, int repoCount) {
+        em.clear();
+        Statistics stats = statistics();
+        assertThat(digests.build(run).stayRepos()).hasSize(repoCount);
+        return stats.getPrepareStatementCount();
+    }
+
+    /** BE-118: 지난 소개 1번 + 제목이 정해지지 않은 레포가 있을 때만 레포 설명 1번. */
+    @Test
+    void 하루_digest의_조회_수는_레포_수와_지난_소개_수에_상관없이_일정하다() {
+        long small = digestStatements(stayingDay(1, 1, IntroVolume.SHORT), 1);
+        long large = digestStatements(stayingDay(10, 20, IntroVolume.SHORT), 10);
+        long titled = digestStatements(stayingDay(10, 20, IntroVolume.FULL), 10);
+
+        assertThat(small).as("소개 행, Trending 값, Trending 1위, 지난 소개, 레포 설명").isEqualTo(5);
+        assertThat(large).isEqualTo(small);
+        assertThat(titled).as("제목이 모두 있으면 레포 설명을 읽지 않음").isEqualTo(small - 1);
+    }
+
+    /** BE-118: W1은 지난 소개 날짜와 레포 설명을 읽지 않는다. */
+    @Test
+    void W1의_조회_수는_그대로_4개다() {
+        publicDays(30);
+        Statistics stats = statistics();
+        SqlRecorder.SQL.clear();
+
+        assertThat(service.home()).isPresent();
+
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(4);
+        assertThat(SqlRecorder.SQL).noneMatch(s -> s.contains("repo_description"));
+    }
 }

@@ -84,6 +84,7 @@ class RepoPageViewTest {
                 "https://github.com/owner/name",
                 "owner--name",
                 "https://gitjoop.test/archive/2026-12-03#owner--name",
+                null,
                 2,
                 "2위",
                 null,
