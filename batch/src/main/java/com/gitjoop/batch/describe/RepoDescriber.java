@@ -13,7 +13,6 @@ import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.log.LogSafe;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.CancellationException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,8 +58,7 @@ final class RepoDescriber {
             return;
         }
         LlmRequest request = prompt.judge(source.fullName(), diff, state.content());
-        Answer answer = answer(day, repoId, DescriptionCallKind.JUDGE, source.snapshotId(), request);
-        if (answer == null) {
+        if (!(answer(day, repoId, DescriptionCallKind.JUDGE, source.snapshotId(), request) instanceof Answer answer)) {
             return;
         }
         String stopFailure = LlmFallback.stopFailure(answer.response());
@@ -75,7 +73,7 @@ final class RepoDescriber {
             return;
         }
         DescribeOutput.Judgement judgement = read.judgement();
-        callLog.judged(
+        boolean saved = callLog.judged(
                 day,
                 repoId,
                 source.snapshotId(),
@@ -84,7 +82,7 @@ final class RepoDescriber {
                 judgement,
                 state.descriptionId(),
                 decision.readmeHash());
-        if (judgement.affects()) {
+        if (saved && judgement.affects()) {
             describe(day, repoId, source, DescriptionCallKind.REWRITE, diff);
         }
     }
@@ -114,9 +112,12 @@ final class RepoDescriber {
                 source.readme(),
                 current.orElse(null),
                 current.isPresent() ? diff : null);
-        Answer answer = answer(day, repoId, kind, source.snapshotId(), prompt.describe(input));
-        if (answer == null) {
-            return day.overLimit() ? Outcome.COST_LIMIT : Outcome.FAILED;
+        Answer answer;
+        switch (answer(day, repoId, kind, source.snapshotId(), prompt.describe(input))) {
+            case NoAnswer none -> {
+                return none.outcome();
+            }
+            case Answer received -> answer = received;
         }
         String stopFailure = LlmFallback.stopFailure(answer.response());
         DescribeOutput.Read read =
@@ -135,8 +136,10 @@ final class RepoDescriber {
             case ADMIN -> DescriptionKind.ADMIN;
             case REWRITE, JUDGE -> DescriptionKind.REWRITE;
         };
-        callLog.described(
-                day, repoId, kind, descriptionKind, saved, source.snapshotId(), answer.usage(), answer.fallback());
+        if (!callLog.described(
+                day, repoId, kind, descriptionKind, saved, source.snapshotId(), answer.usage(), answer.fallback())) {
+            return Outcome.FAILED;
+        }
         if (current.isPresent()) {
             day.countRewritten();
         } else {
@@ -150,27 +153,28 @@ final class RepoDescriber {
         return new RepoDescriptionContent(c.summary(), c.features(), c.category(), c.what(), c.how(), c.who(), null);
     }
 
-    private @Nullable Answer answer(
-            DescribeDay day, long repoId, DescriptionCallKind kind, long snapshotId, LlmRequest request) {
+    private Reply answer(DescribeDay day, long repoId, DescriptionCallKind kind, long snapshotId, LlmRequest request) {
         LlmResponse response = call(day, repoId, kind, snapshotId, request, null);
         if (response == null) {
-            return null;
+            return new NoAnswer(Outcome.FAILED);
         }
         AnalysisUsage usage = AnalysisUsage.of(request.model(), response, properties.llm());
         if (!LlmFallback.retries(request, response)) {
             return new Answer(response, usage, null);
         }
         LlmRefusal refusal = Objects.requireNonNull(usage.refusal());
-        callLog.failed(day, repoId, kind, snapshotId, refusal.describe(), usage, false);
+        if (!callLog.failed(day, repoId, kind, snapshotId, refusal.describe(), usage, false)) {
+            return new NoAnswer(Outcome.FAILED);
+        }
         log.warn("레포 설명 {} 거절 (레포 {}): {}. 다시 요청 모델로 1번 더 부릅니다", kind, repoId, refusal.describe());
         if (day.overLimit()) {
             callLog.skipped(day, repoId, kind, snapshotId, LlmFallback.costLimitAfterRefusal(refusal));
-            return null;
+            return new NoAnswer(Outcome.COST_LIMIT);
         }
         LlmRequest fallback = request.toFallback();
         LlmResponse second = call(day, repoId, kind, snapshotId, fallback, refusal);
         if (second == null) {
-            return null;
+            return new NoAnswer(Outcome.FAILED);
         }
         return new Answer(second, AnalysisUsage.of(fallback.model(), second, properties.llm()), refusal);
     }
@@ -185,11 +189,7 @@ final class RepoDescriber {
         try {
             return llm.complete(request);
         } catch (RuntimeException e) {
-            if (Thread.currentThread().isInterrupted()) {
-                CancellationException cancelled = new CancellationException("레포 설명 작업이 인터럽트되어 중단됨");
-                cancelled.initCause(e);
-                throw cancelled;
-            }
+            DescribeInterrupt.check(e);
             log.warn("레포 설명 {} AI 호출 실패 (레포 {}): {}", kind, repoId, LogSafe.describe(e));
             String message = e.getMessage();
             String failure =
@@ -214,10 +214,14 @@ final class RepoDescriber {
         log.warn("레포 설명 {} 실패 (레포 {}): {}", kind, repoId, reason);
     }
 
+    private sealed interface Reply permits Answer, NoAnswer {}
+
+    private record NoAnswer(Outcome outcome) implements Reply {}
+
     private record Answer(
             LlmResponse response,
             AnalysisUsage usage,
-            @Nullable LlmRefusal refusedBefore) {
+            @Nullable LlmRefusal refusedBefore) implements Reply {
 
         boolean fallback() {
             return refusedBefore != null;

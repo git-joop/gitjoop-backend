@@ -3,6 +3,7 @@ package com.gitjoop.batch.repoinfo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.batch.schedule.RepoInfoScheduler;
 import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.intro.EntryKind;
@@ -33,6 +34,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -424,6 +426,38 @@ class RepoInfoRefresherTest {
         Thread.interrupted();
         assertThat(reload("octo/cat").getInfoDate()).isNull();
         assertThat(refresher.isRunning()).isFalse();
+        assertThat(alerts.sent).isEmpty();
+    }
+
+    /** BE-116: 03:30 작업이 도는 중에 빈이 닫히면 바로 인터럽트한다. 이미 커밋한 묶음은 남고 알리지 않는다(02 §2.7 "앱 종료"). */
+    @Test
+    void 갱신_중에_빈을_닫으면_바로_인터럽트되고_커밋한_묶음은_남으며_알림이_없다() throws Exception {
+        archived("octo/withid", true);
+        archived("octo/noid", false);
+        CountDownLatch secondChunk = new CountDownLatch(1);
+        AtomicBoolean interrupted = new AtomicBoolean();
+        client.onCall = () -> {
+            if (client.calls.size() < 2) {
+                return;
+            }
+            secondChunk.countDown();
+            try {
+                new CountDownLatch(1).await();
+            } catch (InterruptedException e) {
+                interrupted.set(true);
+                Thread.currentThread().interrupt();
+            }
+        };
+        RepoInfoScheduler scheduler = new RepoInfoScheduler(refresher);
+
+        scheduler.refresh();
+        assertThat(secondChunk.await(30, TimeUnit.SECONDS)).isTrue();
+        scheduler.destroy();
+
+        assertThat(interrupted).isTrue();
+        assertThat(refresher.isRunning()).isFalse();
+        assertThat(reload("octo/withid").getInfoDate()).isEqualTo(TODAY);
+        assertThat(reload("octo/noid").getInfoDate()).isNull();
         assertThat(alerts.sent).isEmpty();
     }
 

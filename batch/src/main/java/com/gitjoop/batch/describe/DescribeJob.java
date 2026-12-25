@@ -14,11 +14,13 @@ import com.gitjoop.core.run.DailyRunRepository;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongConsumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -38,6 +40,7 @@ public class DescribeJob {
     private final RepoDescriber describer;
     private final ReadmeCheck readmeCheck;
     private final AtomicBoolean running = new AtomicBoolean();
+    private volatile boolean stopping;
 
     public DescribeJob(
             LlmClient llm,
@@ -106,6 +109,10 @@ public class DescribeJob {
         }
     }
 
+    public void stopStartingRepos() {
+        stopping = true;
+    }
+
     public boolean isRunning() {
         return running.get();
     }
@@ -162,23 +169,23 @@ public class DescribeJob {
         }
         DescribeDay day = callLog.startDay(today);
         Set<Long> handled = new HashSet<>();
-        for (long repoId : lookup.toCreate(since)) {
-            if (take(handled, repoId, today)) {
-                lookup.latestSource(repoId, today)
+        eachRepo(
+                day,
+                handled,
+                lookup.toCreate(since),
+                repoId -> lookup.latestSource(repoId, today)
                         .ifPresentOrElse(
                                 source -> describer.describe(day, repoId, source, DescriptionCallKind.NEW, null),
-                                () -> log.info("레포 {}는 README가 있는 성공한 상세 수집이 없어 레포 설명을 건너뜁니다", repoId));
-            }
-        }
-        for (long repoId : lookup.toJudge(today)) {
-            if (take(handled, repoId, today)) {
-                lookup.todaySource(repoId, today).ifPresent(source -> readmeCheck.check(day, repoId, source));
-            }
-        }
-        for (long repoId : lookup.toRetry(today)) {
-            if (take(handled, repoId, today)) {
-                readmeCheck.retry(day, repoId);
-            }
+                                () -> log.info("레포 {}는 README가 있는 성공한 상세 수집이 없어 레포 설명을 건너뜁니다", repoId)));
+        eachRepo(
+                day,
+                handled,
+                lookup.toJudge(today),
+                repoId ->
+                        lookup.todaySource(repoId, today).ifPresent(source -> readmeCheck.check(day, repoId, source)));
+        eachRepo(day, handled, lookup.toRetry(today), repoId -> readmeCheck.retry(day, repoId));
+        if (stopping) {
+            log.info("앱이 닫히는 중이라 레포 설명 작업이 새 레포를 시작하지 않고 끝납니다");
         }
         Summary summary = day.summary();
         log.info(
@@ -191,13 +198,29 @@ public class DescribeJob {
         return summary;
     }
 
-    private boolean take(Set<Long> handled, long repoId, LocalDate today) {
-        if (Thread.currentThread().isInterrupted()) {
-            throw new CancellationException("레포 설명 작업이 인터럽트되어 중단됨");
+    private void eachRepo(DescribeDay day, Set<Long> handled, List<Long> repoIds, LongConsumer work) {
+        for (long repoId : repoIds) {
+            DescribeInterrupt.check(null);
+            if (stopping) {
+                return;
+            }
+            if (handled.add(repoId)) {
+                isolated(day, repoId, work);
+            }
         }
-        if (!handled.add(repoId)) {
-            return false;
+    }
+
+    private void isolated(DescribeDay day, long repoId, LongConsumer work) {
+        try {
+            if (!lookup.calledOn(repoId, day.today())) {
+                work.accept(repoId);
+            }
+        } catch (CallNotRecordedException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            DescribeInterrupt.check(e);
+            log.error("레포 {}의 레포 설명을 만들지 못해 다음 레포로 넘어갑니다", repoId, e);
+            day.countFailed();
         }
-        return !lookup.calledOn(repoId, today);
     }
 }

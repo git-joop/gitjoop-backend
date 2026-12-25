@@ -1,6 +1,12 @@
 package com.gitjoop.batch.describe;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -10,6 +16,7 @@ import com.gitjoop.batch.llm.LlmClientException;
 import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.LlmResponse;
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
+import com.gitjoop.batch.schedule.RepoDescriptionScheduler;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.DescriptionCallKind;
@@ -36,13 +43,18 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.assertj.core.groups.Tuple;
@@ -56,6 +68,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.data.domain.Limit;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -732,6 +746,301 @@ class DescribeJobTest {
         assertThat(descriptions.findCurrent(id(cat)).orElseThrow().getKind()).isEqualTo(DescriptionKind.ADMIN);
     }
 
+    // ── BE-116: 레포 하나의 오류는 그 레포에서 멈춘다 (02-architecture.md §2.7 ②) ──────
+
+    @Test
+    void BE_116_성공_저장이_실패하면_비용이_든_FAILED_행을_남기고_다음_레포로_가며_다음_날_다시_시도한다() {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        Repo third = repo("octo/third");
+        introduce(TODAY, first, 1, README);
+        introduce(TODAY, second, 2, README);
+        introduce(TODAY, third, 3, README);
+
+        Optional<DescribeJob.Summary> summary = jobWith(
+                        callsFailing(c -> c.getRepoId() == id(first) && c.getStatus() == DescriptionCallStatus.OK))
+                .run();
+
+        assertThat(summary).contains(new DescribeJob.Summary(2, 0, 0, 1, 0));
+        RepoDescriptionCall failed = onlyCall(first);
+        assertNotStored(failed, DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        assertThat(failed.getFailureReason()).isEqualTo("저장 실패: DataIntegrityViolationException");
+        assertThat(failed.getSnapshotId()).isNotNull();
+        assertThat(descriptions.findCurrent(id(first))).as("설명 저장도 함께 버림").isEmpty();
+        assertThat(onlyCall(second).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(onlyCall(third).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(calls.dailyAiCost(TODAY)).as("$0.6 × 3").isEqualByComparingTo("1.8");
+
+        clock.set(TODAY.plusDays(1), LocalTime.of(8, 30));
+        job.run();
+
+        assertThat(llm.requests).hasSize(4);
+        assertThat(descriptions.findCurrent(id(first))).isPresent();
+    }
+
+    @Test
+    void BE_116_판단_저장이_실패해도_FAILED_행을_남기고_고쳐_쓰지_않으며_다음_레포로_가고_다음_날_다시_판단한다() {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        clock.set(TODAY.minusDays(1), LocalTime.of(8, 30));
+        introduce(TODAY.minusDays(1), first, 1, README);
+        introduce(TODAY.minusDays(1), second, 2, README);
+        job.run();
+        llm.reset();
+        llm.judge = r -> FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+        clock.set(TODAY, LocalTime.of(8, 30));
+        String changed = README.replace("cat help", "cat help\ncat paint");
+        introduce(TODAY, first, 1, changed);
+        introduce(TODAY, second, 2, changed);
+
+        jobWith(callsFailing(c -> c.getRepoId() == id(first) && c.getStatus() == DescriptionCallStatus.OK))
+                .run();
+
+        assertNotStored(latestCall(first), DescriptionCallKind.JUDGE, "claude-opus-5-5", "0.6", false);
+        assertThat(latestCall(first).getAffects()).isNull();
+        assertThat(latestCall(second).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
+        assertThat(latestCall(second).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(llm.judgeRequests()).hasSize(2);
+        assertThat(llm.describeRequests()).as("판단이 저장된 레포만 고쳐 씀").hasSize(1);
+        assertThat(calls.dailyAiCost(TODAY)).isEqualByComparingTo("1.8");
+
+        clock.set(TODAY.plusDays(1), LocalTime.of(8, 30));
+        job.run();
+
+        assertThat(llm.judgeRequests()).hasSize(3);
+        assertThat(latestCall(first).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
+        assertThat(latestCall(first).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+    }
+
+    @Test
+    void BE_116_AI_응답에_NUL_문자가_들어_저장이_실패해도_FAILED_행이_남는다() {
+        Repo raw = repo("octo/raw");
+        Repo escaped = repo("octo/escaped");
+        Repo message = repo("octo/message");
+        Repo fine = repo("octo/fine");
+        introduce(TODAY, raw, 1, README);
+        introduce(TODAY, escaped, 2, README);
+        introduce(TODAY, message, 3, README);
+        introduce(TODAY, fine, 4, README);
+        llm.describe = r -> {
+            if (r.userPrompt().contains("octo/raw")) {
+                return FakeDescribeLlm.ok("JSON이 아닌 글\0");
+            }
+            if (r.userPrompt().contains("octo/escaped")) {
+                return FakeDescribeLlm.ok(FakeDescribeLlm.VALID.replace("한 문장", "한 문장\\u0000"));
+            }
+            if (r.userPrompt().contains("octo/message")) {
+                throw new LlmClientException("응답 없음\0");
+            }
+            return FakeDescribeLlm.ok(FakeDescribeLlm.VALID);
+        };
+
+        job.run();
+
+        assertNotStored(onlyCall(raw), DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        assertNotStored(onlyCall(escaped), DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        RepoDescriptionCall noResponse = onlyCall(message);
+        assertThat(noResponse.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
+        assertThat(noResponse.getFailureReason()).startsWith("저장 실패: ");
+        assertThat(noResponse.getInputTokens()).as("응답이 없던 호출").isNull();
+        assertThat(noResponse.getOutputTokens()).isNull();
+        assertThat(noResponse.getCostUsd()).isNull();
+        assertThat(onlyCall(fine).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+    }
+
+    @Test
+    void BE_116_거절_뒤_다시_요청한_호출의_저장이_실패하면_fallback_FAILED_행이다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        llm.describe = byModel(refusal("cyber", 100_000, 0), FakeDescribeLlm.ok(FakeDescribeLlm.VALID));
+
+        jobWith(callsFailing(c -> c.getStatus() == DescriptionCallStatus.OK)).run();
+
+        List<RepoDescriptionCall> rows = calls.findByRepoIdOrderByIdDesc(id(cat), Limit.unlimited());
+        assertThat(rows).hasSize(2);
+        assertNotStored(rows.get(0), DescriptionCallKind.NEW, "claude-opus-4-8", "0.75", true);
+        assertThat(rows.get(1).isRefused()).isTrue();
+        assertThat(rows.get(1).getRefusalCategory()).isEqualTo("cyber");
+    }
+
+    @Test
+    void BE_116_거절_행_저장이_실패하면_다시_요청하지_않고_다음_레포로_간다() {
+        Repo cat = repo("octo/cat");
+        Repo dog = repo("octo/dog");
+        introduce(TODAY, cat, 1, README);
+        introduce(TODAY, dog, 2, README);
+        LlmResponse refused = new LlmResponse("", LlmResponse.StopReason.REFUSAL, 100_000, 10_000, "bio", "설명\0");
+        llm.describe = r -> r.userPrompt().contains("octo/cat") ? refused : FakeDescribeLlm.ok(FakeDescribeLlm.VALID);
+
+        job.run();
+
+        assertThat(llm.requests).extracting(LlmRequest::model).containsOnly(LlmRequest.Model.MAIN);
+        assertNotStored(onlyCall(cat), DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        assertThat(onlyCall(cat).isRefused()).isTrue();
+        assertThat(onlyCall(dog).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+    }
+
+    @Test
+    void BE_116_호출_전_조회가_실패한_레포는_행이_없고_다음_레포는_처리된다() {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        introduce(TODAY, first, 1, README);
+        introduce(TODAY, second, 2, README);
+        RepoDetailSnapshotRepository broken = mock(RepoDetailSnapshotRepository.class, delegatesTo(snapshots));
+        doThrow(new QueryTimeoutException("테스트")).when(broken).findLatestSuccessWithReadmeBefore(eq(id(first)), any());
+
+        Optional<DescribeJob.Summary> summary = jobWith(broken, calls).run();
+
+        assertThat(summary).contains(new DescribeJob.Summary(1, 0, 0, 1, 0));
+        assertThat(calls.findByRepoIdOrderByIdDesc(id(first), Limit.unlimited()))
+                .isEmpty();
+        assertThat(onlyCall(second).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(llm.requests).hasSize(1);
+    }
+
+    @Test
+    void BE_116_실패_행도_저장하지_못하면_남은_레포를_부르지_않고_끝낸다() {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        introduce(TODAY, first, 1, README);
+        introduce(TODAY, second, 2, README);
+        DescribeJob broken = jobWith(callsFailing(c -> c.getRepoId() == id(first)));
+
+        assertThatThrownBy(broken::run).isInstanceOf(CallNotRecordedException.class);
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(calls.findAll()).isEmpty();
+        assertThat(broken.isRunning()).isFalse();
+    }
+
+    @Test
+    void BE_116_저장_중_인터럽트는_실패_행_없이_CancellationException으로_끝난다() {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        introduce(TODAY, first, 1, README);
+        introduce(TODAY, second, 2, README);
+        DescribeJob interrupted = jobWith(callsFailing(c -> {
+            Thread.currentThread().interrupt();
+            return true;
+        }));
+
+        try {
+            assertThatThrownBy(interrupted::run).isInstanceOf(CancellationException.class);
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(calls.findAll()).isEmpty();
+    }
+
+    @Test
+    void BE_116_관리_다시_만들기의_저장이_실패하면_한도를_넘게_돼도_AI_FAILED이고_행이_남는다() {
+        Repo cat = describedYesterday();
+        Repo other = repo("octo/other");
+        introduce(TODAY, other, 2, README);
+        jdbc.update("update introduction set cost_usd = 4.5 where repo_id = ?", id(other));
+        RepoDescription before = descriptions.findCurrent(id(cat)).orElseThrow();
+        llm.describe = r -> refusal("bio", 100_000, 10_000);
+
+        RepoDescriptionRegenerateResult result =
+                jobWith(callsFailing(c -> c.getRefusalCategory() != null)).regenerate("octo/cat");
+
+        assertThat(result).isEqualTo(RepoDescriptionRegenerateResult.AI_FAILED);
+        assertNotStored(latestCall(cat), DescriptionCallKind.ADMIN, "claude-opus-5-5", "0.6", false);
+
+        jdbc.update("update introduction set cost_usd = 0 where repo_id = ?", id(other));
+        llm.reset();
+        assertThat(jobWith(callsFailing(c -> c.getStatus() == DescriptionCallStatus.OK))
+                        .regenerate("octo/cat"))
+                .isEqualTo(RepoDescriptionRegenerateResult.AI_FAILED);
+        assertThat(descriptions.findCurrent(id(cat)).orElseThrow().getId())
+                .as("이전 설명이 그대로 현재 설명")
+                .isEqualTo(before.getId());
+    }
+
+    // ── BE-116: 08:30 작업 중 앱 종료 (02-architecture.md §2.7 "앱 종료") ─────────────
+
+    @Test
+    void BE_116_AI_호출을_기다리는_중에_빈을_닫으면_진행_중인_레포는_이어지는_호출까지_저장하고_다음_레포는_부르지_않는다() throws Exception {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        clock.set(TODAY.minusDays(1), LocalTime.of(8, 30));
+        introduce(TODAY.minusDays(1), first, 1, README);
+        introduce(TODAY.minusDays(1), second, 2, README);
+        job.run();
+        llm.reset();
+        clock.set(TODAY, LocalTime.of(8, 30));
+        String changed = README.replace("cat help", "cat help\ncat paint");
+        introduce(TODAY, first, 1, changed);
+        introduce(TODAY, second, 2, changed);
+        CountDownLatch calling = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        llm.judge = r -> {
+            calling.countDown();
+            awaitOrFail(answer);
+            return FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+        };
+        DescribeJob answeredAfterStop =
+                new DescribeJob(
+                        llm,
+                        repoInfo,
+                        repos,
+                        runs,
+                        snapshots,
+                        descriptions,
+                        calls,
+                        properties,
+                        transactionManager,
+                        clock) {
+                    @Override
+                    public void stopStartingRepos() {
+                        super.stopStartingRepos();
+                        answer.countDown();
+                    }
+                };
+        RepoDescriptionScheduler scheduler =
+                new RepoDescriptionScheduler(answeredAfterStop, Duration.ofSeconds(60), Duration.ofSeconds(60));
+
+        scheduler.describe();
+        assertThat(calling.await(30, TimeUnit.SECONDS)).isTrue();
+        scheduler.destroy();
+
+        assertThat(answeredAfterStop.isRunning()).isFalse();
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).hasSize(1);
+        assertThat(latestCall(first).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
+        assertThat(latestCall(first).getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(onlyCall(second).getCallDate()).as("오늘 행이 없음").isEqualTo(TODAY.minusDays(1));
+        assertThat(calls.dailyAiCost(TODAY)).as("판단과 고쳐 쓰기").isEqualByComparingTo("1.2");
+    }
+
+    @Test
+    void BE_116_기다려도_AI_응답이_오지_않으면_인터럽트하고_행을_남기지_않는다() throws Exception {
+        Repo first = repo("octo/first");
+        Repo second = repo("octo/second");
+        introduce(TODAY, first, 1, README);
+        introduce(TODAY, second, 2, README);
+        CountDownLatch calling = new CountDownLatch(1);
+        llm.describe = r -> {
+            calling.countDown();
+            awaitOrFail(new CountDownLatch(1));
+            return FakeDescribeLlm.ok(FakeDescribeLlm.VALID);
+        };
+        DescribeJob closing = jobWith(calls);
+        RepoDescriptionScheduler scheduler =
+                new RepoDescriptionScheduler(closing, Duration.ofMillis(50), Duration.ofSeconds(60));
+
+        scheduler.describe();
+        assertThat(calling.await(30, TimeUnit.SECONDS)).isTrue();
+        scheduler.destroy();
+
+        assertThat(closing.isRunning()).isFalse();
+        assertThat(llm.requests).hasSize(1);
+        assertThat(calls.findAll()).isEmpty();
+        assertThat(descriptions.findAll()).isEmpty();
+    }
+
     // ── 관리 다시 만들기 ─────────────────────────────────────
 
     @Test
@@ -833,6 +1142,47 @@ class DescribeJobTest {
     }
 
     // ── 도우미 ─────────────────────────────────────────────
+
+    static void awaitOrFail(CountDownLatch latch) {
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new LlmClientException("Claude 호출 실패: 인터럽트", e);
+        }
+    }
+
+    DescribeJob jobWith(RepoDescriptionCallRepository callRows) {
+        return jobWith(snapshots, callRows);
+    }
+
+    DescribeJob jobWith(RepoDetailSnapshotRepository details, RepoDescriptionCallRepository callRows) {
+        return new DescribeJob(
+                llm, repoInfo, repos, runs, details, descriptions, callRows, properties, transactionManager, clock);
+    }
+
+    /** 실제 리포지토리와 같지만 {@code failing}인 행의 저장만 예외를 던진다. */
+    RepoDescriptionCallRepository callsFailing(Predicate<RepoDescriptionCall> failing) {
+        RepoDescriptionCallRepository broken = mock(RepoDescriptionCallRepository.class, delegatesTo(calls));
+        doThrow(new DataIntegrityViolationException("테스트"))
+                .when(broken)
+                .save(argThat((RepoDescriptionCall c) -> c != null && failing.test(c)));
+        return broken;
+    }
+
+    static void assertNotStored(
+            RepoDescriptionCall row, DescriptionCallKind kind, String model, String cost, boolean fallback) {
+        assertThat(row.getKind()).isEqualTo(kind);
+        assertThat(row.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
+        assertThat(row.getFailureReason()).startsWith("저장 실패: ");
+        assertThat(row.getModel()).isEqualTo(model);
+        assertThat(row.getInputTokens()).isEqualTo(100_000);
+        assertThat(row.getOutputTokens()).isEqualTo(10_000);
+        assertThat(row.getCostUsd()).isEqualByComparingTo(cost);
+        assertThat(row.getAiRawOutput()).isNullOrEmpty();
+        assertThat(row.getDescriptionId()).isNull();
+        assertThat(row.isFallback()).isEqualTo(fallback);
+    }
 
     Repo describedYesterday() {
         Repo cat = repo("octo/cat");

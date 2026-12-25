@@ -1,18 +1,18 @@
 package com.gitjoop.batch.schedule;
 
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
-import java.util.concurrent.CancellationException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.time.Duration;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.scheduling.annotation.Scheduled;
 
-public class RepoInfoScheduler {
-
-    private static final Logger log = LoggerFactory.getLogger(RepoInfoScheduler.class);
+public class RepoInfoScheduler implements DisposableBean {
 
     public static final String DEFAULT_CRON = "0 30 3 * * *";
 
+    static final Duration INTERRUPT_WAIT = Duration.ofSeconds(30);
+
     private final RepoInfoRefresher refresher;
+    private final ScheduledJobWorker worker = new ScheduledJobWorker("레포 정보 갱신", "repo-info");
 
     public RepoInfoScheduler(RepoInfoRefresher refresher) {
         this.refresher = refresher;
@@ -20,12 +20,11 @@ public class RepoInfoScheduler {
 
     @Scheduled(cron = "${gitjoop.schedule.repo-info-cron:" + DEFAULT_CRON + "}", zone = "Asia/Seoul")
     public void refresh() {
-        try {
-            refresher.refresh();
-        } catch (CancellationException e) {
-            log.info("레포 정보 갱신 중단(인터럽트)");
-        } catch (RuntimeException e) {
-            log.error("레포 정보 갱신 실패", e);
-        }
+        worker.execute(refresher::refresh);
+    }
+
+    @Override
+    public void destroy() throws InterruptedException {
+        worker.interruptAndWait(INTERRUPT_WAIT);
     }
 }
