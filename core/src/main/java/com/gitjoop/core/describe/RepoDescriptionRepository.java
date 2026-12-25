@@ -39,13 +39,31 @@ public interface RepoDescriptionRepository extends JpaRepository<RepoDescription
 
     @Query(
             value = LAST_PUBLIC_INTRO
-                    + ", latest_call as (select distinct on (c.repo_id) c.id, c.repo_id, c.status, c.call_date"
-                    + " from repo_description_call c where c.kind <> 'ADMIN' order by c.repo_id, c.id desc)"
-                    + " select c.repo_id from latest_call c left join last_intro l on l.repo_id = c.repo_id"
-                    + " where c.status in ('FAILED', 'SKIPPED_COST') and c.call_date < :today"
+                    + ", latest_call as (select distinct on (c.repo_id) c.id, c.repo_id, c.kind, c.status, c.affects,"
+                    + " c.call_date from repo_description_call c where c.kind <> 'ADMIN'"
+                    + " order by c.repo_id, c.id desc),"
+                    + " unfinished as (select c.repo_id from latest_call c where c.call_date < :today"
+                    + " and (c.status in ('FAILED', 'SKIPPED_COST')"
+                    + " or (c.kind = 'JUDGE' and c.status = 'OK' and c.affects))"
                     + " and not exists (select 1 from repo_description_call a where a.repo_id = c.repo_id"
-                    + " and a.kind = 'ADMIN' and a.status = 'OK' and a.id > c.id)"
-                    + " order by l.run_date desc nulls last, l.rank, c.repo_id",
+                    + " and a.kind = 'ADMIN' and a.status = 'OK' and a.id > c.id)),"
+                    + " unseen as (select i.repo_id from introduction i join daily_run r on r.id = i.run_id"
+                    + " where r.run_date = :yesterday and r.status = 'SENT'"
+                    + " and exists (select 1 from repo_description d where d.repo_id = i.repo_id and d.is_current)"
+                    + " and not exists (select 1 from repo_description_call c where c.repo_id = i.repo_id"
+                    + " and c.kind <> 'ADMIN' and c.call_date = :yesterday)"
+                    + " and not exists (select 1 from unfinished u where u.repo_id = i.repo_id))"
+                    + " select t.repo_id as \"repoId\", t.unseen as \"unseen\""
+                    + " from (select repo_id, false as unseen from unfinished"
+                    + " union select repo_id, true from unseen) t"
+                    + " left join last_intro l on l.repo_id = t.repo_id"
+                    + " order by l.run_date desc nulls last, l.rank, t.repo_id",
             nativeQuery = true)
-    List<Long> findRepoIdsToRetry(@Param("today") LocalDate today);
+    List<RetryTarget> findRetryTargets(@Param("today") LocalDate today, @Param("yesterday") LocalDate yesterday);
+
+    interface RetryTarget {
+        long getRepoId();
+
+        boolean getUnseen();
+    }
 }

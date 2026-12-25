@@ -38,6 +38,10 @@ final class ReadmeCheck {
         }
     }
 
+    void checkLatest(DescribeDay day, long repoId) {
+        lookup.latestSource(repoId, day.today()).ifPresent(source -> check(day, repoId, source));
+    }
+
     void retry(DescribeDay day, long repoId) {
         Optional<DescribeSource> source = lookup.latestSource(repoId, day.today());
         if (source.isEmpty()) {
@@ -49,7 +53,8 @@ final class ReadmeCheck {
             return;
         }
         DescriptionCallKind kind = last.map(RepoDescriptionCall::getKind).orElse(DescriptionCallKind.JUDGE);
-        if (kind == DescriptionCallKind.REWRITE) {
+        boolean judgedToRewrite = last.map(RepoDescriptionCall::getAffects).orElse(false);
+        if (kind == DescriptionCallKind.REWRITE || judgedToRewrite) {
             String diff = ReadmeChangeJudge.diff(
                     lookup.baseReadme(repoId), source.get().readme());
             describer.describe(day, repoId, source.get(), DescriptionCallKind.REWRITE, diff);

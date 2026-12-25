@@ -7,6 +7,7 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.DescriptionCallKind;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.describe.RepoDescriptionRepository.RetryTarget;
 import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
 import com.gitjoop.core.repo.RepoRepository;
@@ -21,6 +22,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongConsumer;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -183,7 +185,18 @@ public class DescribeJob {
                 lookup.toJudge(today),
                 repoId ->
                         lookup.todaySource(repoId, today).ifPresent(source -> readmeCheck.check(day, repoId, source)));
-        eachRepo(day, handled, lookup.toRetry(today), repoId -> readmeCheck.retry(day, repoId));
+        List<RetryTarget> retries = lookup.toRetry(today);
+        Set<Long> unseen = retries.stream()
+                .filter(RetryTarget::getUnseen)
+                .map(RetryTarget::getRepoId)
+                .collect(Collectors.toSet());
+        eachRepo(day, handled, retries.stream().map(RetryTarget::getRepoId).toList(), repoId -> {
+            if (unseen.contains(repoId)) {
+                readmeCheck.checkLatest(day, repoId);
+            } else {
+                readmeCheck.retry(day, repoId);
+            }
+        });
         if (stopping) {
             log.info("앱이 닫히는 중이라 레포 설명 작업이 새 레포를 시작하지 않고 끝납니다");
         }

@@ -6,6 +6,7 @@ import com.gitjoop.core.describe.RepoDescriptionCall;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.describe.RepoDescriptionRepository.RetryTarget;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
@@ -54,8 +55,8 @@ final class DescribeLookup {
         return Objects.requireNonNull(tx.execute(status -> descriptions.findRepoIdsToJudge(today)));
     }
 
-    List<Long> toRetry(LocalDate today) {
-        return Objects.requireNonNull(tx.execute(status -> descriptions.findRepoIdsToRetry(today)));
+    List<RetryTarget> toRetry(LocalDate today) {
+        return Objects.requireNonNull(tx.execute(status -> descriptions.findRetryTargets(today, today.minusDays(1))));
     }
 
     boolean calledOn(long repoId, LocalDate today) {
