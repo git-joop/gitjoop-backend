@@ -441,4 +441,18 @@ class DigestAssemblerTest {
         assertThat(card.detailView()).isNull();
         assertThat(card.detail()).isNull();
     }
+
+    /** BE-118: W1이 쓰는 4인자 assemble과 W10이 쓰는 card는 레포 상세 링크와 제목을 만들지 않는다. */
+    @Test
+    void 지난_소개_없이_부르면_레포_상세_링크와_제목이_null이다() {
+        List<DigestRow> rows =
+                List.of(row("new", 1, null, IntroVolume.FULL), row("stay", 2, 2, IntroVolume.LINE, EntryKind.STAYING));
+
+        DigestView d = assembler.assemble(DAY, false, rows, null);
+
+        assertThat(d.newRepos().getFirst().repoLink()).isNull();
+        assertThat(d.stayRepos().getFirst().repoLink()).isNull();
+        assertThat(d.stayRepos().getFirst().title()).isNull();
+        assertThat(assembler.card(rows.getFirst(), DAY).repoLink()).isNull();
+    }
 }

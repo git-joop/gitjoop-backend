@@ -64,7 +64,7 @@ class QueryPlacementTest {
         assertThat(Arrays.stream(DigestAssembler.class.getDeclaredMethods())
                         .filter(m -> m.getName().equals("assemble"))
                         .map(Method::getParameterCount))
-                .containsExactly(4);
+                .containsExactlyInAnyOrder(4, 5);
     }
 
     @Test
