@@ -145,23 +145,35 @@ public class DailyRunTransitions {
         INTERRUPTED
     }
 
-    public SendFinish finishSend(long runId, boolean stepCompleted, Instant now) {
+    public SendReport finishSend(long runId, boolean stepCompleted, Instant now) {
         return tx.execute(status -> {
             DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
             if (run == null || run.getStatus() != DailyRunStatus.SENDING) {
-                return SendFinish.NOT_SENDING;
+                return SendReport.NOT_SENDING;
             }
-            boolean interrupted = !stepCompleted && !allDeliveriesFinished(runId);
+            List<DeliveryCount> counts = deliveries.countByRunIds(List.of(runId));
+            boolean interrupted = !stepCompleted && !allFinished(counts);
             run.setStatus(DailyRunStatus.SENT);
             run.setSendInterrupted(interrupted);
             run.setSentAt(now);
             run.setUpdatedAt(now);
-            return interrupted ? SendFinish.INTERRUPTED : SendFinish.COMPLETED;
+            return new SendReport(
+                    interrupted ? SendFinish.INTERRUPTED : SendFinish.COMPLETED,
+                    countOf(counts, DeliveryStatus.SENT),
+                    countOf(counts, DeliveryStatus.SENDING),
+                    countOf(counts, DeliveryStatus.PENDING),
+                    deliveries.findFailuresOfRun(runId, DeliveryStatus.FAILED));
         });
     }
 
-    private boolean allDeliveriesFinished(long runId) {
-        List<DeliveryCount> counts = deliveries.countByRunIds(List.of(runId));
+    private static boolean allFinished(List<DeliveryCount> counts) {
         return !counts.isEmpty() && counts.stream().allMatch(count -> FINISHED_DELIVERIES.contains(count.status()));
+    }
+
+    private static long countOf(List<DeliveryCount> counts, DeliveryStatus status) {
+        return counts.stream()
+                .filter(count -> count.status() == status)
+                .mapToLong(DeliveryCount::count)
+                .sum();
     }
 }

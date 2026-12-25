@@ -48,4 +48,18 @@ public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
     @Modifying
     @Query("update Delivery d set d.status = :status, d.failureReason = :reason where d.id = :id")
     int markFailed(@Param("id") long id, @Param("status") DeliveryStatus status, @Param("reason") String reason);
+
+    @Modifying
+    @Query("update Delivery d set d.status = :to, d.failureReason = :reason"
+            + " where d.run.id = :runId and (d.id = :id or d.status = :pending)")
+    int markFailedWithPending(
+            @Param("runId") long runId,
+            @Param("id") long id,
+            @Param("pending") DeliveryStatus pending,
+            @Param("to") DeliveryStatus to,
+            @Param("reason") String reason);
+
+    @Query("select new com.gitjoop.core.delivery.DeliveryFailure(d.recipientKind, s.id, d.failureReason)"
+            + " from Delivery d left join d.subscriber s where d.run.id = :runId and d.status = :status order by d.id")
+    List<DeliveryFailure> findFailuresOfRun(@Param("runId") long runId, @Param("status") DeliveryStatus status);
 }

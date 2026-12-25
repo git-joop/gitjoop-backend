@@ -17,6 +17,7 @@ import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
+import com.gitjoop.core.delivery.SendQuota;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -26,10 +27,12 @@ import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.DeliveryBuilder;
+import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.mail.send.MailQuotaExceededException;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
 import jakarta.persistence.EntityManager;
@@ -56,6 +59,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -689,11 +694,16 @@ class SendStepTest {
         try (ExecutorService other = Executors.newSingleThreadExecutor()) {
             AtomicReference<Future<Integer>> deletion = new AtomicReference<>();
             AtomicBoolean waited = new AtomicBoolean();
+            CountDownLatch sending = new CountDownLatch(1); // 삭제는 대기 행을 읽은 뒤(첫 메일 때) 커밋한다
             SubscriberRepository readThenDelete = mock(SubscriberRepository.class, delegatesTo(subscribers));
             doAnswer(inv -> {
                         List<Subscriber> read =
                                 subscribers.findRecipientsOfRun(inv.getArgument(0), inv.<Long>getArgument(1));
-                        deletion.set(other.submit(() -> unsubscribe(b)));
+                        deletion.set(other.submit(() -> tx.execute(s -> {
+                            int count = subscribers.deleteByUnsubscribeToken(b.getUnsubscribeToken());
+                            awaitLatch(sending);
+                            return count;
+                        })));
                         waited.set(awaitBlockedByThisTransaction(
                                 () -> deletion.get().isDone()));
                         return read;
@@ -701,6 +711,7 @@ class SendStepTest {
                     .when(readThenDelete)
                     .findRecipientsOfRun(any(), anyLong());
             mail.beforeSend(to -> {
+                sending.countDown();
                 try {
                     assertThat(deletion.get().get(10, TimeUnit.SECONDS)).isEqualTo(1);
                 } catch (Exception e) {
@@ -744,8 +755,12 @@ class SendStepTest {
         assertThat(statusByEmail(run)).containsOnlyKeys("a@example.com", "c@example.com");
     }
 
-    private int unsubscribe(Subscriber subscriber) {
-        return tx.execute(s -> subscribers.deleteByUnsubscribeToken(subscriber.getUnsubscribeToken()));
+    private static void awaitLatch(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** 다른 연결이 지금 트랜잭션의 잠금을 기다리게 될 때까지 본다. {@code giveUp}이거나 10초가 지나면 {@code false}. */
@@ -864,7 +879,7 @@ class SendStepTest {
 
         jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
         DailyRunTransitions transitions = new DailyRunTransitions(runs, snapshots, deliveries, em, transactionManager);
-        assertThat(transitions.finishSend(run.getId(), false, NOW)).isEqualTo(SendFinish.INTERRUPTED);
+        assertThat(transitions.finishSend(run.getId(), false, NOW).finish()).isEqualTo(SendFinish.INTERRUPTED);
         assertThat(runs.findById(run.getId()).orElseThrow().isSendInterrupted()).isTrue();
     }
 
@@ -884,6 +899,275 @@ class SendStepTest {
 
         assertThat(mail.attempts()).containsExactly("a@example.com");
         assertThat(statusByEmail(run)).isEqualTo(Map.of("a@example.com", DeliveryStatus.SENDING));
+    }
+
+    @Test
+    void 다시_써도_보낸_시각은_메일이_나간_때다() {
+        active("a@example.com");
+        DailyRun run = preparedRun(false);
+        MutableClock moving = new MutableClock(NOW);
+        failDeliveryUpdatesUnless("message_id <> 'msg-1'");
+        pauser.onPause(d -> {
+            moving.advance(d);
+            if (saveRetries() == 2) {
+                restoreDeliveryUpdates();
+            }
+        });
+
+        stepWith(deliveries, moving).run(run.getId());
+
+        assertThat(deliveriesOf(run))
+                .singleElement()
+                .satisfies(d -> assertThat(d.getSentAt()).isEqualTo(NOW));
+    }
+
+    @Test
+    void 다시_쓰는_한_바퀴_도중에_10분이_지나면_남은_행은_쓰지_않고_예외로_끝난다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        AtomicInteger saves = new AtomicInteger();
+        DeliveryRepository slow = failingSaves(saves, () -> {
+            if (saves.get() == 3) {
+                pause(DefaultSendStep.SAVE_RETRY_LIMIT);
+            }
+        });
+
+        assertThatThrownBy(() -> stepWith(slow, clock).run(run.getId())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(saves).hasValue(3);
+    }
+
+    @Test
+    void 다시_쓰는_한_바퀴_도중에_인터럽트되면_남은_행은_쓰지_않고_CancellationException이다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        AtomicInteger saves = new AtomicInteger();
+        DeliveryRepository interrupting = failingSaves(saves, () -> {
+            if (saves.get() == 3) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        try {
+            assertThatThrownBy(() -> stepWith(interrupting, clock).run(run.getId()))
+                    .isInstanceOf(CancellationException.class);
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertThat(saves).hasValue(3);
+        assertThat(saveRetries()).isEqualTo(1);
+    }
+
+    /** "보냄" 기록이 늘 실패하는 리포지토리. 부른 횟수를 세고 실패하기 전에 {@code before}를 한다. */
+    private DeliveryRepository failingSaves(AtomicInteger saves, Runnable before) {
+        DeliveryRepository failing = mock(DeliveryRepository.class, delegatesTo(deliveries));
+        doAnswer(inv -> {
+                    saves.incrementAndGet();
+                    before.run();
+                    throw new IllegalStateException("테스트: 저장 실패");
+                })
+                .when(failing)
+                .markSent(anyLong(), any(), any(), any());
+        return failing;
+    }
+
+    private void pause(Duration duration) {
+        try {
+            pauser.pause(duration);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private SendStep stepWith(DeliveryRepository deliveryRepository, Clock stepClock) {
+        return new DefaultSendStep(
+                runs,
+                digests,
+                mail,
+                deliveryRepository,
+                subscribers,
+                em,
+                stepClock,
+                transactionManager,
+                pausers,
+                properties);
+    }
+
+    // ── BE-114: 하루·한 달 발송 한도 ─────────────────────────────────────────
+
+    private static MailQuotaExceededException quotaExceeded(SendQuota quota) {
+        return new MailQuotaExceededException("Resend 발송 요청이 실패했습니다: HTTP 429", quota, new RuntimeException("429"));
+    }
+
+    private Map<String, String> reasonByEmail(DailyRun run) {
+        return jdbc
+                .query(
+                        "select s.email, d.failure_reason from delivery d join subscriber s on s.id = d.subscriber_id"
+                                + " where d.run_id = ? and d.status = 'FAILED'",
+                        (rs, i) -> Map.entry(rs.getString(1), rs.getString(2)),
+                        run.getId())
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    private void fiveActive() {
+        for (String name : List.of("a", "b", "c", "d", "e")) {
+            active(name + "@example.com");
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(SendQuota.class)
+    void 다섯_명_중_3번째에서_한도를_넘으면_다시_보내지_않고_남은_행도_시도하지_않으며_3행이_한도_문구로_실패다(SendQuota quota) {
+        fiveActive();
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            if (to.equals("c@example.com")) {
+                throw quotaExceeded(quota);
+            }
+        });
+
+        SendStep.Result result = sendStep.run(run.getId());
+
+        assertThat(result).isEqualTo(new SendStep.Result(2, 3, 0));
+        assertThat(mail.attempts()).containsExactly("a@example.com", "b@example.com", "c@example.com");
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", DeliveryStatus.SENT,
+                        "b@example.com", DeliveryStatus.SENT,
+                        "c@example.com", DeliveryStatus.FAILED,
+                        "d@example.com", DeliveryStatus.FAILED,
+                        "e@example.com", DeliveryStatus.FAILED));
+        String reason = quota == SendQuota.DAILY ? "하루 발송 한도를 넘어 보내지 않았습니다." : "한 달 발송 한도를 넘어 보내지 않았습니다.";
+        assertThat(reasonByEmail(run))
+                .isEqualTo(Map.of("c@example.com", reason, "d@example.com", reason, "e@example.com", reason));
+    }
+
+    @Test
+    void 초당_한도_429로_다시_보내는_중_한도_초과가_오면_멈춘다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        AtomicInteger calls = new AtomicInteger();
+        mail.beforeSend(to -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new MailRateLimitedException("429", null, new RuntimeException("429"));
+            }
+            throw quotaExceeded(SendQuota.DAILY);
+        });
+
+        assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(0, 2, 0));
+
+        assertThat(mail.attempts()).containsExactly("a@example.com", "a@example.com");
+        assertThat(reasonByEmail(run).values()).containsOnly(SendQuota.DAILY.failureReason());
+    }
+
+    @Test
+    void 한도_전에_다른_이유로_실패한_행의_이유는_그대로다() {
+        active("a@example.com");
+        active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            if (to.equals("a@example.com")) {
+                throw new IllegalStateException("깨짐");
+            }
+            throw quotaExceeded(SendQuota.DAILY);
+        });
+
+        sendStep.run(run.getId());
+
+        assertThat(reasonByEmail(run))
+                .isEqualTo(Map.of(
+                        "a@example.com", "IllegalStateException",
+                        "b@example.com", SendQuota.DAILY.failureReason(),
+                        "c@example.com", SendQuota.DAILY.failureReason()));
+    }
+
+    @Test
+    void 미리보기_발송이_한도를_넘으면_운영자_행이_한도_문구로_실패다() {
+        DailyRun run = preparedRun(true);
+        mail.beforeSend(to -> {
+            throw quotaExceeded(SendQuota.DAILY);
+        });
+
+        assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(0, 1, 0));
+
+        assertThat(mail.attempts()).containsExactly(OPERATOR);
+        assertThat(deliveriesOf(run)).singleElement().satisfies(d -> {
+            assertThat(d.getStatus()).isEqualTo(DeliveryStatus.FAILED);
+            assertThat(d.getFailureReason()).isEqualTo(SendQuota.DAILY.failureReason());
+        });
+    }
+
+    @Test
+    void 한도_초과_기록을_저장하지_못해도_다시_써서_모두_실패가_되고_메일은_더_나가지_않는다() {
+        active("a@example.com");
+        active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            if (to.equals("b@example.com")) {
+                throw quotaExceeded(SendQuota.DAILY);
+            }
+        });
+        failDeliveryUpdatesUnless("failure_reason is null");
+        pauser.onPause(d -> {
+            if (saveRetries() == 1) {
+                assertThat(statusByEmail(run))
+                        .containsEntry("b@example.com", DeliveryStatus.SENDING)
+                        .containsEntry("c@example.com", DeliveryStatus.PENDING);
+                restoreDeliveryUpdates();
+            }
+        });
+
+        sendStep.run(run.getId());
+
+        assertThat(saveRetries()).isEqualTo(1);
+        assertThat(mail.attempts()).containsExactly("a@example.com", "b@example.com");
+        assertThat(reasonByEmail(run))
+                .isEqualTo(Map.of(
+                        "b@example.com", SendQuota.DAILY.failureReason(),
+                        "c@example.com", SendQuota.DAILY.failureReason()));
+    }
+
+    @Test
+    void 한도를_넘어도_중단된_전날에_남은_대기_행은_바꾸지_않는다() {
+        Subscriber a = active("a@example.com");
+        DailyRun yesterday = runs.save(new DailyRun(TODAY.minusDays(1), DailyRunStatus.SENT, NOW));
+        deliveries.save(Delivery.forSubscriber(yesterday, a, NOW));
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            throw quotaExceeded(SendQuota.DAILY);
+        });
+
+        sendStep.run(run.getId());
+
+        assertThat(statusByEmail(yesterday)).isEqualTo(Map.of("a@example.com", DeliveryStatus.PENDING));
+        assertThat(statusByEmail(run)).isEqualTo(Map.of("a@example.com", DeliveryStatus.FAILED));
+    }
+
+    @Test
+    void 한도를_넘은_다음_날은_모든_활성_구독자에게_보내고_앞날의_행은_그대로다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        DailyRun next = new DailyRun(TODAY.plusDays(1), DailyRunStatus.READY, NOW);
+        next.setPreview(false);
+        runs.save(next);
+        mail.beforeSend(to -> {
+            throw quotaExceeded(SendQuota.DAILY);
+        });
+        sendStep.run(run.getId());
+        mail.reset();
+
+        assertThat(sendStep.run(next.getId())).isEqualTo(new SendStep.Result(2, 0, 0));
+
+        assertThat(mail.sent()).containsExactly("a@example.com", "b@example.com");
+        assertThat(statusByEmail(run).values()).containsOnly(DeliveryStatus.FAILED);
     }
 
     // ── 도우미 ─────────────────────────────────────────────────────────────

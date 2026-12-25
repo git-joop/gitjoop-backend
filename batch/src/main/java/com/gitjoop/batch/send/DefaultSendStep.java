@@ -7,6 +7,7 @@ import com.gitjoop.core.delivery.DeliveryRecipient;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.delivery.RecipientKind;
+import com.gitjoop.core.delivery.SendQuota;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.log.LogSafe;
 import com.gitjoop.core.run.DailyRun;
@@ -16,6 +17,7 @@ import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.send.DailyMailService;
+import com.gitjoop.mail.send.MailQuotaExceededException;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
 import com.gitjoop.mail.send.MailSendResult;
@@ -128,6 +130,17 @@ public class DefaultSendStep implements SendStep {
                 result = sendWithRateLimitRetries(run, deliveryId, recipient, digest, pacer);
             } catch (CancellationException e) {
                 throw cancelled(run, sent, failed, skipped);
+            } catch (MailQuotaExceededException e) {
+                int left = pending.size() - sent - failed - skipped;
+                log.warn(
+                        "{} {} 발송 한도 초과: 발송 행 {}에서 멈추고 남은 {}행을 보내지 않는다",
+                        run.getRunDate(),
+                        e.quota().label(),
+                        deliveryId,
+                        left);
+                saveOrKeep(new Outcome.QuotaExceeded(deliveryId, runId, e.quota()), unsaved);
+                failed += left;
+                break;
             } catch (RuntimeException e) {
                 // HTTP 클라이언트가 인터럽트를 오류로 바꿔 던졌을 수 있다.
                 if (Thread.currentThread().isInterrupted()) {
@@ -263,6 +276,13 @@ public class DefaultSendStep implements SendStep {
                         deliveries.markSent(sent.deliveryId(), DeliveryStatus.SENT, sent.sentAt(), sent.messageId());
                     case Outcome.Failed failed ->
                         deliveries.markFailed(failed.deliveryId(), DeliveryStatus.FAILED, failed.reason());
+                    case Outcome.QuotaExceeded exceeded ->
+                        deliveries.markFailedWithPending(
+                                exceeded.runId(),
+                                exceeded.deliveryId(),
+                                DeliveryStatus.PENDING,
+                                DeliveryStatus.FAILED,
+                                exceeded.quota().failureReason());
                 }
             });
             return true;
@@ -333,5 +353,7 @@ public class DefaultSendStep implements SendStep {
                 long deliveryId, Instant sentAt, @Nullable String messageId) implements Outcome {}
 
         record Failed(long deliveryId, String reason) implements Outcome {}
+
+        record QuotaExceeded(long deliveryId, long runId, SendQuota quota) implements Outcome {}
     }
 }

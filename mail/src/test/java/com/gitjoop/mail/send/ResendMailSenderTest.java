@@ -19,6 +19,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.gitjoop.core.delivery.SendQuota;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.view.DigestView;
@@ -31,6 +32,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
@@ -189,6 +193,59 @@ class ResendMailSenderTest {
                 })
                 .isInstanceOf(MailSendException.class);
         server.verify(); // 다시 요청하지 않는다
+    }
+
+    // ── BE-114: 하루·한 달 발송 한도 ─────────────────────────────────────────
+
+    @ParameterizedTest
+    @CsvSource({"daily_quota_exceeded, DAILY", "monthly_quota_exceeded, MONTHLY"})
+    void 응답이_429이고_한도_초과_이름이면_MailQuotaExceededException이고_다시_요청하지_않는다(
+            String name, SendQuota quota, CapturedOutput output) {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, "3")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"statusCode\":429,\"name\":\"" + name
+                                + "\",\"message\":\"quota of someone@example.com\"}"));
+
+        assertThatThrownBy(() -> daily.sendToSubscriber(digest, "someone@example.com", "tok-123"))
+                .isInstanceOfSatisfying(
+                        MailQuotaExceededException.class,
+                        e -> assertThat(e.quota()).isEqualTo(quota))
+                .isInstanceOf(MailSendException.class)
+                .isNotInstanceOf(MailRateLimitedException.class)
+                .hasMessageEndingWith("HTTP 429 " + name);
+        server.verify();
+        assertThat(output.getAll()).contains(name).doesNotContain("someone@example.com");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"name\":\"run_quota_exceeded\"}",
+                "{\"name\":\"daily_search_quota_exceeded\"}",
+                "{\"message\":\"daily_quota_exceeded\"}",
+                "{}",
+                "",
+                "<html>daily_quota_exceeded</html>"
+            })
+    void 응답이_429인데_모르는_이름이거나_이름을_읽지_못하면_MailRateLimitedException이다(String body) {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(body));
+
+        assertThatThrownBy(() -> sender.send(plainMail())).isExactlyInstanceOf(MailRateLimitedException.class);
+    }
+
+    @Test
+    void 한도_초과_이름이어도_429가_아니면_일반_실패다() {
+        server.expect(requestTo(RESEND + "/emails"))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"name\":\"daily_quota_exceeded\"}"));
+
+        assertThatThrownBy(() -> sender.send(plainMail())).isExactlyInstanceOf(MailSendException.class);
     }
 
     @Test
