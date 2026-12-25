@@ -9,11 +9,13 @@ import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoLinkView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -30,15 +32,33 @@ public class DigestAssembler {
 
     public DigestView assemble(
             LocalDate date, boolean preview, List<DigestRow> rows, @Nullable String trendingFirstFullName) {
+        return digest(date, preview, rows, trendingFirstFullName, null);
+    }
+
+    public DigestView assemble(
+            LocalDate date,
+            boolean preview,
+            List<DigestRow> rows,
+            @Nullable String trendingFirstFullName,
+            Map<Long, RepoPast> pasts) {
+        return digest(date, preview, rows, trendingFirstFullName, pasts);
+    }
+
+    private DigestView digest(
+            LocalDate date,
+            boolean preview,
+            List<DigestRow> rows,
+            @Nullable String trendingFirstFullName,
+            @Nullable Map<Long, RepoPast> pasts) {
         List<DigestRow> sorted =
                 rows.stream().sorted(Comparator.comparingInt(DigestRow::rank)).toList();
         List<RepoCardView> newRepos = sorted.stream()
                 .filter(DigestRow::newEntry)
-                .map(row -> card(row, date))
+                .map(row -> card(row, date, past(row, pasts)))
                 .toList();
         List<StayLineView> stayRepos = sorted.stream()
                 .filter(row -> !row.newEntry())
-                .map(row -> stayLine(row, date))
+                .map(row -> stayLine(row, date, past(row, pasts)))
                 .toList();
         DigestRow topNew =
                 sorted.stream().filter(DigestRow::newEntry).findFirst().orElse(null);
@@ -107,27 +127,53 @@ public class DigestAssembler {
         return entryKind == EntryKind.RETURNED ? DisplayText.ENTRY_TAG_RETURNED : null;
     }
 
-    public RepoCardView card(DigestRow row, LocalDate date) {
-        CardKind kind = kindOf(row.volume());
-        return card(row, date, kind, cardFace(row.rank()), entryTag(row.entryKind()));
+    private static @Nullable RepoPast past(DigestRow row, @Nullable Map<Long, RepoPast> pasts) {
+        return pasts == null ? null : pasts.getOrDefault(row.repoId(), RepoPast.NONE);
     }
 
-    private StayLineView stayLine(DigestRow row, LocalDate date) {
+    private @Nullable RepoLinkView repoLink(DigestRow row, LocalDate date, @Nullable RepoPast past) {
+        if (past == null) {
+            return null;
+        }
+        LocalDate fullDate = row.volume() == IntroVolume.FULL ? date : past.fullDate();
+        if (fullDate == null && !row.newEntry() && !past.introduced()) {
+            return null;
+        }
+        return RepoLinks.of(baseUrl, row.fullName(), DisplayText.anchorId(row.owner(), row.name()), fullDate);
+    }
+
+    public RepoCardView card(DigestRow row, LocalDate date) {
+        return card(row, date, null);
+    }
+
+    private RepoCardView card(DigestRow row, LocalDate date, @Nullable RepoPast past) {
+        CardKind kind = kindOf(row.volume());
+        return card(row, date, kind, cardFace(row.rank()), entryTag(row.entryKind()), repoLink(row, date, past));
+    }
+
+    private StayLineView stayLine(DigestRow row, LocalDate date, @Nullable RepoPast past) {
         String anchorId = DisplayText.anchorId(row.owner(), row.name());
         return new StayLineView(
                 row.fullName(),
                 "https://github.com/" + row.fullName(),
                 anchorId,
                 pageUrl(date) + "#" + anchorId,
+                repoLink(row, date, past),
                 row.rank(),
                 DisplayText.rankLabel(row.rank()),
                 DisplayText.dayLabel(row.streakStartDate(), date),
                 DisplayText.rankMove(row.previousRank(), row.rank()),
-                DisplayText.releaseLabel(row.newReleaseTag()));
+                DisplayText.releaseLabel(row.newReleaseTag()),
+                past == null ? null : past.title());
     }
 
     private RepoCardView card(
-            DigestRow row, LocalDate date, CardKind kind, @Nullable MoleFace face, @Nullable String entryTag) {
+            DigestRow row,
+            LocalDate date,
+            CardKind kind,
+            @Nullable MoleFace face,
+            @Nullable String entryTag,
+            @Nullable RepoLinkView repoLink) {
         DisplayText.RankChange change = DisplayText.rankChange(row.previousRank(), row.rank());
         String anchorId = DisplayText.anchorId(row.owner(), row.name());
         boolean full = kind == CardKind.FULL;
@@ -144,6 +190,7 @@ public class DigestAssembler {
                 "https://github.com/" + row.fullName(),
                 anchorId,
                 pageUrl(date) + "#" + anchorId,
+                repoLink,
                 row.rank(),
                 DisplayText.rankLabel(row.rank()),
                 change == null ? null : change.label(),

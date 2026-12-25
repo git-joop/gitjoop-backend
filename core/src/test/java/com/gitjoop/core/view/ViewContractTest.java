@@ -75,12 +75,13 @@ class ViewContractTest {
                                 + "String archiveUrl, String pageUrl"),
                 Arguments.of(
                         StayLineView.class,
-                        "String fullName, String githubUrl, String anchorId, String detailUrl, int rank, "
-                                + "String rankLabel, String dayLabel, String rankMove, String releaseLabel"),
+                        "String fullName, String githubUrl, String anchorId, String detailUrl, RepoLinkView repoLink, int rank, "
+                                + "String rankLabel, String dayLabel, String rankMove, String releaseLabel, String title"),
+                Arguments.of(RepoLinkView.class, "String label, String url"),
                 Arguments.of(
                         RepoCardView.class,
                         "CardKind kind, String fullName, String githubUrl, String anchorId, "
-                                + "String detailUrl, int rank, String rankLabel, String rankChange, "
+                                + "String detailUrl, RepoLinkView repoLink, int rank, String rankLabel, String rankChange, "
                                 + "RankTrend trend, MoleFace face, String entryTag, String todayStars, String totalStars, "
                                 + "String ageLabel, String hook, String label, String oneLiner, String returnNote, String easyExplanation, "
                                 + "String reason, String evidenceText, "

@@ -208,6 +208,7 @@ public final class RepoPageSamples {
                         "https://github.com/" + FULL_NAME,
                         ANCHOR,
                         baseUrl + dayUrl(EARLIER),
+                        null,
                         7,
                         DisplayText.rankLabel(7),
                         "▲5",

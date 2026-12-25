@@ -37,6 +37,7 @@ class DetailFlagsTest {
                 "https://github.com/owner/name",
                 "owner--name",
                 "https://gitjoop.example/archive/2026-12-03#owner--name",
+                null,
                 1,
                 "1위",
                 null,

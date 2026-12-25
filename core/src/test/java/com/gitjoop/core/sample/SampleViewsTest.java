@@ -263,4 +263,43 @@ class SampleViewsTest {
     void 없는_시나리오는_예외() {
         assertThatThrownBy(() -> samples.digest("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
+
+    /** 02 §6.3 가짜 데이터 표: 계속 있는 레포의 제목과 레포 상세 링크 (BE-118). */
+    @Test
+    void full의_계속_있는_레포는_자세한_분석_4개_레포_보기_2개이고_제목_없는_것이_1개다() {
+        List<StayLineView> stays = samples.digestFull().stayRepos();
+
+        assertThat(stays)
+                .filteredOn(l -> l.repoLink() != null && l.repoLink().label().equals("자세한 분석 보기"))
+                .hasSize(4)
+                .allSatisfy(l -> {
+                    assertThat(l.title()).isNotBlank();
+                    assertThat(l.repoLink().url())
+                            .matches("https://gitjoop\\.test/repos/" + l.fullName() + "\\?date=2026-11-\\d\\d#"
+                                    + l.anchorId() + ":detail");
+                });
+        List<StayLineView> plain = stays.stream()
+                .filter(l -> l.repoLink() != null && l.repoLink().label().equals("레포 보기"))
+                .toList();
+        assertThat(plain)
+                .hasSize(2)
+                .allSatisfy(
+                        l -> assertThat(l.repoLink().url()).isEqualTo("https://gitjoop.test/repos/" + l.fullName()));
+        assertThat(plain).filteredOn(l -> l.title() == null).hasSize(1);
+    }
+
+    @Test
+    void small의_계속_있는_레포_1개는_제목도_링크도_없다() {
+        assertThat(samples.digestSmall().stayRepos())
+                .filteredOn(l -> l.title() == null && l.repoLink() == null)
+                .hasSize(1);
+    }
+
+    @Test
+    void digest_카드에는_모두_레포_상세_링크가_있다() {
+        for (String scenario : List.of("full", "preview", "small")) {
+            assertThat(samples.digest(scenario).newRepos())
+                    .allSatisfy(c -> assertThat(c.repoLink()).isNotNull());
+        }
+    }
 }
