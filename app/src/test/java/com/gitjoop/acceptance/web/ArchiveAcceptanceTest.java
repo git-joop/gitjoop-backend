@@ -156,8 +156,8 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.html()).doesNotContain("<details", "<script");
 
         assertThat(open("/repos/" + repoOf(2)).main())
-                .contains("<details", "자세한 분석 펼치기", "자세한 분석 접기", repoOf(2) + " 자세한 분석 " + DAY_3)
-                .doesNotContain("<details class=\"intro-detail\" open");
+                .contains(repoOf(2) + " 자세한 분석 " + DAY_3)
+                .doesNotContain("intro-detail", "펼치기", "접기");
     }
 
     /** 그날 기준 가장 최근 전체 소개가 {@code date}인 레포의 레포 상세 링크 (02-architecture.md §6.3). */

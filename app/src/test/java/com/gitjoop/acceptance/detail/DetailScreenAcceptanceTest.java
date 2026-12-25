@@ -32,12 +32,8 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
 
     private static final String RICH_PAGE = "/repos/" + repo(RICH);
 
-    private static final List<String> RICH_HEADINGS = List.of(
-            "1. " + FIRST_HEADING,
-            "2. " + MIDDLE_WITH_FLOW,
-            "3. " + MIDDLE_PLAIN,
-            "4. " + RECENT_HEADING,
-            "5. " + NOTES_HEADING);
+    private static final List<String> RICH_HEADINGS =
+            List.of(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, NOTES_HEADING);
 
     private static final String OLD_DETAIL = "이전 줄글 자세한 분석 표식";
 
@@ -57,19 +53,21 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         return sendAndPublish(d2);
     }
 
-    private static Element detailBody(Element card) {
-        Element body = card.selectFirst("details.intro-detail .detail-body");
-        assertThat(body)
-                .as("카드 %s에 펼치는 자세한 분석(details.intro-detail .detail-body)이 있다", card.id())
-                .isNotNull();
+    /** W10의 자세한 분석. 하나뿐이고 소개 글 바로 안에 있으며 접히지 않고, 목차와 id가 없다(DEC-51). */
+    private static Element detailBody(Document page) {
+        Elements bodies = page.select("section.repo-intro > .detail-body");
+        assertThat(bodies).as("소개 글에 자세한 분석(.detail-body)이 있다").hasSize(1);
+        Element body = bodies.first();
+        assertThat(body.closest("details")).as("접히지 않는다").isNull();
+        assertThat(body.select("[id], nav, details")).as("앵커·목차·펼치기가 없다").isEmpty();
+        assertThat(page.select("main").text()).doesNotContain("펼치기", "접기", "목차");
         return body;
     }
 
     // ── 3. F-041 화면 ──────────────────────────────────────────
 
     @Test
-    @DisplayName(
-            "F-041 W9 → W10: 날짜별 상세에는 펼치기가 없고, 레포 상세 링크로 간 새 형식 분석은 목차가 같은 문서의 소제목 id로 이어지고, 소제목이 \"1. 어떤 프로젝트인가요\"부터 번호순이며, 흐름 단계가 단계 수만큼 상자다")
+    @DisplayName("F-041 W9 → W10: 날짜별 상세에는 펼치기가 없고, 레포 상세 링크로 간 분석은 접히지 않고 목차·번호 없이 소제목이 저장된 순서대로이며, 흐름 단계가 단계 수만큼 있다")
     void archiveShowsNewFormat() throws Exception {
         publishedNewFormatDay();
 
@@ -78,14 +76,11 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         String href = card(day, RICH).select("p.card__more > a").attr("href");
         assertThat(href).isEqualTo(MailLinks.BASE_URL + RICH_PAGE + "?date=" + D2);
         String path = href.substring(MailLinks.BASE_URL.length());
-        assertThat(page(path).select("details.intro-detail"))
-                .as("링크로 연 레포 상세의 자세한 분석")
-                .hasSize(1);
         assertNewFormat(path);
     }
 
     @Test
-    @DisplayName("F-041 W10: 레포 상세의 최근 소개 카드도 새 형식(목차 → 소제목 id, 번호순 소제목, 흐름 상자)이다")
+    @DisplayName("F-041 W10: 날짜 없는 레포 상세도 같은 모양(접히지 않음, 번호 없는 소제목, 흐름)이다")
     void repoPageShowsNewFormat() throws Exception {
         publishedNewFormatDay();
 
@@ -99,7 +94,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
 
         String path = RICH_PAGE;
         String html = html(path);
-        Element overview = section(card(Jsoup.parse(html), RICH), 1);
+        Element overview = section(detailBody(Jsoup.parse(html)), 1);
 
         assertThat(overview.select("p strong").eachText())
                 .as("%s 첫 소제목 문단의 **%s** → <strong>", path, BOLD)
@@ -119,30 +114,10 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     }
 
     private void assertNewFormat(String path) throws Exception {
-        Document page = page(path);
-        Element card = card(page, RICH);
-        Element body = detailBody(card);
+        Element body = detailBody(page(path));
 
-        Elements links = body.select("nav.detail-toc a");
-        assertThat(links.eachText()).as("%s 목차 글자", path).containsExactlyElementsOf(RICH_HEADINGS);
-        for (Element link : links) {
-            String href = link.attr("href");
-            assertThat(href).as("%s 목차 링크는 같은 문서 안 앵커", path).startsWith("#");
-            Element target = page.getElementById(href.substring(1));
-            assertThat(target).as("%s 목차 링크 %s가 가리키는 id가 같은 문서에 있다", path, href).isNotNull();
-            assertThat(target.is("section.detail-section"))
-                    .as("%s 목차 링크 %s는 소제목(section.detail-section)으로 이어진다", path, href)
-                    .isTrue();
-            assertThat(target.selectFirst("h4").text())
-                    .as("%s 목차 링크 %s의 글자와 소제목이 같다", path, href)
-                    .isEqualTo(link.text());
-            assertThat(card.getElementById(target.id()))
-                    .as("%s 소제목 %s는 같은 카드 안", path, href)
-                    .isNotNull();
-        }
-
-        assertThat(body.select("section.detail-section > h4").eachText())
-                .as("%s 소제목은 1. 어떤 프로젝트인가요부터 번호순", path)
+        assertThat(body.select("> section.detail-section > h3").eachText())
+                .as("%s 소제목은 저장된 순서 그대로이고 번호가 없다", path)
                 .containsExactlyElementsOf(RICH_HEADINGS);
 
         Elements steps = body.select("li.detail-flow__step");
@@ -150,16 +125,16 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         assertThat(steps.select(".detail-flow__name").eachText())
                 .as("%s 흐름 단계 이름 순서", path)
                 .containsExactlyElementsOf(FLOW_STEPS);
-        assertThat(section(card, 2).select("li.detail-flow__step"))
-                .as("%s 흐름은 응답에서 흐름을 단 소제목(2. %s) 안에 있다", path, MIDDLE_WITH_FLOW)
+        assertThat(section(body, 2).select("li.detail-flow__step"))
+                .as("%s 흐름은 응답에서 흐름을 단 소제목(%s) 안에 있다", path, MIDDLE_WITH_FLOW)
                 .hasSize(FLOW_STEPS.size());
     }
 
-    /** 카드의 n번째 소제목 ({@code id = owner--name:n}). */
-    private static Element section(Element card, int number) {
-        Element section = card.getElementById(card.id() + ":" + number);
-        assertThat(section).as("카드 %s에 소제목 %d이 있다", card.id(), number).isNotNull();
-        return section;
+    /** 자세한 분석의 n번째 소제목(1부터). */
+    private static Element section(Element body, int number) {
+        Elements sections = body.select("> section.detail-section");
+        assertThat(sections).as("소제목 %d이 있다", number).hasSizeGreaterThanOrEqualTo(number);
+        return sections.get(number - 1);
     }
 
     // ── 4. 이전 줄글 ────────────────────────────────────────────
@@ -180,7 +155,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         });
 
         String path = "/repos/" + repo(1);
-        Element body = detailBody(card(page(path), 1));
+        Element body = detailBody(page(path));
 
         assertThat(body.children())
                 .as("%s 자세한 분석은 줄글 한 문단", path)
@@ -189,7 +164,6 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
                     assertThat(p.tagName()).isEqualTo("p");
                     assertThat(p.text()).isEqualTo(OLD_DETAIL);
                 });
-        assertThat(body.select("nav.detail-toc")).as("%s 목차가 없다", path).isEmpty();
         assertThat(body.select("section.detail-section")).as("%s 소제목이 없다", path).isEmpty();
     }
 
@@ -204,8 +178,10 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
                 + " and repo_id = (select id from repository where full_name = ?)";
         jdbc.update("update introduction set detail_doc = null, detail = ?" + rowFilter, OLD_DETAIL, D2, repo(target));
         String targetPage = "/repos/" + repo(target);
-        Element before = detailBody(card(page(targetPage), target));
-        assertThat(before.select("nav.detail-toc")).as("다시 분석 전: 줄글 행에는 목차가 없다").isEmpty();
+        Element before = detailBody(page(targetPage));
+        assertThat(before.select("section.detail-section"))
+                .as("다시 분석 전: 줄글 행에는 소제목이 없다")
+                .isEmpty();
         assertThat(before.text()).as("다시 분석 전: 줄글이 보인다").isEqualTo(OLD_DETAIL);
         llm.reset();
         llm.defaultBehavior(Behavior.success(RICH_RESPONSE));
@@ -213,12 +189,10 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         String location = reanalyze(D2, target);
 
         assertThat(location).as("다시 분석 결과 안내").contains("notice=REANALYZED");
-        Element after = detailBody(card(page(targetPage), target));
-        assertThat(after.select("nav.detail-toc")).as("다시 분석 뒤: 목차가 있다").hasSize(1);
-        assertThat(after.select("section.detail-section > h4").eachText())
-                .as("다시 분석 뒤: 소제목이 1. 어떤 프로젝트인가요부터 번호순")
-                .first()
-                .isEqualTo("1. " + FIRST_HEADING);
+        Element after = detailBody(page(targetPage));
+        assertThat(after.select("section.detail-section > h3").eachText())
+                .as("다시 분석 뒤: 소제목이 저장된 순서대로 있다")
+                .containsExactlyElementsOf(RICH_HEADINGS);
         assertThat(after.text()).as("다시 분석 뒤: 화면에 이전 줄글이 없다").doesNotContain(OLD_DETAIL);
         assertThat(jdbc.queryForObject("select detail from introduction" + rowFilter, String.class, D2, repo(target)))
                 .as("DB의 이전 줄글 detail은 그대로")
@@ -235,7 +209,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     @DisplayName("DEC-2: 같은 날 정기 메일 HTML·텍스트에 자세한 분석의 소제목 문구와 문단 글이 없다")
     void dailyMailHasNoDetail() throws Exception {
         OutgoingMail mail = publishedNewFormatDay();
-        assertThat(detailBody(card(page(RICH_PAGE), RICH)).text())
+        assertThat(detailBody(page(RICH_PAGE)).text())
                 .as("대조군: 그날 분석은 W10에 자세한 분석이 보인다")
                 .contains(FIRST_HEADING, OVERVIEW_TEXT);
 

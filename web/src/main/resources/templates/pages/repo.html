@@ -24,7 +24,7 @@
     <div th:replace="~{fragments/scene :: strip}"></div>
     <div class="wrap">
         <div class="repo-body">
-            <div class="repo-body__about" th:if="${repo.hasAbout}" th:id="${repo.intro != null} ? |${repo.intro.card.anchorId}:intro|">
+            <div class="repo-body__about" th:if="${repo.hasAbout}">
                 <details class="intro-days" th:if="${repo.hasIntroDays}">
                     <summary><span class="visually-hidden">소개한 날 고르기:</span> <span th:text="${repo.intro.dayLabel}">12월 18일 소개</span><svg th:replace="~{fragments/icon :: chevron}"></svg></summary>
                     <ul class="intro-days__list">
@@ -33,10 +33,7 @@
                 </details>
 
                 <th:block th:if="${repo.intro != null}">
-                    <section class="section intro-easy" th:unless="${#lists.isEmpty(repo.intro.card.easyParagraphs)}">
-                        <h2 class="section__title">쉽게 설명하면</h2>
-                        <p class="pre-line" th:each="paragraph : ${repo.intro.card.easyParagraphs}" th:text="${paragraph}">동료에게 리뷰를 부탁하듯 …</p>
-                    </section>
+                    <section th:replace="~{fragments/card :: intro-article(${repo.intro})}"></section>
                 </th:block>
 
                 <section class="section" th:if="${repo.description != null}">
@@ -56,10 +53,6 @@
                     <h3>누구에게 맞나요</h3>
                     <p th:each="para : ${repo.description.who}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
                 </section>
-
-                <th:block th:if="${repo.intro != null}">
-                    <section th:replace="~{fragments/card :: intro-article(${repo.intro})}"></section>
-                </th:block>
             </div>
 
             <div class="repo-body__info">
@@ -122,6 +115,5 @@
     </div>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
-<script th:src="@{/js/detail.js}" defer></script>
 </body>
 </html>

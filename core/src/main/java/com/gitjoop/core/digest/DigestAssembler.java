@@ -179,7 +179,7 @@ public class DigestAssembler {
         boolean full = kind == CardKind.FULL;
         boolean introduced = full || kind == CardKind.RETURN;
         String reason = introduced ? InlineMarks.strip(row.reason()) : null;
-        DetailView detailView = full ? DetailViews.read(row.detailDoc(), anchorId, date) : null;
+        DetailView detailView = full ? DetailViews.read(row.detailDoc(), date) : null;
         String returnNote = kind == CardKind.RETURN
                 ? DisplayText.returnNote(row.lastIntroDate(), row.returnCount(), reason != null)
                 : null;

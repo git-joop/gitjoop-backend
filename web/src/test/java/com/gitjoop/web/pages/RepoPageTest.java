@@ -66,7 +66,7 @@ class RepoPageTest {
         RepoPageView repo = samples.repoPage("repo");
         Element main = main("repo");
         assertThat(sectionTitles(main))
-                .containsExactly("쉽게 설명하면", "주요 기능", "어떤 레포인가요", "왜 주목받나요?", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "주요 기능", "어떤 레포인가요", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
         assertThat(main.select("section.repo-about > h3").eachText())
                 .containsExactly("무엇을 하나요", "어떻게 동작하나요", "누구에게 맞나요");
         Element head = main.selectFirst("section.repo-head > .wrap");
@@ -152,11 +152,11 @@ class RepoPageTest {
     }
 
     @Test
-    void 전체_소개도_레포_설명도_없으면_이름이_h1_하나이고_설명_구역과_펼치기가_없다() throws Exception {
+    void 전체_소개도_레포_설명도_없으면_이름이_h1_하나이고_설명_구역과_소개_글이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-short-only");
         Element main = main("repo-short-only");
         assertThat(sectionTitles(main)).containsExactly("레포 정보", "깃줍 소개 기록", "비슷한 레포");
-        assertThat(main.text()).doesNotContain("가장 최근 자세한 분석", "그날 쓴 분석 펼치기", "자세한 분석 펼치기");
+        assertThat(main.text()).doesNotContain("가장 최근 자세한 분석", "펼치기", "접기");
         assertThat(main.select("details, .repo-head__name, .repo-intro, .repo-body__about"))
                 .isEmpty();
         assertThat(main.select("h1").eachText()).containsExactly(repo.fullName());
@@ -172,64 +172,75 @@ class RepoPageTest {
         assertThat(sectionTitles(main)).containsExactly("주요 기능", "어떤 레포인가요", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
     }
 
-    @Test
-    void 쉬운_설명은_details_밖에_문단마다_p다() throws Exception {
-        List<String> paragraphs = samples.repoPage("repo").intro().card().easyParagraphs();
-        Element easy = main("repo").selectFirst("section.intro-easy");
-        assertThat(paragraphs).hasSizeGreaterThan(1);
-        assertThat(easy.select("> p").eachText()).containsExactlyElementsOf(paragraphs);
-        assertThat(easy.closest("details")).isNull();
+    /** 04 §7.7: 화면은 {@code intro.easyParagraphs}를 쓴다. version 2 글은 첫 문단뿐이고 그 전 글은 전부다. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"repo", "repo-dated"})
+    void 쉬운_설명은_소개_글의_첫_요소이고_문단마다_p다(String scenario) throws Exception {
+        IntroArticleView intro = samples.repoPage(scenario).intro();
+        Element easy = main(scenario).selectFirst("section.repo-intro").child(0);
+        assertThat(easy.is("div.intro-easy")).isTrue();
+        assertThat(easy.select("> h2").text()).isEqualTo("쉽게 설명하면");
+        assertThat(intro.card().easyParagraphs()).hasSizeGreaterThan(1);
+        assertThat(easy.select("> p").eachText())
+                .containsExactlyElementsOf(intro.easyParagraphs())
+                .hasSize(
+                        scenario.equals("repo")
+                                ? 1
+                                : intro.card().easyParagraphs().size());
     }
 
     @Test
-    void 소개_글은_이유_상자_안내와_링크_접힌_자세한_분석_순서다() throws Exception {
+    void 소개_글은_쉬운_설명_이유_상자_자세한_분석_안내와_링크_순서이고_접히지_않는다() throws Exception {
         IntroArticleView latest = samples.repoPage("repo").intro();
-        Element section = main("repo").selectFirst("section.repo-intro[aria-label=소개 글]");
+        Element main = main("repo");
+        Element section = main.selectFirst("section.repo-intro[aria-label=소개 글]");
         assertThat(section.children())
                 .extracting(e -> e.classNames().iterator().next())
-                .containsExactly("intro-reason", "repo-intro__note", "intro-detail");
-        Element reason = section.child(0);
+                .containsExactly("intro-easy", "intro-reason", "detail-body", "repo-intro__note");
+        Element reason = section.child(1);
         assertThat(reason.select("> h2").text()).isEqualTo("왜 주목받나요?");
         assertThat(reason.select("> p").eachText())
                 .containsExactly(latest.card().reason(), "근거: " + latest.card().evidenceText());
-        Element note = section.child(1);
+        Element note = section.child(3);
         assertThat(note.text()).isEqualTo(latest.dayNote() + " 그날 소개 보기");
-        assertThat(note.closest("details")).isNull();
         assertThat(note.select("a").attr("href"))
                 .isEqualTo(latest.dayUrl())
                 .matches("/archive/\\d{4}-\\d{2}-\\d{2}#.+");
-        Element details = section.child(2);
-        assertThat(details.hasAttr("open")).isFalse();
-        assertThat(details.select("> summary .intro-detail__open").text()).isEqualTo("자세한 분석 펼치기");
-        assertThat(details.select("> summary .intro-detail__close").text()).isEqualTo("자세한 분석 접기");
-        assertThat(details.select("> p.detail-end > a[data-detail-close]").text())
-                .isEqualTo("접기");
-        assertThat(details.select("nav.detail-toc")).hasSize(1);
-        assertThat(details.select("section.detail-section"))
+        assertThat(section.closest("details")).isNull();
+        assertThat(section.select("details")).isEmpty();
+        assertThat(section.select("> .detail-body > section.detail-section"))
                 .hasSize(latest.card().detailView().sections().size());
-        assertThat(main("repo").text()).doesNotContain("날짜별 소개에서", "가장 최근 자세한 분석", "그날 쓴 분석 펼치기");
+        assertThat(main.text()).doesNotContain("날짜별 소개에서", "가장 최근 자세한 분석");
         assertThat(section.text())
-                .doesNotContain("쉽게 설명하면", latest.card().hook(), latest.card().oneLiner());
-        assertThat(latest.card().easyParagraphs())
-                .isNotEmpty()
-                .allSatisfy(p -> assertThat(section.text()).doesNotContain(p));
+                .doesNotContain(latest.card().hook(), latest.card().oneLiner());
+    }
+
+    /** F-041 (DEC-51): 근거는 다시 돌아온 소개와 DEC-51 전 글에만 있다. */
+    @Test
+    void 근거가_없는_이유는_상자만_있고_근거_줄이_없다() throws Exception {
+        Element reason = main("no-evidence").selectFirst("section.repo-intro > .intro-reason");
+        assertThat(reason).isNotNull();
+        assertThat(reason.select("> h2").text()).isEqualTo("왜 주목받나요?");
+        assertThat(reason.select("> p").eachText())
+                .containsExactly(samples.repoPage("repo").intro().card().reason());
+        assertThat(reason.text()).doesNotContain("근거");
     }
 
     @Test
-    void 이유가_없는_줄글_분석이면_상자_없이_안내와_줄글_펼치기만_있다() throws Exception {
+    void 이유가_없는_줄글_분석이면_상자_없이_줄글과_안내만_있다() throws Exception {
         IntroArticleView latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
                 .intro();
         Element section = main("prose-detail").selectFirst("section.repo-intro");
         assertThat(latest.card().reason()).isNull();
         assertThat(section.children())
                 .extracting(e -> e.classNames().iterator().next())
-                .containsExactly("repo-intro__note", "intro-detail");
+                .containsExactly("detail-body", "repo-intro__note");
         assertThat(latest.card().detailView()).isNull();
-        Element body = section.selectFirst("details .detail-body");
-        assertThat(body.select("p.pre-line")).hasSize(1);
-        assertThat(body.selectFirst("p.pre-line").wholeText())
+        Element body = section.child(0);
+        assertThat(body.children()).hasSize(1);
+        assertThat(body.selectFirst("> p.pre-line").wholeText())
                 .isEqualTo(latest.card().detail());
-        assertThat(section.select("nav.detail-toc, section.detail-section, figure.detail-flow"))
+        assertThat(section.select("nav, section.detail-section, figure.detail-flow"))
                 .isEmpty();
         assertThat(section.select(".repo-intro__note a").attr("href")).isEqualTo(latest.dayUrl());
     }
@@ -243,7 +254,7 @@ class RepoPageTest {
                 .containsExactly("repo-intro__note");
         assertThat(section.text()).isEqualTo("안내 그날 소개 보기");
         assertThat(section.select("a").attr("href")).isEqualTo("/archive/2026-11-25#no--detail");
-        assertThat(main.select("details.intro-detail")).isEmpty();
+        assertThat(main.select(".detail-body")).isEmpty();
         assertThat(main.text()).doesNotContain("자세한 분석", "왜 주목받나요?");
     }
 
@@ -368,25 +379,22 @@ class RepoPageTest {
     }
 
     @Test
-    void 날짜를_담은_주소면_자세한_분석이_펼쳐져_있고_글이_모두_그날_것이다() throws Exception {
+    void 날짜를_담은_주소면_글이_모두_그날_것이고_접히지_않는다() throws Exception {
         RepoCardView shown = samples.repoPage("repo-dated").intro().card();
         RepoCardView newest = samples.repoPage("repo").intro().card();
         Element main = main("repo-dated");
-        assertThat(main("repo").selectFirst("details.intro-detail").hasAttr("open"))
-                .isFalse();
-        Element detail = main.selectFirst("details.intro-detail");
-        assertThat(detail.hasAttr("open")).isTrue();
-        assertThat(detail.id()).isEqualTo(shown.anchorId() + ":detail");
+        Element detail = main.selectFirst("section.repo-intro > .detail-body");
+        assertThat(detail.closest("details")).isNull();
         assertThat(main.select("h1").text()).isEqualTo(shown.hook()).isNotEqualTo(newest.hook());
-        assertThat(main.select("section.intro-easy > p").eachText())
+        assertThat(main.select(".repo-intro > .intro-easy > p").eachText())
                 .containsExactlyElementsOf(shown.easyParagraphs())
                 .isNotEqualTo(newest.easyParagraphs());
         assertThat(main.select(".repo-intro .intro-reason > p").first().text())
                 .isEqualTo(shown.reason())
                 .isNotEqualTo(newest.reason());
-        assertThat(detail.select("section.detail-section > h4").eachText())
+        assertThat(detail.select("section.detail-section > h3").eachText())
                 .containsExactlyElementsOf(shown.detailView().sections().stream()
-                        .map(s -> s.number() + ". " + s.heading())
+                        .map(s -> s.heading())
                         .toList());
         assertThat(detail.text()).contains("한 줄로 쓰는 린터예요.");
         assertThat(main.select(".repo-intro__note").text()).isEqualTo("11월 20일에 쓴 글이에요. 그날 소개 보기");
@@ -403,25 +411,19 @@ class RepoPageTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("scenarios")
-    void 설명_덩어리의_앵커는_소개_글이_있을_때만_있고_빈_요소가_없다(String scenario) throws Exception {
-        IntroArticleView intro = samples.repoPage(scenario).intro();
+    void 소개_글과_자세한_분석에_앵커와_펼치기가_없고_빈_요소가_없다(String scenario) throws Exception {
+        RepoPageView repo = samples.repoPage(scenario);
         Element main = main(scenario);
-        assertThat(main.select("[id$=:intro]").eachAttr("id"))
-                .containsExactlyElementsOf(
-                        intro == null ? List.of() : List.of(intro.card().anchorId() + ":intro"));
-        assertThat(main.select("[id$=:intro]")).allMatch(e -> e.hasClass("repo-body__about"));
-        assertThat(main.select("[id='']")).isEmpty();
-        assertThat(main.select("div, section, details, ul, p, a, span:not([aria-hidden])"))
+        assertThat(main.select(".repo-body__about [id], .repo-body__about[id], [id*=:]"))
+                .isEmpty();
+        assertThat(main.select("details")).hasSize(repo.hasIntroDays() ? 1 : 0).allMatch(e -> e.hasClass("intro-days"));
+        assertThat(main.text()).doesNotContain("펼치기", "접기", "목차");
+        assertThat(main.select(
+                        "div, section, details, ul, ol, li, figure, figcaption, pre, p, a, span:not([aria-hidden])"))
                 .filteredOn(e -> e.closest(".scene, svg") == null)
                 .allSatisfy(e -> assertThat(e.hasText() || !e.select("img, svg").isEmpty())
                         .as(e.outerHtml())
                         .isTrue());
-    }
-
-    @Test
-    void 레포_설명만_있으면_설명_덩어리에_앵커가_없다() throws Exception {
-        Element about = main("description-only").selectFirst(".repo-body__about");
-        assertThat(about.hasAttr("id")).isFalse();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -464,15 +466,15 @@ class RepoPageTest {
     }
 
     @Test
-    void 줄_전체로_넓힌_날짜_링크_위에_그날_소개_보기가_있고_앵커_여백이_다르다() throws Exception {
+    void 줄_전체로_넓힌_날짜_링크_위에_그날_소개_보기가_있고_앵커_여백은_W9만_있다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         assertThat(RenderedCss.declaration(css, ".intro-log__row", "position")).isEqualTo("relative");
         assertThat(RenderedCss.rule(css, "a.intro-log__date::after"))
                 .contains("position: absolute;", "inset: 0;", "content: \"\";");
         assertThat(RenderedCss.rule(css, ".intro-log__day")).contains("position: relative;", "z-index: 1;");
-        assertThat(RenderedCss.declaration(css, ".burrow .intro-detail", "scroll-margin-top"))
-                .isEqualTo("5rem");
-        assertThat(css).containsPattern("\\n\\.repo-body__about \\{\\s*scroll-margin-top: var\\(--space-5\\);");
+        assertThat(RenderedCss.declaration(css, ".rank-item", "scroll-margin-top"))
+                .isEqualTo("var(--space-5)");
+        assertThat(css).containsOnlyOnce("scroll-margin-top");
         assertThat(RenderedCss.declaration(css, ".intro-days > summary", "min-height"))
                 .isEqualTo("2.75rem");
         assertThat(RenderedCss.declaration(css, ".intro-days__link", "min-height"))
@@ -505,7 +507,7 @@ class RepoPageTest {
         assertThat(main.text()).doesNotContain("생긴 지", "소개 횟수", "번 소개", "회 소개");
         // BE-081: 다시 돌아온 소개 날의 기록 한 줄(돌아온 안내 "N번째로 탑10에 돌아왔어요.")만 빼고 횟수 글자가 없다
         assertThat(main.text()).doesNotContainPattern("[0-9]+번(?!째로 탑10에 돌아왔어요)");
-        assertThat(Jsoup.parse(html).select("script").eachAttr("src")).containsExactly("/js/detail.js");
+        assertThat(Jsoup.parse(html).select("script")).isEmpty();
     }
 
     @ParameterizedTest(name = "{0}")

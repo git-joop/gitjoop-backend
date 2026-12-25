@@ -87,10 +87,7 @@ class ViewContractTest {
                                 + "String reason, String evidenceText, "
                                 + "String detail, DetailView detailView"),
                 Arguments.of(DetailView.class, "int version, List<DetailSectionView> sections"),
-                Arguments.of(
-                        DetailSectionView.class,
-                        "String anchorId, String number, String heading, List<ParagraphView> paragraphs, List<FlowStepView> flow, "
-                                + "List<DetailBlockView> blocks"),
+                Arguments.of(DetailSectionView.class, "String heading, List<DetailBlockView> blocks"),
                 Arguments.of(
                         DetailBlockView.class,
                         "ParagraphView text, String releaseLabel, List<ParagraphView> items, List<FlowStepView> steps, "
@@ -154,7 +151,7 @@ class ViewContractTest {
                 Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
                 Arguments.of(
                         IntroArticleView.class,
-                        "RepoCardView card, List<String> easyParagraphs, String dayLabel, String dayNote, String dayUrl, boolean openDetail"),
+                        "RepoCardView card, List<String> easyParagraphs, String dayLabel, String dayNote, String dayUrl"),
                 Arguments.of(IntroDayView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         IntroLogView.class,

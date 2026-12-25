@@ -6,11 +6,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
+import com.gitjoop.core.view.DetailBlockView;
+import com.gitjoop.core.view.DetailColumnView;
+import com.gitjoop.core.view.DetailColumnsView;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineSpan;
-import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.util.LinkedHashMap;
@@ -18,21 +21,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-007 수용 기준: 자세한 분석(목차·소제목·문단 조각·흐름 그림, 04 §7.6)을 W10이 그린다(W9는 FE-046에서 뺌, DEC-50). */
+/** FE-007·FE-049 수용 기준: 자세한 분석(소제목마다 블록을 온 순서대로, 04 §7.6)을 W10이 접지 않고 그린다(W9는 FE-046에서 뺌, DEC-50·DEC-51). */
 @WebSliceTest
 class DetailPagesTest {
-
-    /** 04 §7.6: 요약에 두 문구와 꺾쇠. 문구 하나만 보이는 것은 CSS가 한다. */
-    private static final String FOLD_SUMMARY = "<summary><span class=\"intro-detail__open\">자세한 분석 펼치기</span>"
-            + "<span class=\"intro-detail__close\">자세한 분석 접기</span><svg class=\"icon icon--chevron\"";
 
     private static final Pattern FLOW_RULE = Pattern.compile("([^{}]*\\.detail-flow[^{}]*)\\{([^{}]*)}");
 
@@ -47,16 +49,19 @@ class DetailPagesTest {
                 .getContentAsString();
     }
 
-    Element card(Document doc, String anchorId) {
-        Element card = doc.getElementById(anchorId);
-        assertThat(card).as(anchorId).isNotNull();
-        return card;
+    /** 화면의 자세한 분석. 하나뿐이고 소개 글 바로 안에 있으며 접는 요소 안이 아니다. */
+    static Element body(String html) {
+        Elements bodies = Jsoup.parse(html).select(".detail-body");
+        assertThat(bodies).hasSize(1);
+        Element body = bodies.first();
+        assertThat(body.is("section.repo-intro > div.detail-body")).isTrue();
+        assertThat(body.closest("details")).isNull();
+        return body;
     }
 
     @Test
-    void 새_형식_카드는_목차_링크가_소제목마다_있고_같은_문서의_소제목_구역으로_간다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "new-detail"));
-        assertDetail(doc, card(doc, ArchivePageProbeController.DETAIL_ANCHOR), ArchivePageProbeController.detailView());
+    void 소제목마다_블록이_온_순서대로_있고_목차와_번호와_id가_없다() throws Exception {
+        assertDetail(body(render("repo", "new-detail")), ArchivePageProbeController.detailView());
     }
 
     @Test
@@ -65,6 +70,7 @@ class DetailPagesTest {
         assertThat(html).contains("<p><code>a</code>b<strong>c</strong></p>");
         assertThat(html).contains("<p><strong>Strata</strong>는 설정 파일을 읽는 도구예요.</p>");
         assertThat(html).contains("<span class=\"detail-flow__desc\">파일 하나를 <strong>고쳐요</strong></span>");
+        assertThat(html).contains("<p class=\"detail-columns__result\"><strong>빨라요</strong></p>");
     }
 
     @Test
@@ -72,7 +78,7 @@ class DetailPagesTest {
         String html = render("repo", "new-detail");
         assertThat(html).contains("<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
         Document doc = Jsoup.parse(html);
-        assertThat(doc.select("script").eachAttr("src")).containsExactly("/js/detail.js");
+        assertThat(doc.select("script")).isEmpty();
         Elements inParagraphs = doc.select("section.detail-section p *");
         assertThat(inParagraphs).isNotEmpty();
         assertThat(inParagraphs.stream().map(Element::tagName).distinct().toList())
@@ -80,104 +86,108 @@ class DetailPagesTest {
     }
 
     @Test
-    void 흐름은_흐름_있는_소제목에만_마지막_문단_뒤에_단계_순서대로_있다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "new-detail"));
-        Element detail = card(doc, ArchivePageProbeController.DETAIL_ANCHOR).selectFirst("details.intro-detail");
-        assertThat(detail).isNotNull();
-        for (DetailSectionView s : ArchivePageProbeController.detailView().sections()) {
-            Element section = detail.getElementById(s.anchorId());
-            assertThat(section).as(s.anchorId()).isNotNull();
-            Elements figures = section.select("figure.detail-flow");
-            if (s.flow().isEmpty()) {
-                assertThat(figures).as(s.heading()).isEmpty();
-                continue;
-            }
-            assertThat(figures).as(s.heading()).hasSize(1);
-            Element figure = figures.first();
-            assertThat(figure.parent()).isEqualTo(section);
-            assertThat(section.select("> p").last().elementSiblingIndex()).isLessThan(figure.elementSiblingIndex());
-            Elements steps = figure.select("ol.detail-flow__steps > li.detail-flow__step");
-            assertThat(steps).hasSize(s.flow().size());
-            for (int i = 0; i < steps.size(); i++) {
-                FlowStepView step = s.flow().get(i);
-                Element li = steps.get(i);
-                assertThat(li.child(0).is("span.detail-flow__num")).isTrue();
-                assertThat(li.child(0).text()).isEqualTo(step.number());
-                assertThat(li.child(1).is("strong.detail-flow__name")).isTrue();
-                assertThat(li.child(1).text()).isEqualTo(step.name());
-                assertThat(li.child(2).is("span.detail-flow__desc")).isTrue();
-                assertThat(li.child(2).text()).isEqualTo(text(step.description()));
-                assertThat(li.wholeText())
-                        .as("번호·이름·설명 사이 공백 하나")
-                        .isEqualTo(step.number() + " " + step.name() + " " + text(step.description()));
-            }
+    void 소제목_버전_줄_목록_흐름_칸_예시_상자의_HTML도_글자_그대로다() throws Exception {
+        String xss = ArchivePageProbeController.DETAIL_XSS;
+        Element section = body(render("repo", "new-detail")).child(2);
+        for (String place : List.of(
+                "> p:not([class])",
+                "> p.detail-release",
+                "> .detail-release + .detail-list > li",
+                "> .detail-list + .detail-list > li:first-child",
+                "> .detail-list + .detail-list > li:last-child > code",
+                ".detail-flow__name",
+                ".detail-flow__desc",
+                ".detail-columns > figcaption",
+                ".detail-columns__cell:first-child > .detail-columns__name",
+                ".detail-columns__cell:first-child > .detail-columns__line",
+                ".detail-columns__result",
+                "> pre.detail-code > code")) {
+            assertThat(section.select(place)).as(place).singleElement().satisfies(e -> {
+                assertThat(e.wholeText()).isEqualTo(xss);
+                assertThat(e.children()).isEmpty();
+            });
         }
+        assertThat(section.selectFirst("> h3").text()).endsWith(xss);
     }
 
     @Test
-    void 이전_줄글_카드는_pre_line_문단_하나이고_둘_다_없으면_details가_없다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "prose-detail"));
-        Element prose = card(doc, "old--prose").selectFirst("details.intro-detail");
-        assertThat(prose).isNotNull();
-        Element body = onlyBody(prose);
+    void 예시_상자는_공백과_줄바꿈과_표시를_글자_그대로_둔다() throws Exception {
+        String html = render("repo", "new-detail");
+        assertThat(html)
+                .contains("<pre class=\"detail-code\"><code>  $ strata **run** `x`\n\n\tdone  &lt;ok&gt;</code></pre>");
+        assertThat(RenderedCss.rule(RenderedCss.publicPage(mvc), ".detail-code"))
+                .contains("white-space: pre-wrap;", "overflow-wrap: anywhere;", "font-family: var(--font-mono);")
+                .doesNotContain("overflow-x", "overflow:");
+    }
+
+    @Test
+    void 단계나_칸이_빈_블록은_아무것도_그리지_않는다() throws Exception {
+        Element section = body(render("repo", "empty-blocks")).child(0);
+        assertThat(section.children())
+                .extracting(Element::outerHtml)
+                .containsExactly("<h3>빈 블록</h3>", "<p>앞</p>", "<p>뒤</p>");
+    }
+
+    @Test
+    void 이전_줄글은_pre_line_문단_하나이고_둘_다_없으면_자세한_분석이_없다() throws Exception {
+        Element body = body(render("repo", "prose-detail"));
         assertThat(body.children()).hasSize(1);
         assertThat(body.child(0).is("p.pre-line")).isTrue();
         assertThat(body.child(0).wholeText()).isEqualTo("줄글 자세한 분석\n둘째 줄");
-        assertThat(prose.select("nav.detail-toc, section.detail-section")).isEmpty();
-        assertThat(Jsoup.parse(render("repo", "no-body")).select("details.intro-detail"))
+        assertThat(Jsoup.parse(render("repo", "no-body")).select(".detail-body, .detail-section"))
                 .isEmpty();
     }
 
     @Test
-    void 펼친_안쪽은_summary_다음의_detail_body와_글_끝_접기다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "new-detail"));
-        for (Document d : List.of(doc, Jsoup.parse(render("repo", "prose-detail")))) {
-            Elements details = d.select("details.intro-detail");
-            assertThat(details).hasSize(1);
-            onlyBody(details.first());
-        }
-        Element body =
-                onlyBody(card(doc, ArchivePageProbeController.DETAIL_ANCHOR).selectFirst("details"));
-        assertThat(body.child(0).is("nav.detail-toc")).isTrue();
-        assertThat(body.select("> section.detail-section"))
-                .hasSize(ArchivePageProbeController.detailView().sections().size());
-    }
-
-    @Test
-    void 목차와_소제목_번호는_고정폭_굵게_star_text다() throws Exception {
+    void 소제목은_폭과_상관없이_19px이고_본문_위에_선이_없다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
-        String selector = ".detail-toc__num,\n.detail-section__num";
-        assertThat(RenderedCss.declaration(css, selector, "font-family")).isEqualTo("var(--font-mono)");
-        assertThat(RenderedCss.declaration(css, selector, "font-weight")).isEqualTo("700");
-        assertThat(RenderedCss.declaration(css, selector, "color")).isEqualTo("var(--star-text)");
-        assertThat(RenderedCss.declaration(
-                        css, ".burrow .detail-toc__num,\n.burrow .detail-section__num", "font-family"))
-                .as("땅굴 화면은 본문 글꼴")
-                .isEqualTo("inherit");
-        assertThat(RenderedCss.declaration(css, ".burrow", "--star-text")).isEqualTo("var(--ink)");
-    }
-
-    @Test
-    void 땅굴_화면_W9와_W10의_소제목은_폭과_상관없이_19px이다() throws Exception {
-        String css = RenderedCss.publicPage(mvc);
-        assertThat(RenderedCss.declaration(css, ".burrow .detail-section h4", "font-size"))
+        assertThat(RenderedCss.declaration(css, ".detail-section h3", "font-size"))
                 .isEqualTo("1.1875rem");
-        assertThat(RenderedCss.declaration(css, ".detail-section h4", "font-size"))
-                .isEqualTo("1.0625rem");
-        assertThat(css).containsOnlyOnce(".burrow .detail-section h4");
-        assertThat(RenderedCss.withoutMedia(css)).contains(".burrow .detail-section h4");
+        assertThat(RenderedCss.declaration(css, ".detail-section h3", "line-height"))
+                .isEqualTo("1.4");
+        assertThat(css).containsOnlyOnce(".detail-section h3");
+        assertThat(RenderedCss.withoutMedia(css)).contains(".detail-section h3");
+        assertThat(RenderedCss.rule(css, ".detail-body")).doesNotContain("border");
     }
 
     @Test
-    void 흐름_번호는_2px_테두리_동그라미이고_단계에는_상자가_없다() throws Exception {
+    void 펼치기와_목차의_CSS와_스크립트가_남아_있지_않다() throws Exception {
+        assertThat(RenderedCss.publicPage(mvc))
+                .doesNotContain(".intro-detail", ".detail-toc", ".detail-end", ".detail-section__num");
+        mvc.perform(get("/js/detail.js")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 나란히_놓는_그림은_좁은_화면에서_쌓이고_연결_화살표가_아래를_향한다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String arrow = ".detail-columns--linked .detail-columns__cell:not(:last-child)::after";
+        String narrow = RenderedCss.withoutMedia(css);
+        assertThat(RenderedCss.declaration(narrow, ".detail-columns__row", "grid-template-columns"))
+                .as("2칸 비교는 늘 나란히")
+                .isEqualTo("repeat(2, minmax(0, 1fr))");
+        assertThat(RenderedCss.declaration(
+                        narrow,
+                        ".detail-columns--linked .detail-columns__row,\n.detail-columns--three .detail-columns__row",
+                        "grid-template-columns"))
+                .isEqualTo("minmax(0, 1fr)");
+        assertThat(RenderedCss.declaration(narrow, arrow, "content")).isEqualTo("\"↓\"");
+        assertThat(css)
+                .containsPattern("(?s)@media \\(min-width: 40em\\) \\{\\s*"
+                        + "\\.detail-columns--linked \\.detail-columns__row \\{\\s*grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\);\\s*}\\s*"
+                        + "\\.detail-columns--three \\.detail-columns__row \\{\\s*grid-template-columns: repeat\\(3, minmax\\(0, 1fr\\)\\);\\s*}\\s*"
+                        + "\\.detail-columns--linked [^{]*::after \\{\\s*content: \"→\";");
+    }
+
+    @Test
+    void 흐름_번호는_seat_바탕_동그라미이고_단계에는_상자가_없다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         String num = ".detail-flow__num";
-        assertThat(RenderedCss.declaration(css, num, "border")).isEqualTo("var(--border-thick) solid var(--border)");
         assertThat(RenderedCss.declaration(css, num, "border-radius")).isEqualTo("var(--radius-pill)");
         assertThat(RenderedCss.declaration(css, num, "width")).isEqualTo("1.75rem");
         assertThat(RenderedCss.declaration(css, num, "height")).isEqualTo("1.75rem");
-        assertThat(RenderedCss.rule(css, ".burrow .detail-flow__num"))
-                .contains("border: 0;", "background: var(--seat);", "color: var(--on-paper);");
+        assertThat(RenderedCss.rule(css, num))
+                .contains("background: var(--seat);", "color: var(--on-paper);")
+                .doesNotContain("border:", "font-family");
         assertThat(flowRules(css).get(".detail-flow__step")).isNotNull().doesNotContain("border", "background");
     }
 
@@ -189,13 +199,9 @@ class DetailPagesTest {
                 .as("@media 안 흐름 규칙 없음")
                 .isEqualTo(rules);
         assertThat(rules.keySet().stream().filter(s -> s.contains("::")).toList())
-                .containsExactly(
-                        ".detail-flow__step:not(:last-child)::after",
-                        ".burrow .detail-flow__step:not(:last-child)::after");
+                .containsExactly(".detail-flow__step:not(:last-child)::after");
         assertThat(rules.get(".detail-flow__step:not(:last-child)::after"))
-                .contains("content: \"\";", "width: var(--border-thick);", "background: var(--border);");
-        assertThat(rules.get(".burrow .detail-flow__step:not(:last-child)::after"))
-                .contains("width: var(--border-flow);", "background: var(--seat);");
+                .contains("content: \"\";", "width: var(--border-flow);", "background: var(--seat);");
         assertThat(String.join("\n", rules.values())).doesNotContain("↓", "→", "flex-direction: row");
     }
 
@@ -206,74 +212,135 @@ class DetailPagesTest {
         assertThat(flowRules(css)).isNotEqualTo(flowRules(RenderedCss.withoutMedia(css)));
     }
 
-    @Test
-    void W10_소개_글도_같은_구성으로_그린다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "repo"));
-        RepoCardView intro = new RepoPageSamples("https://gitjoop.test")
-                .repoPage("repo")
+    /** 샘플 {@code repo}는 블록 여섯 가지가 든 version 2 글, {@code repo-dated}는 DEC-51 전 소제목 형식이다. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"repo", "repo-dated"})
+    void W10_소개_글도_같은_구성으로_그린다(String scenario) throws Exception {
+        DetailView view = new RepoPageSamples("https://gitjoop.test")
+                .repoPage(scenario)
                 .intro()
-                .card();
-        assertThat(intro.detailView()).isNotNull();
-        assertDetail(doc, card(doc, intro.anchorId()), intro.detailView());
-    }
-
-    @Test
-    void W10은_날짜별_상세_full의_새_형식_카드도_샘플_소제목을_그린다() throws Exception {
-        Document doc = Jsoup.parse(render("repo", "digest-full"));
-        RepoCardView first = new DigestSamples("https://gitjoop.test")
-                .digestFull()
-                .newRepos()
-                .getFirst();
-        assertThat(first.detailView()).isNotNull();
-        assertDetail(doc, card(doc, first.anchorId()), first.detailView());
-    }
-
-    /** 목차 링크 수·href·목적지, 소제목 h4 글자와 문단 글자. */
-    void assertDetail(Document doc, Element card, DetailView view) {
-        Element details = card.selectFirst("details.intro-detail");
-        assertThat(details).isNotNull();
-        assertThat(details.child(0).outerHtml().replaceAll("\\s*\\n\\s*", "")).startsWith(FOLD_SUMMARY);
-        Element body = onlyBody(details);
-        Element toc = body.selectFirst("> nav.detail-toc");
-        assertThat(toc).isNotNull();
-        assertThat(toc.attr("aria-label")).isEqualTo("자세한 분석 목차");
-        assertThat(toc.selectFirst("p.detail-toc__title").text()).isEqualTo("목차");
-        Elements links = toc.select("ul > li > a");
-        assertThat(links).hasSize(view.sections().size());
-        Elements sections = body.select("> section.detail-section");
-        assertThat(sections).hasSize(view.sections().size());
-        for (int i = 0; i < links.size(); i++) {
-            DetailSectionView s = view.sections().get(i);
-            assertThat(links.get(i).attr("href")).isEqualTo("#" + s.anchorId());
-            String visible = s.number() + ". " + s.heading();
-            assertThat(links.get(i).text()).isEqualTo(visible);
-            assertThat(links.get(i).selectFirst("> span.detail-toc__num").text())
-                    .isEqualTo(s.number() + ".");
-            Element target = doc.getElementById(s.anchorId());
-            assertThat(target).as(s.anchorId()).isEqualTo(sections.get(i));
-            assertThat(target.is("section.detail-section")).isTrue();
-            assertThat(target.selectFirst("> h4").text()).isEqualTo(visible);
-            assertThat(target.selectFirst("> h4 > span.detail-section__num").text())
-                    .isEqualTo(s.number() + ".");
-            assertThat(target.select("> p").eachText())
-                    .containsExactlyElementsOf(s.paragraphs().stream()
-                            .map(p -> text(p.spans()).strip())
-                            .toList());
+                .card()
+                .detailView();
+        assertThat(view).isNotNull();
+        Element body = body(render("repo", scenario));
+        assertDetail(body, view);
+        if (scenario.equals("repo")) {
+            for (String kind : List.of(
+                    "section > p:not([class])",
+                    ".detail-list",
+                    ".detail-flow",
+                    ".detail-columns:not(.detail-columns--linked)",
+                    ".detail-columns--linked.detail-columns--three",
+                    ".detail-code",
+                    ".detail-release + .detail-list")) {
+                assertThat(body.select(kind)).as(kind).isNotEmpty();
+            }
         }
     }
 
-    /** W10: summary, div.detail-body, 요약 줄로 가는 접기 링크 셋. */
-    Element onlyBody(Element details) {
-        assertThat(details.children()).hasSize(3);
-        assertThat(details.id()).endsWith(":detail");
-        Element end = details.child(2);
-        assertThat(end.is("p.detail-end")).isTrue();
-        assertThat(end.select("> a[data-detail-close]").eachText()).containsExactly("접기");
-        assertThat(end.select("> a").attr("href")).isEqualTo("#" + details.id());
-        assertThat(details.child(0).tagName()).isEqualTo("summary");
-        Element body = details.child(1);
-        assertThat(body.is("div.detail-body")).isTrue();
-        return body;
+    /** 샘플 {@code digest-full}의 첫 카드는 흐름이 든 DEC-51 전 소제목 형식이다. */
+    @Test
+    void W10은_DEC_51_전에_쓴_흐름이_든_글도_빠짐없이_그린다() throws Exception {
+        DetailView view = new DigestSamples("https://gitjoop.test")
+                .digestFull()
+                .newRepos()
+                .getFirst()
+                .detailView();
+        assertThat(view).isNotNull();
+        assertThat(view.version()).isEqualTo(1);
+        assertThat(view.sections()).anyMatch(s -> s.blocks().stream().anyMatch(DetailBlockView::hasSteps));
+        assertDetail(body(render("repo", "digest-full")), view);
+    }
+
+    /** 소제목(번호·id 없음)과, 블록마다 있어야 할 요소가 같은 순서로 있고 남는 요소가 없다. */
+    static void assertDetail(Element body, DetailView view) {
+        assertThat(body.select("[id], nav, details, h4")).isEmpty();
+        assertThat(body.children()).hasSize(view.sections().size()).allMatch(e -> e.is("section.detail-section"));
+        for (int i = 0; i < view.sections().size(); i++) {
+            DetailSectionView s = view.sections().get(i);
+            Elements children = body.child(i).children();
+            assertThat(children.first().is("h3")).isTrue();
+            assertThat(children.first().text()).isEqualTo(s.heading());
+            int next = 1;
+            for (DetailBlockView block : s.blocks()) {
+                if (block.hasText()) {
+                    Element p = children.get(next++);
+                    assertThat(p.is("p:not([class])")).isTrue();
+                    assertThat(p.wholeText()).isEqualTo(text(block.text().spans()));
+                }
+                if (block.hasReleaseLabel()) {
+                    Element p = children.get(next++);
+                    assertThat(p.is("p.detail-release")).isTrue();
+                    assertThat(p.text()).isEqualTo(block.releaseLabel());
+                }
+                if (block.hasItems()) {
+                    Element list = children.get(next++);
+                    assertThat(list.is("ul.detail-list")).isTrue();
+                    assertThat(wholeTexts(list.select("> li"))).isEqualTo(texts(block.items()));
+                }
+                if (block.hasSteps()) {
+                    assertFlow(children.get(next++), block.steps());
+                }
+                if (block.hasColumns()) {
+                    assertColumns(children.get(next++), block.columns());
+                }
+                if (block.hasCode()) {
+                    Element pre = children.get(next++);
+                    assertThat(pre.is("pre.detail-code")).isTrue();
+                    assertThat(pre.children()).hasSize(1);
+                    assertThat(pre.child(0).is("code")).isTrue();
+                    assertThat(pre.wholeText()).isEqualTo(block.code());
+                }
+            }
+            assertThat(children).as(s.heading()).hasSize(next);
+        }
+    }
+
+    static void assertFlow(Element figure, List<FlowStepView> expected) {
+        assertThat(figure.is("figure.detail-flow")).isTrue();
+        Elements steps = figure.select("ol.detail-flow__steps > li.detail-flow__step");
+        assertThat(steps).hasSize(expected.size());
+        for (int i = 0; i < steps.size(); i++) {
+            FlowStepView step = expected.get(i);
+            Element li = steps.get(i);
+            assertThat(li.child(0).is("span.detail-flow__num")).isTrue();
+            assertThat(li.child(0).text()).isEqualTo(step.number());
+            assertThat(li.child(1).is("strong.detail-flow__name")).isTrue();
+            assertThat(li.child(1).text()).isEqualTo(step.name());
+            assertThat(li.child(2).is("span.detail-flow__desc")).isTrue();
+            assertThat(li.child(2).text()).isEqualTo(text(step.description()));
+            assertThat(li.wholeText())
+                    .as("번호·이름·설명 사이 공백 하나")
+                    .isEqualTo(step.number() + " " + step.name() + " " + text(step.description()));
+        }
+    }
+
+    static void assertColumns(Element figure, DetailColumnsView expected) {
+        assertThat(figure.is("figure.detail-columns")).isTrue();
+        assertThat(figure.hasClass("detail-columns--linked")).isEqualTo(expected.linked());
+        assertThat(figure.hasClass("detail-columns--three")).isEqualTo(expected.three());
+        assertThat(wholeTexts(figure.select("> figcaption")))
+                .isEqualTo(texts(Stream.ofNullable(expected.caption()).toList()));
+        assertThat(wholeTexts(figure.select("> p.detail-columns__result")))
+                .isEqualTo(texts(Stream.ofNullable(expected.result()).toList()));
+        Elements cells = figure.select("> .detail-columns__row > .detail-columns__cell");
+        assertThat(cells).hasSize(expected.columns().size());
+        for (int i = 0; i < cells.size(); i++) {
+            DetailColumnView column = expected.columns().get(i);
+            assertThat(cells.get(i).select("> strong.detail-columns__name").eachText())
+                    .containsExactly(column.name());
+            assertThat(wholeTexts(cells.get(i).select("> span.detail-columns__line")))
+                    .isEqualTo(texts(column.lines()));
+        }
+        assertThat(figure.text()).as("화살표는 CSS가 그린다").doesNotContain("→", "↓");
+    }
+
+    static List<String> wholeTexts(Elements elements) {
+        return elements.stream().map(Element::wholeText).toList();
+    }
+
+    static List<String> texts(List<ParagraphView> paragraphs) {
+        return paragraphs.stream().map(p -> text(p.spans())).toList();
     }
 
     /** 선택자에 {@code .detail-flow}가 든 규칙(미디어 쿼리 안도)의 선언. 같은 선택자는 이어 붙인다. */

@@ -122,18 +122,16 @@ class RepoPageSamplesTest {
 
     /** BE-119 (02 §6.3): repo-dated는 repo를 앞선 전체 소개 날짜로 연 모양이다. */
     @Test
-    void repo는_날짜_선택이_있고_접혀_있으며_repo_dated는_같은_레포의_앞선_글을_펼친다() {
+    void repo는_날짜_선택이_있고_repo_dated는_같은_레포의_앞선_글이다() {
         RepoPageView repo = samples.repoPage("repo");
         RepoPageView dated = samples.repoPage("repo-dated");
 
         assertThat(repo.introDays()).extracting(IntroDayView::current).containsExactly(true, false);
-        assertThat(repo.intro().openDetail()).isFalse();
         assertThat(dated.introDays()).extracting(IntroDayView::current).containsExactly(false, true);
         assertThat(dated.introDays())
                 .extracting(IntroDayView::url)
                 .containsExactlyElementsOf(
                         repo.introDays().stream().map(IntroDayView::url).toList());
-        assertThat(dated.intro().openDetail()).isTrue();
         assertThat(dated.intro().card().detailView())
                 .isNotNull()
                 .isNotEqualTo(repo.intro().card().detailView());

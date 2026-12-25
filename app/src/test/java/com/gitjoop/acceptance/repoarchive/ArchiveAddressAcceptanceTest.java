@@ -8,6 +8,7 @@ import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.mail.send.OutgoingMail;
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import org.jsoup.Jsoup;
@@ -85,10 +86,30 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
             String path = link.substring(MailLinks.BASE_URL.length());
             Page page = open(path);
             assertThat(page.status()).as("메일 주소 %s가 열린다", link).isEqualTo(200);
-            assertThat(page.doc().select("details.intro-detail"))
+            assertThat(page.doc().select("section.repo-intro > .detail-body"))
                     .as("%s에 자세한 분석이 있다", path)
                     .hasSize(1);
         }
+    }
+
+    /** FE-045~FE-049 사이에 보낸 메일의 주소에는 {@code #…:detail}이 붙어 있다. 브라우저는 {@code #} 뒤를 서버에 보내지 않는다. */
+    @Test
+    void F048_앵커가_붙은_예전_레포_상세_주소도_열리고_자세한_분석이_접히지_않고_있다() throws Exception {
+        sendTodayMail();
+        URI sent = URI.create(MailLinks.BASE_URL + "/repos/mail/first?date=2026-11-25#mail--first:detail");
+
+        Page page = open(sent.getRawPath() + "?" + sent.getRawQuery());
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.doc().getElementById(sent.getFragment()))
+                .as("앵커가 없어 맨 위에서 열린다")
+                .isNull();
+        assertThat(page.doc().select("section.repo-intro > .detail-body"))
+                .singleElement()
+                .satisfies(body -> {
+                    assertThat(body.hasText()).isTrue();
+                    assertThat(body.closest("details")).isNull();
+                });
     }
 
     /** 레포 상세 링크로 바뀌기 전(FE-045 이전)에 보낸 메일의 "자세히 보기" 주소. 지금 메일에는 없으므로 주소를 직접 적는다. */

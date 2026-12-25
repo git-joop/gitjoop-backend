@@ -15,7 +15,7 @@ public final class SampleCommon {
     private SampleCommon() {}
 
     static RepoCardView withDetailView(RepoCardView c, DetailDoc doc, LocalDate introDate) {
-        DetailView detailView = DetailViews.of(doc, c.anchorId(), introDate);
+        DetailView detailView = DetailViews.of(doc, introDate);
         return new RepoCardView(
                 c.kind(),
                 c.fullName(),

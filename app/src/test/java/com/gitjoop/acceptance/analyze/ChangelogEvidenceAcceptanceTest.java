@@ -309,19 +309,18 @@ class ChangelogEvidenceAcceptanceTest extends AcceptanceTest {
 
     /** W10의 자세한 분석. 새 형식의 첫 소제목과 글이 있는 것까지 확인한다. */
     private Element detailOnRepoPage(String repo) throws Exception {
-        Element detail = open("/repos/" + repo).selectFirst("details.intro-detail .detail-body");
+        Element detail = open("/repos/" + repo).selectFirst("section.repo-intro > .detail-body");
         assertThat(detail).as("%s W10 자세한 분석", repo).isNotNull();
-        assertThat(detail.select(".detail-section h4").eachText())
+        assertThat(detail.select(".detail-section h3").eachText())
                 .as("%s W10 소제목", repo)
-                .contains("1. " + OVERVIEW_HEADING);
+                .contains(OVERVIEW_HEADING);
         assertThat(detail.select(".detail-section p").eachText()).contains(OVERVIEW);
         return detail;
     }
 
     private void assertRecentChangesShown(String repo) throws Exception {
         Element detail = detailOnRepoPage(repo);
-        assertThat(detail.select(".detail-section h4").eachText())
-                .containsExactly("1. " + OVERVIEW_HEADING, "2. " + RECENT_HEADING);
+        assertThat(detail.select(".detail-section h3").eachText()).containsExactly(OVERVIEW_HEADING, RECENT_HEADING);
         assertThat(detail.select(".detail-section p").eachText()).containsExactly(OVERVIEW, RECENT);
     }
 }

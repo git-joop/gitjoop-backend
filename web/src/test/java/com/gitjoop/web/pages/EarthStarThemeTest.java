@@ -115,10 +115,13 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.declaration(css, ".tag", "font-size")).isEqualTo("0.75rem");
         assertThat(RenderedCss.declaration(css, ".tag", "font-weight")).isEqualTo("700");
         assertThat(RenderedCss.rule(css, ".detail-body"))
-                .contains("border-top: " + divider + ";")
-                .doesNotContain("border-radius", "background", "border:");
+                .as("왜 주목받나요 상자 아래에 선 없이 이어짐(DESIGN §11.5)")
+                .contains("margin-top: var(--space-6);")
+                .doesNotContain("border", "background");
         assertThat(css).as("W10도 W9와 같은 자세한 분석").doesNotContain(".repo-intro .detail-body");
-        assertThat(RenderedCss.declaration(css, ".detail-flow__num", "border")).isEqualTo(thick);
+        assertThat(RenderedCss.rule(css, ".detail-flow__num"))
+                .contains("background: var(--seat);", "color: var(--on-paper);")
+                .doesNotContain("border:");
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))
                 .isEqualTo(divider);
@@ -143,7 +146,6 @@ class EarthStarThemeTest {
                 ".site-header|border-bottom",
                 ".site-footer|border-top",
                 ".rank-item + .rank-item|border-top",
-                ".detail-body|border-top",
                 ".policy-item + .policy-item|border-top",
                 ".repo-row + .repo-row|border-top",
                 ".info-list__row + .info-list__row|border-top",

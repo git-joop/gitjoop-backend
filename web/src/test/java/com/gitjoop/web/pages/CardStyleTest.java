@@ -47,8 +47,7 @@ class CardStyleTest {
     void 카드_안_소제목과_블록_간격_규칙이_있다() throws Exception {
         String css = css();
         assertThat(rule(".intro-easy p")).contains("margin: 0 0 0.875rem;", "line-height: 1.75;");
-        assertThat(css)
-                .containsPattern("(?m)^\\.intro-easy,\\s*\\.intro-reason,\\s*\\.intro-detail\\s*\\{[^}]*margin:");
+        assertThat(css).containsPattern("(?m)^\\.intro-reason,\\s*\\.intro-easy\\s*\\{[^}]*margin:");
         assertThat(rule(".card > :last-child")).contains("margin-bottom: 0;");
     }
 

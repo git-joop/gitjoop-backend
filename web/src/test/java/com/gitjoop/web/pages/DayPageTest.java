@@ -309,7 +309,7 @@ class DayPageTest {
     }
 
     @Test
-    void 목차는_60em부터_왼쪽에_따라오고_펼침_문구는_하나만_보인다() throws Exception {
+    void 목차는_60em부터_왼쪽에_따라온다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         assertThat(css)
                 .containsPattern("(?s)@media \\(min-width: 60em\\) \\{\\s*\\.digest__body \\{.*?"
@@ -317,9 +317,6 @@ class DayPageTest {
                         + "\\.digest-contents \\{\\s*position: sticky;");
         assertThat(RenderedCss.withoutMedia(css)).doesNotContain("position: sticky");
         assertThat(RenderedCss.rule(css, ".digest__body")).contains("grid-template-columns: minmax(0, 1fr);");
-        assertThat(RenderedCss.rule(
-                        css,
-                        ".intro-detail:not([open]) .intro-detail__close,\n.intro-detail[open] .intro-detail__open"))
-                .contains("display: none;");
+        assertThat(css).doesNotContain(".intro-detail", ".detail-toc", ".detail-end");
     }
 }

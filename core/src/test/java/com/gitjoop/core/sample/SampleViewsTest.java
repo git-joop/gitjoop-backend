@@ -7,6 +7,7 @@ import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailBlockView;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
@@ -131,6 +132,11 @@ class SampleViewsTest {
                         + d.newRepos().getFirst().anchorId());
     }
 
+    /** 소제목 안 흐름 블록의 단계들. 흐름이 없으면 비어 있다. */
+    private static List<FlowStepView> steps(DetailSectionView section) {
+        return section.blocks().stream().flatMap(b -> b.steps().stream()).toList();
+    }
+
     /** full의 1위는 새 형식 자세한 분석(흐름 있음) (BE-044). */
     @Test
     void full의_1위는_소제목_5개와_흐름_4단계_새_형식이다() {
@@ -143,20 +149,17 @@ class SampleViewsTest {
         assertThat(view.sections())
                 .extracting(DetailSectionView::heading)
                 .containsExactly("어떤 프로젝트인가요", "어떻게 동작하나요", "무엇이 들어 있나요", "최근에 바뀐 점", "알아 둘 점");
-        assertThat(view.sections()).extracting(DetailSectionView::number).containsExactly("1", "2", "3", "4", "5");
         assertThat(view.sections())
-                .extracting(DetailSectionView::anchorId)
-                .allSatisfy(id -> assertThat(id).startsWith(first.anchorId() + ":"));
-        assertThat(view.sections())
-                .filteredOn(s -> !s.flow().isEmpty())
+                .filteredOn(s -> !steps(s).isEmpty())
                 .singleElement()
                 .satisfies(s -> {
                     assertThat(s.heading()).isIn("어떻게 동작하나요", "무엇이 들어 있나요");
-                    assertThat(s.flow()).extracting(FlowStepView::number).containsExactly("1", "2", "3", "4");
+                    assertThat(steps(s)).extracting(FlowStepView::number).containsExactly("1", "2", "3", "4");
                 });
         List<InlineSpan> spans = view.sections().stream()
-                .flatMap(s -> s.paragraphs().stream())
-                .flatMap(p -> p.spans().stream())
+                .flatMap(s -> s.blocks().stream())
+                .filter(DetailBlockView::hasText)
+                .flatMap(b -> b.text().spans().stream())
                 .toList();
         assertThat(spans).extracting(InlineSpan::kind).contains(InlineKind.BOLD, InlineKind.CODE);
         assertThat(spans)
@@ -174,7 +177,7 @@ class SampleViewsTest {
         assertThat(latest.detail()).isNull();
         assertThat(latest.detailView()).isNotNull();
         assertThat(latest.detailView().sections())
-                .anySatisfy(s -> assertThat(s.flow()).isNotEmpty());
+                .anySatisfy(s -> assertThat(steps(s)).isNotEmpty());
     }
 
     @Test

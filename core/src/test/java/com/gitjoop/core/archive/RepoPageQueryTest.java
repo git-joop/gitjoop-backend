@@ -624,15 +624,15 @@ class RepoPageQueryTest {
         return new IntroDayView(day.label(), day.url(), true);
     }
 
-    @ParameterizedTest(name = "date={0} → {1}, 펼침 {2}")
+    @ParameterizedTest(name = "date={0} → {1}")
     @CsvSource({
-        ", 2026-12-18, false",
-        "2026-11-20, 2026-11-20, true",
-        "2026-12-18, 2026-12-18, true",
-        "2026-12-25, 2026-12-18, false",
-        "2026-12-01, 2026-12-18, false"
+        ", 2026-12-18",
+        "2026-11-20, 2026-11-20",
+        "2026-12-18, 2026-12-18",
+        "2026-12-25, 2026-12-18",
+        "2026-12-01, 2026-12-18"
     })
-    void 소개_글은_date의_전체_소개이고_그날_전체_소개가_없으면_가장_최근_것이다(@Nullable LocalDate date, LocalDate shown, boolean openDetail) {
+    void 소개_글은_date의_전체_소개이고_그날_전체_소개가_없으면_가장_최근_것이다(@Nullable LocalDate date, LocalDate shown) {
         introducedTwiceThenReturned();
         flush();
 
@@ -646,7 +646,6 @@ class RepoPageQueryTest {
         assertThat(page.intro().dayLabel()).isEqualTo(day + " 소개");
         assertThat(page.intro().dayNote()).isEqualTo(day + "에 쓴 글이에요.");
         assertThat(page.intro().dayUrl()).isEqualTo("/archive/" + shown + "#acme--lint");
-        assertThat(page.intro().openDetail()).isEqualTo(openDetail);
         assertThat(page.hasIntroDays()).isTrue();
         assertThat(page.introDays())
                 .as("전체 소개한 날만 최신순, 보고 있는 날에 표시")
@@ -708,7 +707,6 @@ class RepoPageQueryTest {
         assertThat(page).as("date가 없는 것과 같다").isEqualTo(page("acme/lint"));
         assertThat(page.intro()).isNotNull();
         assertThat(page.intro().card().hook()).isEqualTo("acme/lint hook " + DEC_18);
-        assertThat(page.intro().openDetail()).isFalse();
         assertThat(page.introDays()).containsExactly(current(DEC_18_DAY), NOV_20_DAY);
         assertThat(page.toString()).doesNotContain(hidden.toString(), "12월 26일");
     }
@@ -733,7 +731,7 @@ class RepoPageQueryTest {
         assertThat(once.introDays()).isEmpty();
         assertThat(once.hasIntroDays()).isFalse();
         assertThat(once.intro()).isNotNull();
-        assertThat(once.intro().openDetail()).isTrue();
+        assertThat(once.intro().dayNote()).isEqualTo("11월 20일에 쓴 글이에요.");
         assertThat(page("o/once", DEC_18).intro())
                 .as("짧은 소개였던 날")
                 .isEqualTo(page("o/once").intro());

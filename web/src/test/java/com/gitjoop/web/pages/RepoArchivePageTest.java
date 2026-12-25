@@ -272,8 +272,7 @@ class RepoArchivePageTest {
         }
         List<String> expected = current.isEmpty() ? List.of() : List.of(current);
         assertThat(doc.select("[aria-current=page]").eachAttr("href")).containsExactlyElementsOf(expected);
-        assertThat(doc.select("script").eachAttr("src"))
-                .containsExactlyElementsOf(page.startsWith("repo?") ? List.of("/js/detail.js") : List.of());
+        assertThat(doc.select("script")).isEmpty();
     }
 
     @Test

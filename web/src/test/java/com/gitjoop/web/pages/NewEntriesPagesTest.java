@@ -74,7 +74,7 @@ class NewEntriesPagesTest {
             assertThat(li.text()).contains(c.returnNote(), c.oneLiner()).doesNotContain("왜 주목받나요?", "지난 소개");
             assertThat(li.select(".tag").eachText()).containsExactly("다시 왔어요");
             assertThat(li.select("img")).isEmpty(); // 표정은 1위에만 (DESIGN §5.2)
-            assertThat(li.select("details.intro-detail")).isEmpty();
+            assertThat(li.select("details, .detail-body")).isEmpty();
             if (c.reason() != null) {
                 assertThat(li.select(".intro-reason h4").text()).isEqualTo("그동안 바뀐 점");
             }

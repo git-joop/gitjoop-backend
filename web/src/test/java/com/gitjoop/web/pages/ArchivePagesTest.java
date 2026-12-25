@@ -246,7 +246,7 @@ class ArchivePagesTest {
     }
 
     @Test
-    void 웹_전용_필드가_나오고_자세한_분석은_W10에_접혀_있다() throws Exception {
+    void 웹_전용_필드가_나오고_자세한_분석은_W10에_접히지_않고_있다() throws Exception {
         String html = render("archive-detail", "full");
         RepoCardView first = samples.digestFull().newRepos().getFirst();
         String block = cardBlock(html, first.anchorId());
@@ -255,14 +255,21 @@ class ArchivePagesTest {
                 .contains(first.easyParagraphs())
                 .doesNotContain(first.oneLiner());
         String repo = render("repo", "digest-full");
-        assertThat(repo).contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>");
-        assertThat(Jsoup.parse(repo).select("details.intro-detail nav.detail-toc"))
-                .hasSize(1);
+        Document full = Jsoup.parse(repo);
+        assertThat(full.select(".repo-intro > .detail-body > section.detail-section > h3")
+                        .eachText())
+                .containsExactlyElementsOf(first.detailView().sections().stream()
+                        .map(s -> s.heading())
+                        .toList());
         RepoCardView prose = samples.digestSmall().newRepos().getFirst();
         assertThat(prose.detail()).isNotNull();
-        assertThat(render("repo", "digest-small")).contains("자세한 분석 펼치기</span>", "자세한 분석 접기</span>", prose.detail());
-        assertThat(repo).containsPattern("<details class=\"intro-detail\" id=\"[^\"]+:detail\">");
-        assertThat(repo).doesNotContain("<details open", "open=\"open\"");
+        Document small = Jsoup.parse(render("repo", "digest-small"));
+        assertThat(small.selectFirst(".repo-intro > .detail-body > p.pre-line").wholeText())
+                .isEqualTo(prose.detail());
+        for (Document doc : List.of(full, small)) {
+            assertThat(doc.select("details").not(".intro-days")).isEmpty();
+            assertThat(doc.text()).doesNotContain("펼치기", "접기", "목차");
+        }
     }
 
     @ParameterizedTest
@@ -398,28 +405,23 @@ class ArchivePagesTest {
         String html = render("repo", "repo");
         var repo = repoPages.repoPage("repo");
         RepoCardView intro = repo.intro().card();
-        Element latest = Jsoup.parse(html).getElementById(intro.anchorId());
-        assertThat(latest.attr("aria-label")).isEqualTo("소개 글");
+        Element latest = Jsoup.parse(html).selectFirst("section[aria-label=소개 글]");
         assertThat(latest.selectFirst(".repo-intro__note").text())
                 .isEqualTo(repo.intro().dayNote() + " 그날 소개 보기");
         assertThat(html).contains(repo.headline());
         assertThat(latest.text())
                 .contains("왜 주목받나요?", intro.reason(), "근거: " + intro.evidenceText())
                 .doesNotContain(intro.hook(), intro.oneLiner());
-        assertThat(intro.easyParagraphs())
+        assertThat(latest.select("> .intro-easy > p").eachText())
                 .isNotEmpty()
-                .allSatisfy(p -> assertThat(latest.text()).doesNotContain(p));
-        Element detail = latest.selectFirst("details.intro-detail");
-        assertThat(detail.hasAttr("open")).isFalse();
-        assertThat(detail.child(0).text()).startsWith("자세한 분석 펼치기");
-        assertThat(detail.select("nav.detail-toc")).hasSize(1);
-        assertThat(detail.select("section.detail-section > h4").eachText())
+                .containsExactlyElementsOf(repo.intro().easyParagraphs());
+        assertThat(latest.select("details")).isEmpty();
+        assertThat(latest.select("> .detail-body > section.detail-section > h3").eachText())
                 .containsExactlyElementsOf(intro.detailView().sections().stream()
-                        .map(s -> s.number() + ". " + s.heading())
+                        .map(s -> s.heading())
                         .toList())
                 .first()
-                .asString()
-                .startsWith("1. ");
+                .isEqualTo("어떤 프로젝트인가요");
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
         assertThat(Jsoup.parse(html).select(".intro-log__row .intro-log__date").eachText())
                 .containsExactlyElementsOf(

@@ -15,44 +15,25 @@ import com.gitjoop.core.view.RepoCardView;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 public final class DetailViews {
 
     private DetailViews() {}
 
-    public static @Nullable DetailView read(@Nullable String detailDocJson, String cardAnchorId, LocalDate introDate) {
-        return DetailDocJson.read(detailDocJson)
-                .map(doc -> of(doc, cardAnchorId, introDate))
-                .orElse(null);
+    public static @Nullable DetailView read(@Nullable String detailDocJson, LocalDate introDate) {
+        return DetailDocJson.read(detailDocJson).map(doc -> of(doc, introDate)).orElse(null);
     }
 
-    public static @Nullable DetailView of(DetailDoc doc, String cardAnchorId, LocalDate introDate) {
+    public static @Nullable DetailView of(DetailDoc doc, LocalDate introDate) {
         if (doc.sections().isEmpty()) {
             return null;
         }
-        List<DetailSectionView> sections = new ArrayList<>();
-        int number = 1;
-        for (DetailDoc.Section s : doc.sections()) {
-            List<DetailBlockView> blocks =
-                    s.blocks().stream().map(b -> block(b, introDate)).toList();
-            sections.add(new DetailSectionView(
-                    cardAnchorId + ":" + number,
-                    String.valueOf(number),
-                    s.title(),
-                    blocks.stream()
-                            .map(DetailBlockView::text)
-                            .filter(Objects::nonNull)
-                            .toList(),
-                    blocks.stream()
-                            .filter(DetailBlockView::hasSteps)
-                            .findFirst()
-                            .map(DetailBlockView::steps)
-                            .orElse(List.of()),
-                    blocks));
-            number++;
-        }
+        List<DetailSectionView> sections = doc.sections().stream()
+                .map(s -> new DetailSectionView(
+                        s.title(),
+                        s.blocks().stream().map(b -> block(b, introDate)).toList()))
+                .toList();
         return new DetailView(doc.version(), sections);
     }
 
