@@ -22,6 +22,7 @@ class LocalRepoInfoClientTest {
         assertThat(client.fetchByNames(List.of(new RepoName("octo", "cat"))))
                 .singleElement()
                 .satisfies(f -> assertThat(f.info()).isEqualTo(LocalRepoInfoClient.INFO))
+                .satisfies(f -> assertThat(f.dailyStat()).isEqualTo(LocalRepoInfoClient.DAILY_STAT))
                 .extracting(FetchedRepoInfo::nodeId)
                 .isEqualTo("R_local_octo/cat");
     }

@@ -1,6 +1,7 @@
 package com.gitjoop.batch.repoinfo;
 
 import com.gitjoop.core.repo.RepoInfo;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -21,6 +22,12 @@ class FakeRepoInfoClient implements RepoInfoClient {
     /** 옛 형식 node id → 레포 이름. 여기 있는 id로 부르면 그 레포의 새 형식 id({@link #nodeIdOf})로 답한다. */
     final Map<String, String> legacyIds = new ConcurrentHashMap<>();
 
+    /** 포크·이슈 수를 읽지 못한 레포. */
+    final Set<String> withoutStat = new HashSet<>();
+
+    static final FetchedDailyStat DEFAULT_STAT = new FetchedDailyStat(55, 6, Instant.parse("2026-12-10T01:02:03Z"));
+
+    volatile FetchedDailyStat dailyStat = DEFAULT_STAT;
     volatile boolean failAll;
     volatile Runnable onCall = () -> {};
     volatile int stars = 777;
@@ -31,6 +38,8 @@ class FakeRepoInfoClient implements RepoInfoClient {
         missing.clear();
         customImages.clear();
         legacyIds.clear();
+        withoutStat.clear();
+        dailyStat = DEFAULT_STAT;
         failAll = false;
         onCall = () -> {};
         stars = 777;
@@ -77,7 +86,8 @@ class FakeRepoInfoClient implements RepoInfoClient {
                                     nodeIdOf(fullName),
                                     infoOf(fullName),
                                     customImages.containsKey(fullName),
-                                    customImages.get(fullName)));
+                                    customImages.get(fullName),
+                                    withoutStat.contains(fullName) ? null : dailyStat));
         }
         return out;
     }

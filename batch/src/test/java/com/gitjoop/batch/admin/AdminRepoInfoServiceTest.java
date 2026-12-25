@@ -12,8 +12,10 @@ import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.port.RepoInfoRefreshResult;
+import com.gitjoop.core.repo.RepoDailyStatRepository;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingEntryRepository;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -46,6 +48,8 @@ class AdminRepoInfoServiceTest {
                 mock(RepoImageFetcher.class),
                 mock(RepoRepository.class),
                 introductions,
+                mock(TrendingEntryRepository.class),
+                mock(RepoDailyStatRepository.class),
                 mock(OperatorAlertPort.class),
                 tm,
                 Clock.systemUTC(),

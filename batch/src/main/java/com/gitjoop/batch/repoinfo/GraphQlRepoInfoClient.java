@@ -1,6 +1,8 @@
 package com.gitjoop.batch.repoinfo;
 
 import com.gitjoop.core.repo.RepoInfo;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,7 +26,8 @@ class GraphQlRepoInfoClient implements RepoInfoClient {
 
     static final String FIELDS = "fragment info on Repository { id stargazerCount licenseInfo { spdxId name }"
             + " repositoryTopics(first: " + TOPICS + ") { nodes { topic { name } } }"
-            + " primaryLanguage { name } description usesCustomOpenGraphImage openGraphImageUrl }";
+            + " primaryLanguage { name } description usesCustomOpenGraphImage openGraphImageUrl"
+            + " forkCount pushedAt issues(states: OPEN) { totalCount } }";
 
     static final String BY_IDS = "query($ids: [ID!]!) { nodes(ids: $ids) { ...info } } " + FIELDS;
 
@@ -145,7 +148,28 @@ class GraphQlRepoInfoClient implements RepoInfoClient {
                 text(node.path("primaryLanguage").path("name")),
                 text(node.path("description")));
         return new FetchedRepoInfo(
-                id, info, node.path("usesCustomOpenGraphImage").asBoolean(false), text(node.path("openGraphImageUrl")));
+                id,
+                info,
+                node.path("usesCustomOpenGraphImage").asBoolean(false),
+                text(node.path("openGraphImageUrl")),
+                parseDailyStat(id, node));
+    }
+
+    private static @Nullable FetchedDailyStat parseDailyStat(String id, JsonNode node) {
+        JsonNode forks = node.path("forkCount");
+        JsonNode openIssues = node.path("issues").path("totalCount");
+        if (!forks.isNumber() || !openIssues.isNumber()) {
+            log.warn("레포 {}의 포크·열린 이슈 수를 읽지 못함", id);
+            return null;
+        }
+        String pushedAt = text(node.path("pushedAt"));
+        try {
+            return new FetchedDailyStat(
+                    forks.asInt(), openIssues.asInt(), pushedAt == null ? null : Instant.parse(pushedAt));
+        } catch (DateTimeParseException e) {
+            log.warn("레포 {}의 마지막 푸시 시각을 읽지 못함", id);
+            return null;
+        }
     }
 
     private static @Nullable String text(JsonNode node) {

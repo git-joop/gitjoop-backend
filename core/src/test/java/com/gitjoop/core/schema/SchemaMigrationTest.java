@@ -112,6 +112,7 @@ class SchemaMigrationTest {
                         "trending_snapshot",
                         "trending_entry",
                         "repository",
+                        "repo_daily_stat",
                         "repo_detail_snapshot",
                         "release",
                         "introduction",
