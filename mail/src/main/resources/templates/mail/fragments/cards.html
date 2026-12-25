@@ -84,6 +84,7 @@
       <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.6;font-weight:bold;word-break:break-all;|"><a
          th:replace="~{mail/fragments/cards.html :: name(${card})}">owner/repo-a</a></p>
       <p th:replace="~{mail/fragments/cards.html :: stars(${card}, null)}">오늘 +2,104&nbsp; 총 45.2k</p>
+      <p th:replace="~{mail/fragments/cards.html :: repo-link(${card.repoLink}, '8px')}">레포 보기</p>
       </th:block></th:block>
     </td>
   </tr>
@@ -97,6 +98,10 @@
          th:text="${card.todayStars}">+1,234</span>&nbsp; 총 <span
          th:text="${card.totalStars}">5,678</span><th:block
          th:if="${ageLabel != null}">&nbsp; <th:block th:text="${ageLabel}">생긴 지 6일</th:block></th:block></p>
+      <p th:fragment="repo-link(link, top)" th:if="${link != null}" th:style="|margin:${top} 0 0 0;|"><a
+         th:href="${link.url}"
+         th:style="|font-family:${theme.fontMail};font-size:15px;line-height:1.6;font-weight:bold;color:${theme.light['ink-link']};text-decoration:underline;|"
+         th:text="${link.label}">자세한 분석 보기</a></p>
       <th:block th:fragment="intro(card)">
               <p th:if="${card.hook != null}"
                  th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:${card.lead ? '22px' : '19px'};line-height:1.45;font-weight:bold;color:${theme.light['ink']};|"
@@ -126,8 +131,7 @@
                 </tr>
               </table>
 
-              <p style="margin:16px 0 0 0;"><a th:href="${card.detailUrl}"
-                 th:style="|font-family:${theme.fontMail};font-size:15px;line-height:1.6;font-weight:bold;color:${theme.light['ink-link']};text-decoration:underline;|">자세히 보기</a></p>
+              <p th:replace="~{mail/fragments/cards.html :: repo-link(${card.repoLink}, '16px')}">자세한 분석 보기</p>
       </th:block>
     </td>
   </tr>
@@ -135,12 +139,16 @@
     <td th:fragment="stay(line, first)"
         th:style="|padding:16px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
       <p style="margin:0;"><span th:replace="~{mail/fragments/cards.html :: rank(${line.rankLabel}, false)}">2위</span>&nbsp; <a
-         th:href="${line.detailUrl}"
+         th:href="${line.githubUrl}"
          th:style="|color:${theme.light['ink-link']};text-decoration:underline;font-weight:bold;word-break:break-all;|"
          th:text="${line.fullName}">owner/repo-a</a>&nbsp; <span
          th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};|"><th:block
          th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block
          th:if="${line.releaseLabel != null}"> · <span th:replace="~{mail/fragments/cards.html :: tag(${line.releaseLabel})}">v2.0 릴리스</span></th:block></span></p>
+      <p th:if="${line.title != null}"
+         th:style="|margin:8px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;font-weight:normal;color:${theme.light['ink']};|"
+         th:text="${line.title}">여러 코딩 에이전트를 동시에 돌려 줘요</p>
+      <p th:replace="~{mail/fragments/cards.html :: repo-link(${line.repoLink}, '4px')}">자세한 분석 보기</p>
     </td>
   </tr>
   <tr>

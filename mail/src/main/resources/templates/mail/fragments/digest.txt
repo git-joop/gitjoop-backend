@@ -6,5 +6,6 @@
 [/][# th:if="${digest.hasStay}"]
 ━━ 계속 있는 레포 ━━
 [# th:each="line : ${digest.stayRepos}"]
-[[${line.rankLabel}]] [[${line.fullName}]] [[${line.dayLabel}]][# th:if="${line.rankMove != null}"] · [[${line.rankMove}]][/][# th:if="${line.releaseLabel != null}"] · [[${line.releaseLabel}]][/]
-  [[${line.detailUrl}]][/][/]
+[[${line.rankLabel}]] [[${line.fullName}]] [[${line.dayLabel}]][# th:if="${line.rankMove != null}"] · [[${line.rankMove}]][/][# th:if="${line.releaseLabel != null}"] · [[${line.releaseLabel}]][/][# th:if="${line.title != null}"]
+  [[${line.title}]][/][# th:if="${line.repoLink != null}"]
+  [[${line.repoLink.label}]]: [[${line.repoLink.url}]][/][/][/]

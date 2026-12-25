@@ -2,6 +2,7 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.digest.RepoLinks;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.CardKind;
@@ -12,6 +13,7 @@ import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.ThemeView;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -41,6 +43,7 @@ class MailDesignTest {
     static final SiteView SITE = MailTemplatesTest.SITE;
     static final ThemeView ROLES = MailTemplatesTest.theme("#a00001");
     static final ThemeView REAL = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
+    static final LocalDate DATE = LocalDate.of(2026, 11, 25);
     static final Pattern FONT_SIZE = Pattern.compile("font-size:\\s*(\\d+)px");
     static final Pattern HASH = Pattern.compile("#[0-9A-Za-z]*");
     static final Map<MoleFace, String> FACE_ALT = Map.of(
@@ -131,9 +134,9 @@ class MailDesignTest {
         return chip(doc, card).closest("table").closest("td");
     }
 
-    /** 계속 있는 레포 한 줄의 칸: 이름 링크({@code detailUrl})가 든 {@code <td>}. */
+    /** 계속 있는 레포 한 줄의 칸: 이름 링크({@code githubUrl})가 든 {@code <td>}. */
     static Element stayRow(Document doc, StayLineView line) {
-        return doc.selectFirst("a[href=\"" + line.detailUrl() + "\"]").closest("td");
+        return doc.selectFirst("a[href=\"" + line.githubUrl() + "\"]").closest("td");
     }
 
     /** 표정 없는 digest: 새로 들어온 레포의 {@code face}만 null로 바꾼다. */
@@ -225,7 +228,7 @@ class MailDesignTest {
                 "https://github.com/" + fullName,
                 anchorId,
                 model.detailUrl().substring(0, model.detailUrl().indexOf('#') + 1) + anchorId,
-                null,
+                RepoLinks.of(BASE, fullName, anchorId, DATE),
                 rank,
                 rank + "위",
                 x == null ? null : x.rankChange(),

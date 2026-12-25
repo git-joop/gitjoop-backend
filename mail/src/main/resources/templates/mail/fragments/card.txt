@@ -1,4 +1,5 @@
 [# th:if="${card.full}"][# th:insert="~{mail/fragments/intro.txt}" /][/][# th:if="${card.returned}"][# th:insert="~{mail/fragments/intro.txt}" /][/][# th:unless="${card.full}"][# th:unless="${card.returned}"]
 [[${card.rankLabel}]][# th:if="${card.rankChange != null}"] [[${card.rankChange}]][/][# th:if="${card.entryTag != null}"] [[${card.entryTag}]][/] [[${card.fullName}]]  오늘 [[${card.todayStars}]]  총 [[${card.totalStars}]]
-  [[${card.githubUrl}]]
+  [[${card.githubUrl}]][# th:if="${card.repoLink != null}"]
+  [[${card.repoLink.label}]]: [[${card.repoLink.url}]][/]
 [/][/]

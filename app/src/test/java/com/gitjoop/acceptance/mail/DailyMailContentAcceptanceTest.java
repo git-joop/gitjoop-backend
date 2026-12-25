@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
@@ -181,14 +182,27 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         OutgoingMail mail = sendDailyMail();
 
-        // HTML: 이름 링크는 모두 이름만, 전체 소개에만 "자세히 보기"
+        // HTML: 이름 링크는 모두 이름만, 레포 10개 모두에 레포 상세 링크 (FE-045, DEC-50)
         List<String[]> links = githubLinks(mail.html());
         assertThat(links).hasSize(10);
         for (int rank = 1; rank <= 10; rank++) {
             String[] link = links.get(rank - 1);
             assertThat(link[1]).as("%d위 이름 링크", rank).isEqualTo(repoAt(rank));
         }
-        assertThat(count(mail.html(), "자세히 보기")).isEqualTo(9);
+        List<String> repoLinks = Jsoup.parse(mail.html()).select("a[href^=" + BASE + "/repos/]").stream()
+                .map(a -> a.text() + " " + a.attr("href"))
+                .toList();
+        assertThat(repoLinks)
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, 10)
+                        .mapToObj(rank -> repoLinkAt(rank, " "))
+                        .toList());
+        for (int rank = 1; rank <= 10; rank++) {
+            String line = repoLinkAt(rank, ": ");
+            assertThat(mail.text().lines().map(String::strip).filter(line::equals))
+                    .as("%d위 텍스트 링크", rank)
+                    .hasSize(1);
+        }
+        assertThat(mail.html()).doesNotContain("자세히 보기");
         assertThat(mail.html()).doesNotContain("archive/2026-11-25#owner" + SHORT_RANK + "--repo" + SHORT_RANK);
 
         // 텍스트: "5위 ▲1 owner5/repo5  오늘 +950  총 9,500" 한 줄 (순위, 순위 변화, 이름, 오늘, 총)
@@ -233,6 +247,15 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         // Gmail은 HTML이 102KB를 넘으면 뒷부분(꼬리말 수신 거부 포함)을 잘라 "전체 메일 보기"로 숨긴다
         assertThat(html.getBytes(StandardCharsets.UTF_8).length).isLessThan(102 * 1024);
         assertThat(mail.text()).isNotBlank();
+    }
+
+    /** n위 레포의 레포 상세 링크: 짧은 소개만 한 레포는 "레포 보기", 나머지는 그날의 자세한 분석. */
+    private static String repoLinkAt(int rank, String separator) {
+        String page = BASE + "/repos/" + repoAt(rank);
+        return rank == SHORT_RANK
+                ? "레포 보기" + separator + page
+                : "자세한 분석 보기" + separator + page + "?date=2026-11-25#"
+                        + repoAt(rank).replace("/", "--") + ":detail";
     }
 
     private int subscriberCount() {

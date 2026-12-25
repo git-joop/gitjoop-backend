@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 레포 아카이브 주소 인수 테스트 (TE-017, F-048): {@code /archive/dates}(W8) → {@code /archive/{date}}(W9), 정기 메일 "자세히 보기"
- * 주소와 이미 보낸 주소({@code /archive}, {@code /repos/{owner}/{name}})가 그대로 열린다. 모든 공개 화면 머리에 레포 아카이브·날짜별
+ * 레포 아카이브 주소 인수 테스트 (TE-017, F-048): {@code /archive/dates}(W8) → {@code /archive/{date}}(W9), 정기 메일의 레포
+ * 상세 주소와 이미 보낸 주소({@code /archive}, {@code /archive/{date}#{앵커}}, {@code /repos/{owner}/{name}})가 그대로 열린다. 모든 공개 화면 머리에 레포 아카이브·날짜별
  * 소개 두 링크가 있고, 지금 보는 갈래에 {@code aria-current="page"}가 붙는다. 꼬리말에도 두 링크가 있다(TE-021, 04 §7.0).
  */
 class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
@@ -67,19 +67,19 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    void F048_정기_메일의_자세히_보기_주소가_그대로_열리고_그_카드_앵커가_있다() throws Exception {
+    void F048_정기_메일의_레포_상세_주소가_열리고_자세한_분석_앵커가_있다() throws Exception {
         OutgoingMail mail = sendTodayMail();
 
         List<String> htmlLinks = Jsoup.parse(mail.html()).select("a").stream()
-                .filter(a -> a.text().startsWith("자세히 보기"))
+                .filter(a -> a.text().equals("자세한 분석 보기"))
                 .map(a -> a.attr("href"))
                 .toList();
         assertThat(htmlLinks)
-                .as("HTML 메일의 자세히 보기 주소")
+                .as("HTML 메일의 자세한 분석 보기 주소")
                 .containsExactly(
-                        MailLinks.BASE_URL + "/archive/2026-11-25#mail--first",
-                        MailLinks.BASE_URL + "/archive/2026-11-25#mail--second");
-        assertThat(mail.text()).contains("자세히 보기: " + htmlLinks.getFirst());
+                        MailLinks.BASE_URL + "/repos/mail/first?date=2026-11-25#mail--first:detail",
+                        MailLinks.BASE_URL + "/repos/mail/second?date=2026-11-25#mail--second:detail");
+        assertThat(mail.text()).contains("자세한 분석 보기: " + htmlLinks.getFirst());
 
         for (String link : htmlLinks) {
             String path = link.substring(MailLinks.BASE_URL.length());
@@ -88,6 +88,20 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
             assertThat(page.status()).as("메일 주소 %s가 열린다", link).isEqualTo(200);
             assertThat(page.doc().getElementById(anchor))
                     .as("앵커 %s가 있다", anchor)
+                    .isNotNull();
+        }
+    }
+
+    /** 레포 상세 링크로 바뀌기 전(FE-045 이전)에 보낸 메일의 "자세히 보기" 주소. 지금 메일에는 없으므로 주소를 직접 적는다. */
+    @Test
+    void F048_이미_보낸_메일의_날짜별_상세_주소가_그대로_열리고_그_카드_앵커가_있다() throws Exception {
+        sendTodayMail();
+
+        Page page = open("/archive/2026-11-25");
+        assertThat(page.status()).isEqualTo(200);
+        for (String anchor : List.of("mail--first", "mail--second")) {
+            assertThat(page.doc().getElementById(anchor))
+                    .as("/archive/2026-11-25#%s의 앵커가 있다", anchor)
                     .isNotNull();
         }
     }
