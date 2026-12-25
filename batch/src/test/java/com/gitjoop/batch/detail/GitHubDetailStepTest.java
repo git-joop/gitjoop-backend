@@ -817,4 +817,141 @@ class GitHubDetailStepTest {
         assertThat(passedTags("octo/cat", day2)).containsExactly("v2");
         assertThat(reload(intro).getNewReleaseTag()).isEqualTo("v2");
     }
+
+    // ── 레포 문서 (BE-121) ───────────────────────────────────
+
+    List<String> savedDocuments(String fullName, DailyRun run) {
+        return jdbc.queryForList(
+                "select position || ' ' || kind || ' ' || path from repo_detail_document where snapshot_id = ?"
+                        + " order by position",
+                String.class,
+                snapshot(fullName, run).getId());
+    }
+
+    @Test
+    void 전체_소개_레포는_레포_문서_5개를_받은_순서대로_원문_전체로_저장한다() {
+        FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
+        for (String folder : List.of("docs/", "docs/a/", "docs/b/")) {
+            for (String name : List.of("examples", "guide", "faq", "pricing", "security")) {
+                cat.docs.put(folder + name + ".md", "글");
+            }
+        }
+        String longText = "가나다라마".repeat(4_000) + " 끝";
+        cat.docs.put("docs/security.md", longText);
+        DailyRun run = runOn(DAY1);
+        Introduction intro = intro(run, "octo/cat", IntroVolume.FULL);
+
+        step.run(run.getId());
+
+        assertThat(savedDocuments("octo/cat", run))
+                .containsExactly(
+                        "1 SECURITY docs/security.md",
+                        "2 COST docs/pricing.md",
+                        "3 FAQ docs/faq.md",
+                        "4 START docs/guide.md",
+                        "5 EXAMPLE docs/examples.md");
+        assertThat(jdbc.queryForObject("select content from repo_detail_document where position = 1", String.class))
+                .isEqualTo(longText);
+        assertUntouched(intro);
+
+        gitHub.docCalls.clear();
+        step.run(run.getId());
+        assertThat(gitHub.docCalls).as("다시 실행해도 다시 받지 않음").isEmpty();
+    }
+
+    @Test
+    void 다시_돌아온_소개와_계속_있는_레포에는_파일_목록_요청이_없다() {
+        DailyRun run = runOn(DAY1);
+        for (String fullName : List.of("octo/back", "octo/stay", "octo/full")) {
+            gitHub.repo(fullName).docs.put("docs/security.md", "글");
+        }
+        intro(run, "octo/back", IntroVolume.RETURN);
+        intro(run, "octo/stay", IntroVolume.LINE);
+        intro(run, "octo/full", IntroVolume.FULL);
+
+        step.run(run.getId());
+
+        assertThat(gitHub.docCalls).containsExactly("files octo/full", "docs/security.md octo/full");
+        assertThat(savedDocuments("octo/back", run)).isEmpty();
+        assertThat(savedDocuments("octo/stay", run)).isEmpty();
+        assertThat(savedDocuments("octo/full", run)).hasSize(1);
+    }
+
+    @Test
+    void 파일_목록이나_문서_받기에_실패해도_상세_수집은_성공이고_분량이_그대로다() {
+        DailyRun run = runOn(DAY1);
+        Introduction list = introAt(run, "octo/list", 1);
+        Introduction third = introAt(run, "octo/third", 2);
+        Introduction broken = introAt(run, "octo/broken", 3);
+        Introduction next = introAt(run, "octo/next", 4);
+        for (String fullName : List.of("octo/list", "octo/third", "octo/broken", "octo/next")) {
+            for (String name : List.of("security", "pricing", "faq", "guide")) {
+                gitHub.repo(fullName).docs.put("docs/" + name + ".md", "글");
+            }
+        }
+        gitHub.repo("octo/list").onDocCall = what -> {
+            throw new GitHubClientException("403");
+        };
+        gitHub.repo("octo/third").onDocCall = what -> {
+            if (what.equals("docs/faq.md")) {
+                throw new GitHubClientException("503");
+            }
+        };
+        gitHub.repo("octo/broken").onDocCall = what -> {
+            throw new IllegalStateException("예기치 못한 모양");
+        };
+        gitHub.repo("octo/next").docs.put("docs/security.md", null);
+
+        step.run(run.getId());
+
+        assertThat(savedDocuments("octo/list", run)).isEmpty();
+        assertThat(savedDocuments("octo/third", run))
+                .containsExactly("1 SECURITY docs/security.md", "2 COST docs/pricing.md");
+        assertThat(savedDocuments("octo/broken", run)).isEmpty();
+        assertThat(savedDocuments("octo/next", run))
+                .containsExactly("1 COST docs/pricing.md", "2 FAQ docs/faq.md", "3 START docs/guide.md");
+        for (Introduction intro : List.of(list, third, broken, next)) {
+            assertUntouched(intro);
+        }
+        for (String fullName : List.of("octo/list", "octo/third", "octo/broken", "octo/next")) {
+            assertThat(snapshot(fullName, run).isSuccess()).isTrue();
+        }
+    }
+
+    @Test
+    void README가_없어_상세_수집이_실패한_레포에는_문서를_요청하지_않는다() {
+        gitHub.repo("octo/cat").readme = null;
+        DailyRun run = runOn(DAY1);
+        intro(run, "octo/cat", IntroVolume.FULL);
+
+        step.run(run.getId());
+
+        assertThat(snapshot("octo/cat", run).isSuccess()).isFalse();
+        assertThat(gitHub.docCalls).isEmpty();
+    }
+
+    @Test
+    void 문서를_받다_인터럽트되면_중단하고_다시_부르면_문서까지_받는다() {
+        DailyRun run = runOn(DAY1);
+        Introduction intro = introAt(run, "octo/cat", 1);
+        FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
+        cat.docs.put("docs/security.md", "글");
+        cat.docs.put("docs/faq.md", "글");
+        cat.onDocCall = what -> {
+            if (what.equals("docs/faq.md")) {
+                Thread.currentThread().interrupt();
+                throw new GitHubClientException("Request was interrupted");
+            }
+        };
+
+        assertThatThrownBy(() -> step.run(run.getId())).isInstanceOf(CancellationException.class);
+        assertThat(Thread.interrupted()).isTrue();
+        assertThat(hasSnapshot("octo/cat", run)).isFalse();
+        assertUntouched(intro);
+
+        cat.onDocCall = what -> {};
+        step.run(run.getId());
+        assertThat(savedDocuments("octo/cat", run)).hasSize(2);
+        assertUntouched(intro);
+    }
 }

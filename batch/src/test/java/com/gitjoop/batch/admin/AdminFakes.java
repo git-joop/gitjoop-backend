@@ -7,6 +7,7 @@ import com.gitjoop.batch.detail.GitHubClient;
 import com.gitjoop.batch.detail.GitHubClientException;
 import com.gitjoop.batch.detail.GitHubRelease;
 import com.gitjoop.batch.detail.GitHubRepoInfo;
+import com.gitjoop.batch.detail.RepoFile;
 import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.LlmResponse;
@@ -106,6 +107,17 @@ final class AdminFakes {
         public List<GitHubRelease> fetchReleases(String owner, String name) {
             call(owner, name);
             return List.of();
+        }
+
+        /** 문서 없음. */
+        @Override
+        public List<RepoFile> fetchFiles(String owner, String name) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<String> fetchDocument(String owner, String name, String path) {
+            return Optional.empty();
         }
 
         void reset() {

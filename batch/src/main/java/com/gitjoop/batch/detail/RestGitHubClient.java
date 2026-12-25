@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -125,6 +126,45 @@ class RestGitHubClient implements GitHubClient {
                 .map(r -> new GitHubRelease(
                         r.tagName(), r.name(), r.body(), r.htmlUrl(), r.publishedAt(), r.draft(), r.prerelease()))
                 .toList();
+    }
+
+    @Override
+    public List<RepoFile> fetchFiles(String owner, String name) {
+        List<RepoFile> files = call(
+                owner,
+                name,
+                "전체 파일 목록",
+                () -> restClient
+                        .get()
+                        .uri("/repos/{owner}/{name}/git/trees/HEAD?recursive=1", owner, name)
+                        .header(HttpHeaders.ACCEPT, JSON)
+                        .exchange((request, response) -> {
+                            if (response.getStatusCode().isError()) {
+                                throw response.createException();
+                            }
+                            return RepoFileTree.read(response.getBody());
+                        }));
+        return files == null ? List.of() : files;
+    }
+
+    @Override
+    public Optional<String> fetchDocument(String owner, String name, String path) {
+        String[] segments = path.split("/", -1);
+        List<String> variables = new ArrayList<>(List.of(owner, name));
+        variables.addAll(List.of(segments));
+        return optional(
+                        owner,
+                        name,
+                        "레포 문서",
+                        () -> restClient
+                                .get()
+                                .uri(
+                                        "/repos/{owner}/{name}/contents" + "/{segment}".repeat(segments.length),
+                                        variables.toArray())
+                                .header(HttpHeaders.ACCEPT, RAW)
+                                .retrieve()
+                                .body(byte[].class))
+                .map(RestGitHubClient::utf8);
     }
 
     private static String utf8(byte[] bytes) {

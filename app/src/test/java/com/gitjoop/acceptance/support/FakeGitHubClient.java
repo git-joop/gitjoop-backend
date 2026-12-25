@@ -4,6 +4,7 @@ import com.gitjoop.batch.detail.GitHubClient;
 import com.gitjoop.batch.detail.GitHubClientException;
 import com.gitjoop.batch.detail.GitHubRelease;
 import com.gitjoop.batch.detail.GitHubRepoInfo;
+import com.gitjoop.batch.detail.RepoFile;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -113,6 +114,19 @@ public class FakeGitHubClient implements GitHubClient {
     @Override
     public List<GitHubRelease> fetchReleases(String owner, String name) {
         return lookup("fetchReleases", owner, name).releases();
+    }
+
+    /** 레포 문서 없음: 파일 목록이 비어 있어 문서 요청도 없다. */
+    @Override
+    public List<RepoFile> fetchFiles(String owner, String name) {
+        lookup("fetchFiles", owner, name);
+        return List.of();
+    }
+
+    @Override
+    public Optional<String> fetchDocument(String owner, String name, String path) {
+        lookup("fetchDocument", owner, name);
+        return Optional.empty();
     }
 
     private RepoResponse lookup(String method, String owner, String name) {
