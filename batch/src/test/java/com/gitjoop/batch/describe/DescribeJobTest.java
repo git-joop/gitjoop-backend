@@ -920,6 +920,9 @@ class DescribeJobTest {
         introduce(TODAY, first, 1, README);
         introduce(TODAY, second, 2, README);
         DescribeJob interrupted = jobWith(callsFailing(c -> {
+            if (c.getStatus() != DescriptionCallStatus.OK) {
+                return false;
+            }
             Thread.currentThread().interrupt();
             return true;
         }));
@@ -931,7 +934,7 @@ class DescribeJobTest {
         }
 
         assertThat(llm.requests).hasSize(1);
-        assertThat(calls.findAll()).isEmpty();
+        assertThat(calls.findAll()).as("실패 행은 저장할 수 있어도 남기지 않음").isEmpty();
     }
 
     @Test

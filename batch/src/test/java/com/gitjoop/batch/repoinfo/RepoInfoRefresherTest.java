@@ -2,6 +2,7 @@ package com.gitjoop.batch.repoinfo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 
 import com.gitjoop.batch.schedule.RepoInfoScheduler;
 import com.gitjoop.batch.support.Pauser;
@@ -452,7 +453,7 @@ class RepoInfoRefresherTest {
 
         scheduler.refresh();
         assertThat(secondChunk.await(30, TimeUnit.SECONDS)).isTrue();
-        scheduler.destroy();
+        assertTimeout(Duration.ofSeconds(10), scheduler::destroy, "30초를 기다리지 않고 바로 인터럽트한다");
 
         assertThat(interrupted).isTrue();
         assertThat(refresher.isRunning()).isFalse();
