@@ -351,7 +351,9 @@ class MailTemplatesTest {
                         assertThat(out).doesNotContain(card.evidenceText());
                     }
                 }
-                assertThat(out).doesNotContain("쉽게 설명하면").doesNotContain("자세한 분석");
+                assertThat(out.replace("자세한 분석 보기", ""))
+                        .doesNotContain("쉽게 설명하면")
+                        .doesNotContain("자세한 분석");
             }
         }
 
@@ -439,53 +441,50 @@ class MailTemplatesTest {
     class 링크 {
 
         @Test
-        void 레포_이름은_githubUrl_자세히_보기는_detailUrl이다() {
+        void 레포_이름은_githubUrl_레포_상세_링크는_repoLink이다() {
             DigestView digest = samples.digestFull();
             String html = daily(digest, "html");
-            int detailCards = 0;
             for (RepoCardView card : allCards(digest)) {
                 Pattern name = Pattern.compile("<a\\s+href=\"" + Pattern.quote(esc(card.githubUrl())) + "\"[^>]*>"
                         + Pattern.quote(esc(card.fullName())));
                 assertThat(name.matcher(html).find()).as(card.fullName()).isTrue();
-                if (card.kind() != CardKind.SHORT) {
-                    detailCards++;
-                    Pattern detail = Pattern.compile(
-                            "<a\\s+href=\"" + Pattern.quote(esc(card.detailUrl())) + "\"[^>]*>자세히 보기</a>");
-                    assertThat(detail.matcher(html).find())
-                            .as(card.fullName() + " 자세히 보기")
-                            .isTrue();
-                }
+                Pattern detail = Pattern.compile("<a\\s+href=\""
+                        + Pattern.quote(esc(card.repoLink().url())) + "\"[^>]*>"
+                        + Pattern.quote(card.repoLink().label()) + "</a>");
+                assertThat(detail.matcher(html).results().count())
+                        .as(card.fullName() + " 레포 상세 링크")
+                        .isEqualTo(1);
             }
-            assertThat(count(html, "자세히 보기")).isEqualTo(detailCards);
-            // 계속 있는 레포 한 줄의 이름은 그날 날짜별 상세의 그 줄(detailUrl, 앵커 #owner--name)로 간다(04 §4.6)
+            assertThat(html).doesNotContain("자세히 보기");
+            // 계속 있는 레포 한 줄의 이름도 GitHub로 간다(04 §4.6, DEC-50)
             for (StayLineView line : digest.stayRepos()) {
-                assertThat(line.detailUrl())
-                        .isEqualTo(
-                                BASE + "/archive/2026-11-25#" + line.fullName().replace("/", "--"));
-                Pattern name = Pattern.compile("<a\\s+href=\"" + Pattern.quote(esc(line.detailUrl())) + "\"[^>]*>"
+                Pattern name = Pattern.compile("<a\\s+href=\"" + Pattern.quote(esc(line.githubUrl())) + "\"[^>]*>"
                         + Pattern.quote(esc(line.fullName())));
                 assertThat(name.matcher(html).find()).as(line.fullName()).isTrue();
-                assertThat(html).doesNotContain("href=\"" + esc(line.githubUrl()) + "\"");
+                assertThat(html).doesNotContain("href=\"" + esc(line.detailUrl()) + "\"");
             }
-            // 레포 이름 링크가 detailUrl이거나, 자세히 보기가 GitHub로 가는 일은 없다
-            assertThat(Pattern.compile("<a\\s+href=\"https://github.com/[^\"]*\"[^>]*>자세히")
+            // 레포 상세 링크가 GitHub로 가는 일은 없다
+            assertThat(Pattern.compile("<a\\s+href=\"https://github.com/[^\"]*\"[^>]*>(자세한 분석 보기|레포 보기)<")
                             .matcher(html)
                             .find())
                     .isFalse();
         }
 
         @Test
-        void 텍스트에도_GitHub_주소와_자세히_보기_주소가_있다() {
+        void 텍스트에도_GitHub_주소와_레포_상세_주소가_있다() {
             DigestView digest = samples.digestFull();
             String text = daily(digest, "txt");
             for (RepoCardView card : allCards(digest)) {
                 assertThat(text).contains(card.githubUrl());
-                if (card.kind() != CardKind.SHORT) {
-                    assertThat(text).contains("자세히 보기: " + card.detailUrl());
-                }
+                assertThat(text)
+                        .contains(
+                                card.repoLink().label() + ": " + card.repoLink().url() + "\n");
             }
             for (StayLineView line : digest.stayRepos()) {
-                assertThat(text).contains(line.detailUrl()).doesNotContain(line.githubUrl());
+                assertThat(text)
+                        .contains("  " + line.repoLink().label() + ": "
+                                + line.repoLink().url() + "\n")
+                        .doesNotContain(line.detailUrl());
             }
             assertThat(text).contains("지난 메일 모아 보기: " + digest.archiveUrl());
         }
@@ -717,7 +716,7 @@ class MailTemplatesTest {
             }
             prev = stay;
             for (StayLineView line : digest.stayRepos()) {
-                int at = out.indexOf(ext.equals("html") ? line.fullName() : line.detailUrl(), prev);
+                int at = out.indexOf(line.fullName(), prev);
                 assertThat(at).as(line.fullName()).isGreaterThan(prev).isLessThan(footer);
                 prev = at;
             }
@@ -794,10 +793,10 @@ class MailTemplatesTest {
                     .containsPattern(">8위</span></td>\\s*</tr>")
                     .doesNotContain("()")
                     .doesNotContain(muted);
-            assertThat(flatText(fullHtml)).contains("자세히 보기 3위 다시 왔어요 " + fullCard.hook());
+            assertThat(flatText(fullHtml)).contains("자세한 분석 보기 3위 다시 왔어요 " + fullCard.hook());
             assertThat(flatText(smallHtml))
-                    .contains("총 " + lineBefore.totalStars() + " 8위 " + line.fullName() + " 오늘 " + line.todayStars()
-                            + " 총 " + line.totalStars() + " 계속 있는 레포");
+                    .contains("총 " + lineBefore.totalStars() + " 레포 보기 8위 " + line.fullName() + " 오늘 "
+                            + line.todayStars() + " 총 " + line.totalStars() + " 레포 보기 계속 있는 레포");
 
             String fullText = daily(full, "txt");
             String smallText = daily(small, "txt");
@@ -810,7 +809,7 @@ class MailTemplatesTest {
         }
 
         @Test
-        void 짧은_소개_한_줄은_순위_변화_이름_오늘_스타_총_스타만_있다() {
+        void 짧은_소개_한_줄은_순위_변화_이름_오늘_스타_총_스타_레포_상세_링크만_있다() {
             DigestView digest = samples.digestSmall();
             RepoCardView line = card(digest, 3);
             assertThat(line.kind()).isEqualTo(CardKind.SHORT);
@@ -822,15 +821,17 @@ class MailTemplatesTest {
             String textStars = "오늘 " + line.todayStars() + "  총 " + line.totalStars();
             String html = daily(digest, "html");
             String flat = flatText(html);
-            // 1위 카드의 "자세히 보기" 바로 뒤가 3위 한 줄, 그 바로 뒤가 6위 한 줄
-            assertThat(flat).contains("자세히 보기 " + row + " " + stars + " 6위 ");
+            // 1위 카드의 링크 바로 뒤가 3위 한 줄, 그 바로 뒤가 6위 한 줄
+            assertThat(flat).contains("자세한 분석 보기 " + row + " " + stars + " 레포 보기 6위 ");
             assertThat(html)
                     .containsPattern("<a\\s+href=\"" + Pattern.quote(esc(line.githubUrl())) + "\"[^>]*>"
                             + Pattern.quote(esc(line.fullName())) + "</a>");
 
             String text = daily(digest, "txt");
-            assertThat(text).contains("\n" + row + "  " + textStars + "\n  " + line.githubUrl() + "\n");
-            // 한 줄 레포의 나이·자세히 보기는 없다 (연속 탑10 문구는 아래 테스트)
+            assertThat(text)
+                    .contains("\n" + row + "  " + textStars + "\n  " + line.githubUrl() + "\n  레포 보기: "
+                            + line.repoLink().url() + "\n");
+            // 한 줄 레포의 나이·날짜별 상세 주소는 없다 (연속 탑10 문구는 아래 테스트)
             assertThat(line.ageLabel()).isNotNull();
             for (String out : List.of(flat, text)) {
                 assertThat(out).doesNotContain(line.ageLabel()).doesNotContain(line.detailUrl());

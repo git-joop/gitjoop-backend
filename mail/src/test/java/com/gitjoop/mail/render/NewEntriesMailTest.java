@@ -36,7 +36,7 @@ class NewEntriesMailTest {
     }
 
     static Element stayRow(Document doc, StayLineView l) {
-        Element a = doc.selectFirst("a[href=\"" + l.detailUrl() + "\"]");
+        Element a = doc.selectFirst("a[href=\"" + l.githubUrl() + "\"]");
         assertThat(a).as(l.fullName()).isNotNull();
         return a.closest("td");
     }
@@ -87,23 +87,30 @@ class NewEntriesMailTest {
     }
 
     @Test
-    void 계속_있는_레포_줄은_점으로_이어지고_표정이_없고_이름은_그날_아카이브_앵커로_간다() {
+    void 계속_있는_레포_줄은_점으로_이어지고_표정이_없고_이름은_GitHub로_가고_제목과_레포_상세_링크가_이어진다() {
         DigestView d = samples.digestFull();
         Document doc = Jsoup.parse(render("mail/daily.html", d));
         String text = render("mail/daily.txt", d);
         for (StayLineView l : d.stayRepos()) {
-            assertThat(l.detailUrl())
-                    .isEqualTo(BASE + "/archive/2026-11-25#" + l.fullName().replace("/", "--"));
+            assertThat(l.githubUrl()).isEqualTo("https://github.com/" + l.fullName());
             Element row = stayRow(doc, l);
             assertThat(row.select("img")).isEmpty();
             String meta = l.dayLabel()
                     + (l.rankMove() == null ? "" : " · " + l.rankMove())
                     + (l.releaseLabel() == null ? "" : " · " + l.releaseLabel());
             assertThat(row.text().replace('\u00a0', ' ').replaceAll(" +", " "))
-                    .isEqualTo(l.rankLabel() + " " + l.fullName() + " " + meta);
-            assertThat(text).contains(l.rankLabel() + " " + l.fullName() + " " + meta + "\n  " + l.detailUrl());
+                    .isEqualTo(l.rankLabel() + " " + l.fullName() + " " + meta
+                            + (l.title() == null ? "" : " " + l.title())
+                            + " " + l.repoLink().label());
+            assertThat(text)
+                    .contains(l.rankLabel() + " " + l.fullName() + " " + meta
+                            + (l.title() == null ? "" : "\n  " + l.title())
+                            + "\n  " + l.repoLink().label() + ": "
+                            + l.repoLink().url() + "\n");
         }
         assertThat(d.stayRepos())
+                .anyMatch(l -> l.title() == null)
+                .anyMatch(l -> l.title() != null)
                 .anyMatch(l -> l.rankMove() == null)
                 .anyMatch(l -> l.releaseLabel() == null)
                 .anyMatch(l -> l.releaseLabel() != null);
@@ -163,7 +170,7 @@ class NewEntriesMailTest {
         assertThat(text)
                 .contains(EMPTY_TITLE + "\n" + EMPTY_BODY, "━━ 계속 있는 레포 ━━")
                 .doesNotContain("━━ 새로 들어온 레포 ━━");
-        assertThat(MailTemplatesTest.count(text, "  " + BASE + "/archive/")).isGreaterThanOrEqualTo(10);
+        assertThat(MailTemplatesTest.count(text, " 보기: " + BASE + "/repos/")).isEqualTo(10);
         assertThat(render("mail/daily.html", samples.digestFull())).doesNotContain(EMPTY_TITLE, "mole-12-empty");
     }
 

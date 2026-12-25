@@ -6,7 +6,9 @@ import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoLinkView;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.support.MailTestSupport;
@@ -92,6 +94,92 @@ class EscapedTextTest {
                 .html();
 
         assertThat(violations("정기 메일 HTML", html)).isEmpty();
+    }
+
+    /** 계속 있는 레포의 제목과 레포 상세 링크(글자·주소)에 표지 글자가 들어도 글자·주소 값 그대로다 (FE-045). */
+    @Test
+    void 정기_메일_HTML_계속_있는_레포의_제목과_레포_상세_링크() {
+        DigestView d = samples.digestFull();
+        String url = site.baseUrl() + "/repos/o/r?a=1&b=\"" + MARKER;
+        RepoLinkView link = new RepoLinkView(MARKER, url);
+        List<RepoCardView> cards = new ArrayList<>(d.newRepos());
+        cards.set(0, withRepoLink(cards.getFirst(), link));
+        cards.set(3, withRepoLink(cards.get(3), link));
+        List<StayLineView> stays = new ArrayList<>(d.stayRepos());
+        StayLineView l = stays.getFirst();
+        stays.set(
+                0,
+                new StayLineView(
+                        l.fullName(),
+                        l.githubUrl(),
+                        l.anchorId(),
+                        l.detailUrl(),
+                        link,
+                        l.rank(),
+                        l.rankLabel(),
+                        l.dayLabel(),
+                        l.rankMove(),
+                        l.releaseLabel(),
+                        MARKER));
+        DigestView marked = new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                d.newCount(),
+                d.countLabel(),
+                cards,
+                stays,
+                d.emptyHandedFace(),
+                d.archiveUrl(),
+                d.pageUrl());
+        String html = new MailContentRenderer(
+                        new MailTemplateRenderer(), site, ThemeLoader.load(new ClassPathResource("theme/theme.yml")))
+                .daily(marked, site.baseUrl() + "/unsubscribe?token=sample")
+                .html();
+
+        assertThat(RenderedMailsTest.escaped("정기 메일 HTML", html)).isEmpty();
+        List<Element> links = Jsoup.parse(html).select("a").stream()
+                .filter(a -> a.text().equals(MARKER))
+                .toList();
+        assertThat(links)
+                .as("전체 소개·짧은 소개·계속 있는 레포")
+                .hasSize(3)
+                .allSatisfy(a -> assertThat(a.attr("href")).isEqualTo(url));
+        assertThat(Jsoup.parse(html).select("p").stream()
+                        .filter(p -> p.ownText().equals(MARKER)))
+                .as("계속 있는 레포의 제목")
+                .hasSize(1);
+    }
+
+    static RepoCardView withRepoLink(RepoCardView c, RepoLinkView link) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                link,
+                c.rank(),
+                c.rankLabel(),
+                c.rankChange(),
+                c.trend(),
+                c.face(),
+                c.entryTag(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.label(),
+                c.oneLiner(),
+                c.returnNote(),
+                c.easyExplanation(),
+                c.reason(),
+                c.evidenceText(),
+                c.detail(),
+                c.detailView());
     }
 
     /** 어긴 예시(06 §6-3): 표지 글자가 이스케이프되지 않은 메일 HTML은 R-10 메시지로 실패한다. */
