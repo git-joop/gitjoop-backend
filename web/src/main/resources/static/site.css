@@ -314,6 +314,11 @@
     white-space: nowrap;
 }
 
+.tag--release {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .empty-handed {
     text-align: center;
 }

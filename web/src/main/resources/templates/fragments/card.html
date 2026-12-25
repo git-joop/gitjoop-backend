@@ -26,7 +26,7 @@
 <li class="rank-item rank-item--stay" th:fragment="stay-line(line)" th:id="${line.anchorId}">
     <span th:replace="~{fragments/rank :: stay-rank(${line})}"></span>
     <a class="card__name" th:href="${line.githubUrl}" th:text="${line.fullName}">owner/repo-a</a>
-    <span class="stay-row__meta small tnum"><th:block th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block th:if="${line.releaseLabel != null}"> · <span th:replace="~{fragments/rank :: tag(${line.releaseLabel})}"></span></th:block></span>
+    <span class="stay-row__meta small tnum"><th:block th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block th:if="${line.releaseLabel != null}"> · <span th:replace="~{fragments/rank :: release-tag(${line.releaseLabel})}"></span></th:block></span>
     <p class="stay-row__title" th:if="${line.title != null}" th:text="${line.title}">여러 코딩 에이전트를 가볍게 동시에 돌려 줘요</p>
     <p th:replace="~{fragments/card :: more-link(${line.fullName}, ${line.repoLink})}"></p>
 </li>

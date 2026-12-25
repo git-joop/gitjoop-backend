@@ -12,6 +12,7 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.web.WebSliceTest;
+import com.gitjoop.web.rules.RenderedCss;
 import java.util.List;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -100,6 +101,30 @@ class NewEntriesPagesTest {
             assertThat(li.select(".tag").eachText())
                     .containsExactlyElementsOf(l.releaseLabel() == null ? List.of() : List.of(l.releaseLabel()));
         }
+    }
+
+    /** FE-050: 릴리스 태그만 태그 안에서 줄을 바꾸고, 글자는 줄이지 않는다. */
+    @Test
+    void W9_릴리스_태그에만_줄이_바뀌는_규칙이_걸리고_다시_왔어요_태그는_nowrap이다() throws Exception {
+        Document doc = render("archive-detail", "long-release");
+        assertThat(doc.select("section.digest__stay .tag")).hasSize(6).allSatisfy(tag -> {
+            assertThat(tag.hasClass("tag--release")).isTrue();
+            assertThat(tag.text()).isEqualTo(ArchivePageProbeController.LONG_RELEASE);
+        });
+        assertThat(doc.select("section.digest__new .tag")).isNotEmpty().allSatisfy(tag -> {
+            assertThat(tag.text()).isEqualTo("다시 왔어요");
+            assertThat(tag.classNames()).containsExactly("tag");
+        });
+
+        String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
+        assertThat(RenderedCss.declaration(css, ".tag", "white-space")).isEqualTo("nowrap");
+        assertThat(RenderedCss.rule(css, ".tag")).doesNotContain("overflow-wrap", "word-break");
+        assertThat(RenderedCss.rule(css, ".tag--release").strip().split("\\s*;\\s*"))
+                .containsExactlyInAnyOrder("white-space: normal", "overflow-wrap: anywhere");
+        assertThat(css.indexOf("\n.tag--release {"))
+                .as("같은 우선순위라 .tag 뒤에 있어야 이긴다")
+                .isGreaterThan(css.indexOf("\n.tag {"));
+        assertThat(css).doesNotContainPattern("\\.tag[^{]*\\{[^}]*text-overflow");
     }
 
     @Test
