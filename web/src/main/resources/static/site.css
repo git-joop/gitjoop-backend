@@ -477,6 +477,7 @@
 .detail-columns__cell {
     position: relative;
     padding: 12px;
+    border: var(--border-thin) solid var(--card-line);
     border-radius: var(--radius-head-button);
     background: var(--card);
     font-size: 0.9375rem;

@@ -160,6 +160,9 @@ class DetailPagesTest {
     @Test
     void 나란히_놓는_그림은_좁은_화면에서_쌓이고_연결_화살표가_아래를_향한다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.declaration(css, ".detail-columns__cell", "border"))
+                .as("어두운 화면에서도 칸이 상자와 구분되는 테두리 (gitjoop-docs#355)")
+                .isEqualTo("var(--border-thin) solid var(--card-line)");
         String arrow = ".detail-columns--linked .detail-columns__cell:not(:last-child)::after";
         String narrow = RenderedCss.withoutMedia(css);
         assertThat(RenderedCss.declaration(narrow, ".detail-columns__row", "grid-template-columns"))
