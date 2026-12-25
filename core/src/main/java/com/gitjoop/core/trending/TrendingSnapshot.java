@@ -17,6 +17,10 @@ public class TrendingSnapshot {
     @JoinColumn(name = "run_id")
     private DailyRun run;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "period", nullable = false)
+    private TrendingPeriod period;
+
     @Column(name = "success", nullable = false)
     private boolean success;
 
@@ -32,7 +36,12 @@ public class TrendingSnapshot {
     protected TrendingSnapshot() {}
 
     public TrendingSnapshot(DailyRun run, boolean success, int entryCount, Instant collectedAt) {
+        this(run, TrendingPeriod.DAILY, success, entryCount, collectedAt);
+    }
+
+    public TrendingSnapshot(DailyRun run, TrendingPeriod period, boolean success, int entryCount, Instant collectedAt) {
         this.run = run;
+        this.period = period;
         this.success = success;
         this.entryCount = entryCount;
         this.collectedAt = collectedAt;
@@ -44,6 +53,10 @@ public class TrendingSnapshot {
 
     public DailyRun getRun() {
         return run;
+    }
+
+    public TrendingPeriod getPeriod() {
+        return period;
     }
 
     public boolean isSuccess() {

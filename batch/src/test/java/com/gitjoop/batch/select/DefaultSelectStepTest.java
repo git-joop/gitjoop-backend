@@ -17,6 +17,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
@@ -478,6 +479,40 @@ class DefaultSelectStepTest {
         assertThat(manyQueries)
                 .as("탑10 10개(%d) = 탑10 2개(%d)", manyQueries, fewQueries)
                 .isEqualTo(fewQueries);
+    }
+
+    @Test
+    void _11위_아래에만_있던_레포가_어제_주간_3위였어도_탑10에_있었던_날로_세지_않는다() {
+        String[] yesterdayNames = names("r", 12);
+        DailyRun yesterday = collect(D3, true, yesterdayNames);
+        weekly(yesterday, "w1", "w2", "r12", "r1");
+        String[] todayNames = names("r", 12);
+        todayNames[1] = "r12";
+        todayNames[11] = "r2";
+        DailyRun today = collect(TODAY, true, todayNames);
+        weekly(today, "w1", "r12", "w2");
+
+        step.run(today.getId());
+
+        Map<String, Introduction> intros = introductionsOf(today);
+        assertThat(intros).containsOnlyKeys("r1", "r12", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10");
+        assertThat(intros.get("r12").getEntryKind()).isEqualTo(EntryKind.FIRST);
+        assertThat(intros.get("r12").getRank()).isEqualTo(2);
+        assertThat(intros.get("r12").getPreviousRank()).as("어제 daily 순위").isEqualTo(12);
+        assertThat(intros.get("r1").getEntryKind()).isEqualTo(EntryKind.STAYING);
+        assertThat(intros.get("r1").getPreviousRank()).isEqualTo(1);
+    }
+
+    /** 그날 주간 목록을 저장한다. 이름 순서가 순위다. */
+    private void weekly(DailyRun run, String... names) {
+        TrendingSnapshot snapshot =
+                snapshots.save(new TrendingSnapshot(run, TrendingPeriod.WEEKLY, true, names.length, NOW));
+        for (int i = 0; i < names.length; i++) {
+            Repo repo =
+                    repoByName.computeIfAbsent(names[i], n -> repos.save(new Repo("owner", n, run.getRunDate(), NOW)));
+            entries.save(new TrendingEntry(snapshot, repo, i + 1, null, null, 100, 10));
+        }
+        em.flush();
     }
 
     private long queriesOf(DailyRun run) {

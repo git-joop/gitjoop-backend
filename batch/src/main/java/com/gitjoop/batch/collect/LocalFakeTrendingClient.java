@@ -1,6 +1,7 @@
 package com.gitjoop.batch.collect;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.trending.TrendingPeriod;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -18,6 +19,7 @@ public class LocalFakeTrendingClient implements TrendingClient {
 
     static final String ODD = "local/collect/trending-odd.html";
     static final String EVEN = "local/collect/trending-even.html";
+    static final String WEEKLY = "local/collect/trending-weekly.html";
 
     private final Clock clock;
 
@@ -32,7 +34,12 @@ public class LocalFakeTrendingClient implements TrendingClient {
 
     @Override
     public List<TrendingItem> fetchDaily(LocalDate runDate) {
-        return TrendingHtmlParser.parse(read(sampleFor(runDate)));
+        return TrendingHtmlParser.parse(read(sampleFor(runDate)), TrendingPeriod.DAILY);
+    }
+
+    @Override
+    public List<TrendingItem> fetchWeekly(LocalDate runDate) {
+        return TrendingHtmlParser.parse(read(WEEKLY), TrendingPeriod.WEEKLY);
     }
 
     static String sampleFor(LocalDate runDate) {

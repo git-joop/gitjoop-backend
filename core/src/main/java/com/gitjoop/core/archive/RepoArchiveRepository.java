@@ -19,7 +19,7 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             + " last_entry as (select distinct on (e.repo_id) e.repo_id, e.total_stars, e.language, e.description"
             + " from trending_entry e join trending_snapshot s on s.id = e.snapshot_id"
             + " join daily_run r on r.id = s.run_id where r.status = 'SENT'"
-            + " order by e.repo_id, r.run_date desc, e.id desc),"
+            + " and s.period = 'DAILY' order by e.repo_id, r.run_date desc, e.id desc),"
             + " last_full as (select distinct on (repo_id) repo_id, one_liner from pub where vol = 'FULL'"
             + " order by repo_id, run_date desc, id desc),"
             + " intro_log as (select repo_id,"

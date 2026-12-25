@@ -21,6 +21,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.mail.send.DailyMailService;
@@ -433,6 +434,22 @@ class AdminBatchLockTest {
         assertThat(reopened.getCollectStartedAt()).as("이미 있으면 그대로").isEqualTo(started);
         assertThat(reopened.getUpdatedAt()).isEqualTo(clock.instant());
         assertThat(snapshots.findByRun(reopened)).isEmpty();
+    }
+
+    @Test
+    void 수집_실패한_날을_다시_열어도_주간_스냅샷은_성공이든_실패든_그대로다() {
+        for (boolean weeklySuccess : new boolean[] {true, false}) {
+            LocalDate date = weeklySuccess ? TODAY : TODAY.minusDays(1);
+            DailyRun run = row(date, DailyRunStatus.COLLECT_FAILED);
+            snapshots.save(new TrendingSnapshot(run, false, 0, clock.instant()));
+            snapshots.save(new TrendingSnapshot(run, TrendingPeriod.WEEKLY, weeklySuccess, 0, clock.instant()));
+
+            assertThat(transitions.reopenFinished(run.getId(), clock.instant())).isTrue();
+
+            assertThat(snapshots.findByRun(run)).isEmpty();
+            assertThat(snapshots.findByRunAndPeriod(run, TrendingPeriod.WEEKLY))
+                    .hasValueSatisfying(s -> assertThat(s.isSuccess()).isEqualTo(weeklySuccess));
+        }
     }
 
     @Test

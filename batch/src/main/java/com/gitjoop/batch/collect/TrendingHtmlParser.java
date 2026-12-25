@@ -1,5 +1,6 @@
 package com.gitjoop.batch.collect;
 
+import com.gitjoop.core.trending.TrendingPeriod;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -14,14 +15,19 @@ public final class TrendingHtmlParser {
     private static final Pattern FULL_NAME = Pattern.compile("^/?([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$");
     private static final Pattern NUMBER = Pattern.compile("^[\\d,]+$");
     private static final Pattern TODAY_STARS = Pattern.compile("([\\d,]+)\\s+stars?\\s+today");
+    private static final Pattern WEEK_STARS = Pattern.compile("([\\d,]+)\\s+stars?\\s+this\\s+week");
 
     private TrendingHtmlParser() {}
 
-    public static List<TrendingItem> parse(String html) {
-        return parse(Jsoup.parse(html));
+    public static List<TrendingItem> parse(String html, TrendingPeriod period) {
+        return parse(Jsoup.parse(html), period);
     }
 
-    static List<TrendingItem> parse(Document document) {
+    static List<TrendingItem> parse(Document document, TrendingPeriod period) {
+        Pattern periodStars = switch (period) {
+            case DAILY -> TODAY_STARS;
+            case WEEKLY -> WEEK_STARS;
+        };
         List<TrendingItem> items = new ArrayList<>();
         int rank = 0;
         for (Element row : document.select("article.Box-row")) {
@@ -32,7 +38,7 @@ public final class TrendingHtmlParser {
                     textOrNull(row.selectFirst("p")),
                     textOrNull(row.selectFirst("[itemprop=programmingLanguage]")),
                     number(row.selectFirst("a[href$=/stargazers]")),
-                    todayStars(row.selectFirst("span.float-sm-right"))));
+                    periodStars(row.selectFirst("span.float-sm-right"), periodStars)));
         }
         return items;
     }
@@ -62,12 +68,12 @@ public final class TrendingHtmlParser {
         return toInt(text);
     }
 
-    private static @Nullable Integer todayStars(@Nullable Element element) {
+    private static @Nullable Integer periodStars(@Nullable Element element, Pattern pattern) {
         String text = textOrNull(element);
         if (text == null) {
             return null;
         }
-        Matcher m = TODAY_STARS.matcher(text);
+        Matcher m = pattern.matcher(text);
         return m.find() ? toInt(m.group(1)) : null;
     }
 

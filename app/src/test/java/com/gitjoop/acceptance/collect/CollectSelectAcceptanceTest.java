@@ -74,7 +74,7 @@ abstract class CollectSelectAcceptanceTest extends AcceptanceTest {
     protected int entryCount(long runId) {
         return jdbc.queryForObject("""
                 select count(*) from trending_entry e join trending_snapshot s on s.id = e.snapshot_id
-                where s.run_id = ? and s.success
+                where s.run_id = ? and s.period = 'DAILY' and s.success
                 """, Integer.class, runId);
     }
 

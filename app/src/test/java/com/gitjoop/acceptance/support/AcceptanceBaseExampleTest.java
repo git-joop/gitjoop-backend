@@ -88,7 +88,7 @@ class AcceptanceBaseExampleTest extends AcceptanceTest {
         assertThat(trending.calls()).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 select count(*) from trending_entry e join trending_snapshot s on s.id = e.snapshot_id
-                where s.run_id = ? and s.success
+                where s.run_id = ? and s.period = 'DAILY' and s.success
                 """, Integer.class, runId)).isEqualTo(TrendingFixtures.NORMAL_SIZE);
     }
 

@@ -56,7 +56,7 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         List<String> belowTop10 = jdbc.queryForList("""
                 select r.full_name from trending_entry e
                 join trending_snapshot s on s.id = e.snapshot_id join repository r on r.id = e.repo_id
-                where s.run_id = ? and e.rank > 10 order by e.rank
+                where s.run_id = ? and s.period = 'DAILY' and e.rank > 10 order by e.rank
                 """, String.class, day.runId());
         assertThat(belowTop10)
                 .hasSize(TrendingFixtures.NORMAL_SIZE - 10)
@@ -65,7 +65,7 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(jdbc.queryForObject("""
                 select count(*) from introduction i join trending_entry e on e.repo_id = i.repo_id
                 join trending_snapshot s on s.id = e.snapshot_id
-                where i.run_id = ? and s.run_id = ? and e.rank > 10
+                where i.run_id = ? and s.run_id = ? and s.period = 'DAILY' and e.rank > 10
                 """, Integer.class, day.runId(), day.runId()))
                 .isZero();
     }

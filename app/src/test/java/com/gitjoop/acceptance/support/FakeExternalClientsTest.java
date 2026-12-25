@@ -18,6 +18,7 @@ import com.gitjoop.mail.send.MailSendException;
 import com.gitjoop.mail.send.OutgoingMail;
 import java.net.URI;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -48,6 +49,22 @@ class FakeExternalClientsTest {
         client.reset();
         assertThat(client.calls()).isZero();
         assertThat(client.fetchDaily()).hasSize(25);
+    }
+
+    @Test
+    void 주간_Trending은_기본이_네트워크_오류이고_호출을_따로_센다() {
+        FakeTrendingClient client = new FakeTrendingClient();
+        LocalDate date = LocalDate.of(2026, 11, 25);
+
+        assertThatThrownBy(() -> client.fetchWeekly(date)).isInstanceOf(TrendingFetchException.class);
+        client.respondWeeklyWith(TrendingFixtures.items(12));
+        assertThat(client.fetchWeekly(date)).hasSize(12);
+        assertThat(client.weeklyCalls()).isEqualTo(2);
+        assertThat(client.calls()).isZero();
+
+        client.reset();
+        assertThat(client.weeklyCalls()).isZero();
+        assertThatThrownBy(() -> client.fetchWeekly(date)).isInstanceOf(TrendingFetchException.class);
     }
 
     @Test
