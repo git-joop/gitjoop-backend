@@ -6,7 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoLinkView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +18,7 @@ import java.util.List;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -121,7 +125,7 @@ class DayPageTest {
     }
 
     @Test
-    void 전체_소개는_순위_제목_이름_스타_쉬운_설명_이유_자세한_분석_순서다() throws Exception {
+    void 전체_소개는_순위_제목_이름_스타_쉬운_설명_이유_레포_상세_링크_순서다() throws Exception {
         RepoCardView card = samples.digestFull().newRepos().getFirst();
         Element article = item(render("full"), card).selectFirst("article");
         assertThat(article).isNotNull();
@@ -134,7 +138,7 @@ class DayPageTest {
                         "repo-meta",
                         "intro-easy",
                         "intro-reason",
-                        "intro-detail");
+                        "card__more");
         assertThat(article.select(".repo-meta > svg, .repo-meta__item > svg")).hasSize(1);
         assertThat(article.select(".repo-meta").text()).doesNotContain("·", "★");
         assertThat(article.select(".intro-easy h4").hasClass("visually-hidden")).isTrue();
@@ -170,6 +174,92 @@ class DayPageTest {
             assertThat(li.text().contains(SHORT_NOTE)).as(card.fullName()).isEqualTo(card.kind() == CardKind.SHORT);
         }
         assertThat(samples.digestSmall().newRepos()).anyMatch(c -> c.kind() == CardKind.SHORT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small", "empty-handed", "detail", "xss"})
+    void 자세한_분석_펼치기와_스크립트와_다른_날로_가는_링크가_없다(String scenario) throws Exception {
+        Document doc = render(scenario);
+        assertThat(doc.select("details, script")).isEmpty();
+        assertThat(doc.text()).doesNotContain("자세한 분석 펼치기", "자세한 분석 접기");
+        assertThat(doc.select("main a[href*=/archive/]")).isEmpty();
+    }
+
+    /** 링크가 {@code link}의 글자·주소 그대로 하나이고 항목의 마지막 요소다. {@code link}가 null이면 없다. */
+    static void assertMoreLink(Element li, String fullName, @Nullable RepoLinkView link) {
+        if (link == null) {
+            assertThat(li.select(".card__more")).as(fullName).isEmpty();
+            return;
+        }
+        assertThat(li.select("p.card__more > a")).as(fullName).singleElement().satisfies(a -> {
+            assertThat(a.text()).isEqualTo(link.label());
+            assertThat(a.attr("href")).isEqualTo(link.url());
+            assertThat(a.attr("aria-label")).isEqualTo(fullName + " " + link.label());
+            assertThat(a.parent().nextElementSibling()).isNull();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small", "empty-handed"})
+    void 레포마다_레포_상세_링크가_서버_값_그대로_끝에_하나_있고_없으면_그리지_않는다(String scenario) throws Exception {
+        Document doc = render(scenario);
+        DigestView digest = samples.digest(scenario);
+        for (RepoCardView card : digest.newRepos()) {
+            assertThat(card.repoLink()).as(card.fullName()).isNotNull();
+            assertMoreLink(item(doc, card), card.fullName(), card.repoLink());
+        }
+        for (StayLineView line : digest.stayRepos()) {
+            assertMoreLink(doc.getElementById(line.anchorId()), line.fullName(), line.repoLink());
+        }
+        assertThat(samples.digestSmall().stayRepos()).anyMatch(l -> l.repoLink() == null);
+        assertThat(render("detail").select("li.rank-item--full")).hasSize(3);
+        assertThat(render("detail").select(".card__more"))
+                .as("카드의 repoLink가 null")
+                .isEmpty();
+    }
+
+    @Test
+    void 짧은_소개의_링크는_안내_문장_바로_아래다() throws Exception {
+        Document doc = render("small");
+        List<RepoCardView> shorts = samples.digestSmall().newRepos().stream()
+                .filter(c -> c.kind() == CardKind.SHORT)
+                .toList();
+        assertThat(shorts)
+                .isNotEmpty()
+                .allSatisfy(c -> assertThat(item(doc, c)
+                                .selectFirst(".card__more")
+                                .previousElementSibling()
+                                .text())
+                        .isEqualTo(SHORT_NOTE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"full", "small", "empty-handed"})
+    void 계속_있는_레포는_값_줄_아래에_제목이_있고_없으면_빈_요소가_없다(String scenario) throws Exception {
+        Document doc = render(scenario);
+        for (StayLineView line : samples.digest(scenario).stayRepos()) {
+            Element li = doc.getElementById(line.anchorId());
+            assertThat(li).as(line.fullName()).isNotNull();
+            assertThat(li.select(".stay-row__title").eachText())
+                    .containsExactlyElementsOf(line.title() == null ? List.of() : List.of(line.title()));
+            assertThat(li.select("> p")).allSatisfy(p -> assertThat(p.text()).isNotBlank());
+            if (line.title() != null) {
+                assertThat(li.select(".stay-row__meta + .stay-row__title")).hasSize(1);
+                assertThat(li.select(".stay-row__title a")).isEmpty();
+            }
+        }
+        assertThat(samples.digestFull().stayRepos()).anyMatch(l -> l.title() == null);
+    }
+
+    @Test
+    void 레포_상세_링크는_누르는_높이가_2_75rem이고_계속_있는_레포의_제목과_링크는_한_줄씩_차지한다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.rule(css, ".card__more a"))
+                .contains("display: inline-flex;", "min-height: 2.75rem;", "font-weight: 700;")
+                .doesNotContain("color", "text-decoration", "outline");
+        assertThat(RenderedCss.declaration(css, ".card__more", "margin")).isEqualTo("var(--space-4) 0 0");
+        assertThat(RenderedCss.rule(css, ".stay-row__title,\n.rank-item--stay .card__more"))
+                .contains("flex: 0 0 100%;");
     }
 
     @Test

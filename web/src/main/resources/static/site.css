@@ -280,8 +280,26 @@
     text-decoration: underline;
 }
 
+.card__more {
+    margin: var(--space-4) 0 0;
+}
+
+.card__more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 700;
+}
+
 .stay-row__meta {
     color: var(--text-muted);
+}
+
+.stay-row__title,
+.rank-item--stay .card__more {
+    flex: 0 0 100%;
+    min-width: 0;
+    margin: 0;
 }
 
 .tag {

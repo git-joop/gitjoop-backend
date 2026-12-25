@@ -2,6 +2,7 @@ package com.gitjoop.acceptance.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.core.run.DailyRunStatus;
 import java.time.LocalDate;
@@ -140,22 +141,28 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
                         "https://github.com/" + repoOf(2),
                         ">오늘 +980</span>",
                         ">총 9,800</span>",
-                        // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 자세한 분석(접힘)
+                        // 웹 전용 (planning/02 §4.2): 쉬운 설명, 근거 문구, 레포 상세 링크(DEC-50)
                         "쉽게 설명하면",
                         repoOf(2) + " 쉬운 설명 " + DAY_3,
                         "왜 주목받나요?",
                         repoOf(2) + " 주목받는 이유 " + DAY_3,
                         "근거: README 업데이트, CHANGELOG 업데이트",
-                        "<details",
-                        "자세한 분석 펼치기",
-                        "자세한 분석 접기",
-                        repoOf(2) + " 자세한 분석 " + DAY_3);
-        // 쉬운 설명이 있으면 한 줄 소개는 없고, 레포 상세로 가는 링크는 없다 (DEC-43)
+                        "href=\"" + detailLink(2, DAY_3) + "\"",
+                        ">자세한 분석 보기</a>");
+        // 쉬운 설명이 있으면 한 줄 소개는 없고, 자세한 분석은 레포 상세에만 있다 (DEC-50)
         assertThat(card)
                 .doesNotContain(
-                        "<details class=\"intro-detail\" open",
-                        repoOf(2) + " 한 줄 소개 " + DAY_3,
-                        "href=\"/repos/" + repoOf(2) + "\"");
+                        repoOf(2) + " 한 줄 소개 " + DAY_3, "<details", "자세한 분석 펼치기", repoOf(2) + " 자세한 분석 " + DAY_3);
+        assertThat(page.html()).doesNotContain("<details", "<script");
+
+        assertThat(open("/repos/" + repoOf(2)).main())
+                .contains("<details", "자세한 분석 펼치기", "자세한 분석 접기", repoOf(2) + " 자세한 분석 " + DAY_3)
+                .doesNotContain("<details class=\"intro-detail\" open");
+    }
+
+    /** 그날 기준 가장 최근 전체 소개가 {@code date}인 레포의 레포 상세 링크 (02-architecture.md §6.3). */
+    private static String detailLink(int rank, LocalDate date) {
+        return MailLinks.BASE_URL + "/repos/" + repoOf(rank) + "?date=" + date + "#" + anchorOf(rank) + ":detail";
     }
 
     @Test
@@ -172,7 +179,8 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
                         "href=\"https://github.com/" + repoOf(4) + "\"",
                         ">오늘 +960</span>",
                         ">총 9,600</span>",
-                        "오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.");
+                        "오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.",
+                        "href=\"" + detailLink(4, DAY_1) + "\"");
         assertThat(page.blockText(anchorOf(4), anchorOf(5))).contains("4위");
         assertThat(line).doesNotContain("쉽게 설명하면", "왜 주목받나요?", "<details");
     }

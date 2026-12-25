@@ -41,7 +41,8 @@ import org.springframework.web.bind.annotation.RequestParam;
  *
  * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
  * 새 형식·이전 줄글·없음 카드, FE-007), home {@code returned}·{@code no-reason}·{@code no-values}(FE-038), repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
- * 없음)·{@code topics-only}(토픽만, FE-026)·{@code no-body}(이유도 자세한 분석도 없음)·{@code no-similar}·{@code description-only}(FE-036).
+ * 없음)·{@code topics-only}(토픽만, FE-026)·{@code no-body}(이유도 자세한 분석도 없음)·{@code no-similar}·{@code description-only}(FE-036)·{@code new-detail}(새 형식 자세한 분석)·{@code xss-detail}·{@code digest-full}·{@code
+ * digest-small}(그날 첫 카드가 가장 최근 소개, FE-046).
  */
 @Controller
 class ArchivePageProbeController {
@@ -178,6 +179,12 @@ class ArchivePageProbeController {
         return switch (scenario) {
             case "prose-detail" -> proseDetailRepo(base);
             case "no-meta" -> withHead(base, withoutInfo(base.info()), null, null, List.of());
+            case "new-detail" -> withLatestCard(base, detailCard());
+            case "xss-detail" -> withLatestCard(base, xssCard());
+            case "digest-full" ->
+                withLatestCard(base, samples.digestFull().newRepos().getFirst());
+            case "digest-small" ->
+                withLatestCard(base, samples.digestSmall().newRepos().getFirst());
             case "no-body" ->
                 withLatest(base, new LatestIntroView(noDetailCard(), "안내", "/archive/2026-11-25#no--detail"));
             case "no-similar" -> withoutSimilar(base);
@@ -189,8 +196,12 @@ class ArchivePageProbeController {
 
     /** FE-026: 가장 최근 자세한 분석 카드가 줄글({@code detailView == null}, {@code detail}만 있음)인 W10. */
     static RepoPageView proseDetailRepo(RepoPageView base) {
+        return withLatestCard(base, proseCard());
+    }
+
+    private static RepoPageView withLatestCard(RepoPageView base, RepoCardView card) {
         LatestIntroView l = Objects.requireNonNull(base.latest());
-        return withLatest(base, new LatestIntroView(proseCard(), l.dayNote(), l.dayUrl()));
+        return withLatest(base, new LatestIntroView(card, l.dayNote(), l.dayUrl()));
     }
 
     static RepoPageView withHead(
