@@ -65,7 +65,7 @@ public class AdminRepoQuery {
 
     @Transactional(readOnly = true)
     public AdminRepoListView repoList(@Nullable String query) {
-        String part = query == null ? "" : query.strip();
+        String part = query == null ? "" : query.replace("\0", "").strip();
         List<ArchivedRepoRow> rows = introductions.findArchivedRows(part, Limit.of(REPO_LIST_LIMIT));
         List<Long> ids = rows.stream().map(ArchivedRepoRow::repoId).toList();
         Map<Long, RepoDescription> current = ids.isEmpty()

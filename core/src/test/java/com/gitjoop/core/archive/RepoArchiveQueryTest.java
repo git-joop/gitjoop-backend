@@ -290,6 +290,32 @@ class RepoArchiveQueryTest {
     }
 
     @Test
+    void 검색어의_NUL은_지우고_찾는다() {
+        for (int i = 0; i < 16; i++) {
+            intro("photo/p" + i, day(1), i + 1);
+            describe("photo/p" + i, DescriptionCategory.MEDIA, "사진 도구");
+        }
+        intro("text/ninja", day(2), 1);
+        flush();
+
+        assertThat(search("\0")).isEqualTo(view(null, null, null, null, null));
+        assertThat(search(" \0 ")).isEqualTo(view(null, null, null, null, null));
+
+        RepoArchiveView withNul = search("사\0진");
+        assertThat(withNul).isEqualTo(search("사진"));
+        assertThat(withNul.countLabel()).isEqualTo("레포 16개");
+        assertThat(withNul.query()).isEqualTo("사진");
+        assertThat(withNul.pager()).isNotNull();
+        assertThat(withNul.toString()).doesNotContain("\0", "%00");
+    }
+
+    @Test
+    void 검색어의_NUL은_공백_지우기와_50자_자르기보다_먼저_지운다() {
+        assertThat(search("\0 사진 \0").query()).isEqualTo("사진");
+        assertThat(search("\0".repeat(50) + "가".repeat(51)).query()).isEqualTo("가".repeat(50));
+    }
+
+    @Test
     void 아카이브가_비면_빈_모델이다() {
         RepoArchiveView view = view(null, null, null, null, null);
 

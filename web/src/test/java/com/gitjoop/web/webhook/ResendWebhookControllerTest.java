@@ -68,7 +68,7 @@ class ResendWebhookControllerTest {
                         .content(BODY))
                 .andExpect(status().isUnauthorized());
 
-        verify(verifier).verify(null, null, null, BODY);
+        verify(verifier, never()).verify(any(), any(), any(), any());
         verify(bounces, never()).handle(anyString(), anyString());
     }
 
