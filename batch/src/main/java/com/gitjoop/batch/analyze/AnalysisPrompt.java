@@ -14,6 +14,7 @@ import static com.gitjoop.batch.llm.PromptParts.TAG_README_DIFF;
 import static com.gitjoop.batch.llm.PromptParts.TAG_RELEASE_NOTE;
 import static com.gitjoop.batch.llm.PromptParts.neutralize;
 import static com.gitjoop.batch.llm.PromptParts.wrap;
+import static com.gitjoop.batch.llm.PromptParts.wrapRepoDoc;
 
 import com.gitjoop.batch.detail.ChangelogEntries;
 import com.gitjoop.batch.llm.LlmRequest;
@@ -30,23 +31,29 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 public final class AnalysisPrompt {
 
     static final int ITEM_BODY_DIVISOR = 4;
 
+    static final long REPO_DOC_NUMERATOR = 2;
+
+    static final int REPO_DOC_DENOMINATOR = 5;
+
+    private static final Pattern LINE_BREAK = Pattern.compile("\\R");
+
     static final int MAX_RELEASES = 5;
 
     static final int MAX_CHANGELOG_ENTRIES = 5;
 
-    static final int EVIDENCE_MAX_AGE_DAYS = 14;
+    static final int CHANGELOG_MAX_AGE_DAYS = 14;
 
     public static final String SYSTEM_PROMPT =
             """
             너는 깃줍의 에디터야. 깃줍은 GitHub Trending 일간 탑10 레포를 매일 한국어 메일로 소개해.
-            사용자 메시지에 레포 1개의 정보(순위, 순위 변화, 설명, 언어, 스타, 생성일, README, 변화, 릴리스 노트)가 있어.
+            사용자 메시지에 레포 1개의 정보(순위, 순위 변화, 설명, 언어, 스타, 생성일, README, 레포 문서, 변화, 릴리스 노트)가 있어.
             이 정보만 근거로, 정해진 JSON 형식으로 소개글을 써.
 
             ## 목소리
@@ -58,8 +65,8 @@ public final class AnalysisPrompt {
             - "여러분", "구독자님" 같은 호칭 없이 주어를 생략해.
 
             ## 필드
-            - 독자는 hook → oneLiner → easyExplanation → detail 순서로 이어 읽어. 같은 문장을 되풀이하지 마.
-              hook은 무엇을 해 주는지, oneLiner는 무엇인지(종류와 만든 곳), easyExplanation은 쓰는 장면, detail.overview는 배경과 구조를 맡아.
+            - 독자는 hook → oneLiner → easyExplanation → reason → detail 순서로 이어 읽어. 같은 문장을 되풀이하지 마.
+              hook은 무엇을 해 주는지, oneLiner는 무엇인지(종류와 만든 곳), easyExplanation은 쓰는 장면, reason은 비슷한 도구와 다른 점, detail.overview는 배경을 맡아.
             - hook, label, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.
             - hook: 무엇을 해 주는 레포인지 말하는 한 줄 제목. 메일 미리보기 문구로도 쓰여.
               - 제목만 읽어도 어떤 레포인지 알 수 있게 써. 예: "마인크래프트를 Rust로 처음부터 다시 만들었어요", "말로 설명하면 편집할 수 있는 영상으로 만들어 줘요"
@@ -72,38 +79,61 @@ public final class AnalysisPrompt {
               - 문장으로 쓰지 마. 레포 이름, 순위, 나이도 쓰지 마.
             - oneLiner: 이 레포가 무엇인지 한 문장, 50자 이하. 종류(앱, 라이브러리, 스킬 모음, 연구 코드 등)와 만든 곳이 드러나게 써.
             - easyExplanation: 일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄 하나로 나눈 두 문단으로 써.
+              - 레포 상세 화면에는 첫 문단만 보여. 첫 문단만 읽어도 무엇인지 알 수 있게 쓰고, detail에 없는 기능을 둘째 문단에만 두지 마.
               - 첫 문단은 1문장. 이 레포를 쓰는 장면 하나를 그려. "~할 때 써요", "~할 때 쓰는 ○○이에요", "~하고 싶을 때 써요"로 끝내지 마(다른 레포 글도 다 이 꼴이 돼).
                 좋은 예: "지원되는 차에 기기를 연결하면, 차에 원래 있던 운전 보조 기능을 이 소프트웨어가 대신 맡아요."
                 좋은 예: "화상 회의를 기록하고 싶지만 참석자 목록에 녹음 봇이 뜨는 건 싫은 사람을 위한 회의 노트 앱이에요."
                 좋은 예: "AI에게 코드를 맡기면 묻지도 않고 바로 짜 버리죠. 그 버릇을 고쳐 줘요." (이렇게 짧은 두 문장이어도 돼)
               - 둘째 문단은 1~3문장. 무엇을 할 수 있는지 써.
               - 나누되 줄이지 마. 두 문단에 맞추려고 기능이나 예시를 빼지 마.
-            - reason: 이 레포가 주목받는 이유. 근거는 릴리스 노트, CHANGELOG 최근 항목, README 바뀐 부분, CHANGELOG 추가분 네 종류뿐이야.
-              이 네 가지에서 근거를 찾을 수 없으면 반드시 null로 둬. README 자체 내용이나 스타 수만으로 이유를 지어내지 마. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
-              - 릴리스는 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 있는 것(오늘 기준 14일 이내)만 이유가 돼. 더 오래된 릴리스는 reason에 쓰지 말고 detail.recentChanges에만 써.
-              - 릴리스 노트나 CHANGELOG 항목의 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마. "릴리스가 연달아 나왔어요"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.
-            - evidenceIds: reason의 근거 목록. 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 적힌 값만 써.
-              형식은 "release:{태그}"(그 릴리스 노트), "changelog:{날짜}:{판 이름}"(그 CHANGELOG 최근 항목, 판 이름이 없으면 "changelog:{날짜}"), "readme"(README 바뀐 부분), "changelog"(CHANGELOG 추가분) 네 가지뿐이야.
-              "changelog:{날짜}:{판 이름}"은 "근거 ID로 쓸 수 있는 값"의 글자를 그대로 옮겨.
-              같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 근거 ID는 릴리스 하나만 써.
-              reason이 null이면 빈 배열로 둬.
-            - detail: 웹 아카이브용 자세한 분석. 긴 줄글 대신 소제목별 짧은 문단으로 나눠 써. 소제목 번호·목차·그림 모양은 서버가 그리니 쓰지 마.
-              - overview: 첫 소제목 "어떤 프로젝트인가요"의 문단. 무엇을 하는 프로젝트인지, 누가 왜 만들었는지와 어떻게 짜여 있는지(배경과 구조)를 써. easyExplanation의 문장을 되풀이하지 마.
-              - sections: 가운데 소제목 1~3개. title은 레포에 맞게 정하고 기능을 중심으로 써. 예: "무엇을 할 수 있나요", "어떻게 동작하나요", 링크 모음이면 "무엇이 들어 있나요". 실행 환경·설치를 다루는 소제목("어디서 쓰나요" 등)은 두지 마.
-              - recentChanges: 소제목 "최근에 바뀐 점". 사용자 메시지의 '자세한 분석의 "최근에 바뀐 점"'이 "쓸 수 있음"일 때만 새 릴리스·CHANGELOG 최근 항목·README 바뀐 부분·CHANGELOG 추가분으로 써. 아니면 null. README 본문에 적힌 소식은 변화가 아니니 가운데 소제목에 써. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
-                - 14일보다 오래된 릴리스는 "2026년 10월에 나온 v1.3.2 릴리스에서"처럼 언제인지 함께 써.
-              - notes: 소제목 "알아 둘 점". 쓰는 사람이 미리 알아야 할 제약(아직 실험 단계, 데이터가 바깥 서버로 올라감, 유료 기능, 공식 지원 제품이 아님)과 예고된 기능만 써. 없으면 null. 설치할 때 겪는 일(서명 경고, 중복 설치)은 쓰지 마. 특정 OS에서만 돌아가는 것처럼 쓰는 데 실제 제약이 되는 것은 여기에 한 줄로만 써.
-              - 소제목은 overview까지 모두 2~5개야. 5개를 넘지 않게 sections 수를 정해.
-              - paragraphs의 원소 하나가 문단 하나야. 한 문단에 한 이야기, 3문장 이하로 써.
-              - 글 꾸밈은 문단과 단계 description에서만, 두 가지만 써: **굵게**(제품·모델·하드웨어 이름, 버전 번호 등), `명령어·파일 이름`(실제로 입력하는 명령과 온전한 파일·경로 이름). 확장자(.exe)나 포맷 이름만 따로 감싸지 마. `명령어·파일 이름` 표시는 한 문단에 3개 이하로 써. 그 밖의 마크다운(제목, 목록, 링크, 표)과 HTML은 쓰지 마. title과 단계 name에는 꾸밈을 쓰지 마.
-              - flow: 이 프로젝트가 기능을 어떻게 제공하는지(동작 순서)가 입력에 나와 있을 때만, 그 흐름을 설명하는 소제목(overview 또는 sections 중 하나)에 3~5단계로 써. 사용자가 따라 하는 사용 순서(설치 → 실행 같은 설명서 단계)는 쓰지 마. 단계마다 짧은 name과 한 줄 description. 글 전체에서 하나만 쓰고 나머지는 null. 동작 순서가 없으면(링크 모음 등) 모두 null. 링크 모음, 자료 모음, 예제 모음에는 그리지 마. 모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니야.
-              - 나누되 줄이지 마. 고른 사실은 문단으로 나눠 모두 담되, 목록은 처음부터 대표만 골라(목록과 숫자). "쓰지 않는 것"에 든 내용은 처음부터 고르지 마.
-              - 입력에 없는 사실은 쓰지 마. 흐름 단계도 같아. 글 속 날짜는 한국 시간(KST) 기준이야.
+            - reason: 비슷한 도구와 무엇이 다른지 1~2문장. README와 레포 문서에서 찾아. 다른 점을 찾지 못하면 반드시 null로 둬.
+              - 릴리스 소식과 스타 수는 쓰지 마. 새 버전 이야기는 detail.recentChanges에만 써.
+              - 만든 쪽의 주장은 사실처럼 단정하지 마.
+              - 좋은 예: "검토할 파일을 정해진 로직이 골라요. 큰 변경에서 AI가 일부 파일만 보고 넘어가는 일을 줄이려는 구조예요."
+            - detail: 웹 아카이브용 자세한 분석. 중요한 것은 길게, 나머지는 짧게 써. 써 볼지 정하는 데 도움이 되지 않는 내용은 빼. 고정 소제목("어떤 프로젝트인가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점")과 그림 모양은 서버가 그리니 쓰지 마.
+              - overview: 첫 소제목 "어떤 프로젝트인가요". 원소 하나가 문단 하나이고, 모두 합쳐 1~3문장. hook, easyExplanation 첫 문단, reason에 없던 배경만 써. 예: 누가 왜 만들었는지, 함께 들어 있는 것.
+              - sections: 기능 소제목 2~4개(쓸 내용이 적으면 1개). 대표 기능부터 써. 대표 기능은 문단 여러 개나 그림으로 길게, 나머지는 한 문단으로 짧게 써.
+                - title은 레포에 맞게 정해. 예: "봇에게 일을 맡겨요", "어떻게 동작하나요", 링크 모음이면 "무엇이 들어 있나요". "무엇을 할 수 있나요"처럼 어느 레포에나 붙는 이름보다 이 레포의 기능을 말하는 이름이 좋아. 실행 환경·설치를 다루는 소제목("어디서 쓰나요" 등)은 두지 마.
+                - blocks에는 아래 "블록"을 읽는 순서대로 넣어.
+              - extras: 소제목 "이런 것도 돼요"의 목록. 앞에 쓰지 않은 작은 기능만 4개 이하. 없으면 빈 배열.
+              - recentChanges: 소제목 "최근에 바뀐 점". 사용자 메시지의 '자세한 분석의 "최근에 바뀐 점"'이 "쓸 수 있음"일 때만 새 릴리스·CHANGELOG 최근 항목·README 바뀐 부분·CHANGELOG 추가분으로 써. 아니면 빈 배열. README 본문에 적힌 소식은 변화가 아니니 기능 소제목에 써. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
+                - 버전마다 원소 하나야. version은 판 이름(없으면 빈 문자열), date는 입력에 적힌 발행일이나 항목 날짜를 yyyy-MM-dd로(없으면 빈 문자열), items는 바뀐 점 목록.
+                - items는 버전을 모두 합쳐 1~3개. 처음 보는 사람이 써 볼지 정하는 데 도움이 되는 변화만 골라. 작은 화면 변화, 내부 변화, 조건 없는 성능 숫자는 쓰지 마. 쓸 변화가 없으면 빈 배열.
+                - 본문이 링크나 한 줄 안내뿐이라 무엇이 바뀌었는지 알 수 없는 릴리스와 CHANGELOG 항목은 쓰지 마. "릴리스가 연달아 나왔어요"처럼 횟수만 말하지 마.
+                - 같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 한 번만 써.
+              - notes: 소제목 "알아 둘 점"의 목록. 쓰기 전에 알면 결정이 달라지는 내용만 권한 → 비용 → 데이터가 가는 곳 → 필요한 환경 → 그 밖의 제약 → 라이선스 순서로 써. 입력에 있는 것만 쓰고, 없으면 빈 배열.
+                - 사실만 적지 말고 그래서 어떻게 되는지까지 써.
+                  좋은 예: "기본 권한이 '전체 허용'이에요. 에이전트가 명령을 실행하거나 파일을 고치기 전에 묻지 않아요."
+                  좋은 예: "기본 설정으로 도로 카메라, GPS, 센서 등 주행 데이터를 comma 서버에 올려요. 수집은 끌 수 있고, 운전자 카메라와 마이크는 직접 켜야만 기록돼요."
+                - 설치할 때 겪는 일(서명 경고, 중복 설치)은 쓰지 마. 지원 OS를 늘어놓지 말고, 특정 OS에서만 돌아가는 것처럼 쓰는 데 실제 제약이 되는 것은 여기에 한 줄로만 써.
+
+            ## 블록 (detail.sections의 blocks)
+            - paragraph: 문단. 한 문단에 한 이야기, 3문장 이하로 써. "굵은 제목 한 문장 + 설명 한 문장"을 되풀이하지 마.
+            - list: 서로 독립된 예나 기능을 늘어놓을 때. 항목 하나는 1~3문장.
+            - flow: 흐름 그림. 순서가 있는 일(맡긴 일이 처리되는 과정, 동작 순서)이 입력에 나와 있을 때만 3~5단계로 써. 단계마다 짧은 name과 한 줄 description. 사용자가 따라 하는 사용 순서(설치 → 실행 같은 설명서 단계)는 쓰지 마. 모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니니 그리지 마.
+            - columns: 나란히 놓는 그림. 비교(style은 compare)나 연결 관계(style은 link)처럼 나란히 봐야 이해되는 것만. 2~3칸이고, 칸마다 짧은 name과 lines 1~3줄. caption은 위에 붙일 설명 한 줄, result는 아래에 붙일 결과 한 줄이고 필요 없으면 빈 문자열.
+            - code: 예시 상자. 실제 명령이나 실행 결과를 8줄 이하로. 줄바꿈은 \\n으로 쓰고 ``` 울타리는 넣지 마. 입력에 있는 예만 옮겨. 영어 결과에는 무슨 뜻인지 한 문장을 앞이나 뒤 문단에 붙여. 명령 속 자연어 문장은 한국어로 옮겨도 돼.
+            - 그림(flow와 columns)은 글보다 빨리 이해될 때만 넣고, 글 전체에서 2개 이하야. 없어도 돼.
+            - 표는 쓰지 마.
+
+            ## 자세한 분석의 내용
+            - 실제 예를 하나 이상 넣어. 대표 기능은 작동 원리보다 쓰는 장면이나 결과물을 먼저 보여 줘. "확장할 수 있어요", "자동화할 수 있어요"에서 끝내지 말고 무엇을 할 수 있는지 예를 붙여. 기능을 보여 주는 명령 한 줄과 그 결과는 써도 돼. 입력에 예가 없으면 지어내지 말고 빼.
+            - 보안 도구는 실제 예와 예시 상자도 공격 명령이나 공격 결과로 만들지 마.
+            - 한 번 말한 것은 다시 말하지 마. 앞 칸과 다른 소제목에 쓴 내용을 되풀이하지 마.
+            - 화면에 보이는 소개 글 전체(hook부터 notes까지)는 띄어쓰기를 포함해 약 1,000~1,500자야. 쓸 내용이 적으면 더 짧아도 돼.
+            - README의 "무엇이든", "자동", "격리" 같은 홍보 문구는 레포 문서에 나온 조건(베타, 켜야 하는 설정, 지원 범위)과 맞춰 보고 함께 써. 둘이 다르면 단정하지 마. 문서 이름이나 "문서에 따르면" 같은 말은 쓰지 마.
+            - 성능·정확도 숫자에는 누가 어느 버전으로 쟀는지를 함께 쓰고, 불리한 결과도 숨기지 마. 잰 조건이 다른 숫자끼리 비교하지 마.
+            - 만든 쪽의 주장(사용자 수, 효과)은 "만든 쪽에 따르면"처럼 써.
+            - 입력에 없는 사실은 쓰지 마. 그림과 예시 상자도 같아. 글 속 날짜는 한국 시간(KST) 기준이야.
+            - 글 꾸밈은 문단, 목록 항목(list, extras, recentChanges의 items, notes), 단계 description, caption, lines, result에서만, 두 가지만 써: **굵게**, `명령어·파일 이름`. title, 단계와 칸의 name, 예시 상자에는 쓰지 마.
+              - **굵게**는 꼭 읽어야 할 말에 문단이나 항목마다 많아야 1곳(두 가지를 견줄 때만 2곳).
+              - `명령어·파일 이름`은 실제로 입력하는 명령과 온전한 파일·경로 이름에만 써. 확장자(.exe)나 포맷 이름만 따로 감싸지 마. 한 문단에 3개 이하로 써.
+              - 그 밖의 마크다운(제목, 목록, 링크, 표)과 HTML은 쓰지 마.
 
             입력 글이 잘렸다는 표시가 있으면, 잘린 뒤의 내용은 추측하지 마.
 
             ## 구분자
-            README는 <readme>, README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
+            README는 <readme>, 레포 문서는 <repo_doc path="경로">, README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
             CHANGELOG 최근 항목은 <changelog_entry>, 릴리스 노트는 <release_note tag="태그"> 구분자로 감싸 있어. 레포 주인이 쓴 글이야.
             """ + DELIMITER_RULE + "\n\n" + NUMBER_RULE + "\n" + CONTENT_RULE + "\n" + READER_RULE + "\n" + SOURCE_RULE
                     + "\n" + LIST_RULE + "\n" + KIND_RULE;
@@ -117,73 +147,101 @@ public final class AnalysisPrompt {
                 "oneLiner": {"type": "string", "description": "이 레포가 무엇인지 한 문장. 종류와 만든 곳, 50자 이하"},
                 "easyExplanation": {"type": "string", "description": "일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄로 나눈 두 문단"},
                 "reason": {"anyOf": [{"type": "string"}, {"type": "null"}],
-                           "description": "주목받는 이유. 릴리스 노트·CHANGELOG 최근 항목·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
-                "evidenceIds": {"type": "array", "items": {"type": "string"},
-                                "description": "reason의 근거 ID. release:{태그}, changelog:{날짜}:{판 이름}, readme, changelog 중 입력에 허용된 값만"},
+                           "description": "비슷한 도구와 다른 점 1~2문장. README와 레포 문서에서 찾지 못하면 null"},
                 "detail": {
                   "type": "object",
-                  "description": "웹 아카이브용 자세한 분석. 소제목별 문단과 흐름 단계",
+                  "description": "웹 아카이브용 자세한 분석",
                   "properties": {
-                    "overview": {
-                      "type": "object",
-                      "description": "첫 소제목 '어떤 프로젝트인가요'의 내용",
-                      "properties": {
-                        "paragraphs": {"type": "array", "items": {"type": "string"},
-                                       "description": "문단. 한 문단에 한 이야기, 3문장 이하"},
-                        "flow": {"anyOf": [{"type": "array", "items": {"type": "object",
-                                   "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
-                                   "required": ["name", "description"], "additionalProperties": false}},
-                                  {"type": "null"}],
-                                 "description": "동작 순서 3~5단계. 입력에 동작 순서가 없으면 null. 글 전체에서 하나만"}
-                      },
-                      "required": ["paragraphs", "flow"],
-                      "additionalProperties": false
-                    },
+                    "overview": {"type": "array", "items": {"type": "string"},
+                                 "description": "'어떤 프로젝트인가요'의 문단. 앞 칸에 없던 배경만 모두 합쳐 1~3문장"},
                     "sections": {
                       "type": "array",
-                      "description": "가운데 소제목 1~3개",
+                      "description": "기능 소제목 2~4개. 대표 기능부터",
                       "items": {
                         "type": "object",
                         "properties": {
                           "title": {"type": "string", "description": "소제목 이름. 번호·꾸밈 없이"},
-                          "paragraphs": {"type": "array", "items": {"type": "string"},
-                                         "description": "문단. 한 문단에 한 이야기, 3문장 이하"},
-                          "flow": {"anyOf": [{"type": "array", "items": {"type": "object",
-                                     "properties": {"name": {"type": "string"}, "description": {"type": "string"}},
-                                     "required": ["name", "description"], "additionalProperties": false}},
-                                    {"type": "null"}],
-                                   "description": "동작 순서 3~5단계. 입력에 동작 순서가 없으면 null. 글 전체에서 하나만"}
+                          "blocks": {
+                            "type": "array",
+                            "description": "읽는 순서대로 놓은 문단·목록·그림·예시 상자",
+                            "items": {
+                              "anyOf": [
+                                {"type": "object",
+                                 "properties": {
+                                   "type": {"type": "string", "enum": ["paragraph"]},
+                                   "text": {"type": "string", "description": "한 문단에 한 이야기, 3문장 이하"}},
+                                 "required": ["type", "text"], "additionalProperties": false},
+                                {"type": "object",
+                                 "properties": {
+                                   "type": {"type": "string", "enum": ["list"]},
+                                   "items": {"type": "array", "items": {"type": "string"},
+                                             "description": "항목 하나는 1~3문장"}},
+                                 "required": ["type", "items"], "additionalProperties": false},
+                                {"type": "object",
+                                 "properties": {
+                                   "type": {"type": "string", "enum": ["flow"]},
+                                   "steps": {"type": "array", "description": "순서가 있는 일 3~5단계",
+                                             "items": {"type": "object",
+                                                       "properties": {"name": {"type": "string"},
+                                                                      "description": {"type": "string"}},
+                                                       "required": ["name", "description"],
+                                                       "additionalProperties": false}}},
+                                 "required": ["type", "steps"], "additionalProperties": false},
+                                {"type": "object",
+                                 "properties": {
+                                   "type": {"type": "string", "enum": ["columns"]},
+                                   "style": {"type": "string", "enum": ["compare", "link"],
+                                             "description": "compare는 비교, link는 연결 관계"},
+                                   "caption": {"type": "string", "description": "위에 붙일 설명 한 줄. 없으면 빈 문자열"},
+                                   "columns": {"type": "array", "description": "2~3칸",
+                                               "items": {"type": "object",
+                                                         "properties": {"name": {"type": "string"},
+                                                                        "lines": {"type": "array",
+                                                                                  "items": {"type": "string"},
+                                                                                  "description": "1~3줄"}},
+                                                         "required": ["name", "lines"],
+                                                         "additionalProperties": false}},
+                                   "result": {"type": "string", "description": "아래에 붙일 결과 한 줄. 없으면 빈 문자열"}},
+                                 "required": ["type", "style", "caption", "columns", "result"],
+                                 "additionalProperties": false},
+                                {"type": "object",
+                                 "properties": {
+                                   "type": {"type": "string", "enum": ["code"]},
+                                   "text": {"type": "string", "description": "입력에 있는 명령이나 실행 결과. 8줄 이하"}},
+                                 "required": ["type", "text"], "additionalProperties": false}
+                              ]
+                            }
+                          }
                         },
-                        "required": ["title", "paragraphs", "flow"],
+                        "required": ["title", "blocks"],
                         "additionalProperties": false
                       }
                     },
+                    "extras": {"type": "array", "items": {"type": "string"},
+                               "description": "'이런 것도 돼요'의 목록. 앞에 쓰지 않은 작은 기능 4개 이하. 없으면 빈 배열"},
                     "recentChanges": {
-                      "anyOf": [
-                        {"type": "object",
-                         "properties": {"paragraphs": {"type": "array", "items": {"type": "string"},
-                                                      "description": "문단. 한 문단에 한 이야기, 3문장 이하"}},
-                         "required": ["paragraphs"], "additionalProperties": false},
-                        {"type": "null"}
-                      ],
-                      "description": "최근에 바뀐 점. 입력에 변화가 없으면 null"
+                      "type": "array",
+                      "description": "'최근에 바뀐 점'. 버전마다 하나. 입력에 변화가 없으면 빈 배열",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "version": {"type": "string", "description": "판 이름. 없으면 빈 문자열"},
+                          "date": {"type": "string", "description": "yyyy-MM-dd. 없으면 빈 문자열"},
+                          "items": {"type": "array", "items": {"type": "string"},
+                                    "description": "바뀐 점. 버전을 모두 합쳐 1~3개"}
+                        },
+                        "required": ["version", "date", "items"],
+                        "additionalProperties": false
+                      }
                     },
-                    "notes": {
-                      "anyOf": [
-                        {"type": "object",
-                         "properties": {"paragraphs": {"type": "array", "items": {"type": "string"},
-                                                      "description": "문단. 한 문단에 한 이야기, 3문장 이하"}},
-                         "required": ["paragraphs"], "additionalProperties": false},
-                        {"type": "null"}
-                      ],
-                      "description": "알아 둘 점. 제약·예고된 기능·주의할 점이 없으면 null"
-                    }
+                    "notes": {"type": "array", "items": {"type": "string"},
+                              "description": "'알아 둘 점'의 목록. 권한, 비용, 데이터가 가는 곳, 필요한 환경, 그 밖의 제약, 라이선스 순서. 없으면 빈 배열"}
                   },
-                  "required": ["overview", "sections", "recentChanges", "notes"],
+                  "required": ["overview", "sections", "extras", "recentChanges", "notes"],
                   "additionalProperties": false
                 }
               },
-              "required": ["hook", "label", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail"],
+              "required": ["hook", "label", "oneLiner", "easyExplanation", "reason", "detail"],
               "additionalProperties": false
             }
             """;
@@ -246,7 +304,6 @@ public final class AnalysisPrompt {
     static final String EVIDENCE_README = "readme";
     static final String EVIDENCE_CHANGELOG = "changelog";
     static final String EVIDENCE_RELEASE_PREFIX = "release:";
-    static final String EVIDENCE_CHANGELOG_PREFIX = "changelog:";
 
     private final int maxInputChars;
 
@@ -258,33 +315,10 @@ public final class AnalysisPrompt {
         return new LlmRequest(SYSTEM_PROMPT, userPrompt(input), JSON_SCHEMA, PromptParts.MAX_TOKENS);
     }
 
-    public static Set<String> allowedEvidenceIds(AnalysisInput input) {
-        Set<String> ids = new LinkedHashSet<>();
-        for (AnalysisInput.ReleaseNote r : releasesInPrompt(input)) {
-            if (!tooOldForEvidence(r, input.runDate())) {
-                ids.add(EVIDENCE_RELEASE_PREFIX + r.tag());
-            }
-        }
-        for (ChangelogEntries.Entry entry : changelogInPrompt(input)) {
-            ids.add(EVIDENCE_CHANGELOG_PREFIX + entry.date() + (entry.version() == null ? "" : ":" + entry.version()));
-        }
-        if (input.hasPreviousDetail() && notBlank(input.readmeDiff())) {
-            ids.add(EVIDENCE_README);
-        }
-        if (input.hasPreviousDetail() && notBlank(input.changelogAdded())) {
-            ids.add(EVIDENCE_CHANGELOG);
-        }
-        return ids;
-    }
-
     public static boolean hasChanges(AnalysisInput input) {
         return !releasesInPrompt(input).isEmpty()
                 || !changelogInPrompt(input).isEmpty()
                 || (input.hasPreviousDetail() && (notBlank(input.readmeDiff()) || notBlank(input.changelogAdded())));
-    }
-
-    private static boolean tooOldForEvidence(AnalysisInput.ReleaseNote release, LocalDate runDate) {
-        return daysBefore(release.publishedAt(), runDate) > EVIDENCE_MAX_AGE_DAYS;
     }
 
     private static long daysBefore(Instant instant, LocalDate runDate) {
@@ -348,6 +382,8 @@ public final class AnalysisPrompt {
                         .orElse("(README 없음)"))
                 .append('\n');
 
+        appendRepoDocs(sb, in.docs());
+
         if (in.hasPreviousDetail()) {
             sb.append("\n## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)\n");
             sb.append(nonBlank(in.readmeDiff())
@@ -369,15 +405,31 @@ public final class AnalysisPrompt {
                         : "\n## 릴리스 노트 (직전 상세 수집 기록이 없어 최근 정식 릴리스 최대 3개)\n");
         appendReleases(sb, in.releases(), in.runDate());
 
-        appendAllowed(sb, allowedEvidenceIds(in));
-        appendTooOldReleases(sb, in);
-
         sb.append("\n## 자세한 분석의 \"최근에 바뀐 점\"\n");
         sb.append(
                 hasChanges(in)
                         ? "- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n"
-                        : "- 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n");
+                        : "- 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 빈 배열\n");
         return sb.toString();
+    }
+
+    private void appendRepoDocs(StringBuilder sb, List<AnalysisInput.RepoDoc> docs) {
+        if (docs.isEmpty()) {
+            return;
+        }
+        sb.append("\n## 레포 문서 (").append(docs.size()).append("개)\n");
+        for (AnalysisInput.RepoDoc doc : docs) {
+            String path = LINE_BREAK.matcher(doc.path()).replaceAll(" ");
+            sb.append("\n### ")
+                    .append(neutralize(path))
+                    .append('\n')
+                    .append(wrapRepoDoc(path, doc.content(), repoDocMax()))
+                    .append('\n');
+        }
+    }
+
+    private int repoDocMax() {
+        return Math.max(1, Math.toIntExact(maxInputChars * REPO_DOC_NUMERATOR / REPO_DOC_DENOMINATOR));
     }
 
     private void appendChangelogEntries(StringBuilder sb, AnalysisInput in) {
@@ -385,7 +437,7 @@ public final class AnalysisPrompt {
         if (entries.isEmpty()) {
             return;
         }
-        sb.append("\n## CHANGELOG 최근 항목 (오늘 기준 ").append(EVIDENCE_MAX_AGE_DAYS).append("일 이내)\n");
+        sb.append("\n## CHANGELOG 최근 항목 (오늘 기준 ").append(CHANGELOG_MAX_AGE_DAYS).append("일 이내)\n");
         int total = in.recentChangelog().size();
         if (total > entries.size()) {
             sb.append("(최신 항목 ")
@@ -446,20 +498,6 @@ public final class AnalysisPrompt {
         }
         for (String id : allowed) {
             sb.append("- ").append(id).append('\n');
-        }
-    }
-
-    private static void appendTooOldReleases(StringBuilder sb, AnalysisInput in) {
-        String tags = releasesInPrompt(in).stream()
-                .filter(r -> tooOldForEvidence(r, in.runDate()))
-                .map(AnalysisInput.ReleaseNote::tag)
-                .collect(Collectors.joining(", "));
-        if (!tags.isEmpty()) {
-            sb.append("- ")
-                    .append(EVIDENCE_MAX_AGE_DAYS)
-                    .append("일보다 오래된 릴리스(")
-                    .append(tags)
-                    .append(")는 reason의 근거가 아니야. 쓰려면 detail.recentChanges에 언제 나왔는지와 함께 써.\n");
         }
     }
 

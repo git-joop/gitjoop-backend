@@ -72,12 +72,11 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         respondWithValidJson();
         llm.forPrompt(promptKey(1), Behavior.success("{}"));
         llm.forPrompt(promptKey(2), Behavior.success("""
-                {"hook": "제목", "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null, "evidenceIds": []}
+                {"hook": "제목", "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null}
                 """)); // detail 없음
         llm.forPrompt(promptKey(3), Behavior.success("[\"hook\"]")); // JSON 객체가 아님
         llm.forPrompt(promptKey(4), Behavior.success("""
-                {"hook": 1, "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null, "evidenceIds": [],
-                 "detail": {"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}
+                {"hook": 1, "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null, "detail": {"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}
                 """)); // hook이 문자열이 아님
 
         analyzeStep.run(runId);

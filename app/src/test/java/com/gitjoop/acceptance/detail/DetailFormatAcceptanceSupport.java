@@ -54,8 +54,8 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
     static final String SUBSCRIBER = "reader@example.com";
 
     static final String FIRST_HEADING = "어떤 프로젝트인가요";
-    static final String MIDDLE_WITH_FLOW = "어떻게 쓰나요";
-    static final String MIDDLE_PLAIN = "누가 쓰나요";
+    static final String MIDDLE_WITH_FLOW = "봇에게 일을 맡겨요";
+    static final String MIDDLE_PLAIN = "실행 기록을 남겨요";
     static final String RECENT_HEADING = "최근에 바뀐 점";
     static final String NOTES_HEADING = "알아 둘 점";
 
@@ -77,16 +77,17 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
 
     /** 새 형식 AI 응답. 가운데 2개(첫 번째에 흐름), 최근에 바뀐 점·알아 둘 점이 모두 있다. */
     static final String RICH_RESPONSE = """
-            {"hook":"새 형식 hook","oneLiner":"한 줄 소개","easyExplanation":"쉬운 설명","reason":null,"evidenceIds":[],
-             "detail":{
-              "overview":{"paragraphs":["%s **%s**는 `%s`로 설치해요.","%s 문단 속 %s 글자"],"flow":null},
+            {"hook":"새 형식 hook","oneLiner":"한 줄 소개","easyExplanation":"쉬운 설명","reason":null,"detail":{
+              "overview":["%s **%s**는 `%s`로 설치해요.","%s 문단 속 %s 글자"],
               "sections":[
-               {"title":"%s","paragraphs":["%s 첫째"],
-                "flow":[{"name":"%s","description":"`%s` 실행"},{"name":"%s","description":"설정 파일을 고쳐요"},
-                        {"name":"%s","description":"**v2** 로 실행해요"}]},
-               {"title":"%s","paragraphs":["%s 둘째"],"flow":null}],
-              "recentChanges":{"paragraphs":["%s"]},
-              "notes":{"paragraphs":["%s"]}}}
+               {"title":"%s","blocks":[
+                {"type":"paragraph","text":"%s 첫째"},
+                {"type":"flow","steps":[{"name":"%s","description":"`%s` 실행"},{"name":"%s","description":"설정 파일을 고쳐요"},
+                        {"name":"%s","description":"**v2** 로 실행해요"}]}]},
+               {"title":"%s","blocks":[{"type":"paragraph","text":"%s 둘째"}]}],
+              "extras":[],
+              "recentChanges":[{"version":"v2.0.0","date":"2026-11-24","items":["%s"]}],
+              "notes":["%s"]}}
             """.formatted(
                     OVERVIEW_TEXT,
                     BOLD,

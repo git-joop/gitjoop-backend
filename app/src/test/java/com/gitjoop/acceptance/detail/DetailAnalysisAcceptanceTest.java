@@ -23,11 +23,21 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
 
     /** 시스템 프롬프트에 있어야 하는 §4.6 규칙 문구 (BE-043 수용 기준). */
     private static final List<String> RULE_PHRASES = List.of(
-            "어떤 프로젝트인가요", "최근에 바뀐 점", "알아 둘 점", "2~5개", "3문장 이하", "**굵게**", "`명령어·파일 이름`", "3~5단계", "나누되 줄이지 마", "KST");
+            "어떤 프로젝트인가요",
+            "최근에 바뀐 점",
+            "알아 둘 점",
+            "이런 것도 돼요",
+            "2~4개",
+            "3문장 이하",
+            "**굵게**",
+            "`명령어·파일 이름`",
+            "3~5단계",
+            "나누되 줄이지 마",
+            "KST");
 
     @Test
     @DisplayName(
-            "F-040 요청: 분석 단계가 보낸 모든 요청의 시스템 프롬프트에 §4.6 규칙 문구가 있고, 스키마의 detail은 overview·sections·recentChanges·notes 객체다")
+            "F-040 요청: 분석 단계가 보낸 모든 요청의 시스템 프롬프트에 §4.6 규칙 문구가 있고, 스키마의 detail은 overview·sections·extras·recentChanges·notes 객체다")
     void requestCarriesDetailRulesAndObjectSchema() {
         givenDefaultRepos();
         llm.defaultBehavior(Behavior.success(RICH_RESPONSE));
@@ -47,10 +57,10 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
             assertThat(detail.get("type").asString()).as("스키마의 detail 타입").isEqualTo("object");
             assertThat(names(detail.get("properties").propertyNames()))
                     .as("스키마의 detail 칸")
-                    .containsExactly("overview", "sections", "recentChanges", "notes");
+                    .containsExactly("overview", "sections", "extras", "recentChanges", "notes");
             assertThat(names(detail.get("required").values()))
                     .as("스키마의 detail 필수 칸")
-                    .containsExactlyInAnyOrder("overview", "sections", "recentChanges", "notes");
+                    .containsExactlyInAnyOrder("overview", "sections", "extras", "recentChanges", "notes");
         }
     }
 

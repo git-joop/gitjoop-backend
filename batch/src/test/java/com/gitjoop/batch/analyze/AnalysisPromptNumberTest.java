@@ -31,6 +31,7 @@ class AnalysisPromptNumberTest {
                 totalStars,
                 Instant.parse("2026-11-18T03:00:00Z"),
                 "# README",
+                List.of(),
                 false,
                 null,
                 null,

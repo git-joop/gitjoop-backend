@@ -22,8 +22,11 @@ import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailDocument;
+import com.gitjoop.core.repo.RepoDetailDocumentRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoDocumentKind;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -111,6 +114,9 @@ class ReturnAnalyzeStepTest {
 
     @Autowired
     RepoDetailSnapshotRepository details;
+
+    @Autowired
+    RepoDetailDocumentRepository documents;
 
     @Autowired
     ReleaseRepository releases;
@@ -259,6 +265,21 @@ class ReturnAnalyzeStepTest {
     }
 
     // ── 비교 기준 ──────────────────────────────────────────
+
+    @Test
+    void BE_123_그날_저장된_레포_문서가_있어도_다시_돌아온_소개의_입력에는_없다() {
+        Introduction returned = returnedWithHistory("octo/cat", 2, README_C, CHANGELOG_C);
+        details.findAll()
+                .forEach(d -> documents.save(
+                        new RepoDetailDocument(d, 1, RepoDocumentKind.START, "docs/start.md", "레포 문서 본문")));
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        LlmRequest request = llm.requestFor("octo/cat");
+        assertThat(request.systemPrompt() + request.userPrompt()).doesNotContain("repo_doc", "레포 문서", "docs/start.md");
+        assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+    }
 
     @Test
     void 비교_기준은_마지막_소개일의_상세_수집이고_그사이_계속_있던_날의_수집이_아니다() {

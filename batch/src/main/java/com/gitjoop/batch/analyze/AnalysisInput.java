@@ -17,6 +17,7 @@ public record AnalysisInput(
         @Nullable Integer totalStars,
         @Nullable Instant githubCreatedAt,
         @Nullable String readme,
+        List<RepoDoc> docs,
         boolean hasPreviousDetail,
         @Nullable String readmeDiff,
         @Nullable String changelogAdded,
@@ -24,9 +25,12 @@ public record AnalysisInput(
         List<ReleaseNote> releases) {
 
     public AnalysisInput {
+        docs = List.copyOf(docs);
         recentChangelog = List.copyOf(recentChangelog);
         releases = List.copyOf(releases);
     }
+
+    public record RepoDoc(String path, String content) {}
 
     public record ReleaseNote(String tag, String name, Instant publishedAt, String body) {}
 }

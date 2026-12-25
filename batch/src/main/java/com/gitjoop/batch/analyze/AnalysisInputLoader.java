@@ -12,6 +12,7 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailDocumentRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -35,6 +36,7 @@ class AnalysisInputLoader {
     private final TrendingEntryRepository entries;
     private final DetailHistory history;
     private final RepoDescriptionRepository descriptions;
+    private final RepoDetailDocumentRepository documents;
     private final TransactionTemplate tx;
     private final AnalysisPrompt prompt;
 
@@ -44,6 +46,7 @@ class AnalysisInputLoader {
             TrendingEntryRepository entries,
             DetailHistory history,
             RepoDescriptionRepository descriptions,
+            RepoDetailDocumentRepository documents,
             GitjoopProperties properties,
             PlatformTransactionManager transactionManager) {
         this.runs = runs;
@@ -51,6 +54,7 @@ class AnalysisInputLoader {
         this.entries = entries;
         this.history = history;
         this.descriptions = descriptions;
+        this.documents = documents;
         this.tx = new TransactionTemplate(transactionManager);
         this.prompt = new AnalysisPrompt(properties.llm().maxInputChars());
     }
@@ -121,12 +125,8 @@ class AnalysisInputLoader {
                             input.oneLiner()));
         }
         AnalysisInput input = input(run, intro);
-        return Optional.of(new AnalysisJob(
-                introId,
-                input.fullName(),
-                prompt.request(input),
-                AnalysisPrompt.allowedEvidenceIds(input),
-                AnalysisPrompt.hasChanges(input)));
+        return Optional.of(
+                new AnalysisJob(introId, input.fullName(), prompt.request(input), AnalysisPrompt.hasChanges(input)));
     }
 
     private DailyRun loadRun(long runId) {
@@ -153,6 +153,7 @@ class AnalysisInputLoader {
                 entry.map(TrendingEntry::getTotalStars).orElse(null),
                 repo.getGithubCreatedAt(),
                 today.map(RepoDetailSnapshot::getReadme).orElse(null),
+                today.map(this::docs).orElse(List.of()),
                 hasPrevious,
                 hasPrevious ? today.map(RepoDetailSnapshot::getReadmeDiff).orElse(null) : null,
                 hasPrevious ? today.map(RepoDetailSnapshot::getChangelogAdded).orElse(null) : null,
@@ -161,8 +162,14 @@ class AnalysisInputLoader {
                         : ChangelogEntries.recent(
                                 today.map(RepoDetailSnapshot::getChangelog).orElse(null),
                                 run.getRunDate(),
-                                AnalysisPrompt.EVIDENCE_MAX_AGE_DAYS),
+                                AnalysisPrompt.CHANGELOG_MAX_AGE_DAYS),
                 releases);
+    }
+
+    private List<AnalysisInput.RepoDoc> docs(RepoDetailSnapshot snapshot) {
+        return documents.findBySnapshotOrderByPositionAsc(snapshot).stream()
+                .map(doc -> new AnalysisInput.RepoDoc(doc.getPath(), doc.getContent()))
+                .toList();
     }
 
     Optional<ReturnInput> returnInput(DailyRun run, Introduction intro) {

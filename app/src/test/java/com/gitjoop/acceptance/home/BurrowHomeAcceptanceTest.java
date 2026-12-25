@@ -62,7 +62,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
     private static final String BACK_RECENT_HOOK = "두 번째로 주웠을 때의 제목";
     private static final String EASY_1 = "회의를 녹음해 두면 할 일을 뽑아 주는 도구예요.";
     private static final String EASY_2 = "비유하면 회의마다 따라오는 서기와 같아요.";
-    private static final String REASON = "어제 나온 v2.0.0에서 한국어를 지원하기 시작했어요.";
+    private static final String REASON = "다른 도구와 달리 한국어 문서도 그대로 읽어요.";
 
     /** 12/13 탑10: 1·4·7위만 새로 들어온 레포이고 1위는 짧은 소개다. 값은 그 앞 날과 모두 다르다. */
     private static final List<TrendingItem> MIXED_DAY = List.of(
@@ -342,7 +342,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
 
     /**
      * 12/1 {@link #BACK}을 처음 소개하고, 12/12 README가 바뀌어 다시 돌아온 소개를 하며 {@link #SHORT_ONLY}는 상세 수집 실패로 짧은 소개만
-     * 된다. 12/13이 {@link #MIXED_DAY}: {@link #FRESH_SHORT}는 짧은 소개, {@link #FRESH_PICK}은 두 문단과 근거 있는 이유.
+     * 된다. 12/13이 {@link #MIXED_DAY}: {@link #FRESH_SHORT}는 짧은 소개, {@link #FRESH_PICK}은 두 문단과 이유.
      */
     private void publishMixedDay() {
         data.activeSubscriber(SUBSCRIBER);
@@ -395,8 +395,8 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
     private static String pickAnalysis() {
         return """
                 {"hook":"%s","oneLiner":"한 줄 소개","easyExplanation":"%s\\n\\n%s","reason":"%s",\
-                "evidenceIds":["release:v2.0.0"],"detail":{"overview":{"paragraphs":["자세한 설명"],"flow":null},\
-                "sections":[],"recentChanges":null,"notes":null}}""".formatted(hookOf(FRESH_PICK), EASY_1, EASY_2, REASON);
+                "detail":{"overview":["자세한 설명"],\
+                "sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(hookOf(FRESH_PICK), EASY_1, EASY_2, REASON);
     }
 
     private static TrendingItem row(

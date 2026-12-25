@@ -13,9 +13,7 @@ import com.gitjoop.mail.send.OutgoingMail;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 import org.assertj.core.api.SoftAssertions;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -28,30 +26,31 @@ import org.springframework.test.web.servlet.MvcResult;
 /**
  * TE-030: 소개 글 형식 보강(F-051, F-023, F-040, F-041, F-038, DEC-46, DEC-13).
  *
- * <p>프롬프트 문장은 BE-108의 단위 테스트가 본다. 여기서는 사용자 메시지에 서버가 넣는 값(릴리스 나이, 허용 근거)과 저장 결과를 화면에서
- * 본다. 이유와 근거 문구는 날짜별 상세(W9), "최근에 바뀐 점"은 레포 상세(W10)에서 본다(DEC-50, gitjoop-docs#336).
+ * <p>프롬프트 문장은 BE-108·BE-123의 단위 테스트가 본다. 여기서는 사용자 메시지에 서버가 넣는 값(릴리스 나이)과 저장 결과를 화면에서
+ * 본다. DEC-51부터 전체 소개의 이유는 비슷한 도구와 다른 점이라 릴리스 근거와 14일 기준이 없다. 이유와 근거 문구는 날짜별 상세(W9), "최근에 바뀐 점"은 레포 상세(W10)에서 본다(DEC-50, gitjoop-docs#336).
  *
  * <p>그날은 11/24이고 탑10이 모두 처음 수집한 레포다. {@link #V2}는 KST로 11/10 0시(14일 전), {@link #V1}은 그 1초 전인
  * 11/9(15일 전)에 나왔다.
  */
-@DisplayName("F-051 릴리스 14일 근거 기준과 소개 글 형식")
+@DisplayName("F-051 릴리스 나이와 소개 글 형식")
 class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
     private static final GitHubRelease V2 = release("v2", Instant.parse("2026-11-09T15:00:00Z"));
     private static final GitHubRelease V1 = release("v1", Instant.parse("2026-11-09T14:59:59Z"));
 
-    /** 릴리스 v2·v1이 있고 AI가 v1만 근거로 고른 레포. */
-    private static final int ONLY_OLD_CHOSEN = 1;
-    /** 릴리스 v2·v1이 있고 AI가 둘 다 고른 레포. */
-    private static final int BOTH_CHOSEN = 2;
+    /** 릴리스 v2·v1이 있는 레포. */
+    private static final int BOTH_RELEASES = 1;
     /** 15일 전 릴리스만 있는 레포. */
     private static final int ONLY_OLD_RELEASE = 3;
     /** 릴리스도 README·CHANGELOG 변화도 없는 레포. */
     private static final int NO_CHANGE = 4;
 
-    private static final String REASON = "새 버전에서 검사 속도가 빨라졌어요.";
+    private static final List<Integer> RANKS = List.of(BOTH_RELEASES, ONLY_OLD_RELEASE, NO_CHANGE);
+
+    private static final String REASON = "검사할 파일을 정해진 로직이 골라요.";
     private static final String OVERVIEW = "코드를 검사하는 도구예요.";
     private static final String RECENT = "11월 초에 나온 버전에서 설정 파일이 하나로 줄었어요.";
+    private static final String RECENT_LABEL = "v1 (11/9)";
     private static final String RECENT_AGAIN = "다시 분석한 최근 변화예요.";
     private static final String RECENT_HEADING = "최근에 바뀐 점";
 
@@ -62,31 +61,28 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     private SendStep sendStep;
 
     @Test
-    @DisplayName("F-051: AI 입력의 릴리스 머리줄에 KST 기준 며칠 전인지가 있고, 허용 근거에는 14일 전 v2만 있다")
-    void 릴리스_머리줄에_나이가_있고_14일_이내_릴리스만_허용_근거다() {
+    @DisplayName("F-051, DEC-51: AI 입력의 릴리스 머리줄에 KST 기준 며칠 전인지가 있고, 근거 ID 절은 없다")
+    void 릴리스_머리줄에_나이가_있고_근거_ID_절은_없다() {
         publishDay();
 
-        for (int rank : List.of(ONLY_OLD_CHOSEN, BOTH_CHOSEN)) {
-            String prompt = onlyPrompt(rank);
-            assertThat(releaseHeaders(prompt))
-                    .as(repo(rank))
-                    .containsExactly("### v2 (2026-11-10, 오늘 기준 14일 전)", "### v1 (2026-11-09, 오늘 기준 15일 전)");
-            assertThat(allowedEvidence(prompt)).as(repo(rank)).containsExactly("release:v2");
-        }
+        assertThat(releaseHeaders(onlyPrompt(BOTH_RELEASES)))
+                .containsExactly("### v2 (2026-11-10, 오늘 기준 14일 전)", "### v1 (2026-11-09, 오늘 기준 15일 전)");
         assertThat(releaseHeaders(onlyPrompt(ONLY_OLD_RELEASE))).containsExactly("### v1 (2026-11-09, 오늘 기준 15일 전)");
-        assertThat(allowedEvidence(onlyPrompt(ONLY_OLD_RELEASE))).isEmpty();
+        for (int rank : RANKS) {
+            assertThat(onlyPrompt(rank)).as(repo(rank)).doesNotContain("근거 ID", "14일보다 오래된", "- release:");
+        }
     }
 
     @Test
-    @DisplayName("F-051, DEC-13: AI가 15일 전 릴리스만 고르면 W9에 이유와 근거가 없고, 14일 전 릴리스와 함께 고르면 근거는 v2 하나다")
-    void 오래된_릴리스만_고른_소개는_이유가_없고_함께_고르면_근거는_v2뿐이다() throws Exception {
+    @DisplayName("F-023, DEC-51: 릴리스가 오래됐거나 변화가 없어도 W9에 이유가 있고 근거 줄은 없다")
+    void 이유는_릴리스와_상관없이_보이고_근거_줄이_없다() throws Exception {
         long runId = publishDay();
 
         assertReasons(runId);
     }
 
     @Test
-    @DisplayName("F-051, F-040: 오래된 릴리스만 있으면 이유는 없지만 W10에 최근에 바뀐 점이 있고, 변화가 없는 레포는 W10에 최근에 바뀐 점이 없다")
+    @DisplayName("F-051, F-040: 오래된 릴리스만 있어도 W10에 최근에 바뀐 점이 있고, 변화가 없는 레포는 W10에 최근에 바뀐 점이 없다")
     void 오래된_릴리스도_최근에_바뀐_점에는_보이고_변화가_없으면_없다() throws Exception {
         publishDay();
 
@@ -94,23 +90,22 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     }
 
     @Test
-    @DisplayName("F-051, F-038: 다음 날 다시 분석해도 그 소개의 날짜가 기준이라 AI 입력·이유·근거·최근에 바뀐 점이 그날과 같다")
+    @DisplayName("F-051, F-038: 다음 날 다시 분석해도 그 소개의 날짜가 기준이라 AI 입력·이유·최근에 바뀐 점이 그날과 같다")
     void 다음_날_다시_분석해도_그날_기준으로_같은_결과다() throws Exception {
         long runId = publishDay();
-        List<Integer> ranks = List.of(ONLY_OLD_CHOSEN, BOTH_CHOSEN, ONLY_OLD_RELEASE, NO_CHANGE);
-        List<String> promptsOfDay = ranks.stream().map(this::onlyPrompt).toList();
+        List<String> promptsOfDay = RANKS.stream().map(this::onlyPrompt).toList();
         clock.set(D2, TestData.COLLECT_TIME);
         llm.reset();
         respond(RECENT_AGAIN);
 
-        for (int rank : ranks) {
+        for (int rank : RANKS) {
             MvcResult result = postOnAdminPort("/admin/runs/" + D1 + "/repos/" + repo(rank) + "/reanalyze");
             assertThat(result.getResponse().getRedirectedUrl())
                     .as("%s 다시 분석", repo(rank))
                     .contains("notice=REANALYZED");
         }
 
-        assertThat(ranks.stream().map(this::onlyPrompt).toList())
+        assertThat(RANKS.stream().map(this::onlyPrompt).toList())
                 .as("다시 분석의 AI 입력")
                 .isEqualTo(promptsOfDay);
         assertReasons(runId);
@@ -184,9 +179,7 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     // ── 준비 ───────────────────────────────────────────────────
 
     private long publishDay() {
-        for (int rank : List.of(ONLY_OLD_CHOSEN, BOTH_CHOSEN)) {
-            givenRepo(repo(rank), RepoResponse.of(repo(rank)).withReleases(List.of(V2, V1)));
-        }
+        givenRepo(repo(BOTH_RELEASES), RepoResponse.of(repo(BOTH_RELEASES)).withReleases(List.of(V2, V1)));
         givenRepo(
                 repo(ONLY_OLD_RELEASE), RepoResponse.of(repo(ONLY_OLD_RELEASE)).withReleases(List.of(V1)));
         givenRepo(repo(NO_CHANGE), RepoResponse.of(repo(NO_CHANGE)));
@@ -196,28 +189,23 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         return runId;
     }
 
-    /** 네 레포 모두 이유와 "최근에 바뀐 점"을 보내고, 고른 근거만 다르다. */
+    /** 세 레포 모두 같은 이유와 "최근에 바뀐 점"을 보낸다. */
     private void respond(String recentChanges) {
         respondWithValidJson();
-        llm.forPrompt(promptKey(ONLY_OLD_CHOSEN), response(recentChanges, "release:v1"));
-        llm.forPrompt(promptKey(BOTH_CHOSEN), response(recentChanges, "release:v2", "release:v1"));
-        llm.forPrompt(promptKey(ONLY_OLD_RELEASE), response(recentChanges, "release:v1"));
-        llm.forPrompt(promptKey(NO_CHANGE), response(recentChanges, "release:v1"));
+        for (int rank : RANKS) {
+            llm.forPrompt(
+                    promptKey(rank),
+                    Behavior.success(json("코드를 대신 검사해 줘요", "코드 검사 도구", "코드를 검사하는 도구예요", recentChanges)));
+        }
     }
 
-    private static Behavior response(String recentChanges, String... evidenceIds) {
-        return Behavior.success(json("코드를 대신 검사해 줘요", "코드 검사 도구", "코드를 검사하는 도구예요", recentChanges, evidenceIds));
-    }
-
-    private static String json(
-            String hook, String label, String oneLiner, String recentChanges, String... evidenceIds) {
-        String ids = Arrays.stream(evidenceIds).map(id -> "\"" + id + "\"").collect(Collectors.joining(", "));
+    private static String json(String hook, String label, String oneLiner, String recentChanges) {
         return """
                 {"hook": "%s", "label": "%s", "oneLiner": "%s", "easyExplanation": "쉬운 설명이에요.",
-                 "reason": "%s", "evidenceIds": [%s],
-                 "detail": {"overview": {"paragraphs": ["%s"], "flow": null}, "sections": [],
-                            "recentChanges": {"paragraphs": ["%s"]}, "notes": null}}
-                """.formatted(hook, label, oneLiner, REASON, ids, OVERVIEW, recentChanges);
+                 "reason": "%s",
+                 "detail": {"overview": ["%s"], "sections": [], "extras": [],
+                            "recentChanges": [{"version": "v1", "date": "2026-11-09", "items": ["%s"]}], "notes": []}}
+                """.formatted(hook, label, oneLiner, REASON, OVERVIEW, recentChanges);
     }
 
     private void publish(long runId) {
@@ -268,19 +256,21 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     private void assertReasons(long runId) throws Exception {
         Document day = open("/archive/" + D1);
         SoftAssertions soft = new SoftAssertions();
-        for (int rank : List.of(ONLY_OLD_CHOSEN, ONLY_OLD_RELEASE, NO_CHANGE)) {
+        for (int rank : RANKS) {
             soft.assertThat(introduction(runId, rank))
                     .as(repo(rank))
                     .containsEntry("volume", "FULL")
-                    .containsEntry("reason", null);
-            soft.assertThat(dayItem(day, rank).text())
+                    .containsEntry("reason", REASON)
+                    .containsEntry("evidence_ids", "[]");
+            Element item = dayItem(day, rank);
+            soft.assertThat(item.select(".intro-reason h4").eachText())
                     .as("W9 %s", repo(rank))
-                    .contains("코드를 대신 검사해 줘요")
-                    .doesNotContain("왜 주목받나요?", "근거:", REASON);
+                    .containsExactly("왜 주목받나요?");
+            soft.assertThat(item.select(".intro-reason p").eachText())
+                    .as("W9 %s 이유만 있고 근거 줄은 없다", repo(rank))
+                    .containsExactly(REASON);
+            soft.assertThat(item.text()).as("W9 %s", repo(rank)).doesNotContain("근거:");
         }
-        Element both = dayItem(day, BOTH_CHOSEN);
-        soft.assertThat(both.select(".intro-reason h4").eachText()).containsExactly("왜 주목받나요?");
-        soft.assertThat(both.select(".intro-reason p").eachText()).containsExactly(REASON, "근거: v2 릴리스 (11/10)");
         soft.assertAll();
     }
 
@@ -289,9 +279,11 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         Element noChange = repoDetail(NO_CHANGE);
         SoftAssertions soft = new SoftAssertions();
         soft.assertThat(sectionTitles(onlyOld)).as("오래된 릴리스만").containsExactly("어떤 프로젝트인가요", RECENT_HEADING);
-        soft.assertThat(onlyOld.select(".detail-section p").eachText()).containsExactly(OVERVIEW, recentChanges);
+        soft.assertThat(onlyOld.select(".detail-section p").eachText()).containsExactly(OVERVIEW, RECENT_LABEL);
+        soft.assertThat(onlyOld.select(".detail-section li").eachText()).containsExactly(recentChanges);
         soft.assertThat(sectionTitles(noChange)).as("변화 없음").containsExactly("어떤 프로젝트인가요");
         soft.assertThat(noChange.select(".detail-section p").eachText()).containsExactly(OVERVIEW);
+        soft.assertThat(noChange.select(".detail-section li")).isEmpty();
         soft.assertThat(noChange.text()).doesNotContain(RECENT_HEADING, recentChanges);
         soft.assertAll();
     }

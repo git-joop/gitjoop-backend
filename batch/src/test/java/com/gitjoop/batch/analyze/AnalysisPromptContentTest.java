@@ -34,7 +34,7 @@ class AnalysisPromptContentTest {
     void 글자_그대로_보여_주는_칸에는_꾸밈_기호를_쓰지_말라고_한다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .contains(
-                        "## 필드\n- 독자는 hook → oneLiner → easyExplanation → detail 순서로 이어 읽어. 같은 문장을 되풀이하지 마.\n",
+                        "## 필드\n- 독자는 hook → oneLiner → easyExplanation → reason → detail 순서로 이어 읽어. 같은 문장을 되풀이하지 마.\n",
                         "\n- hook, label, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.\n");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
                 .contains("## 필드\n- hook, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.\n");
@@ -45,9 +45,8 @@ class AnalysisPromptContentTest {
     void 새_OS_지원_추가는_변화_칸에만_쓰라고_한다() {
         String news = "위 변화에 새 OS·플랫폼 지원 추가(예: \"Windows 지원 추가\")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.";
 
-        assertThat(AnalysisPrompt.SYSTEM_PROMPT.split(Pattern.quote(news), -1)).hasSize(3);
-        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
-                .contains("스타 수만으로 이유를 지어내지 마. " + news + "\n", "가운데 소제목에 써. " + news + "\n");
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT.split(Pattern.quote(news), -1)).hasSize(2);
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT).contains("변화가 아니니 기능 소제목에 써. " + news + "\n");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
                 .containsOnlyOnce(news)
                 .contains("스타 수만으로 이유를 지어내지 마. " + news + "\n");
@@ -87,7 +86,7 @@ class AnalysisPromptContentTest {
         JsonNode schema = JsonMapper.builder().build().readTree(AnalysisPrompt.JSON_SCHEMA);
         assertThat(schema.get("required").values())
                 .extracting(JsonNode::asString)
-                .containsExactly("hook", "label", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail");
+                .containsExactly("hook", "label", "oneLiner", "easyExplanation", "reason", "detail");
         JsonNode properties = schema.get("properties");
         assertThat(properties.get("label").get("type").asString()).isEqualTo("string");
         assertThat(properties.get("label").get("description").asString()).isEqualTo("웹 목차에 쓰는 짧은 이름. 명사로 끝나는 25자 이하");
@@ -98,21 +97,18 @@ class AnalysisPromptContentTest {
                 .doesNotContain("label", "easyExplanation");
     }
 
-    static final String THIN_EVIDENCE = "  - 릴리스 노트나 CHANGELOG 항목의 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마."
-            + " \"릴리스가 연달아 나왔어요\"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.\n";
-
     static final String THIN_RELEASE =
             "  - 릴리스 노트 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마." + " \"릴리스가 연달아 나왔어요\"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.\n";
 
     static final List<String> SHARED_RULES =
             List.of(PromptParts.READER_RULE, PromptParts.SOURCE_RULE, PromptParts.LIST_RULE);
 
-    /** BE-108(DEC-46): 칸별 역할·길이·꼴이 다른 좋은 예·14일 기준·공통 규칙 조각 (04-ui-design.md §8.2·§8.5). */
+    /** BE-108(DEC-46)·BE-123(DEC-51): 칸별 역할·길이·꼴이 다른 좋은 예·공통 규칙 조각 (04-ui-design.md §8.2·§8.5). */
     @Test
-    void 새_소개_프롬프트에_칸별_역할과_길이와_좋은_예와_14일_기준이_있다() {
+    void 새_소개_프롬프트에_칸별_역할과_길이와_좋은_예가_있다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .contains(
-                        "  hook은 무엇을 해 주는지, oneLiner는 무엇인지(종류와 만든 곳), easyExplanation은 쓰는 장면, detail.overview는 배경과 구조를 맡아.\n",
+                        "  hook은 무엇을 해 주는지, oneLiner는 무엇인지(종류와 만든 곳), easyExplanation은 쓰는 장면, reason은 비슷한 도구와 다른 점, detail.overview는 배경을 맡아.\n",
                         "  - 40자 이하로 써. \"~해 줘요\"처럼 하는 일로 끝내.",
                         "25자 이하. 다 쓴 뒤 글자 수를 세어 봐.",
                         "\"묻고 계획하는 개발 스킬 모음\"\n  - 목차에는 그날의 다른 레포 9개가 함께 있어.",
@@ -121,16 +117,15 @@ class AnalysisPromptContentTest {
                         "    좋은 예: \"지원되는 차에 기기를 연결하면,",
                         "    좋은 예: \"화상 회의를 기록하고 싶지만",
                         "    좋은 예: \"AI에게 코드를 맡기면",
-                        "  - 릴리스는 사용자 메시지의 \"근거 ID로 쓸 수 있는 값\"에 있는 것(오늘 기준 14일 이내)만 이유가 돼.",
-                        THIN_EVIDENCE,
-                        "(배경과 구조)를 써. easyExplanation의 문장을 되풀이하지 마.\n",
-                        "    - 14일보다 오래된 릴리스는 \"2026년 10월에 나온 v1.3.2 릴리스에서\"처럼 언제인지 함께 써.\n",
-                        "쓰는 사람이 미리 알아야 할 제약(아직 실험 단계,",
-                        "모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니야.\n",
-                        "목록은 처음부터 대표만 골라(목록과 숫자).")
+                        "- reason: 비슷한 도구와 무엇이 다른지 1~2문장. README와 레포 문서에서 찾아. 다른 점을 찾지 못하면 반드시 null로 둬.\n",
+                        "  - 릴리스 소식과 스타 수는 쓰지 마.",
+                        "좋은 예: \"검토할 파일을 정해진 로직이 골라요.",
+                        "본문이 링크나 한 줄 안내뿐이라 무엇이 바뀌었는지 알 수 없는 릴리스와 CHANGELOG 항목은 쓰지 마.",
+                        "좋은 예: \"기본 권한이 '전체 허용'이에요.",
+                        "모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니니 그리지 마.\n")
                 .contains(SHARED_RULES)
                 .contains(PromptParts.KIND_RULE)
-                .doesNotContain("20자 이하");
+                .doesNotContain("20자 이하", "근거 ID", "evidenceIds", "14일");
         JsonNode properties = JsonMapper.builder()
                 .build()
                 .readTree(AnalysisPrompt.JSON_SCHEMA)
@@ -140,20 +135,31 @@ class AnalysisPromptContentTest {
         assertThat(AnalysisPrompt.JSON_SCHEMA).doesNotContain("maxLength");
     }
 
-    /** BE-110(DEC-47): 새 소개만 근거가 네 종류이고 CHANGELOG 최근 항목의 근거 ID 형식을 안다. */
+    /** BE-110(DEC-47)·BE-123(DEC-51): CHANGELOG 최근 항목은 새 소개의 "최근에 바뀐 점"에만 쓰고 근거 ID는 받지 않는다. */
     @Test
-    void 새_소개_프롬프트에만_CHANGELOG_최근_항목_근거가_있다() {
+    void 새_소개_프롬프트에만_CHANGELOG_최근_항목_규칙이_있다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .contains(
-                        "근거는 릴리스 노트, CHANGELOG 최근 항목, README 바뀐 부분, CHANGELOG 추가분 네 종류뿐이야.",
-                        "\"changelog:{날짜}:{판 이름}\"은 \"근거 ID로 쓸 수 있는 값\"의 글자를 그대로 옮겨.",
-                        "같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 근거 ID는 릴리스 하나만 써.",
+                        "같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 한 번만 써.",
                         "일 때만 새 릴리스·CHANGELOG 최근 항목·README 바뀐 부분·CHANGELOG 추가분으로 써.",
                         "CHANGELOG 최근 항목은 <changelog_entry>");
-        assertThat(AnalysisPrompt.JSON_SCHEMA)
-                .contains("릴리스 노트·CHANGELOG 최근 항목·README 변화·CHANGELOG 변화에 근거가", "changelog:{날짜}:{판 이름}");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT + AnalysisPrompt.RETURN_JSON_SCHEMA)
                 .doesNotContain("CHANGELOG 최근 항목", "changelog_entry", "changelog:{");
+    }
+
+    /** BE-123: 새 소개에만 있는 규칙은 세 프롬프트가 함께 쓰는 상수에 넣지 않는다. */
+    @Test
+    void 레포_문서와_블록_규칙은_새_소개_프롬프트에만_있다() {
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT).contains("## 블록", "레포 문서는 <repo_doc", "예시 상자", "나란히 놓는 그림");
+        for (String other : List.of(
+                AnalysisPrompt.RETURN_SYSTEM_PROMPT,
+                AnalysisPrompt.RETURN_JSON_SCHEMA,
+                DescribePrompt.DESCRIBE_SYSTEM_PROMPT,
+                DescribePrompt.JUDGE_SYSTEM_PROMPT,
+                PromptParts.CONTENT_RULE,
+                PromptParts.DELIMITER_RULE)) {
+            assertThat(other).doesNotContain("## 블록", "repo_doc", "레포 문서", "예시 상자", "나란히 놓는 그림");
+        }
     }
 
     @Test

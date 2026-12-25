@@ -25,6 +25,8 @@ class IntroductionResultWriter {
 
     private static final Logger log = LoggerFactory.getLogger(IntroductionResultWriter.class);
 
+    private static final String NO_EVIDENCE = "[]";
+
     private static final int HOOK_MAX_CHARS = 40;
     private static final int LABEL_MAX_CHARS = 25;
     private static final int ONE_LINER_MAX_CHARS = 50;
@@ -46,7 +48,6 @@ class IntroductionResultWriter {
     }
 
     void saveFull(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
-        List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
         tx.executeWithoutResult(status -> {
             Introduction intro = pendingIntro(job.introId(), usage);
             if (intro == null) {
@@ -58,8 +59,8 @@ class IntroductionResultWriter {
                     output.label(),
                     output.oneLiner(),
                     output.easyExplanation(),
-                    evidence.isEmpty() ? null : output.reason(),
-                    AnalysisOutput.toJsonArray(evidence),
+                    output.reason(),
+                    NO_EVIDENCE,
                     DetailDocJson.write(output.detailWithin(job.hasChanges())),
                     clock.instant());
             warnTooLong(job, output);
@@ -79,7 +80,7 @@ class IntroductionResultWriter {
                     job.label(),
                     job.oneLiner(),
                     evidence.isEmpty() ? null : output.reason(),
-                    AnalysisOutput.toJsonArray(evidence),
+                    ReturnOutput.toJsonArray(evidence),
                     clock.instant());
             warnTooLong(job, "hook", output.hook(), HOOK_MAX_CHARS);
         });
@@ -140,7 +141,6 @@ class IntroductionResultWriter {
     }
 
     void saveReanalysis(AnalysisJob job, AnalysisOutput output, AnalysisUsage usage) {
-        List<String> evidence = output.evidenceIdsWithin(job.allowedEvidenceIds());
         tx.executeWithoutResult(status -> {
             Introduction intro = lockedIntro(job.introId());
             intro.recordReanalysis(
@@ -148,8 +148,8 @@ class IntroductionResultWriter {
                     output.label(),
                     output.oneLiner(),
                     output.easyExplanation(),
-                    evidence.isEmpty() ? null : output.reason(),
-                    AnalysisOutput.toJsonArray(evidence),
+                    output.reason(),
+                    NO_EVIDENCE,
                     DetailDocJson.write(output.detailWithin(job.hasChanges())),
                     clock.instant());
             warnTooLong(job, output);
@@ -166,7 +166,7 @@ class IntroductionResultWriter {
                     job.label(),
                     job.oneLiner(),
                     evidence.isEmpty() ? null : output.reason(),
-                    AnalysisOutput.toJsonArray(evidence),
+                    ReturnOutput.toJsonArray(evidence),
                     clock.instant());
             warnTooLong(job, "hook", output.hook(), HOOK_MAX_CHARS);
             addUsage(intro, usage);

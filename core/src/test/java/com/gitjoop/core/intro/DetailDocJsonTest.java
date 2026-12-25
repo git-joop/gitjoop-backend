@@ -14,16 +14,27 @@ import org.junit.jupiter.params.provider.ValueSource;
 class DetailDocJsonTest {
 
     static final DetailDoc DOC = new DetailDoc(
-            DetailDoc.PARAGRAPHS_AND_FLOW,
+            DetailDoc.BLOCKS,
             List.of(
                     DetailDoc.Section.of("어떤 프로젝트인가요", List.of("**Strata**는 \"도구\"예요", "<b>x</b>"), null),
-                    DetailDoc.Section.of(
-                            "어떻게 쓰나요",
-                            List.of("`pip install strata`"),
+                    new DetailDoc.Section(
+                            "봇에게 일을 맡겨요",
                             List.of(
-                                    new DetailDoc.FlowStep("설치", "`pip install strata`로 설치해요"),
-                                    new DetailDoc.FlowStep("실행", "실행해요"))),
-                    DetailDoc.Section.of("알아 둘 점", List.of(), List.of(new DetailDoc.FlowStep("a", "b")))));
+                                    new DetailDoc.Code("a\n  **b** `c`"),
+                                    new DetailDoc.Flow(List.of(new DetailDoc.FlowStep("설치", ""))),
+                                    new DetailDoc.Paragraph("뒤"),
+                                    new DetailDoc.Items(List.of("하나", "둘")),
+                                    new DetailDoc.Columns(
+                                            false,
+                                            "위",
+                                            List.of(
+                                                    new DetailDoc.Column("전", List.of("느림")),
+                                                    new DetailDoc.Column("후", List.of())),
+                                            null),
+                                    new DetailDoc.Columns(
+                                            true, null, List.of(new DetailDoc.Column("x", List.of("y"))), "아래"),
+                                    new DetailDoc.Release("v1", LocalDate.of(2026, 12, 23), List.of("고침")),
+                                    new DetailDoc.Release(null, null, List.of("고침"))))));
 
     @Test
     void 쓴_것을_읽으면_같다() {
@@ -31,18 +42,21 @@ class DetailDocJsonTest {
     }
 
     @Test
-    void 버전_1과_소제목_목록으로_쓰고_흐름이_없으면_null이다() {
-        DetailDoc doc = new DetailDoc(
-                DetailDoc.PARAGRAPHS_AND_FLOW,
-                List.of(
-                        DetailDoc.Section.of("어떤 프로젝트인가요", List.of("가"), null),
-                        DetailDoc.Section.of("어떻게 쓰나요", List.of(), List.of(new DetailDoc.FlowStep("설치", "한다")))));
-
-        assertThat(DetailDocJson.write(doc))
-                .isEqualTo(
-                        "{\"version\":1,\"sections\":["
-                                + "{\"title\":\"어떤 프로젝트인가요\",\"paragraphs\":[\"가\"],\"flow\":null},"
-                                + "{\"title\":\"어떻게 쓰나요\",\"paragraphs\":[],\"flow\":[{\"name\":\"설치\",\"description\":\"한다\"}]}]}");
+    void 버전_2로_모든_블록을_순서대로_쓰고_없는_글자는_null이다() {
+        assertThat(DetailDocJson.write(DOC)).isEqualTo("""
+                {"version":2,"sections":[\
+                {"title":"어떤 프로젝트인가요","blocks":[\
+                {"type":"paragraph","text":"**Strata**는 \\"도구\\"예요"},{"type":"paragraph","text":"<b>x</b>"}]},\
+                {"title":"봇에게 일을 맡겨요","blocks":[\
+                {"type":"code","text":"a\\n  **b** `c`"},\
+                {"type":"flow","steps":[{"name":"설치","description":""}]},\
+                {"type":"paragraph","text":"뒤"},\
+                {"type":"list","items":["하나","둘"]},\
+                {"type":"columns","style":"compare","caption":"위",\
+                "columns":[{"name":"전","lines":["느림"]},{"name":"후","lines":[]}],"result":null},\
+                {"type":"columns","style":"link","caption":null,"columns":[{"name":"x","lines":["y"]}],"result":"아래"},\
+                {"type":"release","version":"v1","date":"2026-12-23","items":["고침"]},\
+                {"type":"release","version":null,"date":null,"items":["고침"]}]}]}""");
     }
 
     @ParameterizedTest
@@ -102,9 +116,6 @@ class DetailDocJsonTest {
                                                         new DetailDoc.FlowStep("설치", "**b**"),
                                                         new DetailDoc.FlowStep("실행", ""))))),
                                 new DetailDoc.Section("알아 둘 점", List.of(new DetailDoc.Paragraph("가"))))));
-        assertThat(DetailDocJson.write(DetailDocJson.read(stored).orElseThrow()))
-                .as("다시 써도 글자까지 같다")
-                .isEqualTo(stored);
     }
 
     @Test
@@ -149,12 +160,11 @@ class DetailDocJsonTest {
     }
 
     @Test
-    void 버전_1로_담을_수_없는_글은_쓰지_않는다() {
-        DetailDoc.Flow flow = new DetailDoc.Flow(List.of(new DetailDoc.FlowStep("a", "b")));
+    void 버전_2가_아니면_쓰지_않는다() {
         for (DetailDoc doc : List.of(
-                new DetailDoc(2, List.of()),
-                new DetailDoc(1, List.of(new DetailDoc.Section("t", List.of(new DetailDoc.Code("x"))))),
-                new DetailDoc(1, List.of(new DetailDoc.Section("t", List.of(flow, new DetailDoc.Paragraph("뒤"))))))) {
+                new DetailDoc(DetailDoc.PARAGRAPHS_AND_FLOW, List.of()),
+                new DetailDoc(1, List.of(DetailDoc.Section.of("t", List.of("가"), null))),
+                new DetailDoc(3, List.of()))) {
             assertThatThrownBy(() -> DetailDocJson.write(doc)).isInstanceOf(IllegalArgumentException.class);
         }
     }

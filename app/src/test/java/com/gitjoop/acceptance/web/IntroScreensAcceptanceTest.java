@@ -23,7 +23,6 @@ import org.assertj.core.api.SoftAssertions;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
@@ -101,8 +100,8 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
     private record Story(
             String hook, String label, String oneLiner, String easy1, String easy2, String reason, String detail) {
 
-        String json(String evidenceId) {
-            return analysis(hook, "\"" + label + "\"", oneLiner, easy1 + "\\n\\n" + easy2, reason, evidenceId, detail);
+        String json() {
+            return analysis(hook, "\"" + label + "\"", oneLiner, easy1 + "\\n\\n" + easy2, reason, detail);
         }
     }
 
@@ -235,7 +234,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                 list(top),
                 () -> llm.forPrompt(
                         promptKey(target),
-                        Behavior.success(analysis(oldHook, "null", "한 줄 소개", oldEasy, "이유", null, "자세한 설명"))));
+                        Behavior.success(analysis(oldHook, "null", "한 줄 소개", oldEasy, "이유", "자세한 설명"))));
         assertThat(jdbc.queryForObject("select count(*) from introduction where label is null", Integer.class))
                 .as("준비: label 없이 저장된 소개")
                 .isEqualTo(10);
@@ -253,7 +252,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                 .containsExactly(oldEasy);
         before.assertAll();
 
-        llm.forPrompt(promptKey(target), Behavior.success(TOP_STORY.json(null)));
+        llm.forPrompt(promptKey(target), Behavior.success(TOP_STORY.json()));
         MvcResult reanalyzed = postOnAdminPort("/admin/runs/" + DEC_1 + "/repos/" + target + "/reanalyze");
         assertThat(reanalyzed.getResponse().getRedirectedUrl()).as("다시 분석 결과").contains("notice=REANALYZED");
 
@@ -270,8 +269,8 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                 .as("다시 분석 뒤 W10 큰 제목")
                 .containsExactly(TOP_STORY.hook());
         after.assertThat(repoAfter.select(".intro-easy p").eachText())
-                .as("다시 분석 뒤 W10 쉬운 설명")
-                .containsExactly(TOP_STORY.easy1(), TOP_STORY.easy2());
+                .as("다시 분석 뒤 W10 쉬운 설명은 첫 문단만(DEC-51)")
+                .containsExactly(TOP_STORY.easy1());
         after.assertAll();
     }
 
@@ -328,8 +327,8 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                 .as("큰 제목 위 이름")
                 .containsExactly(BACK);
         soft.assertThat(repo.select(".intro-easy p").eachText())
-                .as("쉬운 설명")
-                .containsExactly(BACK_STORY.easy1(), BACK_STORY.easy2());
+                .as("쉬운 설명은 첫 문단만(DEC-51)")
+                .containsExactly(BACK_STORY.easy1());
         soft.assertThat(repo.select(".repo-intro .intro-reason p:not(.muted)").eachText())
                 .as("왜 주목받나요?")
                 .containsExactly(BACK_STORY.reason());
@@ -430,24 +429,18 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         first.set(1, BACK);
         runDay(DEC_1, list(first), () -> {
             github.givenRepo(BACK, RepoResponse.of(BACK).withReleases(List.of(release("v1.0.0", "2026-11-30"))));
-            llm.forPrompt(promptKey(BACK), Behavior.success(BACK_STORY.json("release:v1.0.0")));
+            llm.forPrompt(promptKey(BACK), Behavior.success(BACK_STORY.json()));
         });
         runDay(DEC_8, list(STAYS));
         runDay(DEC_9, withLanguages(list(NEW_FORMAT_TOP)), () -> {
             github.givenRepo(TOP, RepoResponse.of(TOP).withReleases(List.of(release("v2.0.0", "2026-12-08"))));
-            llm.forPrompt(promptKey(TOP), Behavior.success(TOP_STORY.json("release:v2.0.0")));
+            llm.forPrompt(promptKey(TOP), Behavior.success(TOP_STORY.json()));
             github.givenRepo(BACK, RepoResponse.of(BACK).withReadme("# 다시\n\n여러 언어 자막\n"));
             llm.forPrompt(promptKey(BACK), Behavior.success(returnAnalysis(BACK_HOOK, BACK_REASON, "readme")));
             llm.forPrompt(
                     promptKey(NO_LABEL),
                     Behavior.success(analysis(
-                            hookOf(NO_LABEL),
-                            "null",
-                            oneLinerOf(NO_LABEL),
-                            NO_LABEL_EASY,
-                            "근거 없는 이유",
-                            null,
-                            "자세한 설명")));
+                            hookOf(NO_LABEL), "null", oneLinerOf(NO_LABEL), NO_LABEL_EASY, "릴리스 없는 레포의 이유", "자세한 설명")));
             llm.forPrompt(promptKey(AI_FAILED), Behavior.failure());
         });
 
@@ -497,17 +490,10 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
 
     /** 전체 소개 AI 응답. {@code labelJson}은 따옴표까지 쓴 JSON 값이거나 {@code null} 글자다. */
     private static String analysis(
-            String hook,
-            String labelJson,
-            String oneLiner,
-            String easy,
-            String reason,
-            @Nullable String evidenceId,
-            String detail) {
+            String hook, String labelJson, String oneLiner, String easy, String reason, String detail) {
         return """
-                {"hook":"%s","label":%s,"oneLiner":"%s","easyExplanation":"%s","reason":"%s","evidenceIds":[%s],\
-                "detail":{"overview":{"paragraphs":["%s"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(
-                hook, labelJson, oneLiner, easy, reason, evidenceId == null ? "" : "\"" + evidenceId + "\"", detail);
+                {"hook":"%s","label":%s,"oneLiner":"%s","easyExplanation":"%s","reason":"%s",\
+                "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(hook, labelJson, oneLiner, easy, reason, detail);
     }
 
     // ── 화면 ───────────────────────────────────────────────────

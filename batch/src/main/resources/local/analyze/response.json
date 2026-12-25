@@ -3,33 +3,40 @@
   "label": "개발용 가짜 AI 소개",
   "oneLiner": "local 가짜 AI가 돌려준 한 줄 소개예요.",
   "easyExplanation": "local 프로필에서는 Claude를 부르지 않고 이 고정 응답을 써요.\n\n모든 레포가 같은 글을 받아요.",
-  "reason": "v1.0.0 정식 릴리스가 나왔어요.",
-  "evidenceIds": ["release:v1.0.0"],
+  "reason": "실제 AI와 달리 레포마다 다른 글을 쓰지 않고, 늘 같은 글을 돌려줘요.",
   "detail": {
-    "overview": {
-      "paragraphs": [
-        "local 가짜 AI 응답이에요. 실제 분석은 local이 아닌 프로필에서 **Claude**가 만들어요.",
-        "근거 ID는 그 레포 입력에 **v1.0.0** 릴리스가 있을 때만 저장돼요."
-      ],
-      "flow": null
-    },
+    "overview": [
+      "local 가짜 AI 응답이에요. 실제 분석은 local이 아닌 프로필에서 **Claude**가 만들어요."
+    ],
     "sections": [
       {
         "title": "어떻게 동작하나요",
-        "paragraphs": ["분석 단계가 AI를 부르면 `local/analyze/response.json`에 적힌 글을 그대로 돌려줘요."],
-        "flow": [
-          {"name": "입력 모으기", "description": "레포 정보와 README를 모아 입력을 만들어요"},
-          {"name": "가짜 응답 받기", "description": "Claude 대신 정해진 응답을 받아요"},
-          {"name": "소개 저장", "description": "응답을 검사하고 그날 소개로 저장해요"}
+        "blocks": [
+          {"type": "paragraph", "text": "분석 단계가 AI를 부르면 `local/analyze/response.json`에 적힌 글을 그대로 돌려줘요."},
+          {"type": "flow", "steps": [
+            {"name": "입력 모으기", "description": "레포 정보와 README를 모아 입력을 만들어요"},
+            {"name": "가짜 응답 받기", "description": "Claude 대신 정해진 응답을 받아요"},
+            {"name": "소개 저장", "description": "응답을 검사하고 그날 소개로 저장해요"}
+          ]},
+          {"type": "code", "text": "$ ./gradlew :app:bootRun\nlocal 가짜 응답으로 소개를 저장해요"}
         ]
       },
       {
-        "title": "무엇이 들어 있나요",
-        "paragraphs": ["모든 레포가 같은 hook, 한 줄 소개, 쉬운 설명, 자세한 분석을 받아요."],
-        "flow": null
+        "title": "실제 AI와 무엇이 다른가요",
+        "blocks": [
+          {"type": "columns", "style": "compare", "caption": "같은 레포를 분석할 때",
+           "columns": [
+             {"name": "local", "lines": ["정해진 글", "비용 없음"]},
+             {"name": "그 밖의 프로필", "lines": ["레포마다 다른 글", "토큰만큼 비용"]}
+           ],
+           "result": "저장 형식은 같아요"}
+        ]
       }
     ],
-    "recentChanges": null,
-    "notes": null
+    "extras": ["모든 레포가 같은 제목과 한 줄 소개를 받아요."],
+    "recentChanges": [
+      {"version": "v1.0.0", "date": "", "items": ["입력에 변화가 있는 레포에만 이 줄이 저장돼요."]}
+    ],
+    "notes": ["글 내용은 실제 레포와 상관없어요."]
   }
 }

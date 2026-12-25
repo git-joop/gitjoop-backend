@@ -16,12 +16,10 @@ import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.run.DailyRunStatus;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
@@ -102,22 +100,20 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
         return github.givenRepo(fullName, response);
     }
 
-    /** 모든 요청에 스키마에 맞는 응답을 준다. 근거는 없음(reason null). */
+    /** 모든 요청에 스키마에 맞는 응답을 준다. 비슷한 도구와 다른 점은 없음(reason null). */
     protected void respondWithValidJson() {
         llm.defaultBehavior(Behavior.success(validJson(null)));
     }
 
     /** 스키마에 맞는 응답 (planning/03 §4.4 출력 필드). */
-    protected static String validJson(String reason, String... evidenceIds) {
-        String ids = Arrays.stream(evidenceIds).map(id -> "\"" + id + "\"").collect(Collectors.joining(", ", "[", "]"));
+    protected static String validJson(String reason) {
         return """
                 {"hook": "생긴 지 6일 된 신인이 단숨에 1위로",
                  "oneLiner": "회의록을 AI가 대신 정리해 주는 도구예요.",
                  "easyExplanation": "회의를 녹음해 두면 할 일을 뽑아 줘요.",
                  "reason": %s,
-                 "evidenceIds": %s,
-                 "detail": {"overview":{"paragraphs":["자세한 분석이에요."],"flow":null},"sections":[],"recentChanges":null,"notes":null}}
-                """.formatted(reason == null ? "null" : "\"" + reason + "\"", ids);
+                 "detail": {"overview":["자세한 분석이에요."],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}
+                """.formatted(reason == null ? "null" : "\"" + reason + "\"");
     }
 
     protected static GitHubRelease release(String tag, Instant publishedAt) {
