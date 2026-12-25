@@ -150,10 +150,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(latest.select(".intro-log__date").eachText())
                 .containsExactly("2026년 11월 24일", "2026년 11월 22일", "2026년 11월 20일");
         List<String> days = latest.select(".intro-days a").eachAttr("href");
-        assertThat(days)
-                .containsExactly(
-                        "/repos/" + REPO + "?date=" + DAY_3 + "#" + ANCHOR + ":intro",
-                        "/repos/" + REPO + "?date=" + DAY_1 + "#" + ANCHOR + ":intro");
+        assertThat(days).containsExactly("/repos/" + REPO + "?date=" + DAY_3, "/repos/" + REPO + "?date=" + DAY_1);
         assertThat(latest.select("a.intro-log__date").eachAttr("href")).isEqualTo(days);
 
         Document dated = Jsoup.parse(open("/repos/" + REPO + "?date=" + DAY_1).html());

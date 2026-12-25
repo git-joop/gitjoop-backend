@@ -129,7 +129,7 @@ public record AnalysisOutput(
         if (detail.notes() != null) {
             sections.add(detail.notes());
         }
-        return new DetailDoc(sections);
+        return new DetailDoc(DetailDoc.PARAGRAPHS_AND_FLOW, sections);
     }
 
     public record Detail(
@@ -189,7 +189,7 @@ public record AnalysisOutput(
             if (paragraphs.isEmpty() && flow == null) {
                 return null;
             }
-            return new DetailDoc.Section(title, paragraphs, flow);
+            return DetailDoc.Section.of(title, paragraphs, flow);
         }
 
         private static List<String> paragraphs(JsonNode node, String path) {

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.view.DescriptionChangeView;
+import com.gitjoop.core.view.DetailBlockView;
+import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.RepoPageView;
@@ -51,6 +53,33 @@ class RepoPageSamplesTest {
         assertThat(v.intro()).isNotNull();
         assertThat(v.intro().card().detailView()).isNotNull();
         assertThat(v.log()).extracting(IntroLogView::shortOnly).contains(true, false);
+    }
+
+    /** BE-122: repo는 version 2의 모든 블록 종류, 앞선 날짜는 version 1이다. */
+    @Test
+    void repo는_모든_블록_종류가_있는_version_2이고_repo_dated는_version_1이다() {
+        IntroArticleView intro = samples.repoPage("repo").intro();
+        List<DetailBlockView> blocks = intro.card().detailView().sections().stream()
+                .flatMap(s -> s.blocks().stream())
+                .toList();
+
+        assertThat(intro.card().detailView().version()).isEqualTo(2);
+        assertThat(intro.easyParagraphs()).hasSize(1);
+        assertThat(blocks)
+                .anyMatch(DetailBlockView::hasText)
+                .anyMatch(b -> b.hasItems() && !b.hasReleaseLabel())
+                .anyMatch(DetailBlockView::hasSteps)
+                .anyMatch(b -> b.hasColumns()
+                        && !b.columns().linked()
+                        && b.columns().columns().size() == 2)
+                .anyMatch(b ->
+                        b.hasColumns() && b.columns().linked() && b.columns().three())
+                .anyMatch(b -> b.hasCode() && b.code().contains("\n  "))
+                .anyMatch(b -> b.hasItems() && "v2.0.0 (11/24)".equals(b.releaseLabel()));
+
+        IntroArticleView dated = samples.repoPage("repo-dated").intro();
+        assertThat(dated.card().detailView().version()).isEqualTo(1);
+        assertThat(dated.easyParagraphs()).hasSize(2).isEqualTo(dated.card().easyParagraphs());
     }
 
     @Test

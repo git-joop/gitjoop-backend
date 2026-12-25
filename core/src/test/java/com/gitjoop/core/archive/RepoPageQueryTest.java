@@ -33,6 +33,7 @@ import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
@@ -528,7 +529,7 @@ class RepoPageQueryTest {
                                 "acme/lint hook " + day(3),
                                 false,
                                 "/archive/2026-12-06#acme--lint",
-                                "/repos/acme/lint?date=2026-12-06#acme--lint:intro"),
+                                "/repos/acme/lint?date=2026-12-06"),
                         new IntroLogView(
                                 "2026년 12월 3일",
                                 "7위",
@@ -536,7 +537,7 @@ class RepoPageQueryTest {
                                 "v1이 나왔어요",
                                 false,
                                 "/archive/2026-12-03#acme--lint",
-                                "/repos/acme/lint?date=2026-12-03#acme--lint:intro"));
+                                "/repos/acme/lint?date=2026-12-03"));
     }
 
     /** 06 §6-2(BE-081): 소개 기록의 표정은 카드(1위만, BE-103)와 달리 1위 CHEERING, FIRST SURPRISED, RETURNED RELIEVED(짧은 소개도 같음). 첫날 예외 없음. */
@@ -608,9 +609,9 @@ class RepoPageQueryTest {
     private static final LocalDate DEC_25 = LocalDate.of(2026, 12, 25);
 
     private static final IntroDayView DEC_18_DAY =
-            new IntroDayView("2026년 12월 18일", "/repos/acme/lint?date=2026-12-18#acme--lint:intro", false);
+            new IntroDayView("2026년 12월 18일", "/repos/acme/lint?date=2026-12-18", false);
     private static final IntroDayView NOV_20_DAY =
-            new IntroDayView("2026년 11월 20일", "/repos/acme/lint?date=2026-11-20#acme--lint:intro", false);
+            new IntroDayView("2026년 11월 20일", "/repos/acme/lint?date=2026-11-20", false);
 
     /** 11/20·12/18 전체 소개, 12/25 다시 돌아온 소개로 공개된 acme/lint. */
     private void introducedTwiceThenReturned() {
@@ -653,6 +654,34 @@ class RepoPageQueryTest {
                         shown.equals(NOV_20)
                                 ? List.of(DEC_18_DAY, current(NOV_20_DAY))
                                 : List.of(current(DEC_18_DAY), NOV_20_DAY));
+    }
+
+    /** BE-122: 쉬운 설명은 자세한 분석이 version 2인 글만 첫 문단이고, 읽을 수 없는 값은 없는 것으로 본다. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', quoteCharacter = '\'', textBlock = """
+            '{"version":2,"sections":[{"title":"t","blocks":[{"type":"paragraph","text":"a"}]}]}' | 2 | 1
+            '{"version":1,"sections":[{"title":"t","paragraphs":["a"],"flow":null}]}'             | 1 | 2
+            '{"version":3,"sections":[]}'                                                         |   | 2
+            '{깨짐'                                                                               |   | 2
+                                                                                                  |   | 2
+            """)
+    void 쉬운_설명은_version_2면_첫_문단만이고_카드에는_전부_있다(@Nullable String detailDoc, @Nullable Integer version, int easyCount) {
+        IntroductionBuilder.saved(intro("acme/lint", DEC_18, 2, IntroVolume.FULL))
+                .easyExplanation("첫 문단\n\n둘째 문단")
+                .detail(null)
+                .save(em);
+        flush();
+        jdbc.update("update introduction set detail_doc = ?", detailDoc);
+
+        IntroArticleView intro = page("acme/lint").intro();
+
+        assertThat(intro).isNotNull();
+        assertThat(intro.easyParagraphs()).isEqualTo(List.of("첫 문단", "둘째 문단").subList(0, easyCount));
+        assertThat(intro.card().easyParagraphs()).as("W9·W1이 쓰는 값").containsExactly("첫 문단", "둘째 문단");
+        assertThat(intro.card().hasDetail()).isEqualTo(version != null);
+        if (version != null) {
+            assertThat(intro.card().detailView().version()).isEqualTo(version);
+        }
     }
 
     @Test

@@ -22,6 +22,7 @@ import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.ParagraphView;
+import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
 import com.gitjoop.core.view.RepoInfoView;
@@ -122,7 +123,7 @@ public class RepoPageQuery {
                 info(repo, lastEntry, language, intros.getLast(), current),
                 current == null ? List.of() : changes(versions),
                 article,
-                shown == null ? List.of() : introDays(fulls, shown.getRun().getRunDate(), repo, anchorId),
+                shown == null ? List.of() : introDays(fulls, shown.getRun().getRunDate(), repo),
                 intros.stream().map(i -> log(i, repo, anchorId)).toList(),
                 similar(repoId, current, repo.getTopics(), language)));
     }
@@ -186,22 +187,24 @@ public class RepoPageQuery {
         }
         LocalDate date = intro.getRun().getRunDate();
         String day = DisplayText.monthDayLabel(date);
+        RepoCardView card = assembler.card(row, date);
         return new IntroArticleView(
-                assembler.card(row, date),
+                card,
+                DetailViews.easyParagraphs(card),
                 day + " 소개",
                 day + "에 쓴 글이에요.",
                 dayUrl(date, anchorId),
                 date.equals(requested));
     }
 
-    private static List<IntroDayView> introDays(List<Introduction> fulls, LocalDate shown, Repo repo, String anchorId) {
+    private static List<IntroDayView> introDays(List<Introduction> fulls, LocalDate shown, Repo repo) {
         if (fulls.size() < 2) {
             return List.of();
         }
         return fulls.stream()
                 .map(i -> new IntroDayView(
                         DisplayText.fullDateLabel(i.getRun().getRunDate()),
-                        introUrl(repo, i.getRun().getRunDate(), anchorId),
+                        introUrl(repo, i.getRun().getRunDate()),
                         i.getRun().getRunDate().equals(shown)))
                 .toList();
     }
@@ -217,7 +220,7 @@ public class RepoPageQuery {
                 shortOnly ? null : logLine(intro, volume),
                 shortOnly,
                 dayUrl(date, anchorId),
-                volume == IntroVolume.FULL ? introUrl(repo, date, anchorId) : null);
+                volume == IntroVolume.FULL ? introUrl(repo, date) : null);
     }
 
     private static @Nullable String logLine(Introduction intro, IntroVolume volume) {
@@ -242,8 +245,8 @@ public class RepoPageQuery {
                 .toList();
     }
 
-    private static String introUrl(Repo repo, LocalDate date, String anchorId) {
-        return "/repos/" + repo.getFullName() + "?date=" + date + "#" + anchorId + ":intro";
+    private static String introUrl(Repo repo, LocalDate date) {
+        return "/repos/" + repo.getFullName() + "?date=" + date;
     }
 
     private static String dayUrl(LocalDate date, String anchorId) {

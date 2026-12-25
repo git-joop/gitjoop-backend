@@ -80,7 +80,7 @@ class DigestRepoLinkTest {
     }
 
     private static RepoLinkView detail(LocalDate date) {
-        return new RepoLinkView("자세한 분석 보기", "https://gitjoop.test/repos/o/r?date=" + date + "#o--r:detail");
+        return new RepoLinkView("자세한 분석 보기", "https://gitjoop.test/repos/o/r?date=" + date);
     }
 
     private DailyRun day(LocalDate date, DailyRunStatus status, EntryKind kind, IntroVolume volume, String hook) {

@@ -1,5 +1,6 @@
 package com.gitjoop.web.pages;
 
+import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
@@ -188,7 +189,13 @@ class ArchivePageProbeController {
             case "no-body" ->
                 withIntro(
                         base,
-                        new IntroArticleView(noDetailCard(), "소개", "안내", "/archive/2026-11-25#no--detail", false));
+                        new IntroArticleView(
+                                noDetailCard(),
+                                noDetailCard().easyParagraphs(),
+                                "소개",
+                                "안내",
+                                "/archive/2026-11-25#no--detail",
+                                false));
             case "no-similar" -> withoutSimilar(base);
             case "description-only" -> withoutIntro(base);
             case "topics-only" -> withHead(base, base.info(), null, null, List.of("linter"));
@@ -203,7 +210,10 @@ class ArchivePageProbeController {
 
     private static RepoPageView withIntroCard(RepoPageView base, RepoCardView card) {
         IntroArticleView i = Objects.requireNonNull(base.intro());
-        return withIntro(base, new IntroArticleView(card, i.dayLabel(), i.dayNote(), i.dayUrl(), i.openDetail()));
+        return withIntro(
+                base,
+                new IntroArticleView(
+                        card, DetailViews.easyParagraphs(card), i.dayLabel(), i.dayNote(), i.dayUrl(), i.openDetail()));
     }
 
     static RepoPageView withHead(
@@ -344,39 +354,49 @@ class ArchivePageProbeController {
 
     /** FE-007 새 형식: 소제목 3개, 2번만 흐름(3단계), 1번 첫 문단은 CODE·TEXT·BOLD가 붙은 조각, 3번 문단에 HTML이 섞인 TEXT. */
     static DetailView detailView() {
-        return new DetailView(List.of(
-                new DetailSectionView(
-                        DETAIL_ANCHOR + ":1",
-                        "1",
-                        "어떤 프로젝트인가요",
-                        List.of(
-                                paragraph(
-                                        span(InlineKind.CODE, "a"),
-                                        span(InlineKind.TEXT, "b"),
-                                        span(InlineKind.BOLD, "c")),
-                                paragraph(span(InlineKind.BOLD, "Strata"), span(InlineKind.TEXT, "는 설정 파일을 읽는 도구예요."))),
-                        List.of()),
-                new DetailSectionView(
-                        DETAIL_ANCHOR + ":2",
-                        "2",
-                        "어떻게 쓰나요",
-                        List.of(paragraph(
-                                span(InlineKind.TEXT, "설치는 "),
-                                span(InlineKind.CODE, "pip install strata"),
-                                span(InlineKind.TEXT, "예요."))),
-                        List.of(
-                                new FlowStepView("1", "설치", List.of(span(InlineKind.CODE, "pip install strata"))),
-                                new FlowStepView(
-                                        "2",
-                                        "설정",
-                                        List.of(span(InlineKind.TEXT, "파일 하나를 "), span(InlineKind.BOLD, "고쳐요"))),
-                                new FlowStepView("3", "실행", List.of(span(InlineKind.TEXT, "명령 한 줄이면 돼요."))))),
-                new DetailSectionView(
-                        DETAIL_ANCHOR + ":3",
-                        "3",
-                        "최근에 바뀐 점",
-                        List.of(paragraph(span(InlineKind.TEXT, DETAIL_XSS))),
-                        List.of())));
+        return new DetailView(
+                1,
+                List.of(
+                        new DetailSectionView(
+                                DETAIL_ANCHOR + ":1",
+                                "1",
+                                "어떤 프로젝트인가요",
+                                List.of(
+                                        paragraph(
+                                                span(InlineKind.CODE, "a"),
+                                                span(InlineKind.TEXT, "b"),
+                                                span(InlineKind.BOLD, "c")),
+                                        paragraph(
+                                                span(InlineKind.BOLD, "Strata"),
+                                                span(InlineKind.TEXT, "는 설정 파일을 읽는 도구예요."))),
+                                List.of(),
+                                List.of()),
+                        new DetailSectionView(
+                                DETAIL_ANCHOR + ":2",
+                                "2",
+                                "어떻게 쓰나요",
+                                List.of(paragraph(
+                                        span(InlineKind.TEXT, "설치는 "),
+                                        span(InlineKind.CODE, "pip install strata"),
+                                        span(InlineKind.TEXT, "예요."))),
+                                List.of(
+                                        new FlowStepView(
+                                                "1", "설치", List.of(span(InlineKind.CODE, "pip install strata"))),
+                                        new FlowStepView(
+                                                "2",
+                                                "설정",
+                                                List.of(
+                                                        span(InlineKind.TEXT, "파일 하나를 "),
+                                                        span(InlineKind.BOLD, "고쳐요"))),
+                                        new FlowStepView("3", "실행", List.of(span(InlineKind.TEXT, "명령 한 줄이면 돼요.")))),
+                                List.of()),
+                        new DetailSectionView(
+                                DETAIL_ANCHOR + ":3",
+                                "3",
+                                "최근에 바뀐 점",
+                                List.of(paragraph(span(InlineKind.TEXT, DETAIL_XSS))),
+                                List.of(),
+                                List.of())));
     }
 
     private static ParagraphView paragraph(InlineSpan... spans) {

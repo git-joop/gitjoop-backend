@@ -86,10 +86,19 @@ class ViewContractTest {
                                 + "String ageLabel, String hook, String label, String oneLiner, String returnNote, String easyExplanation, "
                                 + "String reason, String evidenceText, "
                                 + "String detail, DetailView detailView"),
-                Arguments.of(DetailView.class, "List<DetailSectionView> sections"),
+                Arguments.of(DetailView.class, "int version, List<DetailSectionView> sections"),
                 Arguments.of(
                         DetailSectionView.class,
-                        "String anchorId, String number, String heading, List<ParagraphView> paragraphs, List<FlowStepView> flow"),
+                        "String anchorId, String number, String heading, List<ParagraphView> paragraphs, List<FlowStepView> flow, "
+                                + "List<DetailBlockView> blocks"),
+                Arguments.of(
+                        DetailBlockView.class,
+                        "ParagraphView text, String releaseLabel, List<ParagraphView> items, List<FlowStepView> steps, "
+                                + "DetailColumnsView columns, String code"),
+                Arguments.of(
+                        DetailColumnsView.class,
+                        "boolean linked, ParagraphView caption, List<DetailColumnView> columns, ParagraphView result"),
+                Arguments.of(DetailColumnView.class, "String name, List<ParagraphView> lines"),
                 Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
                 Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
                 Arguments.of(InlineSpan.class, "InlineKind kind, String text"),
@@ -145,7 +154,7 @@ class ViewContractTest {
                 Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
                 Arguments.of(
                         IntroArticleView.class,
-                        "RepoCardView card, String dayLabel, String dayNote, String dayUrl, boolean openDetail"),
+                        "RepoCardView card, List<String> easyParagraphs, String dayLabel, String dayNote, String dayUrl, boolean openDetail"),
                 Arguments.of(IntroDayView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         IntroLogView.class,

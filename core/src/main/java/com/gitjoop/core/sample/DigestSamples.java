@@ -82,7 +82,8 @@ public final class DigestSamples {
                                 "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
                                 "v2.0.0 릴리스 (11/24), README 업데이트",
                                 null),
-                        turboLintDetail()),
+                        turboLintDetail(),
+                        DATE),
                 returned(
                         3,
                         null,
@@ -359,11 +360,11 @@ public final class DigestSamples {
     }
 
     private RepoLinkView detailLink(String fullName, LocalDate fullDate) {
-        return RepoLinks.of(baseUrl, fullName, fullName.replace("/", "--"), fullDate);
+        return RepoLinks.of(baseUrl, fullName, fullDate);
     }
 
     private RepoLinkView repoLink(String fullName) {
-        return RepoLinks.of(baseUrl, fullName, fullName.replace("/", "--"), null);
+        return RepoLinks.of(baseUrl, fullName, null);
     }
 
     private RepoCardView full(
@@ -507,22 +508,26 @@ public final class DigestSamples {
             @Nullable RepoLinkView repoLink) {}
 
     private static DetailDoc turboLintDetail() {
-        return new DetailDoc(List.of(
-                new DetailDoc.Section(
-                        "어떤 프로젝트인가요",
-                        List.of("**turbo-lint**는 코드를 저장할 때마다 실수를 찾아 주는 린터예요.", "설정 파일 없이 `turbo-lint .` 한 줄로 바로 검사해요."),
-                        null),
-                new DetailDoc.Section(
-                        "어떻게 동작하나요",
-                        List.of("저장부터 결과 표시까지 네 단계로 움직여요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
-                        List.of(
-                                new DetailDoc.FlowStep("저장 알아채기", "파일을 저장하면 **turbo-lint**가 바로 알아채요"),
-                                new DetailDoc.FlowStep("규칙 읽기", "기본 규칙에 `turbo.json`의 규칙을 더해요"),
-                                new DetailDoc.FlowStep("바뀐 파일 검사", "바뀐 파일만 골라 한꺼번에 검사해요"),
-                                new DetailDoc.FlowStep("고칠 곳 표시", "실수한 줄과 고칠 방법을 편집기에 보여 줘요"))),
-                new DetailDoc.Section("무엇이 들어 있나요", List.of("기본 규칙 **120개**와 편집기 확장, CI용 명령이 함께 들어 있어요."), null),
-                new DetailDoc.Section("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
-                new DetailDoc.Section(
-                        "알아 둘 점", List.of("v1의 `.turborc` 설정 파일은 v2에서 읽지 않으니 `turbo.json`으로 옮겨야 해요."), null)));
+        return new DetailDoc(
+                DetailDoc.PARAGRAPHS_AND_FLOW,
+                List.of(
+                        DetailDoc.Section.of(
+                                "어떤 프로젝트인가요",
+                                List.of(
+                                        "**turbo-lint**는 코드를 저장할 때마다 실수를 찾아 주는 린터예요.",
+                                        "설정 파일 없이 `turbo-lint .` 한 줄로 바로 검사해요."),
+                                null),
+                        DetailDoc.Section.of(
+                                "어떻게 동작하나요",
+                                List.of("저장부터 결과 표시까지 네 단계로 움직여요. README의 <b>태그 글자</b>는 꾸밈 없이 글자 그대로 보여요."),
+                                List.of(
+                                        new DetailDoc.FlowStep("저장 알아채기", "파일을 저장하면 **turbo-lint**가 바로 알아채요"),
+                                        new DetailDoc.FlowStep("규칙 읽기", "기본 규칙에 `turbo.json`의 규칙을 더해요"),
+                                        new DetailDoc.FlowStep("바뀐 파일 검사", "바뀐 파일만 골라 한꺼번에 검사해요"),
+                                        new DetailDoc.FlowStep("고칠 곳 표시", "실수한 줄과 고칠 방법을 편집기에 보여 줘요"))),
+                        DetailDoc.Section.of("무엇이 들어 있나요", List.of("기본 규칙 **120개**와 편집기 확장, CI용 명령이 함께 들어 있어요."), null),
+                        DetailDoc.Section.of("최근에 바뀐 점", List.of("**v2.0**에서 검사 엔진을 새로 써서 검사 속도가 10배 빨라졌어요."), null),
+                        DetailDoc.Section.of(
+                                "알아 둘 점", List.of("v1의 `.turborc` 설정 파일은 v2에서 읽지 않으니 `turbo.json`으로 옮겨야 해요."), null)));
     }
 }

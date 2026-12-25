@@ -76,12 +76,11 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         Document day = page(ARCHIVE);
         assertThat(day.select("details, script")).as("W9에는 펼치기와 스크립트가 없다").isEmpty();
         String href = card(day, RICH).select("p.card__more > a").attr("href");
-        assertThat(href).startsWith(MailLinks.BASE_URL + RICH_PAGE + "?date=" + D2 + "#");
-        String target = href.substring(href.indexOf('#') + 1);
-        String path = href.substring(MailLinks.BASE_URL.length(), href.indexOf('#'));
-        assertThat(page(path).select("details.intro-detail").eachAttr("id"))
-                .as("링크의 앵커는 W10의 펼치기")
-                .containsExactly(target);
+        assertThat(href).isEqualTo(MailLinks.BASE_URL + RICH_PAGE + "?date=" + D2);
+        String path = href.substring(MailLinks.BASE_URL.length());
+        assertThat(page(path).select("details.intro-detail"))
+                .as("링크로 연 레포 상세의 자세한 분석")
+                .hasSize(1);
         assertNewFormat(path);
     }
 

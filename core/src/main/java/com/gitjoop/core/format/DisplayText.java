@@ -185,6 +185,15 @@ public final class DisplayText {
         return isBlank(tag) ? null : tag + " 릴리스";
     }
 
+    public static @Nullable String versionLabel(
+            @Nullable String version, @Nullable LocalDate date, LocalDate introDate) {
+        if (date == null) {
+            return isBlank(version) ? null : version;
+        }
+        String day = (date.getYear() == introDate.getYear() ? "" : date.getYear() + "/") + shortDateLabel(date);
+        return isBlank(version) ? day : version + " (" + day + ")";
+    }
+
     public static @Nullable String returnNote(
             @Nullable LocalDate lastIntroDate, @Nullable Integer returnCount, boolean hasReason) {
         if (lastIntroDate == null || returnCount == null) {

@@ -109,6 +109,21 @@ class DisplayTextTest {
         assertThat(DisplayText.archiveCountLabel(0)).isEqualTo("새 레포 없음");
     }
 
+    /** BE-122 (02 §6.6 ⑤): 최근에 바뀐 점의 버전 줄. */
+    @Test
+    void 버전_줄은_날짜나_이름이_없으면_있는_것만_쓰고_연도가_다르면_연도를_붙인다() {
+        LocalDate intro = LocalDate.of(2026, 12, 25);
+        LocalDate sameYear = LocalDate.of(2026, 12, 23);
+        LocalDate lastYear = LocalDate.of(2025, 12, 23);
+
+        assertThat(DisplayText.versionLabel("v1.4.320", sameYear, intro)).isEqualTo("v1.4.320 (12/23)");
+        assertThat(DisplayText.versionLabel("v1.4.320", null, intro)).isEqualTo("v1.4.320");
+        assertThat(DisplayText.versionLabel(null, sameYear, intro)).isEqualTo("12/23");
+        assertThat(DisplayText.versionLabel("v1.4.320", lastYear, intro)).isEqualTo("v1.4.320 (2025/12/23)");
+        assertThat(DisplayText.versionLabel(null, lastYear, intro)).isEqualTo("2025/12/23");
+        assertThat(DisplayText.versionLabel(null, null, intro)).isNull();
+    }
+
     @Test
     void 계속_있는_레포_한_줄과_돌아온_안내_문구() {
         LocalDate dec7 = LocalDate.of(2026, 12, 7);
