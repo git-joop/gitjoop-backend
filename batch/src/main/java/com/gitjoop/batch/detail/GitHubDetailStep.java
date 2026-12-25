@@ -134,41 +134,36 @@ public class GitHubDetailStep implements DetailStep {
     }
 
     private void process(Target target) {
-        Optional<Instant> previousFetchedAt = tx.execute(
-                status -> history.previous(target.repoId(), target.runDate()).map(RepoDetailSnapshot::getFetchedAt));
+        Optional<Instant> previousCutoff = tx.execute(
+                status -> history.previous(target.repoId(), target.runDate()).map(DetailHistory::releaseCutoff));
         Optional<Texts> previousTexts =
                 tx.execute(status -> history.previousWithReadme(target.repoId(), target.runDate())
                         .map(s -> new Texts(s.getReadme(), s.getChangelog())));
 
-        Fetched fetched = fetch(target, Objects.requireNonNull(previousFetchedAt));
+        Fetched fetched = fetch(target, Objects.requireNonNull(previousCutoff));
         tx.executeWithoutResult(status -> save(target, fetched, Objects.requireNonNull(previousTexts)));
     }
 
-    private Fetched fetch(Target target, Optional<Instant> previousFetchedAt) {
+    private Fetched fetch(Target target, Optional<Instant> previousCutoff) {
         String owner = target.owner();
         String name = target.name();
         List<GitHubRelease> formal = List.of();
         try {
-            List<GitHubRelease> all = formalReleases(gitHub.fetchReleases(owner, name));
-            formal = all;
-            List<GitHubRelease> toKeep = previousFetchedAt
-                    .map(since -> all.stream()
-                            .filter(r -> r.publishedAt().isAfter(since))
-                            .toList())
-                    .orElseGet(() -> all.stream()
-                            .limit(DetailHistory.FIRST_RELEASE_COUNT)
-                            .toList());
+            formal = formalReleases(gitHub.fetchReleases(owner, name));
             GitHubRepoInfo info = gitHub.fetchRepo(owner, name);
             Optional<String> readme = gitHub.fetchReadme(owner, name);
             Optional<String> changelog = gitHub.fetchChangelog(owner, name);
             if (readme.isEmpty()) {
                 return Fetched.failed(README_MISSING, formal, info, changelog.orElse(null), clock.instant());
             }
-            String newReleaseTag = previousFetchedAt.isPresent() && !toKeep.isEmpty()
+            Instant fetchedAt = clock.instant();
+            List<GitHubRelease> toKeep =
+                    releasesToKeep(formal, previousCutoff, DetailHistory.releaseCutoff(fetchedAt, target.runDate()));
+            String newReleaseTag = previousCutoff.isPresent() && !toKeep.isEmpty()
                     ? toKeep.getFirst().tag()
                     : null;
             return new Fetched(
-                    null, formal, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), clock.instant());
+                    null, formal, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), fetchedAt);
         } catch (GitHubClientException e) {
             // 앱 종료 때 HTTP 클라이언트가 인터럽트를 GitHubClientException으로 바꿔 던진다.
             if (Thread.currentThread().isInterrupted()) {
@@ -177,6 +172,19 @@ public class GitHubDetailStep implements DetailStep {
             log.warn("상세 수집 실패 {}/{}: {}", owner, name, e.getMessage());
             return Fetched.failed(e.getMessage(), formal, null, null, clock.instant());
         }
+    }
+
+    private static List<GitHubRelease> releasesToKeep(
+            List<GitHubRelease> formal, Optional<Instant> previousCutoff, Instant cutoff) {
+        List<GitHubRelease> published =
+                formal.stream().filter(r -> !r.publishedAt().isAfter(cutoff)).toList();
+        return previousCutoff
+                .map(since -> published.stream()
+                        .filter(r -> r.publishedAt().isAfter(since))
+                        .toList())
+                .orElseGet(() -> published.stream()
+                        .limit(DetailHistory.FIRST_RELEASE_COUNT)
+                        .toList());
     }
 
     static List<GitHubRelease> formalReleases(List<GitHubRelease> all) {

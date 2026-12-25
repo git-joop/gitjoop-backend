@@ -734,4 +734,87 @@ class GitHubDetailStepTest {
                         + " ← UnsupportedOperationException ← UncheckedIOException ← IOException)")
                 .doesNotContain("secret");
     }
+
+    // ── 릴리스 기준 시각 (BE-110, gitjoop-docs#342) ──────────
+
+    /** 그날이 지난 뒤 관리 페이지로 {@code date}를 돌린다. */
+    DailyRun runLate(LocalDate date, LocalDate actualDay) {
+        DailyRun run = runOn(date);
+        clock.set(actualDay, LocalTime.of(10, 0));
+        return run;
+    }
+
+    @Test
+    void 지난_날짜를_돌리면_그날보다_늦은_릴리스를_먼저_빼고_3개를_고르며_뺀_릴리스는_다음_수집에_들어온다() {
+        gitHub.repo("octo/cat")
+                .releases
+                .addAll(List.of(
+                        release("v9", "2026-11-27T03:00:00Z"),
+                        release("v8", "2026-11-20T03:00:00Z"),
+                        release("v7", "2026-11-10T03:00:00Z"),
+                        release("v6", "2026-10-01T03:00:00Z")));
+        DailyRun late = runLate(DAY1, LocalDate.of(2026, 11, 29));
+        Introduction first = intro(late, "octo/cat", IntroVolume.FULL);
+
+        step.run(late.getId());
+
+        assertThat(passedTags("octo/cat", late)).containsExactly("v8", "v7", "v6");
+        assertThat(releases.findAll()).extracting(Release::getTag).containsExactlyInAnyOrder("v8", "v7", "v6");
+        assertThat(reload(first).getNewReleaseTag()).isNull();
+        assertThat(snapshot("octo/cat", late).getFetchedAt()).as("실제 시각 그대로").isEqualTo(clock.instant());
+        assertThat(snapshot("octo/cat", late).getLatestReleaseTag()).isEqualTo("v9");
+
+        DailyRun next = runOn(LocalDate.of(2026, 11, 30));
+        Introduction second = intro(next, "octo/cat", IntroVolume.LINE);
+        step.run(next.getId());
+
+        assertThat(passedTags("octo/cat", next)).containsExactly("v9");
+        assertThat(reload(second).getNewReleaseTag()).isEqualTo("v9");
+    }
+
+    @Test
+    void 지난_날짜의_새_릴리스_태그도_그날_마지막_초까지만_본다() {
+        DailyRun day1 = runOn(DAY1);
+        intro(day1, "octo/cat", IntroVolume.FULL);
+        step.run(day1.getId());
+        gitHub.repo("octo/cat")
+                .releases
+                .addAll(List.of(
+                        release("next-day", "2026-11-25T15:00:00Z"), // 11/26 00:00:00 KST
+                        release("last-second", "2026-11-25T14:59:59Z"))); // 11/25 23:59:59 KST
+        DailyRun late = runLate(DAY2, LocalDate.of(2026, 11, 29));
+        Introduction intro = intro(late, "octo/cat", IntroVolume.LINE);
+
+        step.run(late.getId());
+
+        assertThat(passedTags("octo/cat", late)).containsExactly("last-second");
+        assertThat(reload(intro).getNewReleaseTag()).isEqualTo("last-second");
+    }
+
+    /** 정기 배치는 그날 안에 돌아 기준 시각이 {@code fetched_at} 그대로다. 수집 뒤 나온 그날 릴리스는 다음 날 새 릴리스다. */
+    @Test
+    void 그날_안에_돌면_릴리스_기준_시각은_수집_시각_그대로다() {
+        Instant sixAm = DAY1.atTime(6, 0).atZone(KST).toInstant();
+        Instant lastSecond = DAY1.atTime(23, 59, 59).atZone(KST).toInstant();
+        assertThat(DetailHistory.releaseCutoff(sixAm, DAY1)).isEqualTo(sixAm);
+        assertThat(DetailHistory.releaseCutoff(lastSecond, DAY1)).isEqualTo(lastSecond);
+        assertThat(DetailHistory.releaseCutoff(lastSecond.plusSeconds(1), DAY1)).isEqualTo(lastSecond);
+
+        gitHub.repo("octo/cat").releases.add(release("v1", sixAm.toString()));
+        DailyRun day1 = runOn(DAY1);
+        intro(day1, "octo/cat", IntroVolume.FULL);
+        step.run(day1.getId());
+        assertThat(passedTags("octo/cat", day1)).containsExactly("v1");
+
+        gitHub.repo("octo/cat")
+                .releases
+                .add(0, release("v2", sixAm.plusSeconds(1).toString()));
+        DailyRun day2 = runOn(DAY2);
+        Introduction intro = intro(day2, "octo/cat", IntroVolume.LINE);
+        step.run(day2.getId());
+
+        assertThat(passedTags("octo/cat", day1)).containsExactly("v1");
+        assertThat(passedTags("octo/cat", day2)).containsExactly("v2");
+        assertThat(reload(intro).getNewReleaseTag()).isEqualTo("v2");
+    }
 }

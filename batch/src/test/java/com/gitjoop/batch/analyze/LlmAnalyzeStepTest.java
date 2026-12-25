@@ -604,6 +604,184 @@ class LlmAnalyzeStepTest {
         assertThat(titles(reload(none))).doesNotContain("최근에 바뀐 점");
     }
 
+    // ── CHANGELOG 최근 항목 (BE-110, F-052) ────────────────
+
+    /** DAY1(11/24) 기준 14일 전 2.1.0, 15일 전 2.0.0. */
+    static final String CHANGELOG_AROUND_14_DAYS = """
+            # Changelog
+
+            ## [2.1.0] - 2026-11-10
+            - 새 기능
+
+            ## [2.0.0] - 2026-11-09
+            - 옛 기능
+            """;
+
+    @Test
+    void BE_110_직전_상세_수집이_없으면_CHANGELOG의_14일_이내_항목만_입력과_근거가_되고_이유와_바뀐_점을_저장한다() {
+        DailyRun run = run(DAY1);
+        Introduction recent = pending(run, "octo/new", 1, null, d -> d.setChangelog(CHANGELOG_AROUND_14_DAYS));
+        Introduction denied = pending(run, "octo/denied", 2, null, d -> d.setChangelog(CHANGELOG_AROUND_14_DAYS));
+        llm.on("octo/new", r -> ScriptedLlmClient.ok(withEvidence("[\"changelog:2026-11-10:2.1.0\"]")));
+        llm.on(
+                "octo/denied",
+                r -> ScriptedLlmClient.ok(withEvidence("[\"changelog:2026-11-09:2.0.0\",\"changelog\"]")));
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/new").userPrompt())
+                .contains(
+                        "### 2.1.0 (2026-11-10, 오늘 기준 14일 전)\n<changelog_entry>\n- 새 기능\n</changelog_entry>",
+                        "## 근거 ID로 쓸 수 있는 값\n- changelog:2026-11-10:2.1.0\n\n")
+                .doesNotContain("2.0.0", "옛 기능");
+        assertThat(reload(recent).getEvidenceIds()).isEqualTo("[\"changelog:2026-11-10:2.1.0\"]");
+        assertThat(reload(recent).getReason()).isEqualTo("새 기능");
+        assertThat(titles(reload(recent))).contains("최근에 바뀐 점");
+        assertThat(reload(denied).getEvidenceIds()).isEqualTo("[]");
+        assertThat(reload(denied).getReason()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "## 2.0.0 (2026-11-09)\n- 15일 전", "## 2.0.0\n- 날짜 없음"})
+    void BE_110_넘길_CHANGELOG_항목이_없으면_절이_없다(String changelog) {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/cat", 1, null, d -> d.setChangelog(changelog.isEmpty() ? null : changelog));
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .doesNotContain("## CHANGELOG 최근 항목", "changelog:")
+                .contains("\n- 쓰지 않음: ");
+    }
+
+    @Test
+    void BE_110_직전_상세_수집이_있으면_CHANGELOG_최근_항목을_넣지_않고_추가분만_근거로_허용한다() {
+        pending(run(DAY1), "octo/cat", 4);
+        DailyRun day2 = run(DAY2);
+        pending(day2, "octo/cat", 2, 4, d -> {
+            d.setChangelog(CHANGELOG_AROUND_14_DAYS.replace("2026-11-10", "2026-11-24"));
+            d.setChangelogAdded("- 새 기능");
+        });
+
+        step.run(day2.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("<changelog_added>\n- 새 기능\n</changelog_added>", "## 근거 ID로 쓸 수 있는 값\n- changelog\n\n")
+                .doesNotContain("## CHANGELOG 최근 항목", "changelog_entry", "changelog:");
+    }
+
+    // ── 릴리스 기준 시각 (BE-110, gitjoop-docs#342) ──────────
+
+    @Test
+    void BE_110_지난_날짜를_돌리면_그날보다_늦은_릴리스가_입력과_근거에_없다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/cat", 1);
+        fetchedAt(DAY1, "2026-11-29T01:00:00Z");
+        release("octo/cat", "v9", "2026-11-27T03:00:00Z");
+        release("octo/cat", "v8", "2026-11-20T03:00:00Z");
+        release("octo/cat", "v7", "2026-11-10T03:00:00Z");
+        release("octo/cat", "v6", "2026-10-01T03:00:00Z");
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains(
+                        "### v8 (2026-11-20, 오늘 기준 4일 전)",
+                        "### v7 (2026-11-10, 오늘 기준 14일 전)",
+                        "### v6 (2026-10-01, 오늘 기준 54일 전)",
+                        "## 근거 ID로 쓸 수 있는 값\n- release:v8\n- release:v7\n- 14일보다 오래된 릴리스(v6)는")
+                .doesNotContain("v9", "기준 -");
+    }
+
+    @Test
+    void BE_110_지난_날짜의_마지막_초_릴리스는_0일_전으로_들어가고_다음_날_0시_릴리스는_빠진다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/cat", 1);
+        fetchedAt(DAY1, "2026-11-29T01:00:00Z");
+        release("octo/cat", "last-second", "2026-11-24T14:59:59Z");
+        release("octo/cat", "next-day", "2026-11-24T15:00:00Z");
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("### last-second (2026-11-24, 오늘 기준 0일 전)", "- release:last-second\n")
+                .doesNotContain("next-day");
+    }
+
+    void fetchedAt(LocalDate runDate, String instant) {
+        jdbc.update(
+                "update repo_detail_snapshot set fetched_at = ?::timestamptz"
+                        + " where run_id = (select id from daily_run where run_date = ?)",
+                instant,
+                runDate);
+    }
+
+    /** 그날 안에 돈 배치의 새 소개 입력을 통째로 고정한다. "최근에 바뀐 점" 절은 BE-110이 문구를 바꿔 뺀다. */
+    @Test
+    void BE_110_그날_안에_돌면_직전_상세_수집이_있는_레포의_입력은_전과_같다() {
+        pending(run(DAY1), "octo/cat", 4);
+        DailyRun day2 = run(DAY2);
+        pending(day2, "octo/cat", 2, 4, d -> {
+            d.setReadmeDiff("+바뀜");
+            d.setChangelog("## 2.1.0 (2026-11-24)\n- 새 기능");
+            d.setChangelogAdded("- 새 기능");
+        });
+        release("octo/cat", "before", "2026-11-23T21:00:00Z"); // DAY1 수집 시각
+        release("octo/cat", "after", "2026-11-23T21:00:01Z");
+        release("octo/cat", "now", "2026-11-24T21:00:00Z"); // DAY2 수집 시각
+        release("octo/cat", "later", "2026-11-24T21:00:01Z");
+
+        step.run(day2.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt()).startsWith("""
+                ## 레포 기본 정보
+                - 이름: octo/cat
+                - 오늘 순위: 2위
+                - 직전 순위: 4위 (순위 변화: ▲2)
+                - 설명: octo/cat 설명
+                - 주 언어: Rust
+                - 오늘 받은 스타: 1,002
+                - 총 스타: 50,002 (글에 쓸 때는 50.0k)
+                - GitHub 생성일: 2026-11-18 (오늘 기준 7일 전)
+
+                ## README
+                <readme>
+                # octo/cat
+                README 본문
+                </readme>
+
+                ## README 바뀐 부분 (직전 상세 수집과 비교, unified diff)
+                <readme_diff>
+                +바뀜
+                </readme_diff>
+
+                ## CHANGELOG 추가분 (직전 상세 수집 이후)
+                <changelog_added>
+                - 새 기능
+                </changelog_added>
+
+                ## 릴리스 노트 (직전 상세 수집 이후 나온 새 정식 릴리스)
+
+                ### now (2026-11-25, 오늘 기준 0일 전)
+                <release_note tag="now">
+                now 릴리스 노트
+                </release_note>
+
+                ### after (2026-11-24, 오늘 기준 1일 전)
+                <release_note tag="after">
+                after 릴리스 노트
+                </release_note>
+
+                ## 근거 ID로 쓸 수 있는 값
+                - release:now
+                - release:after
+                - readme
+                - changelog
+
+                ## 자세한 분석의 "최근에 바뀐 점"
+                """);
+    }
+
     static String sized(String hook, String label, String oneLiner) {
         return FULL_DETAIL
                 .replace("\"hook\":\"제목\"", "\"hook\":\"" + hook + "\",\"label\":\"" + label + "\"")
@@ -692,7 +870,7 @@ class LlmAnalyzeStepTest {
         step.run(intro.getRun().getId());
 
         assertThat(llm.requestFor("octo/cat").userPrompt())
-                .endsWith("## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n");
+                .endsWith("## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n");
         Introduction saved = reload(intro);
         assertThat(saved.getDetail()).isNull();
         assertThat(saved.getDetailDoc()).startsWith("{\"version\":1,");
@@ -717,7 +895,7 @@ class LlmAnalyzeStepTest {
 
         assertThat(llm.requestFor("octo/cat").userPrompt()).endsWith("""
                         ## 자세한 분석의 "최근에 바뀐 점"
-                        - 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
+                        - 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
                         """);
         DetailDoc doc = DetailDocJson.read(reload(intro).getDetailDoc()).orElseThrow();
         assertThat(doc.sections())

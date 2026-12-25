@@ -1,5 +1,6 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.detail.ChangelogEntries;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -19,9 +20,11 @@ public record AnalysisInput(
         boolean hasPreviousDetail,
         @Nullable String readmeDiff,
         @Nullable String changelogAdded,
+        List<ChangelogEntries.Entry> recentChangelog,
         List<ReleaseNote> releases) {
 
     public AnalysisInput {
+        recentChangelog = List.copyOf(recentChangelog);
         releases = List.copyOf(releases);
     }
 

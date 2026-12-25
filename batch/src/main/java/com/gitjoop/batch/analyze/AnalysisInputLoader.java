@@ -1,5 +1,6 @@
 package com.gitjoop.batch.analyze;
 
+import com.gitjoop.batch.detail.ChangelogEntries;
 import com.gitjoop.batch.detail.DetailHistory;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.RepoDescription;
@@ -155,6 +156,12 @@ class AnalysisInputLoader {
                 hasPrevious,
                 hasPrevious ? today.map(RepoDetailSnapshot::getReadmeDiff).orElse(null) : null,
                 hasPrevious ? today.map(RepoDetailSnapshot::getChangelogAdded).orElse(null) : null,
+                hasPrevious
+                        ? List.of()
+                        : ChangelogEntries.recent(
+                                today.map(RepoDetailSnapshot::getChangelog).orElse(null),
+                                run.getRunDate(),
+                                AnalysisPrompt.EVIDENCE_MAX_AGE_DAYS),
                 releases);
     }
 

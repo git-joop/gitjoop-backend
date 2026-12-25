@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -197,6 +198,7 @@ public final class DisplayText {
     public static final String EVIDENCE_README = "readme";
     public static final String EVIDENCE_CHANGELOG = "changelog";
     public static final String EVIDENCE_RELEASE_PREFIX = "release:";
+    public static final String EVIDENCE_CHANGELOG_PREFIX = "changelog:";
 
     public static @Nullable String evidenceText(String evidenceIdsJson, Map<String, LocalDate> releaseDates) {
         List<String> ids = JsonStrings.parseArray(evidenceIdsJson);
@@ -214,9 +216,27 @@ public final class DisplayText {
                 }
                 LocalDate published = releaseDates.get(tag);
                 joiner.add(tag + " 릴리스" + (published == null ? "" : " (" + shortDateLabel(published) + ")"));
+            } else if (startsWithIgnoreCase(id, EVIDENCE_CHANGELOG_PREFIX)) {
+                String entry = changelogEntryText(id.substring(EVIDENCE_CHANGELOG_PREFIX.length()));
+                if (entry != null) {
+                    joiner.add(entry);
+                }
             }
         }
         return joiner.length() == 0 ? null : joiner.toString();
+    }
+
+    private static @Nullable String changelogEntryText(String dateAndVersion) {
+        int separator = dateAndVersion.indexOf(':');
+        String date = separator < 0 ? dateAndVersion : dateAndVersion.substring(0, separator);
+        String version =
+                separator < 0 ? "" : dateAndVersion.substring(separator + 1).strip();
+        try {
+            String label = " (" + shortDateLabel(LocalDate.parse(date.strip())) + ")";
+            return "CHANGELOG" + (version.isEmpty() ? "" : " " + version) + label;
+        } catch (DateTimeParseException unreadable) {
+            return null;
+        }
     }
 
     public static List<String> releaseTags(@Nullable String evidenceIdsJson) {
@@ -232,7 +252,11 @@ public final class DisplayText {
     }
 
     private static boolean isReleaseEvidence(String id) {
-        return id.regionMatches(true, 0, EVIDENCE_RELEASE_PREFIX, 0, EVIDENCE_RELEASE_PREFIX.length());
+        return startsWithIgnoreCase(id, EVIDENCE_RELEASE_PREFIX);
+    }
+
+    private static boolean startsWithIgnoreCase(String id, String prefix) {
+        return id.regionMatches(true, 0, prefix, 0, prefix.length());
     }
 
     private static String releaseTag(String releaseEvidenceId) {

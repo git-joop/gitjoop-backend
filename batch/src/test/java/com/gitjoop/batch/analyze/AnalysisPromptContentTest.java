@@ -98,6 +98,9 @@ class AnalysisPromptContentTest {
                 .doesNotContain("label", "easyExplanation");
     }
 
+    static final String THIN_EVIDENCE = "  - 릴리스 노트나 CHANGELOG 항목의 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마."
+            + " \"릴리스가 연달아 나왔어요\"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.\n";
+
     static final String THIN_RELEASE =
             "  - 릴리스 노트 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마." + " \"릴리스가 연달아 나왔어요\"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.\n";
 
@@ -119,7 +122,7 @@ class AnalysisPromptContentTest {
                         "    좋은 예: \"화상 회의를 기록하고 싶지만",
                         "    좋은 예: \"AI에게 코드를 맡기면",
                         "  - 릴리스는 사용자 메시지의 \"근거 ID로 쓸 수 있는 값\"에 있는 것(오늘 기준 14일 이내)만 이유가 돼.",
-                        THIN_RELEASE,
+                        THIN_EVIDENCE,
                         "(배경과 구조)를 써. easyExplanation의 문장을 되풀이하지 마.\n",
                         "    - 14일보다 오래된 릴리스는 \"2026년 10월에 나온 v1.3.2 릴리스에서\"처럼 언제인지 함께 써.\n",
                         "쓰는 사람이 미리 알아야 할 제약(아직 실험 단계,",
@@ -135,6 +138,22 @@ class AnalysisPromptContentTest {
         assertThat(properties.get("oneLiner").get("description").asString())
                 .isEqualTo("이 레포가 무엇인지 한 문장. 종류와 만든 곳, 50자 이하");
         assertThat(AnalysisPrompt.JSON_SCHEMA).doesNotContain("maxLength");
+    }
+
+    /** BE-110(DEC-47): 새 소개만 근거가 네 종류이고 CHANGELOG 최근 항목의 근거 ID 형식을 안다. */
+    @Test
+    void 새_소개_프롬프트에만_CHANGELOG_최근_항목_근거가_있다() {
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .contains(
+                        "근거는 릴리스 노트, CHANGELOG 최근 항목, README 바뀐 부분, CHANGELOG 추가분 네 종류뿐이야.",
+                        "\"changelog:{날짜}:{판 이름}\"은 \"근거 ID로 쓸 수 있는 값\"의 글자를 그대로 옮겨.",
+                        "같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 근거 ID는 릴리스 하나만 써.",
+                        "일 때만 새 릴리스·CHANGELOG 최근 항목·README 바뀐 부분·CHANGELOG 추가분으로 써.",
+                        "CHANGELOG 최근 항목은 <changelog_entry>");
+        assertThat(AnalysisPrompt.JSON_SCHEMA)
+                .contains("릴리스 노트·CHANGELOG 최근 항목·README 변화·CHANGELOG 변화에 근거가", "changelog:{날짜}:{판 이름}");
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT + AnalysisPrompt.RETURN_JSON_SCHEMA)
+                .doesNotContain("CHANGELOG 최근 항목", "changelog_entry", "changelog:{");
     }
 
     @Test

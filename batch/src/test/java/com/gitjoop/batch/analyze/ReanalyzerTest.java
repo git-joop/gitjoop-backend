@@ -335,6 +335,42 @@ class ReanalyzerTest {
         assertThat(warnings).containsExactly("AI 글 길이 초과 (octo/cat): label 30자 > 25자");
     }
 
+    /** BE-108 빈틈: 저장할 때 허용 근거가 있는지가 아니라 입력에 변화가 있는지로 정한다. */
+    @Test
+    void BE_108_14일보다_오래된_릴리스만_있는_소개를_다시_분석해도_최근에_바뀐_점이_저장된다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        releases.save(new Release(
+                intro.getRepo(), "v1", "v1", "노트", null, Instant.parse("2026-10-01T00:00:00Z"), clock.instant()));
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withEvidence("[\"release:v1\"]")));
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        Introduction after = reload(intro);
+        assertThat(after.getEvidenceIds()).isEqualTo("[]");
+        assertThat(after.getReason()).isNull();
+        assertThat(LlmAnalyzeStepTest.titles(after)).contains("최근에 바뀐 점");
+    }
+
+    @Test
+    void BE_110_다시_분석은_소개_행의_날짜로_CHANGELOG_최근_항목을_고른다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        jdbc.update("update repo_detail_snapshot set changelog = ?", LlmAnalyzeStepTest.CHANGELOG_AROUND_14_DAYS);
+        clock.set(DAY.plusDays(30), LocalTime.of(10, 0));
+        llm.on(
+                "octo/cat",
+                r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withEvidence("[\"changelog:2026-11-10:2.1.0\"]")));
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("### 2.1.0 (2026-11-10, 오늘 기준 14일 전)")
+                .doesNotContain("2.0.0");
+        Introduction after = reload(intro);
+        assertThat(after.getEvidenceIds()).isEqualTo("[\"changelog:2026-11-10:2.1.0\"]");
+        assertThat(after.getReason()).isEqualTo("새 기능");
+        assertThat(LlmAnalyzeStepTest.titles(after)).contains("최근에 바뀐 점");
+    }
+
     @Test
     void 호출이_실패하면_본문과_비용은_그대로이고_실패_이유만_바뀐다() {
         Introduction intro = pending("octo/owl", 1, true);
