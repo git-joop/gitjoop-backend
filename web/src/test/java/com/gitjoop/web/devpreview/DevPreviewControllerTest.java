@@ -89,9 +89,9 @@ class DevPreviewControllerTest {
         for (String s : new String[] {"list", "empty"}) { // archive
             b.add(Arguments.of("pages/archive-list", s));
         }
-        for (String s :
-                new String[] {"repo", "repo-no-description", "repo-no-image", "repo-short-only", "repo-rewritten"
-                }) { // repo (BE-072)
+        for (String s : new String[] {
+            "repo", "repo-dated", "repo-no-description", "repo-no-image", "repo-short-only", "repo-rewritten"
+        }) { // repo (BE-072)
             b.add(Arguments.of("pages/repo", s));
         }
         for (String s : new String[] {"blank", "invalid-email", "consent-required"}) { // form

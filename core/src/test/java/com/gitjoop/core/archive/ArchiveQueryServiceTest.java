@@ -250,7 +250,7 @@ class ArchiveQueryServiceTest {
 
     @Test
     void 레포_상세는_공개된_날의_이력과_가장_최근_전체_소개를_담는다() {
-        RepoPageView page = service.repoPage("o", "a").orElseThrow();
+        RepoPageView page = service.repoPage("o", "a", null).orElseThrow();
 
         assertThat(page.fullName()).isEqualTo("o/a");
         assertThat(page.githubUrl()).isEqualTo("https://github.com/o/a");
@@ -261,11 +261,11 @@ class ArchiveQueryServiceTest {
         assertThat(page.log()).extracting(IntroLogView::shortOnly).containsExactly(false, true, false);
         assertThat(page.log()).extracting(IntroLogView::rankLabel).containsExactly("2위", "3위", "1위");
         assertThat(page.log().getFirst().dayUrl()).isEqualTo("/archive/2026-11-25#o--a");
-        assertThat(page.latest()).isNotNull();
-        assertThat(page.latest().card().kind()).isEqualTo(CardKind.FULL);
-        assertThat(page.latest().card().hook()).isEqualTo("a hook 2026-11-25");
-        assertThat(page.latest().card().todayStars()).isEqualTo("+812");
-        assertThat(page.latest().dayNote()).isEqualTo("11월 25일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.intro().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(page.intro().card().hook()).isEqualTo("a hook 2026-11-25");
+        assertThat(page.intro().card().todayStars()).isEqualTo("+812");
+        assertThat(page.intro().dayNote()).isEqualTo("11월 25일에 쓴 글이에요.");
     }
 
     /** W9 조립과 W10 "가장 최근 소개"가 같은 detailView를 낸다 (BE-044). */
@@ -281,7 +281,8 @@ class ArchiveQueryServiceTest {
                 a.getId());
 
         RepoCardView w9 = service.digest(nov(25)).orElseThrow().newRepos().get(1);
-        RepoCardView w10 = service.repoPage("o", "a").orElseThrow().latest().card();
+        RepoCardView w10 =
+                service.repoPage("o", "a", null).orElseThrow().intro().card();
 
         assertThat(w9.fullName()).isEqualTo("o/a");
         assertThat(w9.detailView()).isNotNull();
@@ -300,10 +301,10 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        RepoPageView page = service.repoPage("o", "young").orElseThrow();
+        RepoPageView page = service.repoPage("o", "young", null).orElseThrow();
 
-        assertThat(page.latest().dayNote()).isEqualTo("11월 27일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
-        assertThat(page.latest().card().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
+        assertThat(page.intro().dayNote()).isEqualTo("11월 27일에 쓴 글이에요.");
+        assertThat(page.intro().card().ageLabel()).as("카드는 그날 기준").isEqualTo("생긴 지 30일");
         assertThat(Arrays.stream(RepoPageView.class.getRecordComponents()).map(RecordComponent::getName))
                 .as("W10은 레포 나이를 보여 주지 않는다(F-013)")
                 .doesNotContain("ageLabel");
@@ -311,21 +312,21 @@ class ArchiveQueryServiceTest {
 
     @Test
     void 전체_소개가_없는_레포는_이력만_있다() {
-        RepoPageView page = service.repoPage("o", "d").orElseThrow();
-        assertThat(page.latest()).isNull();
+        RepoPageView page = service.repoPage("o", "d", null).orElseThrow();
+        assertThat(page.intro()).isNull();
         assertThat(page.log()).extracting(IntroLogView::shortOnly).containsExactly(true);
         assertThat(page.log()).extracting(IntroLogView::line).containsOnlyNulls();
     }
 
     @Test
     void 공개된_소개가_없으면_없음() {
-        assertThat(service.repoPage("o", "c")).as("공개되지 않은 날에만 소개됨").isEmpty();
-        assertThat(service.repoPage("o", "nope")).as("모르는 레포").isEmpty();
+        assertThat(service.repoPage("o", "c", null)).as("공개되지 않은 날에만 소개됨").isEmpty();
+        assertThat(service.repoPage("o", "nope", null)).as("모르는 레포").isEmpty();
     }
 
     @Test
     void 레포_이름은_대소문자를_구분하지_않는다() {
-        assertThat(service.repoPage("O", "A"))
+        assertThat(service.repoPage("O", "A", null))
                 .get()
                 .extracting(RepoPageView::fullName)
                 .isEqualTo("o/a");
@@ -340,17 +341,17 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.repoPage("o", "a"))
+        assertThat(service.repoPage("o", "a", null))
                 .get()
                 .extracting(RepoPageView::fullName)
                 .as("똑같은 이름")
                 .isEqualTo("o/a");
-        assertThat(service.repoPage("o", "A"))
+        assertThat(service.repoPage("o", "A", null))
                 .get()
                 .extracting(RepoPageView::fullName)
                 .as("똑같은 이름")
                 .isEqualTo("o/A");
-        assertThat(service.repoPage("O", "A"))
+        assertThat(service.repoPage("O", "A", null))
                 .get()
                 .extracting(RepoPageView::fullName)
                 .as("나중에 만든 행")
@@ -369,7 +370,7 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        RepoPageView page = service.repoPage("o", "a").orElseThrow();
+        RepoPageView page = service.repoPage("o", "a", null).orElseThrow();
         assertThat(page.info().starsLabel()).isEqualTo("47,000");
         assertThat(page.info().starsAsOfLabel()).isEqualTo("2026년 11월 27일 기준");
         assertThat(page.log())
@@ -389,7 +390,7 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.repoPage("o", "e"))
+        assertThat(service.repoPage("o", "e", null))
                 .get()
                 .extracting(p -> p.info().starsLabel())
                 .isNull();
@@ -542,7 +543,7 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        assertThat(service.repoPage("o", "e")).isEmpty();
+        assertThat(service.repoPage("o", "e", null)).isEmpty();
     }
 
     /** BE-101: 꾸밈 기호는 화면 값을 만들 때만 지우고 DB 값은 AI가 준 글 그대로다 (02-architecture.md §6.3). */

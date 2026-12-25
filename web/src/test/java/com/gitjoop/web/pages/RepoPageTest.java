@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DescriptionChangeView;
+import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroLogView;
-import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.web.WebSliceTest;
@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-018·FE-036 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 다섯 시나리오로 그린다. */
+/** FE-018·FE-036 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
 @WebSliceTest
 class RepoPageTest {
 
@@ -74,7 +74,7 @@ class RepoPageTest {
         assertThat(head.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
         assertThat(head.select(".repo-head__name b").text()).isEqualTo(repo.name());
         assertThat(main.select("h1").eachText()).containsExactly(repo.headline());
-        assertThat(repo.headline()).isEqualTo(repo.latest().card().hook());
+        assertThat(repo.headline()).isEqualTo(repo.intro().card().hook());
         assertThat(head.select(".repo-head__meta > span").eachText())
                 .containsExactly(
                         repo.language(),
@@ -169,7 +169,7 @@ class RepoPageTest {
 
     @Test
     void 쉬운_설명은_details_밖에_문단마다_p다() throws Exception {
-        List<String> paragraphs = samples.repoPage("repo").latest().card().easyParagraphs();
+        List<String> paragraphs = samples.repoPage("repo").intro().card().easyParagraphs();
         Element easy = main("repo").selectFirst("section.intro-easy");
         assertThat(paragraphs).hasSizeGreaterThan(1);
         assertThat(easy.select("> p").eachText()).containsExactlyElementsOf(paragraphs);
@@ -178,7 +178,7 @@ class RepoPageTest {
 
     @Test
     void 가장_최근_소개는_이유_상자_안내와_링크_접힌_자세한_분석_순서다() throws Exception {
-        LatestIntroView latest = samples.repoPage("repo").latest();
+        IntroArticleView latest = samples.repoPage("repo").intro();
         Element section = main("repo").selectFirst("section.repo-latest[aria-label=가장 최근 소개]");
         assertThat(section.children())
                 .extracting(e -> e.classNames().iterator().next())
@@ -212,8 +212,8 @@ class RepoPageTest {
 
     @Test
     void 이유가_없는_줄글_분석이면_상자_없이_안내와_줄글_펼치기만_있다() throws Exception {
-        LatestIntroView latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
-                .latest();
+        IntroArticleView latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
+                .intro();
         Element section = main("prose-detail").selectFirst("section.repo-latest");
         assertThat(latest.card().reason()).isNull();
         assertThat(section.children())
@@ -230,10 +230,16 @@ class RepoPageTest {
     }
 
     @Test
-    void 이유도_자세한_분석도_없으면_가장_최근_소개_구역이_없다() throws Exception {
+    void 이유도_자세한_분석도_없으면_쓴_날_안내와_링크만_있다() throws Exception {
         Element main = main("no-body");
-        assertThat(main.select(".repo-latest, details")).isEmpty();
-        assertThat(main.text()).doesNotContain("자세한 분석", "할 때 쓴 글이라", "왜 주목받나요?");
+        Element section = main.selectFirst("section.repo-latest");
+        assertThat(section.children())
+                .extracting(e -> e.classNames().iterator().next())
+                .containsExactly("repo-latest__note");
+        assertThat(section.text()).isEqualTo("안내 그날 소개 보기");
+        assertThat(section.select("a").attr("href")).isEqualTo("/archive/2026-11-25#no--detail");
+        assertThat(main.select("details")).isEmpty();
+        assertThat(main.text()).doesNotContain("자세한 분석", "왜 주목받나요?");
     }
 
     @Test

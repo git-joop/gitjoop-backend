@@ -1,6 +1,7 @@
 package com.gitjoop.core.archive;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.describe.DescriptionHow;
@@ -32,6 +33,7 @@ import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.ParagraphView;
@@ -51,6 +53,10 @@ import org.hibernate.stat.Statistics;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -220,8 +226,12 @@ class RepoPageQueryTest {
     }
 
     private RepoPageView page(String fullName) {
+        return page(fullName, null);
+    }
+
+    private RepoPageView page(String fullName, @Nullable LocalDate date) {
         int slash = fullName.indexOf('/');
-        return query.repoPage(fullName.substring(0, slash), fullName.substring(slash + 1))
+        return query.repoPage(fullName.substring(0, slash), fullName.substring(slash + 1), date)
                 .orElseThrow();
     }
 
@@ -367,7 +377,7 @@ class RepoPageQueryTest {
         RepoPageView page = page("o/short");
 
         assertThat(page.summary()).isNull();
-        assertThat(page.latest()).isNull();
+        assertThat(page.intro()).isNull();
     }
 
     // ── 변경 내역 ─────────────────────────────────────────────
@@ -411,10 +421,10 @@ class RepoPageQueryTest {
         intro("acme/lint", day(0), 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
         flush();
 
-        var latest = page("acme/lint").latest();
+        var latest = page("acme/lint").intro();
 
         assertThat(latest).isNotNull();
-        assertThat(latest.dayNote()).isEqualTo("12월 6일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
+        assertThat(latest.dayNote()).isEqualTo("12월 6일에 쓴 글이에요.");
         assertThat(latest.dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
         assertThat(latest.card().hook()).isEqualTo("acme/lint hook " + day(3));
         assertThat(latest.card().face()).as("2위 카드는 표정 없음").isNull();
@@ -428,9 +438,9 @@ class RepoPageQueryTest {
                 .save(em);
         flush();
 
-        assertThat(page("acme/lint").latest()).isNotNull();
-        assertThat(page("acme/lint").latest().card().hook()).isEqualTo("acme/lint hook " + day(3));
-        assertThat(page("acme/lint").latest().card().hasDetail()).isFalse();
+        assertThat(page("acme/lint").intro()).isNotNull();
+        assertThat(page("acme/lint").intro().card().hook()).isEqualTo("acme/lint hook " + day(3));
+        assertThat(page("acme/lint").intro().card().hasDetail()).isFalse();
     }
 
     /** BE-103 (02 §6.7): 큰 제목과 가장 최근 소개는 같은 전체 소개 행에서 온다. 그 뒤의 짧은·다시 돌아온 소개는 보지 않는다. */
@@ -455,12 +465,11 @@ class RepoPageQueryTest {
         RepoPageView page = page("acme/lint");
 
         assertThat(page.headline()).isEqualTo("린트 hook");
-        assertThat(page.latest()).isNotNull();
-        assertThat(page.latest().dayNote()).isEqualTo("12월 6일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
-        assertThat(page.latest().dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
-        assertThat(page.latest().hasBody()).isTrue();
-        assertThat(page.latest().card().label()).isEqualTo("린트 도구");
-        assertThat(page.latest().card().easyParagraphs()).containsExactly("가", "나");
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.intro().dayNote()).isEqualTo("12월 6일에 쓴 글이에요.");
+        assertThat(page.intro().dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
+        assertThat(page.intro().card().label()).isEqualTo("린트 도구");
+        assertThat(page.intro().card().easyParagraphs()).containsExactly("가", "나");
     }
 
     @Test
@@ -471,13 +480,13 @@ class RepoPageQueryTest {
         flush();
 
         assertThat(page("acme/lint").headline()).isEqualTo("acme/lint 설명 " + day(1));
-        assertThat(page("acme/lint").latest()).isNull();
+        assertThat(page("acme/lint").intro()).isNull();
         assertThat(page("o/short").headline()).isNull();
-        assertThat(page("o/short").latest()).isNull();
+        assertThat(page("o/short").intro()).isNull();
     }
 
     @Test
-    void 가장_최근_전체_소개에_이유도_자세한_분석도_없으면_latest는_있고_본문은_없다() {
+    void 가장_최근_전체_소개에_이유도_자세한_분석도_없으면_쓴_날_안내와_링크만_있다() {
         IntroductionBuilder.saved(intro("acme/lint", day(3), 2, IntroVolume.FULL))
                 .detail(null)
                 .save(em);
@@ -485,8 +494,10 @@ class RepoPageQueryTest {
 
         RepoPageView page = page("acme/lint");
 
-        assertThat(page.latest()).isNotNull();
-        assertThat(page.latest().hasBody()).isFalse();
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.intro().dayNote()).isEqualTo("12월 6일에 쓴 글이에요.");
+        assertThat(page.intro().dayUrl()).isEqualTo("/archive/2026-12-06#acme--lint");
+        assertThat(page.hasAbout()).isTrue();
     }
 
     @Test
@@ -503,21 +514,29 @@ class RepoPageQueryTest {
         assertThat(log)
                 .containsExactly(
                         new IntroLogView(
-                                "2026년 12월 8일", "5위", MoleFace.SURPRISED, null, true, "/archive/2026-12-08#acme--lint"),
+                                "2026년 12월 8일",
+                                "5위",
+                                MoleFace.SURPRISED,
+                                null,
+                                true,
+                                "/archive/2026-12-08#acme--lint",
+                                null),
                         new IntroLogView(
                                 "2026년 12월 6일",
                                 "2위",
                                 MoleFace.SURPRISED,
                                 "acme/lint hook " + day(3),
                                 false,
-                                "/archive/2026-12-06#acme--lint"),
+                                "/archive/2026-12-06#acme--lint",
+                                "/repos/acme/lint?date=2026-12-06#acme--lint:intro"),
                         new IntroLogView(
                                 "2026년 12월 3일",
                                 "7위",
                                 MoleFace.SURPRISED,
                                 "v1이 나왔어요",
                                 false,
-                                "/archive/2026-12-03#acme--lint"));
+                                "/archive/2026-12-03#acme--lint",
+                                "/repos/acme/lint?date=2026-12-03#acme--lint:intro"));
     }
 
     /** 06 §6-2(BE-081): 소개 기록의 표정은 카드(1위만, BE-103)와 달리 1위 CHEERING, FIRST SURPRISED, RETURNED RELIEVED(짧은 소개도 같음). 첫날 예외 없음. */
@@ -549,8 +568,8 @@ class RepoPageQueryTest {
 
         assertThat(page.log()).extracting(IntroLogView::dateLabel).containsExactly("2026년 12월 3일");
         assertThat(page.info().firstIntroLabel()).isEqualTo("2026년 12월 3일");
-        assertThat(page.latest()).isNotNull();
-        assertThat(page.latest().dayNote()).isEqualTo("12월 3일 7위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.intro().dayNote()).isEqualTo("12월 3일에 쓴 글이에요.");
     }
 
     @Test
@@ -561,7 +580,7 @@ class RepoPageQueryTest {
         pending.recordEntry(EntryKind.FIRST, day(0), null, null);
         flush();
 
-        assertThat(query.repoPage("o", "staying")).isEmpty();
+        assertThat(query.repoPage("o", "staying", null)).isEmpty();
     }
 
     @Test
@@ -580,6 +599,178 @@ class RepoPageQueryTest {
                         "12/1 이후 2번째로 탑10에 돌아왔어요.",
                         "11/20 이후 처음으로 탑10에 돌아왔어요. 이번에 돌아온 이유는 확인하지 못했어요.",
                         "acme/lint hook " + day(20));
+    }
+
+    // ── 보고 있는 날 (BE-119, 02-architecture.md §6.7) ───────────
+
+    private static final LocalDate NOV_20 = LocalDate.of(2026, 11, 20);
+    private static final LocalDate DEC_18 = LocalDate.of(2026, 12, 18);
+    private static final LocalDate DEC_25 = LocalDate.of(2026, 12, 25);
+
+    private static final IntroDayView DEC_18_DAY =
+            new IntroDayView("2026년 12월 18일", "/repos/acme/lint?date=2026-12-18#acme--lint:intro", false);
+    private static final IntroDayView NOV_20_DAY =
+            new IntroDayView("2026년 11월 20일", "/repos/acme/lint?date=2026-11-20#acme--lint:intro", false);
+
+    /** 11/20·12/18 전체 소개, 12/25 다시 돌아온 소개로 공개된 acme/lint. */
+    private void introducedTwiceThenReturned() {
+        intro("acme/lint", NOV_20, 7, IntroVolume.FULL);
+        intro("acme/lint", DEC_18, 2, IntroVolume.FULL);
+        intro("acme/lint", DEC_25, 3, IntroVolume.RETURN).recordEntry(EntryKind.RETURNED, DEC_25, 1, DEC_18);
+    }
+
+    private static IntroDayView current(IntroDayView day) {
+        return new IntroDayView(day.label(), day.url(), true);
+    }
+
+    @ParameterizedTest(name = "date={0} → {1}, 펼침 {2}")
+    @CsvSource({
+        ", 2026-12-18, false",
+        "2026-11-20, 2026-11-20, true",
+        "2026-12-18, 2026-12-18, true",
+        "2026-12-25, 2026-12-18, false",
+        "2026-12-01, 2026-12-18, false"
+    })
+    void 소개_글은_date의_전체_소개이고_그날_전체_소개가_없으면_가장_최근_것이다(@Nullable LocalDate date, LocalDate shown, boolean openDetail) {
+        introducedTwiceThenReturned();
+        flush();
+
+        RepoPageView page = page("acme/lint", date);
+
+        assertThat(page.headline()).isEqualTo("acme/lint hook " + shown);
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.intro().card().hook()).isEqualTo("acme/lint hook " + shown);
+        assertThat(page.intro().card().detail()).isEqualTo("acme/lint 자세한 분석 " + shown);
+        String day = shown.equals(NOV_20) ? "11월 20일" : "12월 18일";
+        assertThat(page.intro().dayLabel()).isEqualTo(day + " 소개");
+        assertThat(page.intro().dayNote()).isEqualTo(day + "에 쓴 글이에요.");
+        assertThat(page.intro().dayUrl()).isEqualTo("/archive/" + shown + "#acme--lint");
+        assertThat(page.intro().openDetail()).isEqualTo(openDetail);
+        assertThat(page.hasIntroDays()).isTrue();
+        assertThat(page.introDays())
+                .as("전체 소개한 날만 최신순, 보고 있는 날에 표시")
+                .containsExactlyElementsOf(
+                        shown.equals(NOV_20)
+                                ? List.of(DEC_18_DAY, current(NOV_20_DAY))
+                                : List.of(current(DEC_18_DAY), NOV_20_DAY));
+    }
+
+    @Test
+    void 큰_제목은_보고_있는_날의_hook이_없으면_다른_날_hook이_아니라_한_문장_설명이다() {
+        IntroductionBuilder.saved(intro("acme/lint", NOV_20, 7, IntroVolume.FULL))
+                .hook(null)
+                .save(em);
+        intro("acme/lint", DEC_18, 2, IntroVolume.FULL);
+        flush();
+
+        assertThat(page("acme/lint", NOV_20).headline()).isEqualTo("acme/lint 한 줄 " + DEC_18);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = DailyRunStatus.class, mode = EnumSource.Mode.EXCLUDE, names = "SENT")
+    void 공개되지_않은_날의_전체_소개는_그_날짜로_열어도_나오지_않고_날짜_선택과_기록에도_없다(DailyRunStatus status) {
+        introducedTwiceThenReturned();
+        LocalDate hidden = LocalDate.of(2026, 12, 26);
+        intro("acme/lint", hidden, 1, IntroVolume.FULL, status, 1, "Java");
+        flush();
+
+        RepoPageView page = page("acme/lint", hidden);
+
+        assertThat(page).as("date가 없는 것과 같다").isEqualTo(page("acme/lint"));
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.intro().card().hook()).isEqualTo("acme/lint hook " + DEC_18);
+        assertThat(page.intro().openDetail()).isFalse();
+        assertThat(page.introDays()).containsExactly(current(DEC_18_DAY), NOV_20_DAY);
+        assertThat(page.toString()).doesNotContain(hidden.toString(), "12월 26일");
+    }
+
+    @Test
+    void 공개되지_않은_날에만_소개된_레포는_그_날짜로_열어도_없다() {
+        intro("o/hidden", DEC_18, 1, IntroVolume.FULL, DailyRunStatus.ANALYZING, 1, "Java");
+        flush();
+
+        assertThat(query.repoPage("o", "hidden", DEC_18)).isEmpty();
+        assertThat(query.repoPage("o", "missing", DEC_18)).as("없는 레포").isEmpty();
+    }
+
+    @Test
+    void 전체_소개가_1번이거나_0번이면_날짜_선택이_비고_0번이면_date가_있어도_소개_글이_없다() {
+        intro("o/once", NOV_20, 1, IntroVolume.FULL);
+        intro("o/once", DEC_18, 1, IntroVolume.SHORT);
+        intro("o/never", NOV_20, 2, IntroVolume.SHORT);
+        flush();
+
+        RepoPageView once = page("o/once", NOV_20);
+        assertThat(once.introDays()).isEmpty();
+        assertThat(once.hasIntroDays()).isFalse();
+        assertThat(once.intro()).isNotNull();
+        assertThat(once.intro().openDetail()).isTrue();
+        assertThat(page("o/once", DEC_18).intro())
+                .as("짧은 소개였던 날")
+                .isEqualTo(page("o/once").intro());
+
+        RepoPageView never = page("o/never", NOV_20);
+        assertThat(never.intro()).isNull();
+        assertThat(never.introDays()).isEmpty();
+    }
+
+    @Test
+    void 소개_기록은_전체_소개한_날만_introUrl이_있다() {
+        introducedTwiceThenReturned();
+        intro("acme/lint", LocalDate.of(2026, 12, 1), 5, IntroVolume.SHORT);
+        flush();
+
+        assertThat(page("acme/lint").log())
+                .extracting(IntroLogView::dateLabel, IntroLogView::introUrl)
+                .containsExactly(
+                        tuple("2026년 12월 25일", null),
+                        tuple("2026년 12월 18일", DEC_18_DAY.url()),
+                        tuple("2026년 12월 1일", null),
+                        tuple("2026년 11월 20일", NOV_20_DAY.url()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void 소개_글과_큰_제목과_날짜_선택_말고는_date가_무엇이든_같다(boolean described) {
+        introducedTwiceThenReturned();
+        intro("o/peer", DEC_18, 4, IntroVolume.FULL);
+        info("acme/lint", 100, "MIT", List.of("lint"), "Java");
+        info("o/peer", 100, "MIT", List.of("lint"), "Java");
+        if (described) {
+            describe("acme/lint", DescriptionKind.NEW, NOV_20, DescriptionCategory.DEV_TOOLS, null);
+            describe("acme/lint", DescriptionKind.REWRITE, DEC_18, DescriptionCategory.DEV_TOOLS, "고침");
+        }
+        flush();
+
+        RepoPageView latest = page("acme/lint");
+
+        assertThat(latest.summary()).isEqualTo("acme/lint " + (described ? "설명 " : "한 줄 ") + DEC_18);
+        assertThat(latest.similar()).isNotEmpty();
+        for (LocalDate date : List.of(NOV_20, DEC_18, DEC_25, LocalDate.of(2026, 12, 1))) {
+            assertThat(page("acme/lint", date))
+                    .as("date=%s", date)
+                    .usingRecursiveComparison()
+                    .ignoringFields("headline", "intro", "introDays")
+                    .isEqualTo(latest);
+        }
+    }
+
+    @Test
+    void 조회_수가_전체_소개_횟수와_date와_상관없이_일정하다() {
+        for (int n = 0; n < 2; n++) {
+            intro("o/few", day(n), 1, IntroVolume.FULL);
+        }
+        for (int n = 0; n < 30; n++) {
+            intro("o/many", day(n), 2, IntroVolume.FULL);
+        }
+        flush();
+
+        long few = statements("o/few", null);
+
+        assertThat(page("o/many").introDays()).hasSize(30);
+        assertThat(statements("o/many", null)).as("전체 소개 30번").isEqualTo(few);
+        assertThat(statements("o/many", day(29))).as("가장 오래된 날").isEqualTo(few);
+        assertThat(statements("o/many", day(40))).as("소개 없는 날").isEqualTo(few);
     }
 
     // ── 비슷한 레포 ───────────────────────────────────────────
@@ -689,11 +880,15 @@ class RepoPageQueryTest {
     // ── 조회 수 ─────────────────────────────────────────────
 
     private long statements(String fullName) {
+        return statements(fullName, null);
+    }
+
+    private long statements(String fullName, @Nullable LocalDate date) {
         em.clear();
         Statistics stats =
                 em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
         stats.clear();
-        RepoPageView page = page(fullName);
+        RepoPageView page = page(fullName, date);
         assertThat(page.log()).isNotEmpty();
         return stats.getPrepareStatementCount();
     }

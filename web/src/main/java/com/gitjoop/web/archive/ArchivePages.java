@@ -49,8 +49,8 @@ class ArchivePages {
         return new PageMeta(digest.dateLabel() + " · " + site.name(), orDefault(digest.preheader()), false);
     }
 
-    PageMeta repo(RepoPageView repo) {
-        return new PageMeta(repo.fullName() + " · " + site.name(), orDefault(repo.summary()), false);
+    PageMeta repo(RepoPageView repo, boolean dated) {
+        return new PageMeta(repo.fullName() + " · " + site.name(), orDefault(repo.summary()), dated);
     }
 
     PageMeta privacy() {

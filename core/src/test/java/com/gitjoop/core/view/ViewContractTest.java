@@ -121,7 +121,7 @@ class ViewContractTest {
                         "String fullName, String owner, String name, String githubUrl, "
                                 + "RepoImageView image, String headline, String summary, String language, String languageTone, String categoryLabel, "
                                 + "List<String> topics, RepoDescriptionView description, RepoInfoView info, "
-                                + "List<DescriptionChangeView> changes, LatestIntroView latest, "
+                                + "List<DescriptionChangeView> changes, IntroArticleView intro, List<IntroDayView> introDays, "
                                 + "List<IntroLogView> log, List<SimilarRepoView> similar"),
                 Arguments.of(
                         HomePreviewView.class,
@@ -143,11 +143,14 @@ class ViewContractTest {
                         "String starsLabel, String starsAsOfLabel, String language, String licenseLabel, "
                                 + "String firstIntroLabel, String descriptionDateLabel"),
                 Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
-                Arguments.of(LatestIntroView.class, "RepoCardView card, String dayNote, String dayUrl"),
+                Arguments.of(
+                        IntroArticleView.class,
+                        "RepoCardView card, String dayLabel, String dayNote, String dayUrl, boolean openDetail"),
+                Arguments.of(IntroDayView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         IntroLogView.class,
                         "String dateLabel, String rankLabel, MoleFace face, String line, boolean shortOnly, "
-                                + "String dayUrl"),
+                                + "String dayUrl, String introUrl"),
                 Arguments.of(SimilarRepoView.class, "String fullName, String pageUrl, TileView tile"),
                 Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"),
                 Arguments.of(

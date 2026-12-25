@@ -11,7 +11,7 @@ class IntroLogViewTest {
     @ParameterizedTest
     @EnumSource(MoleFace.class)
     void lead는_응원_표정인_날만_참이다(MoleFace face) {
-        IntroLogView view = new IntroLogView("2026년 12월 9일", "1위", face, null, true, "/archive/2026-12-09#a--b");
+        IntroLogView view = new IntroLogView("2026년 12월 9일", "1위", face, null, true, "/archive/2026-12-09#a--b", null);
         assertThat(view.lead()).isEqualTo(face == MoleFace.CHEERING);
     }
 }
