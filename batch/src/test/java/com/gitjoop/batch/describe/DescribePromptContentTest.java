@@ -2,6 +2,8 @@ package com.gitjoop.batch.describe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.batch.llm.PromptParts;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** BE-101: 레포 설명도 어떤 프로젝트인지만 쓰고, 바뀜 판단은 쓰지 않는 내용의 변화를 영향 없음으로 본다 (04-ui-design.md §8.5). */
@@ -21,6 +23,20 @@ class DescribePromptContentTest {
         assertThat(DescribePrompt.DESCRIBE_SCHEMA)
                 .doesNotContain("쓰는 순서")
                 .contains("\"동작 순서 3~5단계. 입력에 동작 순서가 없으면 null\"");
+    }
+
+    /** BE-108: 무엇을·어떻게 칸도 목록은 대표만 쓰고, 공통 규칙 조각은 판단 프롬프트에 넣지 않는다. */
+    @Test
+    void 레포_설명_프롬프트에만_공통_규칙_조각_넷과_목록_규칙이_있다() {
+        String list = "목록은 대표만, 한 문장에 이름 4개까지(목록과 숫자).\n";
+        assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT)
+                .contains("- what: \"무엇을 하나요\"의 문단 1~2개. " + list, "- how: \"어떻게 동작하나요\". " + list)
+                .contains("\"오늘\", \"최근\", \"이번에\", \"요즘\" 같은 시점 표현은 쓰지 마.");
+        for (String rule : List.of(
+                PromptParts.READER_RULE, PromptParts.SOURCE_RULE, PromptParts.LIST_RULE, PromptParts.KIND_RULE)) {
+            assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT).containsOnlyOnce(rule);
+            assertThat(DescribePrompt.JUDGE_SYSTEM_PROMPT).doesNotContain(rule);
+        }
     }
 
     @Test

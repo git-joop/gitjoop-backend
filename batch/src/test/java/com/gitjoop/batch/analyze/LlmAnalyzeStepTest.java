@@ -2,6 +2,10 @@ package com.gitjoop.batch.analyze;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.batch.detail.DetailHistory;
 import com.gitjoop.batch.llm.AnalysisUsage;
 import com.gitjoop.batch.llm.LlmClientException;
@@ -60,6 +64,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
@@ -320,7 +325,7 @@ class LlmAnalyzeStepTest {
                         "### v3.0.0",
                         "### v2.0.0",
                         "v4.0.0 릴리스 노트",
-                        "- release:v4.0.0\n- release:v3.0.0\n- release:v2.0.0\n")
+                        "- release:v4.0.0\n- release:v3.0.0\n- 14일보다 오래된 릴리스(v2.0.0)는 reason의 근거가 아니야.")
                 .doesNotContain("v1.0.0", "README 바뀐 부분", "CHANGELOG 추가분", "- readme", "▲", "▼");
         // 연속 탑10 일수는 planning/03 §4.4에서 빠졌다 (gitjoop-docs 86ca320)
         assertThat(request.userPrompt()).doesNotContain("연속", "탑10 일수");
@@ -537,6 +542,125 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getEvidenceIds()).isEqualTo("[]");
         assertThat(saved.getReason()).isNull();
         assertThat(saved.getHook()).isEqualTo("제목");
+    }
+
+    // ── 릴리스 14일 기준과 길이 로그 (BE-108, F-051) ──────
+
+    /** DAY1(11/24) 기준 14일 전 v2, 15일 전 v1. */
+    void releasesAround14Days(String fullName) {
+        release(fullName, "v2", "2026-11-10T03:00:00Z");
+        release(fullName, "v1", "2026-11-09T03:00:00Z");
+    }
+
+    static String withEvidence(String evidenceIds) {
+        return FULL_DETAIL.replace(
+                "\"reason\":null,\"evidenceIds\":[]", "\"reason\":\"새 기능\",\"evidenceIds\":" + evidenceIds);
+    }
+
+    static List<String> titles(Introduction intro) {
+        return DetailDocJson.read(intro.getDetailDoc()).orElseThrow().sections().stream()
+                .map(DetailDoc.Section::title)
+                .toList();
+    }
+
+    @Test
+    void BE_108_14일보다_오래된_릴리스는_근거로_저장하지_않고_남은_근거가_없으면_reason도_null이다() {
+        DailyRun run = run(DAY1);
+        Introduction onlyOld = pending(run, "octo/old", 1);
+        Introduction both = pending(run, "octo/both", 2);
+        releasesAround14Days("octo/old");
+        releasesAround14Days("octo/both");
+        llm.on("octo/old", r -> ScriptedLlmClient.ok(withEvidence("[\"release:v1\"]")));
+        llm.on("octo/both", r -> ScriptedLlmClient.ok(withEvidence("[\"release:v2\",\"release:v1\"]")));
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/old").userPrompt())
+                .contains(
+                        "### v2 (2026-11-10, 오늘 기준 14일 전)",
+                        "### v1 (2026-11-09, 오늘 기준 15일 전)",
+                        "- release:v2\n- 14일보다 오래된 릴리스(v1)는");
+        assertThat(reload(onlyOld).getEvidenceIds()).isEqualTo("[]");
+        assertThat(reload(onlyOld).getReason()).isNull();
+        assertThat(reload(both).getEvidenceIds()).isEqualTo("[\"release:v2\"]");
+        assertThat(reload(both).getReason()).isEqualTo("새 기능");
+    }
+
+    @Test
+    void BE_108_오래된_릴리스만_있으면_reason은_null이지만_최근에_바뀐_점은_저장한다() {
+        DailyRun run = run(DAY1);
+        Introduction old = pending(run, "octo/old", 1);
+        Introduction none = pending(run, "octo/none", 2);
+        release("octo/old", "v1", "2026-10-01T00:00:00Z");
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(withEvidence("[\"release:v1\"]"));
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/old").userPrompt()).contains("\n- 쓸 수 있음 (");
+        assertThat(reload(old).getReason()).isNull();
+        assertThat(titles(reload(old))).contains("최근에 바뀐 점");
+        assertThat(llm.requestFor("octo/none").userPrompt()).contains("\n- 쓰지 않음: ");
+        assertThat(titles(reload(none))).doesNotContain("최근에 바뀐 점");
+    }
+
+    static String sized(String hook, String label, String oneLiner) {
+        return FULL_DETAIL
+                .replace("\"hook\":\"제목\"", "\"hook\":\"" + hook + "\",\"label\":\"" + label + "\"")
+                .replace("\"oneLiner\":\"한 줄\"", "\"oneLiner\":\"" + oneLiner + "\"");
+    }
+
+    /** 저장하는 동안 남은 {@code AI 글 길이 초과} 경고. */
+    static List<String> lengthWarnings(Runnable action) {
+        Logger logger = (Logger) LoggerFactory.getLogger(IntroductionResultWriter.class);
+        ListAppender<ILoggingEvent> logs = new ListAppender<>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            action.run();
+        } finally {
+            logger.detachAppender(logs);
+        }
+        return logs.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .map(ILoggingEvent::getFormattedMessage)
+                .toList();
+    }
+
+    @Test
+    void BE_108_길이를_넘긴_칸도_그대로_저장하고_칸마다_경고_한_줄을_남긴다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/long", 1);
+        String hook = "가".repeat(45);
+        String label = "나".repeat(30);
+        String oneLiner = "다".repeat(60);
+        llm.on("octo/long", r -> ScriptedLlmClient.ok(sized(hook, label, oneLiner)));
+
+        List<String> warnings = lengthWarnings(() -> step.run(run.getId()));
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getHook()).isEqualTo(hook);
+        assertThat(saved.getLabel()).isEqualTo(label);
+        assertThat(saved.getOneLiner()).isEqualTo(oneLiner);
+        assertThat(llm.requests).hasSize(1);
+        assertThat(warnings)
+                .containsExactly(
+                        "AI 글 길이 초과 (octo/long): hook 45자 > 40자",
+                        "AI 글 길이 초과 (octo/long): label 30자 > 25자",
+                        "AI 글 길이 초과 (octo/long): oneLiner 60자 > 50자");
+    }
+
+    /** 앞뒤 공백은 빼고, 띄어쓰기는 넣고, 그림 문자는 코드 포인트 하나로 센다. */
+    @Test
+    void BE_108_길이가_기준과_같으면_경고가_없다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/fit", 1);
+        llm.on(
+                "octo/fit",
+                r -> ScriptedLlmClient.ok(sized("  " + "😀".repeat(40) + "  ", "가 ".repeat(12) + "가", "다".repeat(50))));
+
+        assertThat(lengthWarnings(() -> step.run(run.getId()))).isEmpty();
     }
 
     // ── 자세한 분석 소제목 형식 (BE-043, 02-architecture.md §6.6) ──
@@ -1036,7 +1160,7 @@ class LlmAnalyzeStepTest {
     void local_가짜_응답으로_분석한_레포는_전체_소개로_저장된다() {
         DailyRun run = run(DAY1);
         Introduction intro = pending(run, "octo/cat", 1);
-        release("octo/cat", "v1.0.0", "2026-01-15T00:00:00Z");
+        release("octo/cat", "v1.0.0", "2026-11-15T00:00:00Z");
         LocalLlmClient local = new LocalLlmClient();
         llm.defaultBehavior = local::complete;
 
@@ -1045,8 +1169,8 @@ class LlmAnalyzeStepTest {
         Introduction saved = reload(intro);
         assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-        assertThat(saved.getHook()).isNotBlank();
-        assertThat(saved.getLabel()).isNotBlank();
+        assertThat(saved.getHook()).isNotBlank().hasSizeLessThanOrEqualTo(40);
+        assertThat(saved.getLabel()).isNotBlank().hasSizeLessThanOrEqualTo(25);
         assertThat(saved.getEasyExplanation().split("\n\n")).as("두 문단").hasSize(2);
         assertThat(saved.getReason()).isNotBlank();
         assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v1.0.0\"]");

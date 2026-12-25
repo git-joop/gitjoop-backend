@@ -34,7 +34,8 @@ class AnalysisPromptContentTest {
     void 글자_그대로_보여_주는_칸에는_꾸밈_기호를_쓰지_말라고_한다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .contains(
-                        "## 필드\n- hook, label, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.\n");
+                        "## 필드\n- 독자는 hook → oneLiner → easyExplanation → detail 순서로 이어 읽어. 같은 문장을 되풀이하지 마.\n",
+                        "\n- hook, label, oneLiner, easyExplanation, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.\n");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
                 .contains("## 필드\n- hook, reason은 글자 그대로 보여 줘. **나 ` 같은 꾸밈 기호를 쓰지 마.\n");
     }
@@ -69,8 +70,8 @@ class AnalysisPromptContentTest {
                     .containsOnlyOnce("순위, 순위 변화, 레포의 나이는 쓰지 마")
                     .doesNotContain("신인", "년 차", "생긴 지", "계단", "1위로", "3위로", "탑10에 돌아왔어요");
         }
-        assertThat(AnalysisPrompt.JSON_SCHEMA).contains("\"무엇을 해 주는 레포인지 말하는 한 줄 제목. 순위·나이는 쓰지 않음\"");
-        assertThat(AnalysisPrompt.RETURN_JSON_SCHEMA).contains("\"그동안 바뀐 점을 말하는 한 줄 제목. 순위·나이는 쓰지 않음\"");
+        assertThat(AnalysisPrompt.JSON_SCHEMA).contains("\"무엇을 해 주는 레포인지 말하는 한 줄 제목. 순위·나이는 쓰지 않음. 40자 이하\"");
+        assertThat(AnalysisPrompt.RETURN_JSON_SCHEMA).contains("\"그동안 바뀐 점을 말하는 한 줄 제목. 순위·나이는 쓰지 않음. 40자 이하\"");
     }
 
     /** BE-102(DEC-43): 새 소개만 목차 이름과 두 문단 쉬운 설명을 요청한다 (04-ui-design.md §8.2). */
@@ -78,7 +79,7 @@ class AnalysisPromptContentTest {
     void 새_소개만_목차_이름과_두_문단_쉬운_설명을_요청한다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .contains(
-                        "- label: 웹 목차에 쓰는 짧은 이름. 명사로 끝나는 20자 이하.",
+                        "- label: 웹 목차에 쓰는 짧은 이름. 명사로 끝나고, 띄어쓰기를 포함해 25자 이하.",
                         "  - 문장으로 쓰지 마. 레포 이름, 순위, 나이도 쓰지 마.\n",
                         "- easyExplanation: 일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄 하나로 나눈 두 문단으로 써.\n",
                         "  - 나누되 줄이지 마. 두 문단에 맞추려고 기능이나 예시를 빼지 마.\n")
@@ -89,10 +90,58 @@ class AnalysisPromptContentTest {
                 .containsExactly("hook", "label", "oneLiner", "easyExplanation", "reason", "evidenceIds", "detail");
         JsonNode properties = schema.get("properties");
         assertThat(properties.get("label").get("type").asString()).isEqualTo("string");
-        assertThat(properties.get("label").get("description").asString()).isEqualTo("웹 목차에 쓰는 짧은 이름. 명사로 끝나는 20자 이하");
+        assertThat(properties.get("label").get("description").asString()).isEqualTo("웹 목차에 쓰는 짧은 이름. 명사로 끝나는 25자 이하");
         assertThat(properties.get("easyExplanation").get("description").asString())
                 .isEqualTo("일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄로 나눈 두 문단");
-        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT + AnalysisPrompt.RETURN_JSON_SCHEMA)
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT.replace(PromptParts.READER_RULE, "")
+                        + AnalysisPrompt.RETURN_JSON_SCHEMA)
                 .doesNotContain("label", "easyExplanation");
+    }
+
+    static final String THIN_RELEASE =
+            "  - 릴리스 노트 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마." + " \"릴리스가 연달아 나왔어요\"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.\n";
+
+    static final List<String> SHARED_RULES =
+            List.of(PromptParts.READER_RULE, PromptParts.SOURCE_RULE, PromptParts.LIST_RULE);
+
+    /** BE-108(DEC-46): 칸별 역할·길이·꼴이 다른 좋은 예·14일 기준·공통 규칙 조각 (04-ui-design.md §8.2·§8.5). */
+    @Test
+    void 새_소개_프롬프트에_칸별_역할과_길이와_좋은_예와_14일_기준이_있다() {
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .contains(
+                        "  hook은 무엇을 해 주는지, oneLiner는 무엇인지(종류와 만든 곳), easyExplanation은 쓰는 장면, detail.overview는 배경과 구조를 맡아.\n",
+                        "  - 40자 이하로 써. \"~해 줘요\"처럼 하는 일로 끝내.",
+                        "25자 이하. 다 쓴 뒤 글자 수를 세어 봐.",
+                        "\"묻고 계획하는 개발 스킬 모음\"\n  - 목차에는 그날의 다른 레포 9개가 함께 있어.",
+                        "- oneLiner: 이 레포가 무엇인지 한 문장, 50자 이하.",
+                        "\"~할 때 써요\", \"~할 때 쓰는 ○○이에요\", \"~하고 싶을 때 써요\"로 끝내지 마",
+                        "    좋은 예: \"지원되는 차에 기기를 연결하면,",
+                        "    좋은 예: \"화상 회의를 기록하고 싶지만",
+                        "    좋은 예: \"AI에게 코드를 맡기면",
+                        "  - 릴리스는 사용자 메시지의 \"근거 ID로 쓸 수 있는 값\"에 있는 것(오늘 기준 14일 이내)만 이유가 돼.",
+                        THIN_RELEASE,
+                        "(배경과 구조)를 써. easyExplanation의 문장을 되풀이하지 마.\n",
+                        "    - 14일보다 오래된 릴리스는 \"2026년 10월에 나온 v1.3.2 릴리스에서\"처럼 언제인지 함께 써.\n",
+                        "쓰는 사람이 미리 알아야 할 제약(아직 실험 단계,",
+                        "모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니야.\n",
+                        "목록은 처음부터 대표만 골라(목록과 숫자).")
+                .contains(SHARED_RULES)
+                .contains(PromptParts.KIND_RULE)
+                .doesNotContain("20자 이하");
+        JsonNode properties = JsonMapper.builder()
+                .build()
+                .readTree(AnalysisPrompt.JSON_SCHEMA)
+                .get("properties");
+        assertThat(properties.get("oneLiner").get("description").asString())
+                .isEqualTo("이 레포가 무엇인지 한 문장. 종류와 만든 곳, 50자 이하");
+        assertThat(AnalysisPrompt.JSON_SCHEMA).doesNotContain("maxLength");
+    }
+
+    @Test
+    void 돌아온_소개_프롬프트에는_종류별_규칙과_14일_기준이_없다() {
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
+                .contains("  - 40자 이하로 써.\n", "  - 릴리스가 몇 번 나왔는지만 말하는 제목은 쓰지 마.\n", THIN_RELEASE)
+                .contains(SHARED_RULES)
+                .doesNotContain(PromptParts.KIND_RULE, "## 레포 종류별", "14일");
     }
 }

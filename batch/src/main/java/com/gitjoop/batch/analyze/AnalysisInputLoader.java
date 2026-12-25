@@ -114,13 +114,18 @@ class AnalysisInputLoader {
                             input.fullName(),
                             prompt.request(input),
                             AnalysisPrompt.allowedEvidenceIds(input),
+                            true,
                             IntroVolume.RETURN,
                             label(intro.getRepo(), run.getRunDate()),
                             input.oneLiner()));
         }
         AnalysisInput input = input(run, intro);
         return Optional.of(new AnalysisJob(
-                introId, input.fullName(), prompt.request(input), AnalysisPrompt.allowedEvidenceIds(input)));
+                introId,
+                input.fullName(),
+                prompt.request(input),
+                AnalysisPrompt.allowedEvidenceIds(input),
+                AnalysisPrompt.hasChanges(input)));
     }
 
     private DailyRun loadRun(long runId) {

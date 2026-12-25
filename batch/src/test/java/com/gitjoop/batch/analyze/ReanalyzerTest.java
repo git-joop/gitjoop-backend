@@ -17,6 +17,8 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.repo.DetailScope;
+import com.gitjoop.core.repo.Release;
+import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
@@ -33,6 +35,7 @@ import com.gitjoop.core.trending.TrendingEntryRepository;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
@@ -89,6 +92,9 @@ class ReanalyzerTest {
 
     @Autowired
     RepoDetailSnapshotRepository details;
+
+    @Autowired
+    ReleaseRepository releases;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -299,6 +305,33 @@ class ReanalyzerTest {
         assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
 
         assertThat(reload(intro).getLabel()).as("새 응답에 없으면 이전 이름을 남기지 않음").isNull();
+    }
+
+    /** BE-108: 다음 달에 다시 분석해도 14일 기준과 며칠 전은 소개 행의 날짜(11/24)로 센다. */
+    @Test
+    void BE_108_다시_분석은_소개_행의_날짜로_14일_기준을_세고_길이_경고를_남긴다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        for (String[] release : new String[][] {{"v2", "2026-11-10T03:00:00Z"}, {"v1", "2026-11-09T03:00:00Z"}}) {
+            releases.save(new Release(
+                    intro.getRepo(), release[0], release[0], "노트", null, Instant.parse(release[1]), clock.instant()));
+        }
+        clock.set(DAY.plusDays(30), LocalTime.of(10, 0));
+        String label = "나".repeat(30);
+        llm.on(
+                "octo/cat",
+                r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withEvidence("[\"release:v2\",\"release:v1\"]")
+                        .replace("\"oneLiner\"", "\"label\":\"" + label + "\",\"oneLiner\"")));
+
+        List<String> warnings = LlmAnalyzeStepTest.lengthWarnings(
+                () -> assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE));
+
+        assertThat(llm.requestFor("octo/cat").userPrompt()).contains("오늘 기준 14일 전", "오늘 기준 15일 전");
+        Introduction after = reload(intro);
+        assertThat(after.getEvidenceIds()).isEqualTo("[\"release:v2\"]");
+        assertThat(after.getReason()).isEqualTo("새 기능");
+        assertThat(after.getLabel()).isEqualTo(label);
+        assertThat(LlmAnalyzeStepTest.titles(after)).contains("최근에 바뀐 점");
+        assertThat(warnings).containsExactly("AI 글 길이 초과 (octo/cat): label 30자 > 25자");
     }
 
     @Test

@@ -64,6 +64,17 @@ class ReturnPromptTest {
         assertThat(new AnalysisPrompt(20_000).userPrompt(in)).contains("(최신 릴리스 5개만 넣었어요. 전체 6개)");
     }
 
+    /** BE-108: 머리줄에 나이는 적지만 14일 기준은 없다 (01-backend-setup.md §5.1). */
+    @Test
+    void 삼십일_전_릴리스도_근거로_허용하고_머리줄에_며칠_전인지_적는다() {
+        ReturnInput in = input(null, null, List.of(note("v1", "2026-11-13")));
+
+        assertThat(AnalysisPrompt.allowedEvidenceIds(in)).containsExactly("release:v1");
+        assertThat(new AnalysisPrompt(20_000).userPrompt(in))
+                .contains("### v1 (2026-11-13, 오늘 기준 30일 전)\n", "- release:v1\n")
+                .doesNotContain("14일보다 오래된");
+    }
+
     @Test
     void 출력은_hook이_문자열이면_읽고_reason과_근거는_없어도_된다() {
         assertThat(ReturnOutput.read("{\"hook\":\"돌아왔어요\"}").output())

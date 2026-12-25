@@ -14,12 +14,20 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 class IntroductionResultWriter {
+
+    private static final Logger log = LoggerFactory.getLogger(IntroductionResultWriter.class);
+
+    private static final int HOOK_MAX_CHARS = 40;
+    private static final int LABEL_MAX_CHARS = 25;
+    private static final int ONE_LINER_MAX_CHARS = 50;
 
     private final EntityManager em;
     private final IntroductionRepository introductions;
@@ -52,8 +60,9 @@ class IntroductionResultWriter {
                     output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
-                    DetailDocJson.write(output.detailWithin(job.allowedEvidenceIds())),
+                    DetailDocJson.write(output.detailWithin(job.hasChanges())),
                     clock.instant());
+            warnTooLong(job, output);
         });
     }
 
@@ -72,7 +81,25 @@ class IntroductionResultWriter {
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
                     clock.instant());
+            warnTooLong(job, "hook", output.hook(), HOOK_MAX_CHARS);
         });
+    }
+
+    private static void warnTooLong(AnalysisJob job, AnalysisOutput output) {
+        warnTooLong(job, "hook", output.hook(), HOOK_MAX_CHARS);
+        warnTooLong(job, "label", output.label(), LABEL_MAX_CHARS);
+        warnTooLong(job, "oneLiner", output.oneLiner(), ONE_LINER_MAX_CHARS);
+    }
+
+    private static void warnTooLong(AnalysisJob job, String field, @Nullable String value, int maxChars) {
+        if (value == null) {
+            return;
+        }
+        String text = value.strip();
+        int chars = text.codePointCount(0, text.length());
+        if (chars > maxChars) {
+            log.warn("AI 글 길이 초과 ({}): {} {}자 > {}자", job.fullName(), field, chars, maxChars);
+        }
     }
 
     boolean saveNoChange(AnalysisInputLoader.Unchanged unchanged) {
@@ -123,8 +150,9 @@ class IntroductionResultWriter {
                     output.easyExplanation(),
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
-                    DetailDocJson.write(output.detailWithin(job.allowedEvidenceIds())),
+                    DetailDocJson.write(output.detailWithin(job.hasChanges())),
                     clock.instant());
+            warnTooLong(job, output);
             addUsage(intro, usage);
         });
     }
@@ -140,6 +168,7 @@ class IntroductionResultWriter {
                     evidence.isEmpty() ? null : output.reason(),
                     AnalysisOutput.toJsonArray(evidence),
                     clock.instant());
+            warnTooLong(job, "hook", output.hook(), HOOK_MAX_CHARS);
             addUsage(intro, usage);
         });
     }

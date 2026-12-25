@@ -18,7 +18,9 @@ public final class DescribePrompt {
     static final String JUDGE_SCHEMA_RESOURCE = "describe/judge-schema.json";
 
     public static final String DESCRIBE_SYSTEM_PROMPT = resource(DESCRIBE_SYSTEM_RESOURCE) + PromptParts.DELIMITER_RULE
-            + "\n\n" + PromptParts.NUMBER_RULE + "\n" + PromptParts.CONTENT_RULE;
+            + "\n\n" + PromptParts.NUMBER_RULE + "\n" + PromptParts.CONTENT_RULE
+            + "\n" + PromptParts.READER_RULE + "\n" + PromptParts.SOURCE_RULE + "\n" + PromptParts.LIST_RULE + "\n"
+            + PromptParts.KIND_RULE;
     public static final String DESCRIBE_SCHEMA = resource(DESCRIBE_SCHEMA_RESOURCE);
     public static final String JUDGE_SYSTEM_PROMPT =
             resource(JUDGE_SYSTEM_RESOURCE) + PromptParts.DELIMITER_RULE + "\n";
