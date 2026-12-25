@@ -2,11 +2,13 @@ package com.gitjoop.batch.schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gitjoop.batch.describe.DescribeJob;
+import java.time.Duration;
 import java.util.concurrent.CancellationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -66,14 +68,31 @@ class RepoDescriptionScheduleConfigurationTest {
     }
 
     @Test
-    void 작업이_예외로_끝나도_밖으로_내보내지_않는다() {
+    void 작업이_예외로_끝나도_밖으로_내보내지_않는다() throws Exception {
         DescribeJob job = mock(DescribeJob.class);
         when(job.run()).thenThrow(new IllegalStateException("x"), new CancellationException("y"));
-        RepoDescriptionScheduler scheduler = new RepoDescriptionScheduler(job);
+        RepoDescriptionScheduler scheduler = new RepoDescriptionScheduler(
+                job, RepoDescriptionScheduler.FINISH_GRACE, RepoDescriptionScheduler.INTERRUPT_WAIT);
 
         scheduler.describe();
         scheduler.describe();
 
-        verify(job, times(2)).run();
+        verify(job, timeout(5000).times(2)).run();
+        scheduler.destroy();
+    }
+
+    /** BE-116: 앱이 닫히면 새 레포를 시작하지 않게 표시하고 25초, 인터럽트 뒤 5초를 기다린다(합쳐 30초). */
+    @Test
+    void 앱이_닫히면_새_레포를_시작하지_않게_표시한다() {
+        context.run(ctx -> {
+            DescribeJob job = ctx.getBean(DescribeJob.class);
+            verify(job, never()).stopStartingRepos();
+
+            ctx.close();
+
+            verify(job).stopStartingRepos();
+        });
+        assertThat(RepoDescriptionScheduler.FINISH_GRACE).isEqualTo(Duration.ofSeconds(25));
+        assertThat(RepoDescriptionScheduler.INTERRUPT_WAIT).isEqualTo(Duration.ofSeconds(5));
     }
 }

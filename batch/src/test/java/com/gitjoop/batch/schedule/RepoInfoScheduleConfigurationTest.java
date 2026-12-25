@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gitjoop.batch.repoinfo.RepoInfoRefresher;
+import java.time.Duration;
 import java.util.concurrent.CancellationException;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -61,7 +62,7 @@ class RepoInfoScheduleConfigurationTest {
     }
 
     @Test
-    void 갱신이_예외로_끝나도_작업은_예외를_밖으로_내보내지_않는다() {
+    void 갱신이_예외로_끝나도_작업은_예외를_밖으로_내보내지_않는다() throws Exception {
         RepoInfoRefresher refresher = mock(RepoInfoRefresher.class);
         when(refresher.refresh()).thenThrow(new IllegalStateException("x"), new CancellationException("y"));
         RepoInfoScheduler scheduler = new RepoInfoScheduler(refresher);
@@ -69,6 +70,8 @@ class RepoInfoScheduleConfigurationTest {
         scheduler.refresh();
         scheduler.refresh();
 
-        verify(refresher, Mockito.times(2)).refresh();
+        verify(refresher, Mockito.timeout(5000).times(2)).refresh();
+        scheduler.destroy();
+        assertThat(RepoInfoScheduler.INTERRUPT_WAIT).isEqualTo(Duration.ofSeconds(30));
     }
 }

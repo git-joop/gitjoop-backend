@@ -11,13 +11,18 @@ import com.gitjoop.core.describe.RepoDescriptionCall;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.log.LogSafe;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.support.TransactionTemplate;
 
 final class DescribeCallLog {
+
+    private static final Logger log = LoggerFactory.getLogger(DescribeCallLog.class);
 
     private final RepoDescriptionRepository descriptions;
     private final RepoDescriptionCallRepository calls;
@@ -63,7 +68,7 @@ final class DescribeCallLog {
         day.countSkippedCost();
     }
 
-    void failed(
+    boolean failed(
             DescribeDay day,
             long repoId,
             DescriptionCallKind kind,
@@ -71,21 +76,19 @@ final class DescribeCallLog {
             String reason,
             @Nullable AnalysisUsage usage,
             boolean fallback) {
-        tx.executeWithoutResult(status -> {
-            RepoDescriptionCall row = newCall(day, repoId, kind, DescriptionCallStatus.FAILED, snapshotId);
-            if (usage != null) {
-                recordUsage(row, usage);
-            }
-            if (fallback) {
-                row.markFallback();
-            }
+        Call call = new Call(repoId, kind, snapshotId, usage, fallback);
+        boolean saved = save(day, call, () -> {
+            RepoDescriptionCall row = answered(day, call, DescriptionCallStatus.FAILED);
             row.setFailureReason(reason);
             calls.save(row);
         });
-        day.countFailed();
+        if (saved) {
+            day.countFailed();
+        }
+        return saved;
     }
 
-    void judged(
+    boolean judged(
             DescribeDay day,
             long repoId,
             long snapshotId,
@@ -94,23 +97,22 @@ final class DescribeCallLog {
             DescribeOutput.Judgement judgement,
             long descriptionId,
             String readmeHash) {
-        tx.executeWithoutResult(status -> {
-            RepoDescriptionCall row =
-                    newCall(day, repoId, DescriptionCallKind.JUDGE, DescriptionCallStatus.OK, snapshotId);
-            recordUsage(row, usage);
-            if (fallback) {
-                row.markFallback();
-            }
+        Call call = new Call(repoId, DescriptionCallKind.JUDGE, snapshotId, usage, fallback);
+        boolean saved = save(day, call, () -> {
+            RepoDescriptionCall row = answered(day, call, DescriptionCallStatus.OK);
             row.recordJudgement(judgement.affects(), judgement.reason());
             calls.save(row);
             if (!judgement.affects()) {
                 descriptions.findById(descriptionId).ifPresent(d -> d.markNoImpact(readmeHash));
             }
         });
-        day.countJudged();
+        if (saved) {
+            day.countJudged();
+        }
+        return saved;
     }
 
-    void described(
+    boolean described(
             DescribeDay day,
             long repoId,
             DescriptionCallKind kind,
@@ -119,21 +121,67 @@ final class DescribeCallLog {
             long snapshotId,
             AnalysisUsage usage,
             boolean fallback) {
-        tx.executeWithoutResult(status -> {
+        Call call = new Call(repoId, kind, snapshotId, usage, fallback);
+        return save(day, call, () -> {
             descriptions.findCurrent(repoId).ifPresent(old -> {
                 old.retire();
                 descriptions.flush();
             });
             RepoDescription description = descriptions.save(
                     new RepoDescription(repoId, descriptionKind, day.today(), content, snapshotId, clock.instant()));
-            RepoDescriptionCall row = newCall(day, repoId, kind, DescriptionCallStatus.OK, snapshotId);
-            recordUsage(row, usage);
-            if (fallback) {
-                row.markFallback();
-            }
+            RepoDescriptionCall row = answered(day, call, DescriptionCallStatus.OK);
             row.setDescriptionId(description.getId());
             calls.save(row);
         });
+    }
+
+    private boolean save(DescribeDay day, Call call, Runnable work) {
+        try {
+            tx.executeWithoutResult(status -> work.run());
+            return true;
+        } catch (RuntimeException e) {
+            DescribeInterrupt.check(e);
+            log.error("레포 설명 {} 결과를 저장하지 못함 (레포 {})", call.kind(), call.repoId(), e);
+            saveNotStored(day, call, e);
+            return false;
+        }
+    }
+
+    private void saveNotStored(DescribeDay day, Call call, RuntimeException cause) {
+        try {
+            tx.executeWithoutResult(status -> {
+                RepoDescriptionCall row =
+                        newCall(day, call.repoId(), call.kind(), DescriptionCallStatus.FAILED, call.snapshotId());
+                AnalysisUsage usage = call.usage();
+                if (usage != null) {
+                    row.recordResponse(usage.model(), usage.inputTokens(), usage.outputTokens(), usage.cost(), "");
+                    if (usage.refusal() != null) {
+                        row.recordRefusal(null, null);
+                    }
+                }
+                if (call.fallback()) {
+                    row.markFallback();
+                }
+                row.setFailureReason("저장 실패: " + LogSafe.describe(cause));
+                calls.save(row);
+            });
+        } catch (RuntimeException e) {
+            DescribeInterrupt.check(e);
+            throw new CallNotRecordedException(call.repoId(), e);
+        }
+        day.countFailed();
+    }
+
+    private RepoDescriptionCall answered(DescribeDay day, Call call, DescriptionCallStatus status) {
+        RepoDescriptionCall row = newCall(day, call.repoId(), call.kind(), status, call.snapshotId());
+        AnalysisUsage usage = call.usage();
+        if (usage != null) {
+            recordUsage(row, usage);
+        }
+        if (call.fallback()) {
+            row.markFallback();
+        }
+        return row;
     }
 
     private RepoDescriptionCall newCall(
@@ -148,4 +196,11 @@ final class DescribeCallLog {
             row.recordRefusal(refusal.category(), refusal.explanation());
         }
     }
+
+    private record Call(
+            long repoId,
+            DescriptionCallKind kind,
+            long snapshotId,
+            @Nullable AnalysisUsage usage,
+            boolean fallback) {}
 }

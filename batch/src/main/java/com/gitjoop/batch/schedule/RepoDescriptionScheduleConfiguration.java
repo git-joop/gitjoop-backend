@@ -13,6 +13,7 @@ public class RepoDescriptionScheduleConfiguration {
 
     @Bean
     RepoDescriptionScheduler repoDescriptionScheduler(DescribeJob job) {
-        return new RepoDescriptionScheduler(job);
+        return new RepoDescriptionScheduler(
+                job, RepoDescriptionScheduler.FINISH_GRACE, RepoDescriptionScheduler.INTERRUPT_WAIT);
     }
 }
