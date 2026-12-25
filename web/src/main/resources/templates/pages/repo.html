@@ -24,7 +24,14 @@
     <div th:replace="~{fragments/scene :: strip}"></div>
     <div class="wrap">
         <div class="repo-body">
-            <div class="repo-body__about" th:if="${repo.hasAbout}">
+            <div class="repo-body__about" th:if="${repo.hasAbout}" th:id="${repo.intro != null} ? |${repo.intro.card.anchorId}:intro|">
+                <details class="intro-days" th:if="${repo.hasIntroDays}">
+                    <summary><span class="visually-hidden">소개한 날 고르기:</span> <span th:text="${repo.intro.dayLabel}">12월 18일 소개</span><svg th:replace="~{fragments/icon :: chevron}"></svg></summary>
+                    <ul class="intro-days__list">
+                        <li th:each="day : ${repo.introDays}"><a class="intro-days__link" th:href="${day.url}" th:attr="aria-current=${day.current} ? 'true' : null" th:text="${day.label}">2026년 12월 18일</a></li>
+                    </ul>
+                </details>
+
                 <th:block th:if="${repo.intro != null}">
                     <section class="section intro-easy" th:unless="${#lists.isEmpty(repo.intro.card.easyParagraphs)}">
                         <h2 class="section__title">쉽게 설명하면</h2>
@@ -51,7 +58,7 @@
                 </section>
 
                 <th:block th:if="${repo.intro != null}">
-                    <section th:replace="~{fragments/card :: latest-intro(${repo.intro})}"></section>
+                    <section th:replace="~{fragments/card :: intro-article(${repo.intro})}"></section>
                 </th:block>
             </div>
 
@@ -96,7 +103,7 @@
                         <th:block th:if="${entry.lead}"><span th:replace="~{fragments/mascot :: lead-seat(${entry.face})}"></span></th:block>
                         <th:block th:unless="${entry.lead}"><span th:replace="~{fragments/mascot :: seat(${entry.face.file}, ${entry.face.alt})}"></span></th:block>
                         <div class="intro-log__body">
-                            <p class="intro-log__head"><span class="intro-log__date" th:text="${entry.dateLabel}">2026년 12월 9일</span> <span class="intro-log__rank"><span th:replace="~{fragments/rank :: log-rank(${entry})}"></span></span></p>
+                            <p class="intro-log__head"><a class="intro-log__date" th:if="${entry.introUrl != null}" th:href="${entry.introUrl}" th:text="${entry.dateLabel}">2026년 12월 9일</a><span class="intro-log__date" th:if="${entry.introUrl == null}" th:text="${entry.dateLabel}">2026년 12월 9일</span> <span class="intro-log__rank"><span th:replace="~{fragments/rank :: log-rank(${entry})}"></span></span></p>
                             <p class="intro-log__line" th:unless="${entry.shortOnly}" th:text="${entry.line}">그날 한 줄</p>
                             <p class="intro-log__line muted" th:if="${entry.shortOnly}">짧은 소개만 보낸 날</p>
                             <a class="intro-log__day" th:href="${entry.dayUrl}">그날 소개 보기</a>

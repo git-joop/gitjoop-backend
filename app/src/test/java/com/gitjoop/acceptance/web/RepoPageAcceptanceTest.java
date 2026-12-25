@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -97,7 +98,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
 
         assertThat(main).contains("쉽게 설명하면", REPO + " 쉬운 설명 " + DAY_3);
         // 왜 주목받나요·안내·자세한 분석은 가장 최근 전체 소개 구역에 있다(04 §7.7, 02 §6.7).
-        String latest = main.substring(main.indexOf("aria-label=\"가장 최근 소개\""), main.indexOf("레포 정보"));
+        String latest = main.substring(main.indexOf("aria-label=\"소개 글\""), main.indexOf("레포 정보"));
         assertThat(latest)
                 .doesNotContain(REPO + " hook " + DAY_3, REPO + " 한 줄 소개 " + DAY_3, REPO + " 쉬운 설명 " + DAY_3)
                 .containsSubsequence(
@@ -136,6 +137,31 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(description(dated)).isEqualTo(description(latest)).isEqualTo(REPO + " 한 줄 소개 " + DAY_3);
         assertThat(noindex(dated)).isTrue();
         assertThat(noindex(latest)).isFalse();
+    }
+
+    /** FE-047 (F-013, DEC-50): 소개 기록과 날짜 선택의 주소를 열면 그날 글이고 자세한 분석이 펼쳐져 있다. */
+    @Test
+    void F013_소개_기록과_소개한_날_선택의_링크로_그날_글이_펼쳐져_열린다() throws Exception {
+        prepareHistory();
+
+        Document latest = Jsoup.parse(open("/repos/" + REPO).html());
+        assertThat(latest.select("details.intro-detail").hasAttr("open")).isFalse();
+        assertThat(latest.select(".intro-days > summary").text()).isEqualTo("소개한 날 고르기: 11월 24일 소개");
+        assertThat(latest.select(".intro-log__date").eachText())
+                .containsExactly("2026년 11월 24일", "2026년 11월 22일", "2026년 11월 20일");
+        List<String> days = latest.select(".intro-days a").eachAttr("href");
+        assertThat(days)
+                .containsExactly(
+                        "/repos/" + REPO + "?date=" + DAY_3 + "#" + ANCHOR + ":intro",
+                        "/repos/" + REPO + "?date=" + DAY_1 + "#" + ANCHOR + ":intro");
+        assertThat(latest.select("a.intro-log__date").eachAttr("href")).isEqualTo(days);
+
+        Document dated = Jsoup.parse(open("/repos/" + REPO + "?date=" + DAY_1).html());
+        assertThat(dated.getElementById(ANCHOR + ":intro")).isNotNull();
+        assertThat(dated.select("details.intro-detail").hasAttr("open")).isTrue();
+        assertThat(dated.select("details.intro-detail").text()).contains(REPO + " 자세한 분석 " + DAY_1);
+        assertThat(dated.select(".intro-days > summary").text()).isEqualTo("소개한 날 고르기: 11월 20일 소개");
+        assertThat(dated.select(".intro-days a[aria-current=true]").eachText()).containsExactly("2026년 11월 20일");
     }
 
     @ParameterizedTest
@@ -184,7 +210,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.main()).doesNotContain("아직 자세히 소개한 적이 없어요");
         assertThat(page.all(HISTORY_LINK)).containsExactly("/archive/2026-11-22#" + ANCHOR);
         assertThat(page.main()).containsSubsequence("2026년 11월 22일", "3위", "짧은 소개만 보낸 날");
-        assertThat(page.main()).doesNotContain("aria-label=\"가장 최근 소개\"", "쉽게 설명하면");
+        assertThat(page.main()).doesNotContain("aria-label=\"소개 글\"", "쉽게 설명하면");
     }
 
     @Test
