@@ -52,6 +52,20 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             @Param("status") DailyRunStatus status,
             @Param("kinds") Collection<EntryKind> kinds);
 
+    default List<PastIntro> findPublicPastIntrosNewestFirst(Collection<Long> repoIds, LocalDate before) {
+        return findPastIntrosNewestFirst(repoIds, before, DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
+    }
+
+    @Query("select new com.gitjoop.core.intro.PastIntro(i.repo.id, i.run.runDate,"
+            + " coalesce(i.finalVolume, i.volume), i.hook) from Introduction i"
+            + " where i.repo.id in :repoIds and i.run.status = :status and i.run.runDate < :before"
+            + " and i.entryKind in :kinds order by i.run.runDate desc")
+    List<PastIntro> findPastIntrosNewestFirst(
+            @Param("repoIds") Collection<Long> repoIds,
+            @Param("before") LocalDate before,
+            @Param("status") DailyRunStatus status,
+            @Param("kinds") Collection<EntryKind> kinds);
+
     default List<ArchivedRepoRow> findArchivedRows(String nameContains, Limit limit) {
         return findRowsByStatusAndKinds(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS, nameContains, limit);
     }
