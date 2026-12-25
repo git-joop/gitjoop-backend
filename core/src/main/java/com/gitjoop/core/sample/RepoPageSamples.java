@@ -4,6 +4,7 @@ import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
+import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.format.LanguageTone;
@@ -61,7 +62,7 @@ public final class RepoPageSamples {
     }
 
     public RepoPageView repo() {
-        return described(latest(), introDays(DATE));
+        return described(article(blocksCard(), DATE, false), introDays(DATE));
     }
 
     public RepoPageView dated() {
@@ -193,11 +194,85 @@ public final class RepoPageSamples {
     }
 
     private IntroArticleView latest() {
-        return new IntroArticleView(latestCard(), "11월 25일 소개", "11월 25일에 쓴 글이에요.", dayUrl(DATE), false);
+        return article(latestCard(), DATE, false);
     }
 
     private IntroArticleView earlier() {
-        return new IntroArticleView(earlierCard(), "11월 20일 소개", "11월 20일에 쓴 글이에요.", dayUrl(EARLIER), true);
+        return article(earlierCard(), EARLIER, true);
+    }
+
+    private static IntroArticleView article(RepoCardView card, LocalDate date, boolean openDetail) {
+        String day = DisplayText.monthDayLabel(date);
+        return new IntroArticleView(
+                card, DetailViews.easyParagraphs(card), day + " 소개", day + "에 쓴 글이에요.", dayUrl(date), openDetail);
+    }
+
+    private RepoCardView blocksCard() {
+        return withDetailView(
+                latestCard(),
+                new DetailDoc(
+                        DetailDoc.BLOCKS,
+                        List.of(
+                                new DetailDoc.Section(
+                                        "어떤 프로젝트인가요",
+                                        List.of(new DetailDoc.Paragraph(
+                                                "**turbo-lint**는 큰 저장소에서 느려지던 코드 검사를 빠르게 하려고 만든 린터예요."))),
+                                new DetailDoc.Section(
+                                        "저장하면 바로 검사해요",
+                                        List.of(
+                                                new DetailDoc.Paragraph("설치한 뒤 `turbo-lint .` 한 줄이면 검사를 시작해요."),
+                                                new DetailDoc.Code("""
+                                                        $ turbo-lint .
+                                                        src/app.ts
+                                                          12:5  쓰지 않는 변수 `count`
+                                                          20:1  **빈 블록**"""),
+                                                new DetailDoc.Paragraph("검사는 네 단계로 움직여요."),
+                                                new DetailDoc.Flow(List.of(
+                                                        new DetailDoc.FlowStep(
+                                                                "저장 알아채기", "파일을 저장하면 **turbo-lint**가 바로 알아채요"),
+                                                        new DetailDoc.FlowStep("규칙 읽기", "기본 규칙에 `turbo.json`의 규칙을 더해요"),
+                                                        new DetailDoc.FlowStep("바뀐 파일 검사", "바뀐 파일만 골라 한꺼번에 검사해요"),
+                                                        new DetailDoc.FlowStep(
+                                                                "고칠 곳 표시", "실수한 줄과 고칠 방법을 편집기에 보여 줘요"))))),
+                                new DetailDoc.Section(
+                                        "바뀐 파일만 골라 봐요",
+                                        List.of(
+                                                new DetailDoc.Columns(
+                                                        false,
+                                                        "파일 하나를 고쳤을 때",
+                                                        List.of(
+                                                                new DetailDoc.Column(
+                                                                        "전체 검사", List.of("파일 1,000개를 모두 읽어요", "약 30초")),
+                                                                new DetailDoc.Column(
+                                                                        "turbo-lint",
+                                                                        List.of("바뀐 파일 **1개**만 읽어요", "약 0.1초"))),
+                                                        "저장할 때마다 돌려도 기다리지 않아요."),
+                                                new DetailDoc.Columns(
+                                                        true,
+                                                        null,
+                                                        List.of(
+                                                                new DetailDoc.Column("편집기", List.of("저장한 파일을 알려요")),
+                                                                new DetailDoc.Column(
+                                                                        "turbo-lint",
+                                                                        List.of("`turbo.json` 규칙으로 검사해요")),
+                                                                new DetailDoc.Column(
+                                                                        "CI", List.of("같은 규칙으로 한 번 더 봐요"))),
+                                                        null))),
+                                new DetailDoc.Section(
+                                        "이런 것도 돼요",
+                                        List.of(new DetailDoc.Items(
+                                                List.of("`--fix`로 간단한 실수를 바로 고쳐요", "규칙 파일 하나를 팀이 함께 써요")))),
+                                new DetailDoc.Section(
+                                        "최근에 바뀐 점",
+                                        List.of(new DetailDoc.Release(
+                                                "v2.0.0",
+                                                LocalDate.of(2026, 11, 24),
+                                                List.of("검사 엔진을 새로 써서 속도가 **10배** 빨라졌어요")))),
+                                new DetailDoc.Section(
+                                        "알아 둘 점",
+                                        List.of(new DetailDoc.Items(
+                                                List.of("v1의 `.turborc`는 읽지 않으니 `turbo.json`으로 옮겨야 해요")))))),
+                DATE);
     }
 
     private RepoCardView earlierCard() {
@@ -227,10 +302,15 @@ public final class RepoPageSamples {
                         "v1.0.0 릴리스 (11/19)",
                         null,
                         null),
-                new DetailDoc(List.of(
-                        new DetailDoc.Section(
-                                "어떤 프로젝트인가요", List.of("**turbo-lint**는 설정 없이 `turbo-lint .` 한 줄로 쓰는 린터예요."), null),
-                        new DetailDoc.Section("최근에 바뀐 점", List.of("**v1.0**에서 명령어 이름과 기본 규칙이 정해졌어요."), null))));
+                new DetailDoc(
+                        DetailDoc.PARAGRAPHS_AND_FLOW,
+                        List.of(
+                                DetailDoc.Section.of(
+                                        "어떤 프로젝트인가요",
+                                        List.of("**turbo-lint**는 설정 없이 `turbo-lint .` 한 줄로 쓰는 린터예요."),
+                                        null),
+                                DetailDoc.Section.of("최근에 바뀐 점", List.of("**v1.0**에서 명령어 이름과 기본 규칙이 정해졌어요."), null))),
+                EARLIER);
     }
 
     private static List<IntroDayView> introDays(LocalDate shown) {
@@ -288,6 +368,6 @@ public final class RepoPageSamples {
     }
 
     private static String introUrl(LocalDate date) {
-        return "/repos/" + FULL_NAME + "?date=" + date + "#" + ANCHOR + ":intro";
+        return "/repos/" + FULL_NAME + "?date=" + date;
     }
 }

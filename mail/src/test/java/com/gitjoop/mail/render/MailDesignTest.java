@@ -229,7 +229,7 @@ class MailDesignTest {
                 "https://github.com/" + fullName,
                 anchorId,
                 model.detailUrl().substring(0, model.detailUrl().indexOf('#') + 1) + anchorId,
-                RepoLinks.of(BASE, fullName, anchorId, DATE),
+                RepoLinks.of(BASE, fullName, DATE),
                 rank,
                 rank + "위",
                 x == null ? null : x.rankChange(),

@@ -67,7 +67,7 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    void F048_정기_메일의_레포_상세_주소가_열리고_자세한_분석_앵커가_있다() throws Exception {
+    void F048_정기_메일의_레포_상세_주소가_열리고_그날_자세한_분석이_있다() throws Exception {
         OutgoingMail mail = sendTodayMail();
 
         List<String> htmlLinks = Jsoup.parse(mail.html()).select("a").stream()
@@ -77,18 +77,17 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(htmlLinks)
                 .as("HTML 메일의 자세한 분석 보기 주소")
                 .containsExactly(
-                        MailLinks.BASE_URL + "/repos/mail/first?date=2026-11-25#mail--first:detail",
-                        MailLinks.BASE_URL + "/repos/mail/second?date=2026-11-25#mail--second:detail");
+                        MailLinks.BASE_URL + "/repos/mail/first?date=2026-11-25",
+                        MailLinks.BASE_URL + "/repos/mail/second?date=2026-11-25");
         assertThat(mail.text()).contains("자세한 분석 보기: " + htmlLinks.getFirst());
 
         for (String link : htmlLinks) {
             String path = link.substring(MailLinks.BASE_URL.length());
-            String anchor = path.substring(path.indexOf('#') + 1);
-            Page page = open(path.substring(0, path.indexOf('#')));
+            Page page = open(path);
             assertThat(page.status()).as("메일 주소 %s가 열린다", link).isEqualTo(200);
-            assertThat(page.doc().getElementById(anchor))
-                    .as("앵커 %s가 있다", anchor)
-                    .isNotNull();
+            assertThat(page.doc().select("details.intro-detail"))
+                    .as("%s에 자세한 분석이 있다", path)
+                    .hasSize(1);
         }
     }
 

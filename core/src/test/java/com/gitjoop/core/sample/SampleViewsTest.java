@@ -275,8 +275,7 @@ class SampleViewsTest {
                 .allSatisfy(l -> {
                     assertThat(l.title()).isNotBlank();
                     assertThat(l.repoLink().url())
-                            .matches("https://gitjoop\\.test/repos/" + l.fullName() + "\\?date=2026-11-\\d\\d#"
-                                    + l.anchorId() + ":detail");
+                            .matches("https://gitjoop\\.test/repos/" + l.fullName() + "\\?date=2026-11-\\d\\d");
                 });
         List<StayLineView> plain = stays.stream()
                 .filter(l -> l.repoLink() != null && l.repoLink().label().equals("레포 보기"))

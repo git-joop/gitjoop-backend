@@ -162,7 +162,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
     /** 그날 기준 가장 최근 전체 소개가 {@code date}인 레포의 레포 상세 링크 (02-architecture.md §6.3). */
     private static String detailLink(int rank, LocalDate date) {
-        return MailLinks.BASE_URL + "/repos/" + repoOf(rank) + "?date=" + date + "#" + anchorOf(rank) + ":detail";
+        return MailLinks.BASE_URL + "/repos/" + repoOf(rank) + "?date=" + date;
     }
 
     @Test

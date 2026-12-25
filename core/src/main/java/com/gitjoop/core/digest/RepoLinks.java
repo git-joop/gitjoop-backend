@@ -8,10 +8,10 @@ public final class RepoLinks {
 
     private RepoLinks() {}
 
-    public static RepoLinkView of(String baseUrl, String fullName, String anchorId, @Nullable LocalDate fullDate) {
+    public static RepoLinkView of(String baseUrl, String fullName, @Nullable LocalDate fullDate) {
         String page = baseUrl + "/repos/" + fullName;
         return fullDate == null
                 ? new RepoLinkView("레포 보기", page)
-                : new RepoLinkView("자세한 분석 보기", page + "?date=" + fullDate + "#" + anchorId + ":detail");
+                : new RepoLinkView("자세한 분석 보기", page + "?date=" + fullDate);
     }
 }

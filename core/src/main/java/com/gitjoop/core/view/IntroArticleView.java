@@ -1,3 +1,16 @@
 package com.gitjoop.core.view;
 
-public record IntroArticleView(RepoCardView card, String dayLabel, String dayNote, String dayUrl, boolean openDetail) {}
+import java.util.List;
+
+public record IntroArticleView(
+        RepoCardView card,
+        List<String> easyParagraphs,
+        String dayLabel,
+        String dayNote,
+        String dayUrl,
+        boolean openDetail) {
+
+    public IntroArticleView {
+        easyParagraphs = List.copyOf(easyParagraphs);
+    }
+}

@@ -461,7 +461,9 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getReason()).isEqualTo("v2.0에서 새 기능이 생겼어요.");
         assertThat(saved.getDetail()).isNull();
         assertThat(DetailDocJson.read(saved.getDetailDoc()))
-                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("자세히"), null))));
+                .contains(new DetailDoc(
+                        DetailDoc.PARAGRAPHS_AND_FLOW,
+                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세히"), null))));
         // changelog: 추가분을 넣지 않았음 / v1.0.0: 입력에 주지 않은 태그 / 그 밖의 형식은 버림
         assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v2.0.0\",\"readme\"]");
         assertThat(saved.getEvidenceText()).isNull();
@@ -878,8 +880,10 @@ class LlmAnalyzeStepTest {
         assertThat(doc.sections())
                 .extracting(DetailDoc.Section::title)
                 .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "누가 쓰나요", "최근에 바뀐 점", "알아 둘 점");
-        assertThat(doc.sections().get(0).paragraphs()).containsExactly("**v2** <script>x</script> `a`");
-        assertThat(doc.sections().get(1).flow()).containsExactly(new DetailDoc.FlowStep("설치", "`pip install x`"));
+        assertThat(doc.sections().get(0).blocks())
+                .containsExactly(new DetailDoc.Paragraph("**v2** <script>x</script> `a`"));
+        assertThat(doc.sections().get(1).blocks())
+                .contains(new DetailDoc.Flow(List.of(new DetailDoc.FlowStep("설치", "`pip install x`"))));
     }
 
     @Test

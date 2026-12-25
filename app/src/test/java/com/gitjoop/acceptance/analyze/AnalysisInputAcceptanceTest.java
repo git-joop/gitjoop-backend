@@ -208,7 +208,9 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(((BigDecimal) intro.get("cost_usd"))).isEqualByComparingTo("0.028");
         assertThat(intro.get("analyzed_at")).isNotNull();
         assertThat(DetailDocJson.read((String) intro.get("detail_doc")))
-                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));
+                .contains(new DetailDoc(
+                        DetailDoc.PARAGRAPHS_AND_FLOW,
+                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));
     }
 
     @Test
