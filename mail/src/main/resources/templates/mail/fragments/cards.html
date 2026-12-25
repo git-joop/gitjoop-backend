@@ -4,9 +4,10 @@
 <table role="presentation">
   <tr>
     <td th:fragment="head(dateLabel, title, unsubscribeUrl)"
-        th:style="|padding:16px 6% 24px 6%;background-color:${theme.light['sky-read']};border-radius:16px 16px 0 0;font-family:${theme.fontMail};color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|"
+        th:style="|padding:16px 6% 24px 6%;background-color:${theme.light['sky-read']};border-radius:16px 16px 0 0;font-family:${theme.fontMail};color:${theme.light['ink']};word-break:keep-all;word-wrap:break-word;|"
         th:attr="bgcolor=${theme.light['sky-read']}">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+             th:style="|${unsubscribeUrl == null ? 'table-layout:fixed;' : ''}width:100%;|">
         <tr>
           <td align="left" valign="middle" style="padding:0;"><img th:replace="~{mail/fragments/images.html :: logo}"></td>
           <td th:if="${unsubscribeUrl != null}" align="right" valign="middle"
@@ -32,7 +33,7 @@
   </tr>
   <tr>
     <td th:fragment="entries(digest)" style="padding:0;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;">
         <th:block th:if="${digest.hasNew}">
         <tr>
           <td th:replace="~{mail/fragments/cards.html :: sectionTitle('새로 들어온 레포', '0')}">새로 들어온 레포</td>
@@ -43,7 +44,7 @@
         </th:block>
         <tr th:if="${digest.emptyHandedFace != null}">
           <td align="center"
-              th:style="|padding:0 0 32px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};text-align:center;word-break:keep-all;overflow-wrap:break-word;|">
+              th:style="|padding:0 0 32px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};text-align:center;word-break:keep-all;word-wrap:break-word;|">
             <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
               <tr>
                 <td style="padding:0;"><img th:replace="~{mail/fragments/images.html :: empty-face(${digest.emptyHandedFace.file}, ${digest.emptyHandedFace.alt})}"></td>
@@ -66,7 +67,7 @@
   </tr>
   <tr>
     <td th:fragment="card(card, first)"
-        th:style="|padding:24px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
+        th:style="|padding:24px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;word-wrap:break-word;|">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0">
         <tr>
           <td th:if="${card.face != null}" width="40" valign="middle" style="width:40px;padding:0 12px 0 0;"><img th:replace="~{mail/fragments/images.html :: face(${card.face.file}, ${card.face.alt})}"></td>
@@ -120,10 +121,10 @@
 
               <table th:if="${card.reason != null}"
                      role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                     th:style="|width:100%;margin:16px 0 0 0;background-color:${theme.light['story']};border-radius:14px;|"
+                     th:style="|table-layout:fixed;width:100%;margin:16px 0 0 0;background-color:${theme.light['story']};border-radius:14px;|"
                      th:attr="bgcolor=${theme.light['story']}">
                 <tr>
-                  <td th:style="|padding:16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
+                  <td th:style="|padding:16px;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;word-wrap:break-word;|">
                     <strong th:style="|display:block;font-size:14px;line-height:1.6;color:${theme.light['ink']};|"
                             th:text="${card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</strong>
                     <span th:text="${card.reason}">어제 v2.0이 나오면서 ...</span>
@@ -137,7 +138,7 @@
   </tr>
   <tr>
     <td th:fragment="stay(line, first)"
-        th:style="|padding:16px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|">
+        th:style="|padding:16px 0;border-top:1px solid ${theme.light['card-line']};border-top-width:${first ? '0' : '1px'};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;word-wrap:break-word;|">
       <p style="margin:0;"><span th:replace="~{mail/fragments/cards.html :: rank(${line.rankLabel}, false)}">2위</span>&nbsp; <a
          th:href="${line.githubUrl}"
          th:style="|color:${theme.light['ink-link']};text-decoration:underline;font-weight:bold;word-break:break-all;|"
@@ -165,7 +166,7 @@
   </tr>
   <tr>
     <td th:fragment="footer(archiveUrl, unsubscribeUrl)"
-        th:style="|padding:24px 6%;background-color:${theme.light['story']};border-radius:0 0 16px 16px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};word-break:keep-all;overflow-wrap:break-word;|"
+        th:style="|padding:24px 6%;background-color:${theme.light['story']};border-radius:0 0 16px 16px;font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};word-break:keep-all;word-wrap:break-word;|"
         th:attr="bgcolor=${theme.light['story']}">
       <p style="margin:0 0 12px 0;"><a th:href="${archiveUrl}"
           th:style="|font-weight:bold;color:${theme.light['ink-link']};text-decoration:underline;|">지난 메일 모아 보기</a></p>

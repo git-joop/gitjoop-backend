@@ -6,6 +6,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.HtmlUtils;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templatemode.TemplateMode;
@@ -41,6 +42,7 @@ public class MailTemplateRenderer {
     }
 
     public String render(String template, Map<String, Object> model) {
-        return engine.process(template, new Context(Locale.KOREAN, model));
+        String rendered = engine.process(template, new Context(Locale.KOREAN, model));
+        return template.endsWith(".txt") ? HtmlUtils.htmlUnescape(rendered) : rendered;
     }
 }
