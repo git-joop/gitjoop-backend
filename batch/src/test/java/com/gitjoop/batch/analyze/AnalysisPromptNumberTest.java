@@ -34,6 +34,7 @@ class AnalysisPromptNumberTest {
                 false,
                 null,
                 null,
+                List.of(),
                 List.of());
     }
 

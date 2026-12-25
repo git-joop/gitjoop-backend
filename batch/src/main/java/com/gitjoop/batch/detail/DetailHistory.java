@@ -1,5 +1,6 @@
 package com.gitjoop.batch.detail;
 
+import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -8,6 +9,7 @@ import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
 import com.gitjoop.core.run.DailyRun;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -21,12 +23,24 @@ public class DetailHistory {
 
     public static final int FIRST_RELEASE_COUNT = 3;
 
+    private static final LocalTime LAST_SECOND = LocalTime.of(23, 59, 59);
+
     private final RepoDetailSnapshotRepository snapshots;
     private final ReleaseRepository releases;
 
     public DetailHistory(RepoDetailSnapshotRepository snapshots, ReleaseRepository releases) {
         this.snapshots = snapshots;
         this.releases = releases;
+    }
+
+    static Instant releaseCutoff(Instant fetchedAt, LocalDate runDate) {
+        Instant endOfDay =
+                runDate.atTime(LAST_SECOND).atZone(CoreConfiguration.ZONE).toInstant();
+        return fetchedAt.isBefore(endOfDay) ? fetchedAt : endOfDay;
+    }
+
+    static Instant releaseCutoff(RepoDetailSnapshot snapshot) {
+        return releaseCutoff(snapshot.getFetchedAt(), snapshot.getRun().getRunDate());
     }
 
     @Transactional(readOnly = true)
@@ -53,9 +67,9 @@ public class DetailHistory {
         if (today.isEmpty()) {
             return List.of();
         }
-        Instant until = today.get().getFetchedAt();
+        Instant until = releaseCutoff(today.get());
         return previous(repo, run.getRunDate())
-                .map(previous -> releases.findPublishedBetween(repo, previous.getFetchedAt(), until))
+                .map(previous -> releases.findPublishedBetween(repo, releaseCutoff(previous), until))
                 .orElseGet(() -> releases.findPublishedUntil(repo, until, Limit.of(FIRST_RELEASE_COUNT)));
     }
 
@@ -87,7 +101,7 @@ public class DetailHistory {
         return new ReturnChanges(
                 readmeDiff,
                 changelogAdded,
-                releases.findPublishedBetween(repo, before.getFetchedAt(), after.getFetchedAt()));
+                releases.findPublishedBetween(repo, releaseCutoff(before), releaseCutoff(after)));
     }
 
     public record ReturnChanges(

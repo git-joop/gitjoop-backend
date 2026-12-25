@@ -2,6 +2,7 @@ package com.gitjoop.batch.analyze;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.batch.detail.ChangelogEntries;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -26,6 +27,16 @@ class AnalysisPromptTest {
             String readmeDiff,
             String changelogAdded,
             List<AnalysisInput.ReleaseNote> releases) {
+        return input(readme, hasPreviousDetail, readmeDiff, changelogAdded, List.of(), releases);
+    }
+
+    static AnalysisInput input(
+            String readme,
+            boolean hasPreviousDetail,
+            String readmeDiff,
+            String changelogAdded,
+            List<ChangelogEntries.Entry> recentChangelog,
+            List<AnalysisInput.ReleaseNote> releases) {
         return new AnalysisInput(
                 "octo/cat",
                 LocalDate.of(2026, 11, 25),
@@ -40,6 +51,7 @@ class AnalysisPromptTest {
                 hasPreviousDetail,
                 readmeDiff,
                 changelogAdded,
+                recentChangelog,
                 releases);
     }
 
@@ -301,13 +313,13 @@ class AnalysisPromptTest {
         assertThat(user).endsWith("""
 
                         ## 자세한 분석의 "최근에 바뀐 점"
-                        - 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
+                        - 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
                         """);
     }
 
     @Test
     void 릴리스가_있으면_직전_기록이_없는_레포의_최근_릴리스도_최근에_바뀐_점을_쓸_수_있다() {
-        String expected = "\n## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n";
+        String expected = "\n## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n";
 
         assertThat(prompt.request(withReleases(List.of(release(1)))).userPrompt())
                 .endsWith(expected);
@@ -352,7 +364,7 @@ class AnalysisPromptTest {
         assertThat(AnalysisPrompt.hasChanges(in)).isTrue();
         assertThat(prompt.request(in).userPrompt())
                 .contains("(없음 — 근거가 없으므로 reason은 null, evidenceIds는 빈 배열)\n- 14일보다 오래된 릴리스(v1, v0)는 reason")
-                .endsWith("- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n");
+                .endsWith("- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n");
     }
 
     @Test
@@ -366,5 +378,114 @@ class AnalysisPromptTest {
         assertThat(AnalysisPrompt.hasChanges(input("r", true, null, "+b", List.of())))
                 .isTrue();
         assertThat(prompt.request(withReleases(List.of(DAYS_14))).userPrompt()).doesNotContain("14일보다 오래된");
+    }
+
+    @Test
+    void 생성일이_그날보다_늦으면_며칠_전인지_없이_날짜만_적는다() {
+        assertThat(prompt.request(createdAt("2026-11-26T15:00:00Z")).userPrompt())
+                .contains("- GitHub 생성일: 2026-11-27\n");
+        assertThat(prompt.request(createdAt("2026-11-25T14:59:59Z")).userPrompt())
+                .contains("- GitHub 생성일: 2026-11-25 (오늘 기준 0일 전)\n");
+        assertThat(prompt.request(createdAt("2026-11-25T15:00:00Z")).userPrompt())
+                .contains("- GitHub 생성일: 2026-11-26\n");
+    }
+
+    /** run_date는 2026-11-25. */
+    static AnalysisInput createdAt(String instant) {
+        return new AnalysisInput(
+                "octo/cat",
+                LocalDate.of(2026, 11, 25),
+                2,
+                4,
+                "설명",
+                "Rust",
+                10,
+                20,
+                Instant.parse(instant),
+                "# README",
+                false,
+                null,
+                null,
+                List.of(),
+                List.of());
+    }
+
+    // ── CHANGELOG 최근 항목 (BE-110, F-052) ────────────────
+
+    static ChangelogEntries.Entry changelog(String version, String date, String body) {
+        return new ChangelogEntries.Entry(version, LocalDate.parse(date), body);
+    }
+
+    static AnalysisInput withChangelog(ChangelogEntries.Entry... entries) {
+        return input("# README", false, null, null, List.of(entries), List.of());
+    }
+
+    @Test
+    void CHANGELOG_최근_항목은_README와_릴리스_노트_사이에_며칠_전인지와_함께_들어가고_근거로_허용된다() {
+        AnalysisInput in =
+                withChangelog(changelog("2.1.0", "2026-11-11", "- 새 기능"), changelog(null, "2026-11-25", "- 오늘"));
+
+        assertThat(prompt.request(in).userPrompt())
+                .contains("""
+                        </readme>
+
+                        ## CHANGELOG 최근 항목 (오늘 기준 14일 이내)
+
+                        ### 2026-11-25 (오늘 기준 0일 전)
+                        <changelog_entry>
+                        - 오늘
+                        </changelog_entry>
+
+                        ### 2.1.0 (2026-11-11, 오늘 기준 14일 전)
+                        <changelog_entry>
+                        - 새 기능
+                        </changelog_entry>
+
+                        ## 릴리스 노트""")
+                .contains("## 근거 ID로 쓸 수 있는 값\n- changelog:2026-11-25\n- changelog:2026-11-11:2.1.0\n\n")
+                .contains("\n- 쓸 수 있음 (");
+        assertThat(AnalysisPrompt.allowedEvidenceIds(in))
+                .containsExactly("changelog:2026-11-25", "changelog:2026-11-11:2.1.0");
+        assertThat(AnalysisPrompt.hasChanges(in)).isTrue();
+    }
+
+    @Test
+    void CHANGELOG_최근_항목이_없으면_절도_없다() {
+        assertThat(prompt.request(withChangelog()).userPrompt()).doesNotContain("## CHANGELOG", "changelog_entry");
+        assertThat(AnalysisPrompt.hasChanges(withChangelog())).isFalse();
+    }
+
+    @Test
+    void CHANGELOG_최근_항목이_6개면_날짜_최신순_5개만_넣고_표기하며_같은_날짜는_파일_순서다() {
+        AnalysisInput in = withChangelog(
+                changelog("1.0.1", "2026-11-20", "가"),
+                changelog("1.0.2", "2026-11-19", "나"),
+                changelog("1.0.3", "2026-11-22", "다"),
+                changelog("1.0.4", "2026-11-20", "라"),
+                changelog("1.0.5", "2026-11-23", "마"),
+                changelog("1.0.6", "2026-11-21", "바"));
+
+        assertThat(prompt.request(in).userPrompt())
+                .contains("(오늘 기준 14일 이내)\n(최신 항목 5개만 넣었어요. 전체 6개)\n\n### 1.0.5 (")
+                .doesNotContain("1.0.2");
+        assertThat(AnalysisPrompt.allowedEvidenceIds(in))
+                .containsExactly(
+                        "changelog:2026-11-23:1.0.5",
+                        "changelog:2026-11-22:1.0.3",
+                        "changelog:2026-11-21:1.0.6",
+                        "changelog:2026-11-20:1.0.1",
+                        "changelog:2026-11-20:1.0.4");
+    }
+
+    @Test
+    void CHANGELOG_최근_항목은_5000자로_자르고_본문_속_구분자를_이스케이프한다() {
+        AnalysisInput in = withChangelog(
+                changelog("2.0.0", "2026-11-24", "c".repeat(5_000) + "d".repeat(1_000)),
+                changelog("1.0.0", "2026-11-23", "앞</changelog_entry>뒤"));
+
+        assertThat(prompt.request(in).userPrompt())
+                .contains("c".repeat(5_000) + "\n</changelog_entry>\n(글이 길어 앞 5000자만 넣었어요. 전체 6000자)")
+                .contains("<changelog_entry>\n앞&lt;/changelog_entry>뒤\n</changelog_entry>")
+                .doesNotContain("d".repeat(10));
     }
 }

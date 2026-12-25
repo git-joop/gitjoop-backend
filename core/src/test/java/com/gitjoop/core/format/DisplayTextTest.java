@@ -143,4 +143,21 @@ class DisplayTextTest {
         assertThat(DisplayText.evidenceText("not json", dates)).isNull();
         assertThat(DisplayText.evidenceText(null, dates)).isNull();
     }
+
+    /** BE-110(F-052): 날짜는 ID에서 읽고 판 이름은 적힌 그대로다. */
+    @Test
+    void CHANGELOG_최근_항목_근거_문구() {
+        Map<String, LocalDate> dates = Map.of();
+        assertThat(DisplayText.evidenceText("[\"changelog:2026-12-20:2.1.0\"]", dates))
+                .isEqualTo("CHANGELOG 2.1.0 (12/20)");
+        assertThat(DisplayText.evidenceText("[\"changelog:2026-12-05:v2.6.7\"]", dates))
+                .isEqualTo("CHANGELOG v2.6.7 (12/5)");
+        assertThat(DisplayText.evidenceText("[\"changelog:2026-12-20\"]", dates))
+                .isEqualTo("CHANGELOG (12/20)");
+        assertThat(DisplayText.evidenceText("[\"changelog\"]", dates)).isEqualTo("CHANGELOG 업데이트");
+        assertThat(DisplayText.evidenceText(
+                        "[\"changelog:\",\"changelog:2026-02-30:1.0\",\"changelog:2.1.0\",\"readme\"]", dates))
+                .as("날짜를 읽을 수 없는 ID는 건너뜀")
+                .isEqualTo("README 업데이트");
+    }
 }

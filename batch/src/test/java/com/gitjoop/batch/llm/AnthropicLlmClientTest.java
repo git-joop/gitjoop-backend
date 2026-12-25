@@ -101,6 +101,7 @@ class AnthropicLlmClientTest {
                         false,
                         null,
                         null,
+                        List.of(),
                         List.of()));
     }
 

@@ -677,4 +677,91 @@ class ReturnAnalyzeStepTest {
         assertThat(after.getOneLiner()).isEqualTo("그때의 한 줄");
         assertThat(after.getAiFailureReason()).isNull();
     }
+
+    // ── 릴리스 기준 시각 (BE-110, gitjoop-docs#342) ──────────
+
+    void fetchedLate(LocalDate runDate, Instant actual) {
+        jdbc.update(
+                "update repo_detail_snapshot set fetched_at = ?::timestamptz where run_id = ?",
+                actual.toString(),
+                runIdOf(runDate));
+    }
+
+    @Test
+    void 지난_날짜로_돌렸을_때_변화가_그날보다_늦은_릴리스뿐이면_AI를_부르지_않고_NO_CHANGE다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        fetchedLate(F, at(F.plusDays(5), 10));
+        release("octo/cat", "v9", at(F.plusDays(1), 0));
+
+        runF();
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.NO_CHANGE);
+    }
+
+    @Test
+    void 바탕_수집을_지난_날짜로_돌렸으면_그날_뒤에_나온_릴리스부터_변화로_본다() {
+        returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        fetchedLate(A, at(A.plusDays(5), 10));
+        release("octo/cat", "same-day", at(A, 23));
+        release("octo/cat", "next-day", at(A.plusDays(1), 0));
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("### next-day", "- release:next-day\n")
+                .doesNotContain("same-day");
+    }
+
+    /** 그날 안에 돈 배치의 다시 돌아온 소개 입력을 통째로 고정한다. */
+    @Test
+    void 그날_안에_돌면_다시_돌아온_소개의_입력은_전과_같다() {
+        returnedWithHistory("octo/cat", 2, README_A, "## 2.0.0 (2026-12-12)\n- 새 기능\n" + CHANGELOG_A);
+        release("octo/cat", "before", at(A, 6));
+        release("octo/cat", "after", at(A, 6).plusSeconds(1));
+        release("octo/cat", "now", at(F, 6));
+        release("octo/cat", "later", at(F, 6).plusSeconds(1));
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        assertThat(llm.requestFor("octo/cat").userPrompt()).isEqualTo("""
+                ## 레포 기본 정보
+                - 이름: octo/cat
+                - 오늘 순위: 2위
+                - 오늘 받은 스타: 302
+                - 총 스타: 20,002 (글에 쓸 때는 20.0k)
+                - 마지막 소개일: 2026-12-01 (오늘 기준 12일 전)
+
+                ## 한 문장 설명
+                그때의 한 줄
+
+                ## README 바뀐 부분 (마지막 소개일의 상세 수집과 비교, unified diff)
+                (바뀐 부분 없음)
+
+                ## CHANGELOG 추가분 (마지막 소개일의 상세 수집 이후)
+                <changelog_added>
+                ## 2.0.0 (2026-12-12)
+                - 새 기능
+                </changelog_added>
+
+                ## 릴리스 노트 (마지막 소개일의 상세 수집 이후 나온 정식 릴리스)
+
+                ### now (2026-12-13, 오늘 기준 0일 전)
+                <release_note tag="now">
+                now 릴리스 노트
+                </release_note>
+
+                ### after (2026-12-01, 오늘 기준 12일 전)
+                <release_note tag="after">
+                after 릴리스 노트
+                </release_note>
+
+                ## 근거 ID로 쓸 수 있는 값
+                - release:now
+                - release:after
+                - changelog
+                """);
+    }
 }

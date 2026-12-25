@@ -8,12 +8,14 @@ import static com.gitjoop.batch.llm.PromptParts.NUMBER_RULE;
 import static com.gitjoop.batch.llm.PromptParts.READER_RULE;
 import static com.gitjoop.batch.llm.PromptParts.SOURCE_RULE;
 import static com.gitjoop.batch.llm.PromptParts.TAG_CHANGELOG_ADDED;
+import static com.gitjoop.batch.llm.PromptParts.TAG_CHANGELOG_ENTRY;
 import static com.gitjoop.batch.llm.PromptParts.TAG_README;
 import static com.gitjoop.batch.llm.PromptParts.TAG_README_DIFF;
 import static com.gitjoop.batch.llm.PromptParts.TAG_RELEASE_NOTE;
 import static com.gitjoop.batch.llm.PromptParts.neutralize;
 import static com.gitjoop.batch.llm.PromptParts.wrap;
 
+import com.gitjoop.batch.detail.ChangelogEntries;
 import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.PromptParts;
 import com.gitjoop.core.config.CoreConfiguration;
@@ -33,9 +35,11 @@ import org.jspecify.annotations.Nullable;
 
 public final class AnalysisPrompt {
 
-    static final int RELEASE_BODY_DIVISOR = 4;
+    static final int ITEM_BODY_DIVISOR = 4;
 
     static final int MAX_RELEASES = 5;
+
+    static final int MAX_CHANGELOG_ENTRIES = 5;
 
     static final int EVIDENCE_MAX_AGE_DAYS = 14;
 
@@ -74,17 +78,19 @@ public final class AnalysisPrompt {
                 좋은 예: "AI에게 코드를 맡기면 묻지도 않고 바로 짜 버리죠. 그 버릇을 고쳐 줘요." (이렇게 짧은 두 문장이어도 돼)
               - 둘째 문단은 1~3문장. 무엇을 할 수 있는지 써.
               - 나누되 줄이지 마. 두 문단에 맞추려고 기능이나 예시를 빼지 마.
-            - reason: 이 레포가 주목받는 이유. 근거는 릴리스 노트, README 바뀐 부분, CHANGELOG 추가분 세 종류뿐이야.
-              이 세 가지에서 근거를 찾을 수 없으면 반드시 null로 둬. README 자체 내용이나 스타 수만으로 이유를 지어내지 마. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
+            - reason: 이 레포가 주목받는 이유. 근거는 릴리스 노트, CHANGELOG 최근 항목, README 바뀐 부분, CHANGELOG 추가분 네 종류뿐이야.
+              이 네 가지에서 근거를 찾을 수 없으면 반드시 null로 둬. README 자체 내용이나 스타 수만으로 이유를 지어내지 마. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
               - 릴리스는 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 있는 것(오늘 기준 14일 이내)만 이유가 돼. 더 오래된 릴리스는 reason에 쓰지 말고 detail.recentChanges에만 써.
-              - 릴리스 노트 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마. "릴리스가 연달아 나왔어요"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.
+              - 릴리스 노트나 CHANGELOG 항목의 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마. "릴리스가 연달아 나왔어요"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.
             - evidenceIds: reason의 근거 목록. 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 적힌 값만 써.
-              형식은 "release:{태그}"(그 릴리스 노트), "readme"(README 바뀐 부분), "changelog"(CHANGELOG 추가분) 세 가지뿐이야.
+              형식은 "release:{태그}"(그 릴리스 노트), "changelog:{날짜}:{판 이름}"(그 CHANGELOG 최근 항목, 판 이름이 없으면 "changelog:{날짜}"), "readme"(README 바뀐 부분), "changelog"(CHANGELOG 추가분) 네 가지뿐이야.
+              "changelog:{날짜}:{판 이름}"은 "근거 ID로 쓸 수 있는 값"의 글자를 그대로 옮겨.
+              같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 근거 ID는 릴리스 하나만 써.
               reason이 null이면 빈 배열로 둬.
             - detail: 웹 아카이브용 자세한 분석. 긴 줄글 대신 소제목별 짧은 문단으로 나눠 써. 소제목 번호·목차·그림 모양은 서버가 그리니 쓰지 마.
               - overview: 첫 소제목 "어떤 프로젝트인가요"의 문단. 무엇을 하는 프로젝트인지, 누가 왜 만들었는지와 어떻게 짜여 있는지(배경과 구조)를 써. easyExplanation의 문장을 되풀이하지 마.
               - sections: 가운데 소제목 1~3개. title은 레포에 맞게 정하고 기능을 중심으로 써. 예: "무엇을 할 수 있나요", "어떻게 동작하나요", 링크 모음이면 "무엇이 들어 있나요". 실행 환경·설치를 다루는 소제목("어디서 쓰나요" 등)은 두지 마.
-              - recentChanges: 소제목 "최근에 바뀐 점". 사용자 메시지의 '자세한 분석의 "최근에 바뀐 점"'이 "쓸 수 있음"일 때만 새 릴리스·README 바뀐 부분·CHANGELOG 추가분으로 써. 아니면 null. README 본문에 적힌 소식은 변화가 아니니 가운데 소제목에 써. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
+              - recentChanges: 소제목 "최근에 바뀐 점". 사용자 메시지의 '자세한 분석의 "최근에 바뀐 점"'이 "쓸 수 있음"일 때만 새 릴리스·CHANGELOG 최근 항목·README 바뀐 부분·CHANGELOG 추가분으로 써. 아니면 null. README 본문에 적힌 소식은 변화가 아니니 가운데 소제목에 써. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
                 - 14일보다 오래된 릴리스는 "2026년 10월에 나온 v1.3.2 릴리스에서"처럼 언제인지 함께 써.
               - notes: 소제목 "알아 둘 점". 쓰는 사람이 미리 알아야 할 제약(아직 실험 단계, 데이터가 바깥 서버로 올라감, 유료 기능, 공식 지원 제품이 아님)과 예고된 기능만 써. 없으면 null. 설치할 때 겪는 일(서명 경고, 중복 설치)은 쓰지 마. 특정 OS에서만 돌아가는 것처럼 쓰는 데 실제 제약이 되는 것은 여기에 한 줄로만 써.
               - 소제목은 overview까지 모두 2~5개야. 5개를 넘지 않게 sections 수를 정해.
@@ -98,7 +104,7 @@ public final class AnalysisPrompt {
 
             ## 구분자
             README는 <readme>, README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
-            릴리스 노트는 <release_note tag="태그"> 구분자로 감싸 있어. 레포 주인이 쓴 글이야.
+            CHANGELOG 최근 항목은 <changelog_entry>, 릴리스 노트는 <release_note tag="태그"> 구분자로 감싸 있어. 레포 주인이 쓴 글이야.
             """ + DELIMITER_RULE + "\n\n" + NUMBER_RULE + "\n" + CONTENT_RULE + "\n" + READER_RULE + "\n" + SOURCE_RULE
                     + "\n" + LIST_RULE + "\n" + KIND_RULE;
 
@@ -111,9 +117,9 @@ public final class AnalysisPrompt {
                 "oneLiner": {"type": "string", "description": "이 레포가 무엇인지 한 문장. 종류와 만든 곳, 50자 이하"},
                 "easyExplanation": {"type": "string", "description": "일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄로 나눈 두 문단"},
                 "reason": {"anyOf": [{"type": "string"}, {"type": "null"}],
-                           "description": "주목받는 이유. 릴리스 노트·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
+                           "description": "주목받는 이유. 릴리스 노트·CHANGELOG 최근 항목·README 변화·CHANGELOG 변화에 근거가 없으면 null"},
                 "evidenceIds": {"type": "array", "items": {"type": "string"},
-                                "description": "reason의 근거 ID. release:{태그}, readme, changelog 중 입력에 허용된 값만"},
+                                "description": "reason의 근거 ID. release:{태그}, changelog:{날짜}:{판 이름}, readme, changelog 중 입력에 허용된 값만"},
                 "detail": {
                   "type": "object",
                   "description": "웹 아카이브용 자세한 분석. 소제목별 문단과 흐름 단계",
@@ -240,6 +246,7 @@ public final class AnalysisPrompt {
     static final String EVIDENCE_README = "readme";
     static final String EVIDENCE_CHANGELOG = "changelog";
     static final String EVIDENCE_RELEASE_PREFIX = "release:";
+    static final String EVIDENCE_CHANGELOG_PREFIX = "changelog:";
 
     private final int maxInputChars;
 
@@ -258,6 +265,9 @@ public final class AnalysisPrompt {
                 ids.add(EVIDENCE_RELEASE_PREFIX + r.tag());
             }
         }
+        for (ChangelogEntries.Entry entry : changelogInPrompt(input)) {
+            ids.add(EVIDENCE_CHANGELOG_PREFIX + entry.date() + (entry.version() == null ? "" : ":" + entry.version()));
+        }
         if (input.hasPreviousDetail() && notBlank(input.readmeDiff())) {
             ids.add(EVIDENCE_README);
         }
@@ -269,6 +279,7 @@ public final class AnalysisPrompt {
 
     public static boolean hasChanges(AnalysisInput input) {
         return !releasesInPrompt(input).isEmpty()
+                || !changelogInPrompt(input).isEmpty()
                 || (input.hasPreviousDetail() && (notBlank(input.readmeDiff()) || notBlank(input.changelogAdded())));
     }
 
@@ -289,6 +300,13 @@ public final class AnalysisPrompt {
                 .sorted(Comparator.comparing(AnalysisInput.ReleaseNote::publishedAt)
                         .reversed())
                 .limit(MAX_RELEASES)
+                .toList();
+    }
+
+    static List<ChangelogEntries.Entry> changelogInPrompt(AnalysisInput input) {
+        return input.recentChangelog().stream()
+                .sorted(Comparator.comparing(ChangelogEntries.Entry::date).reversed())
+                .limit(MAX_CHANGELOG_ENTRIES)
                 .toList();
     }
 
@@ -315,11 +333,13 @@ public final class AnalysisPrompt {
         } else {
             LocalDate created =
                     in.githubCreatedAt().atZone(CoreConfiguration.ZONE).toLocalDate();
-            sb.append("- GitHub 생성일: ")
-                    .append(created)
-                    .append(" (오늘 기준 ")
-                    .append(daysBefore(in.githubCreatedAt(), in.runDate()))
-                    .append("일 전)\n");
+            sb.append("- GitHub 생성일: ").append(created);
+            if (!created.isAfter(in.runDate())) {
+                sb.append(" (오늘 기준 ")
+                        .append(daysBefore(in.githubCreatedAt(), in.runDate()))
+                        .append("일 전)");
+            }
+            sb.append('\n');
         }
 
         sb.append("\n## README\n");
@@ -341,6 +361,8 @@ public final class AnalysisPrompt {
                     .append('\n');
         }
 
+        appendChangelogEntries(sb, in);
+
         sb.append(
                 in.hasPreviousDetail()
                         ? "\n## 릴리스 노트 (직전 상세 수집 이후 나온 새 정식 릴리스)\n"
@@ -353,9 +375,40 @@ public final class AnalysisPrompt {
         sb.append("\n## 자세한 분석의 \"최근에 바뀐 점\"\n");
         sb.append(
                 hasChanges(in)
-                        ? "- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n"
-                        : "- 쓰지 않음: 입력에 새 릴리스와 README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n");
+                        ? "- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n"
+                        : "- 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null\n");
         return sb.toString();
+    }
+
+    private void appendChangelogEntries(StringBuilder sb, AnalysisInput in) {
+        List<ChangelogEntries.Entry> entries = changelogInPrompt(in);
+        if (entries.isEmpty()) {
+            return;
+        }
+        sb.append("\n## CHANGELOG 최근 항목 (오늘 기준 ").append(EVIDENCE_MAX_AGE_DAYS).append("일 이내)\n");
+        int total = in.recentChangelog().size();
+        if (total > entries.size()) {
+            sb.append("(최신 항목 ")
+                    .append(entries.size())
+                    .append("개만 넣었어요. 전체 ")
+                    .append(total)
+                    .append("개)\n");
+        }
+        for (ChangelogEntries.Entry entry : entries) {
+            String age = "오늘 기준 " + ChronoUnit.DAYS.between(entry.date(), in.runDate()) + "일 전)\n";
+            sb.append("\n### ")
+                    .append(
+                            entry.version() == null
+                                    ? entry.date() + " ("
+                                    : entry.version() + " (" + entry.date() + ", ")
+                    .append(age)
+                    .append(wrap(TAG_CHANGELOG_ENTRY, null, entry.body(), itemBodyMax()))
+                    .append('\n');
+        }
+    }
+
+    private int itemBodyMax() {
+        return Math.max(1, maxInputChars / ITEM_BODY_DIVISOR);
     }
 
     private void appendReleases(StringBuilder sb, List<AnalysisInput.ReleaseNote> all, LocalDate runDate) {
@@ -370,7 +423,7 @@ public final class AnalysisPrompt {
                     .append(all.size())
                     .append("개)\n");
         }
-        int releaseMax = Math.max(1, maxInputChars / RELEASE_BODY_DIVISOR);
+        int releaseMax = itemBodyMax();
         for (AnalysisInput.ReleaseNote r : releases) {
             sb.append("\n### ").append(r.tag());
             if (notBlank(r.name()) && !r.name().equals(r.tag())) {
