@@ -212,6 +212,11 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
 
     /** 앱 설정값에서 {@code gitjoop.describe.since}만 {@code since}로 바꾼 레포 설명 작업. 그 밖의 빈·설정은 앱 것 그대로. */
     DescribeJob describeJob(LocalDate since) {
+        return describeJob(since, descriptionCalls);
+    }
+
+    /** {@link #describeJob(LocalDate)}와 같되 호출 기록 저장소만 바꾼 작업 (TE-034, 저장 실패를 흉내 낼 때). */
+    DescribeJob describeJob(LocalDate since, RepoDescriptionCallRepository calls) {
         GitjoopProperties p = properties;
         GitjoopProperties withSince = new GitjoopProperties(
                 p.publicBaseUrl(),
@@ -234,7 +239,7 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
                 runs,
                 detailSnapshots,
                 descriptions,
-                descriptionCalls,
+                calls,
                 withSince,
                 transactionManager,
                 clock);

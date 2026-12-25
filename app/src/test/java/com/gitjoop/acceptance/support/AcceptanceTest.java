@@ -42,6 +42,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  * POST에는 같은 {@code Origin}을 넣는다(gitjoop-docs#108). support 밖에서 포트를 직접 정하면 {@link AdminPortRequestGuardTest}가 실패한다.
  *
  * 하위 클래스는 같은 컨텍스트를 나눠 쓰도록 {@code @SpringBootTest} 속성이나 {@code @MockitoBean}을 더하지 않는다.
+ * 실제 서버 포트로 요청해야 하는 테스트만 {@link RealServerTest}를 붙인다(TE-034).
  * 실행: {@code ./gradlew :app:test} (인수 테스트만: {@code --tests 'com.gitjoop.acceptance.*'}).
  */
 @Tag("acceptance")
