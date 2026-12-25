@@ -13,15 +13,15 @@
       ><th:block th:if="${digest != null}" th:text="|${digest.dateLabel} 메일을 담았어요. 매일 아침 8시에 이런 메일이 와요.|">숨은 미리보기 문구</th:block><th:block
       th:if="${digest == null}">매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.</th:block></div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-       th:style="|width:100%;background-color:${theme.light['mail-page']};|" th:attr="bgcolor=${theme.light['mail-page']}">
+       th:style="|table-layout:fixed;width:100%;background-color:${theme.light['mail-page']};|" th:attr="bgcolor=${theme.light['mail-page']}">
   <tr>
     <td align="center" style="padding:16px 8px;">
       <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0"
-             th:style="|width:100%;max-width:640px;background-color:${theme.light['mail-page']};font-family:${theme.fontMail};color:${theme.light['ink']};|">
+             th:style="|table-layout:fixed;width:100%;max-width:640px;background-color:${theme.light['mail-page']};font-family:${theme.fontMail};color:${theme.light['ink']};|">
         <tr>
           <td style="padding:0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px;|"
+                   th:style="|table-layout:fixed;width:100%;background-color:${theme.light['card']};border-radius:16px;|"
                    th:attr="bgcolor=${theme.light['card']}">
               <tr>
                 <td th:replace="~{mail/fragments/cards.html :: head(null, '구독을 환영해요', ${unsubscribeUrl})}">머리말</td>
@@ -30,7 +30,7 @@
                 <td th:replace="~{mail/fragments/cards.html :: scene('scene-mail-cheering', '환영해요')}">땅굴 그림</td>
               </tr>
               <tr>
-                <td th:style="|padding:32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;overflow-wrap:break-word;|"
+                <td th:style="|padding:32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};word-break:keep-all;word-wrap:break-word;|"
                     th:attr="bgcolor=${theme.light['card']}">
                   <p style="margin:0;">구독해 주셔서 고마워요.</p>
                   <th:block th:if="${digest != null}">
@@ -47,7 +47,7 @@
               <tr th:if="${digest != null}">
                 <td th:style="|padding:0 6% 32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};|"
                     th:attr="bgcolor=${theme.light['card']}">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;">
                     <tr>
                       <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 레포 · 계속 있는 레포</td>
                     </tr>

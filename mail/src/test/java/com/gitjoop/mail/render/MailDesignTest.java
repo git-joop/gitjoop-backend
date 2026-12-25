@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -563,5 +564,72 @@ class MailDesignTest {
         Element cell = button.parent();
         assertThat(cell.attr("bgcolor")).isEqualTo("#7a4a2e");
         assertThat(cell.attr("style")).contains("border-radius:12px;", "background-color:#7a4a2e;");
+    }
+
+    /** FE-048 수용 기준에서 보는 메일 HTML: 정기(보통·새 레포 없는 날·아무것도 없는 날)·환영(digest 있음·없음)·인증. */
+    Map<String, String> htmlMails() {
+        Map<String, String> mails = new LinkedHashMap<>();
+        MailContentRenderer contents = new MailContentRenderer(renderer, SITE, REAL);
+        for (String scenario : List.of("full", "small", "preview", "empty-handed")) {
+            DigestView digest = samples.digest(scenario);
+            mails.put("정기 " + scenario, contents.daily(digest, UNSUBSCRIBE_URL).html());
+            mails.put(
+                    "환영 " + scenario,
+                    contents.welcome(digest, UNSUBSCRIBE_URL, true).html());
+        }
+        DigestView d = samples.digestFull();
+        DigestView empty = new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                0,
+                d.countLabel(),
+                List.of(),
+                List.of(),
+                null,
+                d.archiveUrl(),
+                d.pageUrl());
+        mails.put("정기 empty", contents.daily(empty, UNSUBSCRIBE_URL).html());
+        mails.put("환영 digest 없음", contents.welcome(null, UNSUBSCRIBE_URL, false).html());
+        mails.put("인증", contents.verification(VERIFY_URL).html());
+        return mails;
+    }
+
+    static boolean fullWidth(Element table) {
+        return table.attr("width").equals("100%") || table.attr("style").contains("width:100%;");
+    }
+
+    static boolean singleColumn(Element table) {
+        return table.select("> tbody > tr").stream()
+                .allMatch(row -> row.childrenSize() == 1 && !row.child(0).hasAttr("colspan"));
+    }
+
+    /** FE-048: 하나라도 빠지면 그 표가 띄어쓰기 없는 긴 글자만큼 넓어진다. 나란한 칸이 있는 표와 폭을 정하지 않은 표는 그대로다. */
+    @Test
+    void 폭_100퍼센트인_한_칸짜리_표는_모두_table_layout_fixed이고_다른_표에는_없다() {
+        htmlMails().forEach((name, html) -> {
+            Elements tables = Jsoup.parse(html).select("table");
+            assertThat(tables.stream().filter(t -> fullWidth(t) && singleColumn(t)))
+                    .as(name + ": 바깥 표·640px 표·판을 포함")
+                    .hasSizeGreaterThanOrEqualTo(3);
+            assertThat(tables)
+                    .allSatisfy(t -> assertThat(t.attr("style").contains("table-layout:fixed;"))
+                            .as(name + ": " + t.attr("style"))
+                            .isEqualTo(fullWidth(t) && singleColumn(t)));
+        });
+    }
+
+    @Test
+    void 긴_글자는_word_wrap으로_끊고_overflow_wrap은_쓰지_않는다() {
+        htmlMails().forEach((name, html) -> {
+            assertThat(html).as(name).doesNotContain("overflow-wrap", "anywhere");
+            assertThat(Jsoup.parse(html).select("[style*=word-break:keep-all]"))
+                    .as(name)
+                    .isNotEmpty()
+                    .allSatisfy(e -> assertThat(e.attr("style")).contains("word-break:keep-all;word-wrap:break-word;"));
+        });
     }
 }

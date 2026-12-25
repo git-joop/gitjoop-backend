@@ -12,11 +12,11 @@
       th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['mail-page']};|"
       th:text="${digest.preheader}">숨은 미리보기 문구</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-       th:style="|width:100%;background-color:${theme.light['mail-page']};|" th:attr="bgcolor=${theme.light['mail-page']}">
+       th:style="|table-layout:fixed;width:100%;background-color:${theme.light['mail-page']};|" th:attr="bgcolor=${theme.light['mail-page']}">
   <tr>
     <td align="center" style="padding:16px 8px;">
       <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0"
-             th:style="|width:100%;max-width:640px;background-color:${theme.light['mail-page']};font-family:${theme.fontMail};color:${theme.light['ink']};|">
+             th:style="|table-layout:fixed;width:100%;max-width:640px;background-color:${theme.light['mail-page']};font-family:${theme.fontMail};color:${theme.light['ink']};|">
         <tr th:if="${digest.preview}">
           <td th:style="|padding:10px 16px;background-color:${theme.light['preview-bg']};color:${theme.light['preview-text']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;text-align:center;border-radius:12px;|"
               th:attr="bgcolor=${theme.light['preview-bg']}">미리보기 메일이에요 · 구독자에게는 발송되지 않았어요</td>
@@ -24,7 +24,7 @@
         <tr>
           <td th:style="|padding:${digest.preview ? '12px' : '0'} 0 0 0;|">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-                   th:style="|width:100%;background-color:${theme.light['card']};border-radius:16px;|"
+                   th:style="|table-layout:fixed;width:100%;background-color:${theme.light['card']};border-radius:16px;|"
                    th:attr="bgcolor=${theme.light['card']}">
               <tr>
                 <td th:replace="~{mail/fragments/cards.html :: head(${digest.dateLabel}, ${digest.countLabel}, ${unsubscribeUrl})}">머리말</td>
@@ -39,7 +39,7 @@
               <tr th:unless="${digest.empty}">
                 <td th:style="|padding:32px 6%;background-color:${theme.light['card']};font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['ink']};|"
                     th:attr="bgcolor=${theme.light['card']}">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;">
                     <tr>
                       <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 레포 · 계속 있는 레포</td>
                     </tr>
