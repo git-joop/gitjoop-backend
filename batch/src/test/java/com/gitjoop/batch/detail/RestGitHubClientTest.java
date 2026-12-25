@@ -11,7 +11,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -222,6 +225,21 @@ class RestGitHubClientTest {
         assertThat(files).hasSize(20_000);
         assertThat(files.getFirst()).isEqualTo(new RepoFile("docs/page-0.md", "100644", "blob", 1000));
         assertThat(files.getLast()).isEqualTo(new RepoFile("docs/page-19999.md", "100644", "blob", 20_999));
+        server.verify();
+    }
+
+    /** 앞에서 모양이 틀어진 목록: 스트림에서 읽으면 뒤가 남고, 문자열로 다 받으면 끝까지 읽힌다. */
+    @Test
+    void 파일_목록을_끝까지_받아_두지_않고_스트림에서_읽는다() throws IOException {
+        InputStream rest = treeOf(20_000);
+        InputStream broken = new ByteArrayInputStream("{\"tree\":[x".getBytes(StandardCharsets.UTF_8));
+        server.expect(requestTo(TREE))
+                .andRespond(withSuccess(
+                        new InputStreamResource(new SequenceInputStream(broken, rest)), MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.fetchFiles("octo", "cat")).isInstanceOf(GitHubClientException.class);
+
+        assertThat(rest.read()).as("읽지 않은 뒷부분이 남아 있음").isNotEqualTo(-1);
         server.verify();
     }
 

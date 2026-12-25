@@ -878,6 +878,23 @@ class GitHubDetailStepTest {
     }
 
     @Test
+    void 지금_분량이_짧은_소개로_바뀐_행도_계획_분량이_전체_소개면_문서를_받는다() {
+        gitHub.repo("octo/cat").docs.put("docs/security.md", "글");
+        DailyRun run = runOn(DAY1);
+        Introduction intro = intro(
+                run,
+                "octo/cat",
+                IntroVolume.FULL,
+                i -> i.downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, clock.instant()));
+        assertThat(reload(intro).getPlannedVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(reload(intro).getVolume()).isEqualTo(IntroVolume.SHORT);
+
+        step.run(run.getId());
+
+        assertThat(savedDocuments("octo/cat", run)).containsExactly("1 SECURITY docs/security.md");
+    }
+
+    @Test
     void 파일_목록이나_문서_받기에_실패해도_상세_수집은_성공이고_분량이_그대로다() {
         DailyRun run = runOn(DAY1);
         Introduction list = introAt(run, "octo/list", 1);

@@ -86,7 +86,7 @@ class RepoDocFetcherTest {
         docs("docs/guide.md");
 
         assertThat(fetch()).isEmpty();
-        assertThat(gitHub.docCalls).hasSize(1 + RepoDocFetcher.MAX_ATTEMPTS);
+        assertThat(gitHub.docCalls).as("파일 목록 1번 + 문서 8번").hasSize(9);
     }
 
     @Test

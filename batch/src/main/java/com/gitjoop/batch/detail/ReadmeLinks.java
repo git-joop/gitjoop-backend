@@ -18,7 +18,7 @@ final class ReadmeLinks {
             Pattern.compile("(?m)^ {0,3}\\[[^\\]\\n]{1,200}\\]:[ \\t]*+<?([^\\s>]{1,1000})"),
             Pattern.compile("(?i)\\bhref\\s*+=\\s*+[\"']([^\"']{1,1000})[\"']"),
             Pattern.compile("<([^<>\\s]{1,1000})>`_"),
-            Pattern.compile("link:([^\\[\\s]{1,1000})\\["),
+            Pattern.compile("link:((?:(?!link:)[^\\[\\s]){1,1000}+)\\["),
             Pattern.compile("(?i)(https?://(?:www\\.)?github\\.com/[^\\s)\"'<>\\]]{1,1000})"));
     private static final Pattern SCHEME = Pattern.compile("(?i)^(?:[a-z][a-z0-9+.-]*:|//).*");
     private static final Pattern GITHUB_FILE =
