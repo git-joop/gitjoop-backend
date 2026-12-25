@@ -28,6 +28,7 @@ import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoInfoView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.SubscribeForm;
 import java.util.List;
 import java.util.Objects;
@@ -43,7 +44,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 05-tickets.md §3.1 가짜 데이터(DigestSamples·ArchiveSamples)와 테스트용 {@code meta}로 렌더링한다.
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
- * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code detail}(자세한 분석
+ * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code long-release}(긴 릴리스 태그, FE-050), {@code detail}(자세한 분석
  * 새 형식·이전 줄글·없음 카드, FE-007), home {@code returned}·{@code no-reason}·{@code no-values}(FE-038), repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
  * 없음)·{@code topics-only}(토픽만, FE-026)·{@code no-body}(이유도 자세한 분석도 없음)·{@code no-similar}·{@code description-only}(FE-036)·{@code new-detail}(새 형식 자세한 분석)·{@code xss-detail}·{@code digest-full}·{@code
  * digest-small}(그날 첫 카드가 가장 최근 소개, FE-046).
@@ -52,6 +53,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 class ArchivePageProbeController {
 
     static final String PATH = "/_test/pages/";
+
+    /** 띄어쓰기 없는 150자 태그. */
+    static final String LONG_RELEASE = "a1".repeat(75) + " 릴리스";
+
     static final String XSS = "<script>alert('x')</script><b>굵게</b>";
 
     private final DigestSamples samples;
@@ -361,8 +366,40 @@ class ArchivePageProbeController {
             }
             case "no-rows" -> withNew(samples.digestFull(), List.of());
             case "detail" -> withNew(samples.digestFull(), List.of(detailCard(), proseCard(), noDetailCard()));
+            case "long-release" -> withRelease(samples.digestFull(), LONG_RELEASE);
             default -> samples.digest(scenario);
         };
+    }
+
+    /** 계속 있는 레포마다 릴리스 태그가 {@code label}인 날 (FE-050). */
+    private static DigestView withRelease(DigestView d, String label) {
+        return new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                d.stayRepos().stream()
+                        .map(l -> new StayLineView(
+                                l.fullName(),
+                                l.githubUrl(),
+                                l.anchorId(),
+                                l.detailUrl(),
+                                l.repoLink(),
+                                l.rank(),
+                                l.rankLabel(),
+                                l.dayLabel(),
+                                l.rankMove(),
+                                label,
+                                l.title()))
+                        .toList(),
+                d.emptyHandedFace(),
+                d.archiveUrl(),
+                d.pageUrl());
     }
 
     /** 새로 들어온 레포만 {@code cards}인 날(계속 있는 레포 없음). {@code cards}가 비면 소개 행이 하나도 없는 날. */
