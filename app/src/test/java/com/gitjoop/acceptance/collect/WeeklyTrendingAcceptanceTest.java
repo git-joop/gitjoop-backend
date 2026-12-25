@@ -236,6 +236,7 @@ class WeeklyTrendingAcceptanceTest extends AcceptanceTest {
         tick(LocalTime.of(5, 0));
         assertThat(days.status(TODAY)).isEqualTo("READY");
         jdbc.update("update daily_run set preview = false where run_date = ?", TODAY);
+        moveDailyEntriesBehindWeekly();
         tick(LocalTime.of(7, 59));
         assertThat(mailSender.sent()).as("08:00 전에는 메일 없음").isEmpty();
         tick(LocalTime.of(8, 0));
@@ -243,6 +244,14 @@ class WeeklyTrendingAcceptanceTest extends AcceptanceTest {
         assertThat(mailSender.sent()).as("메일 1통").extracting(m -> m.mail().to()).containsExactly(SUBSCRIBER);
         SentMail sent = mailSender.sent().getFirst();
         return sent.mail();
+    }
+
+    /** 정렬 없는 조회에서 먼저 저장된 daily가 우연히 앞서 통과하지 않게, 같은 값으로 갱신해 daily 행을 weekly 뒤로 보낸다. */
+    private void moveDailyEntriesBehindWeekly() {
+        int moved = jdbc.update("""
+                update trending_entry e set rank = e.rank from trending_snapshot s
+                where s.id = e.snapshot_id and s.period = 'DAILY'""");
+        assertThat(moved).as("갱신한 daily 항목 수").isEqualTo(MultiDayRunner.LIST_SIZE);
     }
 
     // ── 확인: 메일·화면 ─────────────────────────────────────────
