@@ -3,6 +3,7 @@ package com.gitjoop.batch.analyze;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.batch.detail.ChangelogEntries;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -487,5 +488,28 @@ class AnalysisPromptTest {
                 .contains("c".repeat(5_000) + "\n</changelog_entry>\n(글이 길어 앞 5000자만 넣었어요. 전체 6000자)")
                 .contains("<changelog_entry>\n앞&lt;/changelog_entry>뒤\n</changelog_entry>")
                 .doesNotContain("d".repeat(10));
+    }
+
+    /** BE-117: 최대 길이 40(릴리스 노트·CHANGELOG 최근 항목은 10)의 자리가 이모지 한가운데인 글. */
+    @Test
+    void 분석_요청의_모든_글은_이모지_한가운데서_자르지_않는다() {
+        String user = new AnalysisPrompt(40)
+                .request(input(
+                        "가".repeat(39) + "🚀",
+                        true,
+                        "나".repeat(39) + "🚀",
+                        "다".repeat(39) + "🚀",
+                        List.of(changelog("2.0.0", "2026-11-24", "라".repeat(9) + "🚀")),
+                        List.of(release(1, "마".repeat(9) + "🚀"))))
+                .userPrompt();
+
+        assertThat(user)
+                .contains(
+                        "가".repeat(39) + "\n</readme>\n(글이 길어 앞 40자만 넣었어요. 전체 41자)",
+                        "나".repeat(39) + "\n</readme_diff>\n(글이 길어 앞 40자만 넣었어요. 전체 41자)",
+                        "다".repeat(39) + "\n</changelog_added>\n(글이 길어 앞 40자만 넣었어요. 전체 41자)",
+                        "라".repeat(9) + "\n</changelog_entry>\n(글이 길어 앞 10자만 넣었어요. 전체 11자)",
+                        "마".repeat(9) + "\n</release_note>\n(글이 길어 앞 10자만 넣었어요. 전체 11자)");
+        assertThat(StandardCharsets.UTF_8.newEncoder().canEncode(user)).isTrue();
     }
 }

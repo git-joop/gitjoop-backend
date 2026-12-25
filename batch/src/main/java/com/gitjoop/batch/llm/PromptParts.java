@@ -94,9 +94,13 @@ public final class PromptParts {
         return "\n(글이 길어 앞 " + max + "자만 넣었어요. 전체 " + total + "자)";
     }
 
+    private static int clipEnd(String text, int max) {
+        return Character.isSurrogatePair(text.charAt(max - 1), text.charAt(max)) ? max - 1 : max;
+    }
+
     public static String wrap(String tag, @Nullable String releaseTag, String text, int max) {
         boolean clipped = text.length() > max;
-        String body = clipped ? text.substring(0, max) : text;
+        String body = clipped ? text.substring(0, clipEnd(text, max)) : text;
         StringBuilder sb = new StringBuilder().append('<').append(tag);
         if (releaseTag != null) {
             sb.append(" tag=\"").append(attribute(releaseTag)).append('"');
