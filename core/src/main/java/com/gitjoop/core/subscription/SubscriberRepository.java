@@ -36,6 +36,7 @@ public interface SubscriberRepository extends JpaRepository<Subscriber, Long> {
     @Query("delete from Subscriber s where s.status = :status and s.verificationExpiresAt < :now")
     int deleteExpired(@Param("status") SubscriberStatus status, @Param("now") Instant now);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Subscriber s where s.status = :status"
             + " and (s.welcomeRunId is null or s.welcomeRunId <> :runId) order by s.id")
     List<Subscriber> findRecipientsOfRun(@Param("status") SubscriberStatus status, @Param("runId") long runId);

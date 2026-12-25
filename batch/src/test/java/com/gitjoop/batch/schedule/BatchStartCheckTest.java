@@ -22,6 +22,7 @@ import com.gitjoop.batch.select.SelectStep;
 import com.gitjoop.batch.send.PrepareStep;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.BatchStartResult;
@@ -258,6 +259,7 @@ class BatchStartCheckTest {
                 new DailyRunTransitions(
                         runs,
                         context.getBean(TrendingSnapshotRepository.class),
+                        context.getBean(DeliveryRepository.class),
                         context.getBean(EntityManager.class),
                         context.getBean(PlatformTransactionManager.class)) {
                     private boolean first = true;

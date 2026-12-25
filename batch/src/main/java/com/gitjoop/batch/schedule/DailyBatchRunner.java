@@ -8,9 +8,9 @@ import static com.gitjoop.core.run.DailyRunStatus.READY;
 import static com.gitjoop.core.run.DailyRunStatus.SELECTING;
 import static com.gitjoop.core.run.DailyRunStatus.SENDING;
 import static com.gitjoop.core.run.DailyRunStatus.SEND_MISSED;
-import static com.gitjoop.core.run.DailyRunStatus.SENT;
 
 import com.gitjoop.batch.collect.CollectStep;
+import com.gitjoop.batch.schedule.DailyRunTransitions.SendFinish;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
@@ -28,6 +28,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,7 @@ public class DailyBatchRunner {
     private final BatchStartCheck startCheck;
     private final DailyRunLocks locks = new DailyRunLocks();
     private final StepFailureCounter failures = new StepFailureCounter();
+    private final Set<Long> completedSends = ConcurrentHashMap.newKeySet();
 
     public enum LockOwner {
         SCHEDULED,
@@ -94,6 +96,7 @@ public class DailyBatchRunner {
 
     public void tick() {
         checkClock();
+        finishStuckSends();
         advanceToday();
     }
 
@@ -148,17 +151,36 @@ public class DailyBatchRunner {
                 times.sendDeadline() + "까지 발송을 시작하지 못했습니다(그때 상태 " + before + "). 그날 메일은 보내지 않습니다.");
     }
 
-    public void recoverInterruptedSend() {
-        Instant now = times.now();
+    public void finishStuckSends() {
         for (DailyRun run : transitions.findAllByStatus(SENDING)) {
-            finishInterrupted(run, now, "앱이 다시 시작될 때 발송 중이었습니다.");
+            LocalDate runDate = run.getRunDate();
+            if (!tryLock(runDate, LockOwner.SCHEDULED)) {
+                continue;
+            }
+            try {
+                finishSend(run);
+            } finally {
+                unlock(runDate, LockOwner.SCHEDULED);
+            }
         }
     }
 
-    private void finishInterrupted(DailyRun run, Instant now, String why) {
-        if (transitions.finishInterrupted(Objects.requireNonNull(run.getId()), now)) {
-            log.warn("발송 중단: {} {}", run.getRunDate(), why);
-            alerts.alert(AlertType.SEND_INTERRUPTED, run.getRunDate(), why + " 남은 구독자에게는 그날 보내지 않습니다.");
+    private void finishSend(DailyRun run) {
+        long runId = Objects.requireNonNull(run.getId());
+        SendFinish finish;
+        try {
+            finish = transitions.finishSend(runId, completedSends.contains(runId), times.now());
+        } catch (RuntimeException e) {
+            log.error("{} 발송 끝내기 실패 ({}). 발송 단계는 다시 부르지 않고 다음 tick에서 다시 끝낸다", run.getRunDate(), LogSafe.describe(e));
+            return;
+        }
+        completedSends.remove(runId);
+        if (finish == SendFinish.INTERRUPTED) {
+            log.warn("발송 중단: {} 보내지 못한 발송 행이 남았다", run.getRunDate());
+            alerts.alert(
+                    AlertType.SEND_INTERRUPTED,
+                    run.getRunDate(),
+                    "발송이 끝까지 진행되지 못했습니다(앱 종료 또는 오류). 남은 구독자에게는 그날 보내지 않습니다.");
         }
     }
 
@@ -301,16 +323,16 @@ public class DailyBatchRunner {
         if (!transitions.transition(Objects.requireNonNull(run.getId()), READY, SENDING, now)) {
             return false;
         }
+        completedSends.remove(run.getId());
         try {
             steps.send().run(run.getId());
+            completedSends.add(run.getId());
         } catch (CancellationException e) {
             throw e;
         } catch (RuntimeException e) {
-            log.error("{} 발송 단계 예외. 발송 도중 중단으로 끝낸다", run.getRunDate(), e);
-            finishInterrupted(run, times.now(), "발송 단계가 오류로 멈췄습니다.");
-            return false;
+            log.error("{} 발송 단계 예외. 다시 부르지 않고 발송을 끝낸다", run.getRunDate(), e);
         }
-        transitions.transition(run.getId(), SENDING, SENT, times.now());
+        finishSend(run);
         return false;
     }
 

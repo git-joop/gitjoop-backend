@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * 실제로 기다리지 않는 대기 도구. 기다린 시간을 기록하고, 시계({@link #nanoTime()})는 기다린 만큼만 간다.
@@ -15,6 +16,7 @@ class FakePauser implements Pauser {
     private final List<Duration> pauses = Collections.synchronizedList(new ArrayList<>());
     private volatile long nanos;
     private volatile boolean interruptNext;
+    private volatile Consumer<Duration> onPause = duration -> {};
 
     @Override
     public synchronized void pause(Duration duration) throws InterruptedException {
@@ -24,6 +26,7 @@ class FakePauser implements Pauser {
         }
         pauses.add(duration);
         nanos += duration.toNanos();
+        onPause.accept(duration);
     }
 
     @Override
@@ -35,6 +38,11 @@ class FakePauser implements Pauser {
         return List.copyOf(pauses);
     }
 
+    /** 기다릴 때마다 할 일(기다리는 사이 DB가 돌아오는 상황 등). */
+    void onPause(Consumer<Duration> action) {
+        onPause = action;
+    }
+
     void interruptNextPause() {
         interruptNext = true;
     }
@@ -43,5 +51,6 @@ class FakePauser implements Pauser {
         pauses.clear();
         nanos = 0;
         interruptNext = false;
+        onPause = duration -> {};
     }
 }

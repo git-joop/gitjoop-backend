@@ -17,7 +17,6 @@ public class DailyBatchScheduler implements DisposableBean {
     private final ExecutorService worker = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().name("daily-batch").factory());
     private final AtomicBoolean running = new AtomicBoolean();
-    private volatile boolean recovered;
 
     public DailyBatchScheduler(DailyBatchRunner runner) {
         this.runner = runner;
@@ -26,10 +25,6 @@ public class DailyBatchScheduler implements DisposableBean {
     @Scheduled(fixedDelayString = "${gitjoop.schedule.tick-interval:10s}")
     public void tick() {
         try {
-            if (!recovered) {
-                runner.recoverInterruptedSend();
-                recovered = true;
-            }
             runner.checkClock();
         } catch (RuntimeException e) {
             log.error("하루 배치 tick 실패", e);
@@ -47,6 +42,7 @@ public class DailyBatchScheduler implements DisposableBean {
 
     private void advance() {
         try {
+            runner.finishStuckSends();
             runner.advanceToday();
         } catch (RuntimeException e) {
             log.error("하루 배치 단계 진행 실패", e);
