@@ -176,6 +176,8 @@ class ViewContractTest {
                         "COLLECT_MISSED",
                         "SEND_MISSED",
                         "SEND_INTERRUPTED",
+                        "SEND_FAILED",
+                        "MAIL_QUOTA_EXCEEDED",
                         "AI_COST_LIMIT",
                         "ALL_SHORT",
                         "STEP_FAILED",

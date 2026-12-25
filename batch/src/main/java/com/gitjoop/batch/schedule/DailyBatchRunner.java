@@ -167,21 +167,18 @@ public class DailyBatchRunner {
 
     private void finishSend(DailyRun run) {
         long runId = Objects.requireNonNull(run.getId());
-        SendFinish finish;
+        SendReport report;
         try {
-            finish = transitions.finishSend(runId, completedSends.contains(runId), times.now());
+            report = transitions.finishSend(runId, completedSends.contains(runId), times.now());
         } catch (RuntimeException e) {
             log.error("{} 발송 끝내기 실패 ({}). 발송 단계는 다시 부르지 않고 다음 tick에서 다시 끝낸다", run.getRunDate(), LogSafe.describe(e));
             return;
         }
         completedSends.remove(runId);
-        if (finish == SendFinish.INTERRUPTED) {
+        if (report.finish() == SendFinish.INTERRUPTED) {
             log.warn("발송 중단: {} 보내지 못한 발송 행이 남았다", run.getRunDate());
-            alerts.alert(
-                    AlertType.SEND_INTERRUPTED,
-                    run.getRunDate(),
-                    "발송이 끝까지 진행되지 못했습니다(앱 종료 또는 오류). 남은 구독자에게는 그날 보내지 않습니다.");
         }
+        SendResultAlert.of(report).ifPresent(alert -> alerts.alert(alert.type(), run.getRunDate(), alert.message()));
     }
 
     public void advanceToday() {

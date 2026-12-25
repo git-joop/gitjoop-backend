@@ -5,6 +5,8 @@ public enum AlertType {
     COLLECT_MISSED("수집 놓침"),
     SEND_MISSED("발송 놓침"),
     SEND_INTERRUPTED("발송 중단"),
+    SEND_FAILED("발송 실패"),
+    MAIL_QUOTA_EXCEEDED("메일 한도 초과"),
     AI_COST_LIMIT("AI 비용 한도 도달"),
     ALL_SHORT("전체 소개 0개"),
     STEP_FAILED("단계 실패"),

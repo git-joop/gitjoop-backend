@@ -8,8 +8,11 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.batch.collect.CollectStep;
+import com.gitjoop.batch.schedule.DailyBatchRunner.LockOwner;
+import com.gitjoop.batch.schedule.DailyRunTransitions.SendFinish;
 import com.gitjoop.batch.schedule.FakeSteps.StepLog;
 import com.gitjoop.core.delivery.DeliveryStatus;
+import com.gitjoop.core.delivery.SendQuota;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
@@ -17,11 +20,13 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.run.RunAlertRepository;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
@@ -36,6 +41,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,6 +53,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -430,7 +437,7 @@ class DailyBatchRunnerTest {
     }
 
     @Test
-    void 메일을_다_보낸_뒤_끝내기가_DB_오류로_실패하면_다음_tick에_정상_SENT이고_알림이_없다() {
+    void 메일을_다_보낸_뒤_끝내기가_DB_오류로_실패하면_다음_tick에_정상_SENT이고_발송_실패_알림만_1통이다() {
         at("05:02");
         runner.tick();
         steps.onNext("send", () -> deliveries(today(), DeliveryStatus.SENT, DeliveryStatus.FAILED));
@@ -438,6 +445,7 @@ class DailyBatchRunnerTest {
         at("08:00");
         runner.tick();
         assertThat(status()).isEqualTo(DailyRunStatus.SENDING);
+        assertThat(steps.alerts).isEmpty();
 
         restoreFinish();
         at("08:01");
@@ -446,7 +454,7 @@ class DailyBatchRunnerTest {
 
         assertFinished(TODAY, false);
         assertThat(steps.steps()).containsOnlyOnce("send");
-        assertThat(steps.alerts).isEmpty();
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_FAILED);
     }
 
     @Test
@@ -512,7 +520,7 @@ class DailyBatchRunnerTest {
     }
 
     @Test
-    void 앱이_뜰_때_SENDING인_날의_발송_행이_모두_보냄_실패면_오늘도_어제도_정상_SENT이고_알림이_없다() {
+    void 앱이_뜰_때_SENDING인_날의_발송_행이_모두_보냄_실패면_오늘도_어제도_정상_SENT이고_실패가_있는_날만_발송_실패_알림이_간다() {
         at("08:02");
         stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.FAILED);
         stuckSending(TODAY.minusDays(1), DeliveryStatus.SENT);
@@ -522,7 +530,7 @@ class DailyBatchRunnerTest {
         assertFinished(TODAY, false);
         assertFinished(TODAY.minusDays(1), false);
         assertThat(steps.calls).isEmpty();
-        assertThat(steps.alerts).isEmpty();
+        assertThat(steps.alerts).singleElement().asString().startsWith("SEND_FAILED " + TODAY);
     }
 
     @ParameterizedTest
@@ -545,7 +553,7 @@ class DailyBatchRunnerTest {
     }
 
     @Test
-    void 발송_단계가_예외로_끝나도_발송_행이_모두_보냄_실패면_정상_SENT이고_알림이_없다() {
+    void 발송_단계가_예외로_끝나도_발송_행이_모두_보냄_실패면_정상_SENT이고_중단이_아니라_발송_실패_알림이_간다() {
         at("05:02");
         runner.tick();
         steps.onNext("send", () -> {
@@ -556,7 +564,7 @@ class DailyBatchRunnerTest {
         runner.tick();
 
         assertFinished(TODAY, false);
-        assertThat(steps.alerts).isEmpty();
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_FAILED);
     }
 
     @Test
@@ -579,6 +587,213 @@ class DailyBatchRunnerTest {
         assertFinished(TODAY, false);
         assertThat(steps.steps()).containsOnlyOnce("send");
         assertThat(steps.alerts).isEmpty();
+    }
+
+    @Test
+    void 같은_날의_발송_끝내기를_두_번_부르면_두_번째는_NOT_SENDING이고_처음_결과가_그대로다() {
+        at("08:02");
+        DailyRun run = stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.PENDING);
+
+        assertThat(transitions.finishSend(run.getId(), false, clock.instant()).finish())
+                .isEqualTo(SendFinish.INTERRUPTED);
+        assertThat(transitions.finishSend(run.getId(), true, clock.instant().plusSeconds(60)))
+                .isEqualTo(SendReport.NOT_SENDING);
+
+        assertFinished(TODAY, true);
+    }
+
+    @Test
+    void 다른_날짜가_잠겨_있어도_오늘의_멈춘_발송은_끝난다() {
+        LocalDate yesterday = TODAY.minusDays(1);
+        at("08:02");
+        stuckSending(yesterday, DeliveryStatus.PENDING);
+        stuckSending(TODAY, DeliveryStatus.PENDING);
+        assertThat(runner.tryLock(yesterday, LockOwner.ADMIN_BATCH)).isTrue();
+        try {
+            runner.finishStuckSends();
+        } finally {
+            runner.unlock(yesterday, LockOwner.ADMIN_BATCH);
+        }
+
+        assertFinished(TODAY, true);
+        assertThat(runs.findByRunDate(yesterday).orElseThrow().getStatus()).isEqualTo(DailyRunStatus.SENDING);
+        assertThat(steps.alerts).singleElement().asString().startsWith("SEND_INTERRUPTED " + TODAY);
+    }
+
+    @Test
+    void 중단인_날의_끝내기가_실패하는_동안은_알림이_없고_성공한_tick에_1통만_간다() {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.PENDING);
+        failFinish();
+        runner.tick();
+        runner.tick();
+        assertThat(status()).isEqualTo(DailyRunStatus.SENDING);
+        assertThat(steps.alerts).isEmpty();
+
+        restoreFinish();
+        runner.tick();
+        runner.tick();
+
+        assertFinished(TODAY, true);
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_INTERRUPTED);
+    }
+
+    // ── BE-114: 발송 결과 알림 ─────────────────────────────────────────
+
+    /** 오늘 발송 행을 구독자마다 하나씩 만든다. {@code null}은 보냄, 나머지는 그 이유로 실패. 구독자 번호를 순서대로 돌려준다. */
+    private List<Long> sentOrFailed(@Nullable String... reasons) {
+        List<Long> ids = new ArrayList<>();
+        tx.executeWithoutResult(s -> {
+            DailyRun managed = today();
+            for (int i = 0; i < reasons.length; i++) {
+                String email = "r" + i + "@example.com";
+                Subscriber subscriber = subscribers.save(new Subscriber(email, "unsub-" + email, clock.instant()));
+                ids.add(subscriber.getId());
+                DeliveryBuilder.forSubscriber(managed, subscriber, clock.instant())
+                        .status(reasons[i] == null ? DeliveryStatus.SENT : DeliveryStatus.FAILED)
+                        .failureReason(reasons[i])
+                        .save(em);
+            }
+        });
+        return ids;
+    }
+
+    /** 08:00 발송이 {@code reasons}대로 끝난 하루. 구독자 번호를 순서대로 돌려준다. */
+    private List<Long> sendDay(@Nullable String... reasons) {
+        List<Long> ids = new ArrayList<>();
+        at("05:02");
+        runner.tick();
+        steps.onNext("send", () -> ids.addAll(sentOrFailed(reasons)));
+        at("08:00");
+        runner.tick();
+        at("08:01");
+        runner.tick();
+        assertFinishedAt(LocalTime.of(8, 0));
+        return ids;
+    }
+
+    private void assertFinishedAt(LocalTime time) {
+        clock.set(TODAY, time);
+        assertFinished(TODAY, false);
+    }
+
+    @Test
+    void 다섯_명_중_2명이_같은_이유로_실패하면_발송_실패_알림_1통에_수와_번호와_이유가_있고_주소는_없다() {
+        List<Long> ids = sendDay(null, "깨짐", null, "깨짐", null);
+
+        assertThat(steps.alerts)
+                .containsExactly(
+                        "SEND_FAILED " + TODAY + " 보냄 3통, 실패 2통.\n\n구독자 " + ids.get(1) + ", " + ids.get(3) + ": 깨짐");
+        assertThat(steps.alerts.getFirst()).doesNotContain("@");
+    }
+
+    @Test
+    void 실패가_0통이면_알림이_없다() {
+        sendDay(null, null);
+
+        assertThat(steps.alerts).isEmpty();
+    }
+
+    @Test
+    void 스물다섯_명이_실패하면_20명의_번호와_외_5명이_있고_DB에는_25명의_이유가_모두_있다() {
+        String[] reasons = new String[25];
+        Arrays.setAll(reasons, i -> "이유" + i);
+
+        List<Long> ids = sendDay(reasons);
+
+        String alert = steps.alerts.getFirst();
+        for (int i = 0; i < 25; i++) {
+            String line = "\n구독자 " + ids.get(i) + ": 이유" + i + "\n";
+            if (i < 20) {
+                assertThat(alert).contains(line);
+            } else {
+                assertThat(alert).doesNotContain(line);
+            }
+        }
+        assertThat(alert).endsWith("\n외 5명");
+        assertThat(jdbc.queryForList("select failure_reason from delivery order by id", String.class))
+                .containsExactly(reasons);
+    }
+
+    @Test
+    void 한도를_넘은_날은_메일_한도_초과_알림만_1통이고_정상_끝이다() {
+        String quota = SendQuota.DAILY.failureReason();
+        List<Long> ids = sendDay(null, "깨짐", null, quota, quota, quota);
+
+        assertThat(steps.alerts)
+                .containsExactly("MAIL_QUOTA_EXCEEDED " + TODAY
+                        + " Resend의 하루 발송 한도를 넘어 남은 발송을 멈췄습니다. 보냄 2통, 한도 때문에 못 보냄 3통. 다른 이유로 실패 1통.\n\n구독자 "
+                        + ids.get(1)
+                        + ": 깨짐\n못 보낸 메일은 다시 보내지 않고, 다음 날은 평소대로 시도합니다. Resend 요금제를 확인해 주세요.");
+    }
+
+    @Test
+    void 중단된_날은_발송_중단_1통에_네_가지_수와_실패_목록이_있다() {
+        at("08:02");
+        DailyRun run = stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.SENDING, DeliveryStatus.PENDING);
+        List<Long> ids = sentOrFailed("깨짐");
+        assertThat(run.getRunDate()).isEqualTo(TODAY);
+
+        runner.tick();
+        runner.tick();
+
+        assertThat(steps.alerts)
+                .containsExactly("SEND_INTERRUPTED " + TODAY
+                        + " 발송이 끝까지 진행되지 못했습니다(앱 종료 또는 오류). 보냄 1통, 실패 1통, 결과를 모름 1통, 보내지 않음 1통. 남은 구독자에게는 그날 보내지 않습니다.\n\n구독자 "
+                        + ids.getFirst() + ": 깨짐");
+    }
+
+    @Test
+    void 미리보기_메일이_실패하면_운영자로_적힌다() {
+        at("08:02");
+        DailyRun run = stuckSending(TODAY);
+        tx.executeWithoutResult(
+                s -> DeliveryBuilder.forOperator(runs.findById(run.getId()).orElseThrow(), clock.instant())
+                        .status(DeliveryStatus.FAILED)
+                        .failureReason("깨짐")
+                        .save(em));
+
+        runner.tick();
+
+        assertThat(steps.alerts).containsExactly("SEND_FAILED " + TODAY + " 보냄 0통, 실패 1통.\n\n운영자: 깨짐");
+    }
+
+    @Test
+    void 알림_보내기가_실패해도_그날_상태와_발송_행은_같고_다시_보내지_않는다() {
+        steps.alertFailure = new IllegalStateException("디스코드 오류");
+
+        sendDay(null, "깨짐");
+
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_FAILED);
+        assertThat(jdbc.queryForList("select status from delivery order by id", String.class))
+                .containsExactly("SENT", "FAILED");
+    }
+
+    @Test
+    void 발송_결과_알림은_끝내기가_커밋된_뒤에_나간다() {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.FAILED);
+        List<String> seen = new ArrayList<>();
+        OperatorAlertPort port = new OperatorAlertPort() {
+            @Override
+            public void sendAlert(AlertType type, LocalDate date, String message) {
+                seen.add(type + " " + status() + " 트랜잭션 "
+                        + TransactionSynchronizationManager.isActualTransactionActive());
+            }
+
+            @Override
+            public void checkConnection() {}
+        };
+        new DailyBatchRunner(
+                        context.getBean(DailySteps.class),
+                        transitions,
+                        new DailyRunAlerts(port, context.getBean(RunAlertRepository.class), clock),
+                        introductions,
+                        context.getBean(BatchTimeRules.class),
+                        context.getBean(BatchStartCheck.class))
+                .finishStuckSends();
+
+        assertThat(seen).containsExactly("SEND_FAILED SENT 트랜잭션 false");
     }
 
     // ── 08:05 발송 놓침 ──────────────────────────────────────────────

@@ -1,5 +1,6 @@
 package com.gitjoop.mail.send;
 
+import com.gitjoop.core.delivery.SendQuota;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,6 +26,8 @@ public class ResendMailSender implements MailSender {
 
     private static final Logger log = LoggerFactory.getLogger(ResendMailSender.class);
     private static final Pattern ERROR_NAME = Pattern.compile("[A-Za-z0-9_.-]{1,100}");
+    private static final Map<String, SendQuota> QUOTA_ERRORS =
+            Map.of("daily_quota_exceeded", SendQuota.DAILY, "monthly_quota_exceeded", SendQuota.MONTHLY);
 
     private final RestClient client;
 
@@ -64,6 +67,10 @@ public class ResendMailSender implements MailSender {
             log.warn("Resend 오류 응답: {}", reason);
             String message = "Resend 발송 요청이 실패했습니다: " + reason;
             if (e.getStatusCode().value() == 429) {
+                SendQuota quota = errorName(e).map(QUOTA_ERRORS::get).orElse(null);
+                if (quota != null) {
+                    throw new MailQuotaExceededException(message, quota, e);
+                }
                 throw new MailRateLimitedException(
                         message, retryAfter(e.getResponseHeaders()).orElse(null), e);
             }
