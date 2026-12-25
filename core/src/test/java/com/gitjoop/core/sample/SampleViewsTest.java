@@ -109,14 +109,13 @@ class SampleViewsTest {
     @Test
     void 레포_상세의_큰_제목과_가장_최근_소개는_짧은_소개만_있으면_null이다() {
         RepoPageView page = repoPages.repoPage("repo");
-        assertThat(page.latest()).isNotNull();
-        assertThat(page.headline()).isEqualTo(page.latest().card().hook());
-        assertThat(page.latest().dayNote()).isEqualTo("11월 25일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.");
-        assertThat(page.latest().hasBody()).isTrue();
+        assertThat(page.intro()).isNotNull();
+        assertThat(page.headline()).isEqualTo(page.intro().card().hook());
+        assertThat(page.intro().dayNote()).isEqualTo("11월 25일에 쓴 글이에요.");
 
         RepoPageView shortOnly = repoPages.repoPage("repo-short-only");
         assertThat(shortOnly.headline()).isNull();
-        assertThat(shortOnly.latest()).isNull();
+        assertThat(shortOnly.intro()).isNull();
     }
 
     @Test
@@ -169,7 +168,7 @@ class SampleViewsTest {
 
     @Test
     void 레포의_가장_최근_자세한_분석은_흐름_있는_새_형식이다() {
-        RepoCardView latest = repoPages.repoPage("repo").latest().card();
+        RepoCardView latest = repoPages.repoPage("repo").intro().card();
 
         assertThat(latest).isNotNull();
         assertThat(latest.detail()).isNull();
@@ -231,8 +230,8 @@ class SampleViewsTest {
                 .extracting(IntroLogView::shortOnly)
                 .containsOnly(true, false);
         assertThat(archives.archive("empty").months()).isEmpty();
-        assertThat(repoPages.repoPage("repo").latest().card().kind()).isEqualTo(CardKind.FULL);
-        assertThat(repoPages.repoPage("repo").latest().card().face()).isEqualTo(MoleFace.CHEERING);
+        assertThat(repoPages.repoPage("repo").intro().card().kind()).isEqualTo(CardKind.FULL);
+        assertThat(repoPages.repoPage("repo").intro().card().face()).isEqualTo(MoleFace.CHEERING);
         assertThat(repoPages.repoPage("repo").log())
                 .extracting(IntroLogView::line)
                 .anySatisfy(line -> assertThat(line).contains("번째로 탑10에 돌아왔어요."));
@@ -240,7 +239,7 @@ class SampleViewsTest {
                 .flatExtracting(ArchiveMonthView::items)
                 .extracting(ArchiveItemView::countLabel)
                 .contains("새 레포 없음");
-        assertThat(repoPages.repoPage("repo-short-only").latest()).isNull();
+        assertThat(repoPages.repoPage("repo-short-only").intro()).isNull();
         assertThat(repoPages.repoPage("repo-short-only").log()).isNotEmpty();
         assertThat(forms.formErrors("blank")).isEmpty();
         assertThat(forms.formErrors("invalid-email")).containsExactly(SubscribeError.INVALID_EMAIL);

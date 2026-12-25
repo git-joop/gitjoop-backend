@@ -2,16 +2,21 @@ package com.gitjoop.core.sample;
 
 import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
+import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.format.LanguageTone;
+import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
+import com.gitjoop.core.view.IntroArticleView;
+import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
-import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.ParagraphView;
+import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
@@ -25,23 +30,28 @@ import org.jspecify.annotations.Nullable;
 public final class RepoPageSamples {
 
     public static final List<String> SCENARIOS =
-            List.of("repo", "repo-no-description", "repo-no-image", "repo-short-only", "repo-rewritten");
+            List.of("repo", "repo-dated", "repo-no-description", "repo-no-image", "repo-short-only", "repo-rewritten");
 
     private static final String OWNER = "acme";
     private static final String NAME = "turbo-lint";
     private static final String FULL_NAME = OWNER + "/" + NAME;
     private static final String ANCHOR = OWNER + "--" + NAME;
+    private static final LocalDate EARLIER = DATE.minusDays(5);
+    private static final String EARLIER_REASON = "첫 정식 버전이 나오면서 처음 탑10에 들어왔어요.";
     private static final String FIRST_WRITTEN = "깃줍이 이 레포 설명을 처음 썼어요.";
 
+    private final String baseUrl;
     private final DigestSamples digests;
 
     public RepoPageSamples(String baseUrl) {
+        this.baseUrl = baseUrl;
         this.digests = new DigestSamples(baseUrl);
     }
 
     public RepoPageView repoPage(String scenario) {
         return switch (scenario) {
             case "repo" -> repo();
+            case "repo-dated" -> dated();
             case "repo-no-description" -> noDescription();
             case "repo-no-image" -> noImage();
             case "repo-short-only" -> shortOnly();
@@ -51,19 +61,28 @@ public final class RepoPageSamples {
     }
 
     public RepoPageView repo() {
+        return described(latest(), introDays(DATE));
+    }
+
+    public RepoPageView dated() {
+        return described(earlier(), introDays(EARLIER));
+    }
+
+    private RepoPageView described(IntroArticleView intro, List<IntroDayView> introDays) {
         return page(
                 image(),
                 "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
                 "개발 도구",
                 description(),
                 List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
-                latest(),
+                intro,
+                introDays,
                 fullLog());
     }
 
     public RepoPageView noDescription() {
         RepoCardView card = latestCard();
-        return page(image(), card.oneLiner(), null, null, List.of(), latest(), fullLog());
+        return page(image(), card.oneLiner(), null, null, List.of(), latest(), introDays(DATE), fullLog());
     }
 
     public RepoPageView noImage() {
@@ -74,7 +93,8 @@ public final class RepoPageSamples {
                 description(),
                 List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
                 latest(),
-                fullLog());
+                List.of(),
+                singleFullLog());
     }
 
     public RepoPageView shortOnly() {
@@ -85,7 +105,8 @@ public final class RepoPageSamples {
                 null,
                 List.of(),
                 null,
-                List.of(log(DATE, 6, MoleFace.RELIEVED, null), log(DATE.minusDays(3), 9, MoleFace.SURPRISED, null)));
+                List.of(),
+                List.of(shortDay(DATE, 6, MoleFace.RELIEVED), shortDay(DATE.minusDays(3), 9, MoleFace.SURPRISED)));
     }
 
     public RepoPageView rewritten() {
@@ -99,6 +120,7 @@ public final class RepoPageSamples {
                         new DescriptionChangeView("2026년 11월 22일", "설명을 다시 썼어요"),
                         new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
                 latest(),
+                introDays(DATE),
                 fullLog());
     }
 
@@ -108,7 +130,8 @@ public final class RepoPageSamples {
             @Nullable String categoryLabel,
             @Nullable RepoDescriptionView description,
             List<DescriptionChangeView> changes,
-            @Nullable LatestIntroView latest,
+            @Nullable IntroArticleView intro,
+            List<IntroDayView> introDays,
             List<IntroLogView> log) {
         String firstUrl = log.getLast().dayUrl();
         LocalDate first = LocalDate.parse(firstUrl.substring("/archive/".length(), firstUrl.indexOf('#')));
@@ -118,7 +141,7 @@ public final class RepoPageSamples {
                 NAME,
                 "https://github.com/" + FULL_NAME,
                 image,
-                latest == null ? summary : latest.card().hook(),
+                intro == null ? summary : intro.card().hook(),
                 summary,
                 "TypeScript",
                 LanguageTone.of("TypeScript"),
@@ -133,7 +156,8 @@ public final class RepoPageSamples {
                         DisplayText.fullDateLabel(first),
                         description == null ? null : "2026년 11월 20일"),
                 changes,
-                latest,
+                intro,
+                introDays,
                 log,
                 List.of(
                         new SimilarRepoView("biomejs/biome", "/repos/biomejs/biome", DisplayText.tile("biomejs")),
@@ -168,24 +192,101 @@ public final class RepoPageSamples {
         return digests.digestFull().newRepos().getFirst();
     }
 
-    private LatestIntroView latest() {
-        return new LatestIntroView(latestCard(), "11월 25일 1위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.", dayUrl(DATE));
+    private IntroArticleView latest() {
+        return new IntroArticleView(latestCard(), "11월 25일 소개", "11월 25일에 쓴 글이에요.", dayUrl(DATE), false);
+    }
+
+    private IntroArticleView earlier() {
+        return new IntroArticleView(earlierCard(), "11월 20일 소개", "11월 20일에 쓴 글이에요.", dayUrl(EARLIER), true);
+    }
+
+    private RepoCardView earlierCard() {
+        return withDetailView(
+                new RepoCardView(
+                        CardKind.FULL,
+                        FULL_NAME,
+                        "https://github.com/" + FULL_NAME,
+                        ANCHOR,
+                        baseUrl + dayUrl(EARLIER),
+                        7,
+                        DisplayText.rankLabel(7),
+                        "▲5",
+                        RankTrend.UP,
+                        null,
+                        null,
+                        "+980",
+                        "38.1k",
+                        "4년 차",
+                        "설정 없이 바로 쓰는 코드 검사기가 나왔어요",
+                        "설정 없는 코드 검사기",
+                        "설정 파일 없이 바로 쓸 수 있는 코드 검사 도구예요.",
+                        null,
+                        "새 가전을 사서 콘센트만 꽂으면 켜지듯, 설치하면 바로 코드를 검사해요.\n\n규칙을 고르는 일은 나중에 필요할 때 해도 돼요.",
+                        EARLIER_REASON,
+                        "v1.0.0 릴리스 (11/19)",
+                        null,
+                        null),
+                new DetailDoc(List.of(
+                        new DetailDoc.Section(
+                                "어떤 프로젝트인가요", List.of("**turbo-lint**는 설정 없이 `turbo-lint .` 한 줄로 쓰는 린터예요."), null),
+                        new DetailDoc.Section("최근에 바뀐 점", List.of("**v1.0**에서 명령어 이름과 기본 규칙이 정해졌어요."), null))));
+    }
+
+    private static List<IntroDayView> introDays(LocalDate shown) {
+        return List.of(DATE, EARLIER).stream()
+                .map(d -> new IntroDayView(DisplayText.fullDateLabel(d), introUrl(d), d.equals(shown)))
+                .toList();
     }
 
     private List<IntroLogView> fullLog() {
         return List.of(
-                log(DATE, 1, MoleFace.CHEERING, latestCard().reason()),
-                log(DATE.minusDays(2), 3, MoleFace.RELIEVED, "11/10 이후 2번째로 탑10에 돌아왔어요."),
-                log(DATE.minusDays(3), 6, MoleFace.RELIEVED, null),
-                log(DATE.minusDays(5), 7, MoleFace.SURPRISED, "처음 탑10에 들어온 날이에요."));
+                latestDay(),
+                returnedDay(),
+                shortDay(DATE.minusDays(3), 6, MoleFace.RELIEVED),
+                fullDay(EARLIER, 7, MoleFace.SURPRISED, EARLIER_REASON));
     }
 
-    private static IntroLogView log(LocalDate date, int rank, MoleFace face, @Nullable String line) {
+    private List<IntroLogView> singleFullLog() {
+        return List.of(
+                latestDay(),
+                returnedDay(),
+                shortDay(DATE.minusDays(3), 6, MoleFace.RELIEVED),
+                shortDay(EARLIER, 7, MoleFace.SURPRISED));
+    }
+
+    private IntroLogView latestDay() {
+        return fullDay(DATE, 1, MoleFace.CHEERING, latestCard().reason());
+    }
+
+    private static IntroLogView returnedDay() {
+        return log(DATE.minusDays(2), 3, MoleFace.RELIEVED, "11/10 이후 2번째로 탑10에 돌아왔어요.", null);
+    }
+
+    private static IntroLogView shortDay(LocalDate date, int rank, MoleFace face) {
+        return log(date, rank, face, null, null);
+    }
+
+    private static IntroLogView fullDay(LocalDate date, int rank, MoleFace face, @Nullable String line) {
+        return log(date, rank, face, line, introUrl(date));
+    }
+
+    private static IntroLogView log(
+            LocalDate date, int rank, MoleFace face, @Nullable String line, @Nullable String introUrl) {
         return new IntroLogView(
-                DisplayText.fullDateLabel(date), DisplayText.rankLabel(rank), face, line, line == null, dayUrl(date));
+                DisplayText.fullDateLabel(date),
+                DisplayText.rankLabel(rank),
+                face,
+                line,
+                line == null,
+                dayUrl(date),
+                introUrl);
     }
 
     private static String dayUrl(LocalDate date) {
         return "/archive/" + date + "#" + ANCHOR;
+    }
+
+    private static String introUrl(LocalDate date) {
+        return "/repos/" + FULL_NAME + "?date=" + date + "#" + ANCHOR + ":intro";
     }
 }

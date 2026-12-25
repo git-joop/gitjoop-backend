@@ -18,8 +18,9 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.repoimage.RepoImageQuery;
 import com.gitjoop.core.view.DescriptionChangeView;
+import com.gitjoop.core.view.IntroArticleView;
+import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
-import com.gitjoop.core.view.LatestIntroView;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
@@ -66,7 +67,7 @@ public class RepoPageQuery {
     }
 
     @Transactional(readOnly = true)
-    public Optional<RepoPageView> repoPage(String owner, String name) {
+    public Optional<RepoPageView> repoPage(String owner, String name, @Nullable LocalDate date) {
         Optional<Repo> found = repos.findBestByFullNameIgnoreCase(owner + "/" + name);
         if (found.isEmpty()) {
             return Optional.empty();
@@ -83,10 +84,14 @@ public class RepoPageQuery {
         RepoDescription current =
                 versions.stream().filter(RepoDescription::isCurrent).findFirst().orElse(null);
         LastEntry lastEntry = pages.findLastPublicEntry(repoId).orElse(null);
-        Introduction latestFull = intros.stream()
+        List<Introduction> fulls = intros.stream()
                 .filter(i -> i.effectiveVolume() == IntroVolume.FULL)
+                .toList();
+        Introduction latestFull = fulls.isEmpty() ? null : fulls.getFirst();
+        Introduction shown = fulls.stream()
+                .filter(i -> i.getRun().getRunDate().equals(date))
                 .findFirst()
-                .orElse(null);
+                .orElse(latestFull);
 
         String language = blankToNull(repo.getLanguage());
         if (language == null && lastEntry != null) {
@@ -96,8 +101,8 @@ public class RepoPageQuery {
         if (summary == null && latestFull != null) {
             summary = InlineMarks.strip(latestFull.getOneLiner());
         }
-        String hook = latestFull == null ? null : InlineMarks.strip(latestFull.getHook());
-        LatestIntroView latest = latestFull == null ? null : latest(latestFull, repo, anchorId);
+        String hook = shown == null ? null : InlineMarks.strip(shown.getHook());
+        IntroArticleView article = shown == null ? null : article(shown, repo, anchorId, date);
 
         return Optional.of(new RepoPageView(
                 repo.getFullName(),
@@ -116,8 +121,9 @@ public class RepoPageQuery {
                 current == null ? null : description(current),
                 info(repo, lastEntry, language, intros.getLast(), current),
                 current == null ? List.of() : changes(versions),
-                latest,
-                intros.stream().map(i -> log(i, anchorId)).toList(),
+                article,
+                shown == null ? List.of() : introDays(fulls, shown.getRun().getRunDate(), repo, anchorId),
+                intros.stream().map(i -> log(i, repo, anchorId)).toList(),
                 similar(repoId, current, repo.getTopics(), language)));
     }
 
@@ -172,20 +178,35 @@ public class RepoPageQuery {
         return note == null ? REWRITTEN : note;
     }
 
-    private @Nullable LatestIntroView latest(Introduction intro, Repo repo, String anchorId) {
+    private @Nullable IntroArticleView article(
+            Introduction intro, Repo repo, String anchorId, @Nullable LocalDate requested) {
         DigestRow row = loader.load(intro.getRun(), repo).stream().findFirst().orElse(null);
         if (row == null) {
             return null;
         }
         LocalDate date = intro.getRun().getRunDate();
         String day = DisplayText.monthDayLabel(date);
-        return new LatestIntroView(
+        return new IntroArticleView(
                 assembler.card(row, date),
-                day + " " + DisplayText.rankLabel(intro.getRank()) + "로 소개할 때 쓴 글이라 지금과 다를 수 있어요.",
-                dayUrl(date, anchorId));
+                day + " 소개",
+                day + "에 쓴 글이에요.",
+                dayUrl(date, anchorId),
+                date.equals(requested));
     }
 
-    private static IntroLogView log(Introduction intro, String anchorId) {
+    private static List<IntroDayView> introDays(List<Introduction> fulls, LocalDate shown, Repo repo, String anchorId) {
+        if (fulls.size() < 2) {
+            return List.of();
+        }
+        return fulls.stream()
+                .map(i -> new IntroDayView(
+                        DisplayText.fullDateLabel(i.getRun().getRunDate()),
+                        introUrl(repo, i.getRun().getRunDate(), anchorId),
+                        i.getRun().getRunDate().equals(shown)))
+                .toList();
+    }
+
+    private static IntroLogView log(Introduction intro, Repo repo, String anchorId) {
         LocalDate date = intro.getRun().getRunDate();
         IntroVolume volume = intro.effectiveVolume();
         boolean shortOnly = volume == IntroVolume.SHORT;
@@ -195,7 +216,8 @@ public class RepoPageQuery {
                 DigestAssembler.logFace(intro.getRank(), intro.getEntryKind()),
                 shortOnly ? null : logLine(intro, volume),
                 shortOnly,
-                dayUrl(date, anchorId));
+                dayUrl(date, anchorId),
+                volume == IntroVolume.FULL ? introUrl(repo, date, anchorId) : null);
     }
 
     private static @Nullable String logLine(Introduction intro, IntroVolume volume) {
@@ -218,6 +240,10 @@ public class RepoPageQuery {
                 .map(s -> new SimilarRepoView(
                         s.getFullName(), "/repos/" + s.getOwner() + "/" + s.getName(), DisplayText.tile(s.getOwner())))
                 .toList();
+    }
+
+    private static String introUrl(Repo repo, LocalDate date, String anchorId) {
+        return "/repos/" + repo.getFullName() + "?date=" + date + "#" + anchorId + ":intro";
     }
 
     private static String dayUrl(LocalDate date, String anchorId) {

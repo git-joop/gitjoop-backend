@@ -52,32 +52,38 @@ class RepoPageViewTest {
                 s.description(),
                 new RepoInfoView(starsLabel, null, language, null, s.info().firstIntroLabel(), null),
                 s.changes(),
-                s.latest(),
+                s.intro(),
+                s.introDays(),
                 s.log(),
                 s.similar());
     }
 
     @Test
-    void hasAbout은_설명_쉬운_설명_이유_자세한_분석_중_하나라도_있으면_참이다() {
+    void hasAbout은_레포_설명이나_소개_글이_있으면_참이다() {
         assertThat(about(sample.description(), null).hasAbout()).as("레포 설명만").isTrue();
-        assertThat(about(null, latest("쉽게", null, null)).hasAbout())
-                .as("쉬운 설명만")
-                .isTrue();
-        assertThat(about(null, latest(null, "이유", null)).hasAbout()).as("이유만").isTrue();
-        assertThat(about(null, latest(null, null, "줄글")).hasAbout())
+        assertThat(about(null, intro("쉽게", null, null)).hasAbout()).as("쉬운 설명만").isTrue();
+        assertThat(about(null, intro(null, "이유", null)).hasAbout()).as("이유만").isTrue();
+        assertThat(about(null, intro(null, null, "줄글")).hasAbout())
                 .as("자세한 분석만")
+                .isTrue();
+        assertThat(about(null, intro(null, null, null)).hasAbout())
+                .as("소개 글에 셋 다 없어도 쓴 날 안내가 있음")
                 .isTrue();
     }
 
     @Test
-    void hasAbout은_최근_소개에_보일_글이_없거나_최근_소개도_레포_설명도_없으면_거짓이다() {
-        assertThat(about(null, latest(null, null, null)).hasAbout())
-                .as("최근 소개에 셋 다 없음")
-                .isFalse();
-        assertThat(about(null, null).hasAbout()).as("최근 소개도 없음").isFalse();
+    void hasAbout은_소개_글도_레포_설명도_없으면_거짓이다() {
+        assertThat(about(null, null).hasAbout()).as("소개 글도 없음").isFalse();
     }
 
-    private static LatestIntroView latest(@Nullable String easy, @Nullable String reason, @Nullable String detail) {
+    @Test
+    void hasIntroDays는_고를_날이_있을_때만_참이다() {
+        assertThat(sample.introDays()).isNotEmpty();
+        assertThat(sample.hasIntroDays()).isTrue();
+        assertThat(about(null, null).hasIntroDays()).isFalse();
+    }
+
+    private static IntroArticleView intro(@Nullable String easy, @Nullable String reason, @Nullable String detail) {
         RepoCardView card = new RepoCardView(
                 CardKind.FULL,
                 "owner/name",
@@ -102,10 +108,10 @@ class RepoPageViewTest {
                 null,
                 detail,
                 null);
-        return new LatestIntroView(card, "안내", "/archive/2026-12-03#owner--name");
+        return new IntroArticleView(card, "소개", "안내", "/archive/2026-12-03#owner--name", false);
     }
 
-    private RepoPageView about(@Nullable RepoDescriptionView description, @Nullable LatestIntroView latest) {
+    private RepoPageView about(@Nullable RepoDescriptionView description, @Nullable IntroArticleView intro) {
         RepoPageView s = sample;
         return new RepoPageView(
                 s.fullName(),
@@ -122,7 +128,8 @@ class RepoPageViewTest {
                 description,
                 s.info(),
                 s.changes(),
-                latest,
+                intro,
+                List.of(),
                 s.log(),
                 s.similar());
     }

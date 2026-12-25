@@ -25,10 +25,10 @@
     <div class="wrap">
         <div class="repo-body">
             <div class="repo-body__about" th:if="${repo.hasAbout}">
-                <th:block th:if="${repo.latest != null}">
-                    <section class="section intro-easy" th:unless="${#lists.isEmpty(repo.latest.card.easyParagraphs)}">
+                <th:block th:if="${repo.intro != null}">
+                    <section class="section intro-easy" th:unless="${#lists.isEmpty(repo.intro.card.easyParagraphs)}">
                         <h2 class="section__title">쉽게 설명하면</h2>
-                        <p class="pre-line" th:each="paragraph : ${repo.latest.card.easyParagraphs}" th:text="${paragraph}">동료에게 리뷰를 부탁하듯 …</p>
+                        <p class="pre-line" th:each="paragraph : ${repo.intro.card.easyParagraphs}" th:text="${paragraph}">동료에게 리뷰를 부탁하듯 …</p>
                     </section>
                 </th:block>
 
@@ -50,8 +50,8 @@
                     <p th:each="para : ${repo.description.who}"><th:block th:replace="~{fragments/card :: inline-spans(${para.spans})}"></th:block></p>
                 </section>
 
-                <th:block th:if="${repo.latest != null}">
-                    <th:block th:if="${repo.latest.hasBody}"><section th:replace="~{fragments/card :: latest-intro(${repo.latest})}"></section></th:block>
+                <th:block th:if="${repo.intro != null}">
+                    <section th:replace="~{fragments/card :: latest-intro(${repo.intro})}"></section>
                 </th:block>
             </div>
 

@@ -9,7 +9,10 @@ import com.gitjoop.core.run.DailyRunStatus;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 레포 상세 인수 테스트 (TE-007, FE-018): F-013 깃줍 소개 기록(날짜, 순위, 전체/짧은 소개)·가장 최근 전체 소개·GitHub 링크, 없는 레포 404.
@@ -101,7 +104,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
                         "왜 주목받나요?",
                         REPO + " 주목받는 이유 " + DAY_3,
                         "근거: README 업데이트, CHANGELOG 업데이트",
-                        "11월 24일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요.",
+                        "11월 24일에 쓴 글이에요.",
                         "href=\"/archive/2026-11-24#" + ANCHOR + "\">그날 소개 보기</a>",
                         "<details",
                         "자세한 분석 펼치기",
@@ -112,6 +115,52 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.html()).doesNotContain(REPO + " hook " + TODAY);
         // 연속 탑10 문구 없음 (planning/02 §4.2)
         assertThat(page.html()).doesNotContain("연속 탑10", "오늘 처음 탑10");
+    }
+
+    /** BE-119 (F-013, DEC-50): 주소의 날짜로 그날 글을 보고, 틀리거나 공개되지 않은 날짜면 오류 없이 가장 최근 글을 본다. */
+    @Test
+    void F013_주소의_날짜로_그날_소개_글이_보이고_검색_엔진에는_올리지_않는다() throws Exception {
+        prepareHistory();
+
+        Page latest = open("/repos/" + REPO);
+        Page dated = open("/repos/" + REPO + "?date=" + DAY_1);
+
+        assertThat(dated.status()).isEqualTo(200);
+        assertThat(dated.mainText())
+                .contains(
+                        REPO + " hook " + DAY_1,
+                        REPO + " 쉬운 설명 " + DAY_1,
+                        REPO + " 자세한 분석 " + DAY_1,
+                        "11월 20일에 쓴 글이에요.")
+                .doesNotContain(REPO + " hook " + DAY_3, REPO + " 쉬운 설명 " + DAY_3, REPO + " 자세한 분석 " + DAY_3);
+        assertThat(description(dated)).isEqualTo(description(latest)).isEqualTo(REPO + " 한 줄 소개 " + DAY_3);
+        assertThat(noindex(dated)).isTrue();
+        assertThat(noindex(latest)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2026-11-25", "2026-11-22", "2026-11-21", "2026-1-5", "abc", "", "2026-02-30"})
+    void F013_진행_중인_날_짧은_소개_날_틀린_날짜로_열면_가장_최근_글이다(String date) throws Exception {
+        prepareHistory();
+
+        Page page = open("/repos/" + REPO + "?date=" + date);
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.main()).isEqualTo(open("/repos/" + REPO).main());
+        assertThat(page.mainText()).contains(REPO + " hook " + DAY_3, "11월 24일에 쓴 글이에요.");
+        assertThat(page.html()).doesNotContain(REPO + " hook " + TODAY, REPO + " 자세한 분석 " + TODAY);
+        assertThat(noindex(page)).isTrue();
+    }
+
+    private static String description(Page page) {
+        return Jsoup.parse(page.html()).select("meta[name=description]").attr("content");
+    }
+
+    private static boolean noindex(Page page) {
+        return Jsoup.parse(page.html())
+                .select("meta[name=robots]")
+                .attr("content")
+                .contains("noindex");
     }
 
     @Test

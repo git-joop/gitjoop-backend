@@ -337,9 +337,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                         .eachText())
                 .as("자세한 분석")
                 .containsExactly(BACK_STORY.detail());
-        soft.assertThat(repo.select(".repo-latest__note").text())
-                .as("안내")
-                .isEqualTo("12월 1일 2위로 소개할 때 쓴 글이라 지금과 다를 수 있어요. 그날 소개 보기");
+        soft.assertThat(repo.select(".repo-latest__note").text()).as("안내").isEqualTo("12월 1일에 쓴 글이에요. 그날 소개 보기");
         soft.assertThat(repo.select(".repo-latest__note a").eachAttr("href"))
                 .as("안내의 그날 소개 보기")
                 .containsExactly("/archive/2026-12-01#back--again");

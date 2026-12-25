@@ -117,14 +117,6 @@ class ViewFlagsTest {
             assertThat(card(null, null, null).showOneLiner()).isFalse();
         }
 
-        @ParameterizedTest
-        @CsvSource({"이유, , true", ", 줄글, true", "이유, 줄글, true", ", , false"})
-        void hasBody는_이유나_자세한_분석이_있으면_참(String reason, String detail, boolean expected) {
-            RepoCardView card = ViewFlagsTest.card(CardKind.FULL, null, 1, null, null, null, reason, detail);
-            assertThat(new LatestIntroView(card, "안내", "/archive/2026-12-03").hasBody())
-                    .isEqualTo(expected);
-        }
-
         private static RepoCardView named(String fullName) {
             return new RepoCardView(
                     CardKind.SHORT,

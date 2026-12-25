@@ -216,7 +216,7 @@ class RenderedPagesTest {
         given(archive.archive()).willReturn(archives.archive("list"));
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
-        given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(repoPages.repoPage("repo")));
+        given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repoPages.repoPage("repo")));
         given(repoImages.served(anyLong(), anyString(), anyString()))
                 .willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
@@ -335,7 +335,7 @@ class RenderedPagesTest {
         given(archive.digest(any())).willReturn(Optional.empty());
         out.add(render("W12 날짜 없음", "/archive/{date}", get("/archive/2025-11-24")));
         for (String s : RepoPageSamples.SCENARIOS) {
-            given(archive.repoPage(anyString(), anyString())).willReturn(Optional.of(repoPages.repoPage(s)));
+            given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repoPages.repoPage(s)));
             out.add(render("W10 레포(" + s + ")", "/repos/{owner}/{name}", get("/repos/owner/repo")));
         }
         out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));
