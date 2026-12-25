@@ -188,7 +188,9 @@ class ReanalyzerTest {
         assertThat(after.getEasyExplanation()).isEqualTo("새 쉽게");
         assertThat(after.getDetail()).isNull();
         assertThat(DetailDocJson.read(after.getDetailDoc()))
-                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+                .contains(new DetailDoc(
+                        DetailDoc.PARAGRAPHS_AND_FLOW,
+                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
         assertThat(after.getEvidenceIds()).isEqualTo("[]");
         assertThat(after.getReason()).isNull();
         assertThat(after.getAiRawOutput()).isEqualTo(ok.text());
@@ -280,7 +282,9 @@ class ReanalyzerTest {
         Introduction after = reload(intro);
         assertThat(after.getDetail()).isEqualTo("이전 줄글");
         assertThat(DetailDocJson.read(after.getDetailDoc()))
-                .contains(new DetailDoc(List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+                .contains(new DetailDoc(
+                        DetailDoc.PARAGRAPHS_AND_FLOW,
+                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
         Introduction afterFailure = reload(failing);
         assertThat(afterFailure.getDetail()).isEqualTo("이전 줄글");
         assertThat(afterFailure.getDetailDoc()).isEqualTo(previousDoc);

@@ -81,8 +81,8 @@ class AnalysisOutputTest {
         String paragraphs = "[\"  \", \"가\\n\\n나\", \"가\\n나\", \"다\\r\\n  \\r\\n라\", \"마\\r\\n바\", \"  사  \", \"\"]";
         String d = detail("{\"paragraphs\":" + paragraphs + ",\"flow\":null}", "[]", "null", "null");
 
-        assertThat(doc(d, CHANGED).sections().getFirst().paragraphs())
-                .containsExactly("가", "나", "가 나", "다", "라", "마 바", "사");
+        assertThat(doc(d, CHANGED).sections().getFirst())
+                .isEqualTo(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("가", "나", "가 나", "다", "라", "마 바", "사"), null));
     }
 
     @Test
@@ -117,9 +117,12 @@ class AnalysisOutputTest {
 
         DetailDoc doc = doc(d, CHANGED);
 
-        assertThat(doc.sections().get(0).flow())
-                .containsExactly(new DetailDoc.FlowStep("설치", "`pip install x`"), new DetailDoc.FlowStep("", "설명만"));
-        assertThat(doc.sections().get(1).flow()).isNull();
+        assertThat(doc.sections().get(0).blocks())
+                .containsExactly(
+                        new DetailDoc.Paragraph("소개"),
+                        new DetailDoc.Flow(List.of(
+                                new DetailDoc.FlowStep("설치", "`pip install x`"), new DetailDoc.FlowStep("", "설명만"))));
+        assertThat(doc.sections().get(1).blocks()).containsExactly(new DetailDoc.Paragraph("가"));
         assertThat(DetailDocJson.write(doc)).contains("{\"title\":\"t\",\"paragraphs\":[\"가\"],\"flow\":null}");
     }
 
@@ -129,7 +132,7 @@ class AnalysisOutputTest {
                 detail("{\"paragraphs\":[],\"flow\":[{\"name\":\"설치\",\"description\":\"\"}]}", "[]", "null", "null");
 
         assertThat(doc(d, CHANGED).sections().getFirst())
-                .isEqualTo(new DetailDoc.Section("어떤 프로젝트인가요", List.of(), List.of(new DetailDoc.FlowStep("설치", ""))));
+                .isEqualTo(DetailDoc.Section.of("어떤 프로젝트인가요", List.of(), List.of(new DetailDoc.FlowStep("설치", ""))));
     }
 
     @Test
@@ -142,7 +145,8 @@ class AnalysisOutputTest {
 
         DetailDoc doc = doc(d, CHANGED);
 
-        assertThat(doc.sections().get(0).paragraphs()).containsExactly("**v2** <script>x</script> `a`");
+        assertThat(doc.sections().get(0).blocks())
+                .containsExactly(new DetailDoc.Paragraph("**v2** <script>x</script> `a`"));
         assertThat(doc.sections().get(1).title()).isEqualTo("**굵은** 제목");
         assertThat(DetailDocJson.read(DetailDocJson.write(doc))).contains(doc);
     }

@@ -1,8 +1,11 @@
 package com.gitjoop.core.intro;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -12,102 +15,165 @@ import tools.jackson.databind.node.ObjectNode;
 
 public final class DetailDocJson {
 
-    public static final int VERSION = 1;
-
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private DetailDocJson() {}
 
     public static String write(DetailDoc doc) {
+        if (doc.version() != DetailDoc.PARAGRAPHS_AND_FLOW) {
+            throw new IllegalArgumentException("쓸 수 없는 저장 형식입니다: " + doc.version());
+        }
         ObjectNode root = JSON.createObjectNode();
-        root.put("version", VERSION);
+        root.put("version", doc.version());
         ArrayNode sections = root.putArray("sections");
         for (DetailDoc.Section s : doc.sections()) {
-            ObjectNode section = sections.addObject();
-            section.put("title", s.title());
-            ArrayNode paragraphs = section.putArray("paragraphs");
-            s.paragraphs().forEach(paragraphs::add);
-            if (s.flow() == null) {
-                section.putNull("flow");
-            } else {
-                ArrayNode flow = section.putArray("flow");
-                for (DetailDoc.FlowStep step : s.flow()) {
-                    flow.addObject().put("name", step.name()).put("description", step.description());
-                }
-            }
+            writeSection(sections.addObject(), s);
         }
         return JSON.writeValueAsString(root);
     }
 
-    public static Optional<DetailDoc> read(String json) {
+    private static void writeSection(ObjectNode section, DetailDoc.Section s) {
+        section.put("title", s.title());
+        ArrayNode paragraphs = section.putArray("paragraphs");
+        section.putNull("flow");
+        for (DetailDoc.Block block : s.blocks()) {
+            if (section.get("flow").isArray()) {
+                throw new IllegalArgumentException("흐름 뒤에는 블록을 쓸 수 없습니다: " + s.title());
+            }
+            switch (block) {
+                case DetailDoc.Paragraph p -> paragraphs.add(p.text());
+                case DetailDoc.Flow f -> {
+                    ArrayNode flow = section.putArray("flow");
+                    for (DetailDoc.FlowStep step : f.steps()) {
+                        flow.addObject().put("name", step.name()).put("description", step.description());
+                    }
+                }
+                default -> throw new IllegalArgumentException("문단과 흐름만 쓸 수 있습니다: " + s.title());
+            }
+        }
+    }
+
+    public static Optional<DetailDoc> read(@Nullable String json) {
         if (json == null || json.isBlank()) {
             return Optional.empty();
         }
-        JsonNode root;
         try {
-            root = JSON.readTree(json);
-        } catch (JacksonException e) {
+            return Optional.of(doc(JSON.readTree(json)));
+        } catch (JacksonException | UnreadableException e) {
             return Optional.empty();
         }
-        if (root == null || !root.isObject()) {
-            return Optional.empty();
-        }
+    }
+
+    private static DetailDoc doc(JsonNode root) {
         JsonNode version = root.get("version");
-        if (version == null || !version.isInt() || version.intValue() != VERSION) {
-            return Optional.empty();
+        if (version == null || !version.isInt()) {
+            throw new UnreadableException();
         }
-        JsonNode sectionsNode = root.get("sections");
-        if (sectionsNode == null || !sectionsNode.isArray()) {
-            return Optional.empty();
-        }
-        List<DetailDoc.Section> sections = new ArrayList<>();
-        for (JsonNode node : sectionsNode) {
-            DetailDoc.Section section = section(node);
-            if (section == null) {
-                return Optional.empty();
-            }
-            sections.add(section);
-        }
-        return Optional.of(new DetailDoc(sections));
+        return switch (version.intValue()) {
+            case DetailDoc.PARAGRAPHS_AND_FLOW ->
+                new DetailDoc(
+                        DetailDoc.PARAGRAPHS_AND_FLOW, list(root.get("sections"), DetailDocJson::paragraphsAndFlow));
+            case DetailDoc.BLOCKS ->
+                new DetailDoc(
+                        DetailDoc.BLOCKS,
+                        list(
+                                root.get("sections"),
+                                s -> new DetailDoc.Section(
+                                        string(s.get("title")), list(s.get("blocks"), DetailDocJson::block))));
+            default -> throw new UnreadableException();
+        };
     }
 
-    private static DetailDoc.@Nullable Section section(JsonNode node) {
-        if (!node.isObject()) {
-            return null;
-        }
-        String title = string(node.get("title"));
-        JsonNode paragraphsNode = node.get("paragraphs");
-        if (title == null || paragraphsNode == null || !paragraphsNode.isArray()) {
-            return null;
-        }
-        List<String> paragraphs = new ArrayList<>();
-        for (JsonNode p : paragraphsNode) {
-            String paragraph = string(p);
-            if (paragraph == null) {
-                return null;
-            }
-            paragraphs.add(paragraph);
-        }
-        JsonNode flowNode = node.get("flow");
-        if (flowNode == null || flowNode.isNull()) {
-            return new DetailDoc.Section(title, paragraphs, null);
-        }
-        if (!flowNode.isArray()) {
-            return null;
-        }
-        List<DetailDoc.FlowStep> flow = new ArrayList<>();
-        for (JsonNode step : flowNode) {
-            String name = step.isObject() ? string(step.get("name")) : null;
-            String description = step.isObject() ? string(step.get("description")) : null;
-            if (name == null || description == null) {
-                return null;
-            }
-            flow.add(new DetailDoc.FlowStep(name, description));
-        }
-        return new DetailDoc.Section(title, paragraphs, flow);
+    private static DetailDoc.Section paragraphsAndFlow(JsonNode node) {
+        JsonNode flow = node.get("flow");
+        return DetailDoc.Section.of(
+                string(node.get("title")), strings(node.get("paragraphs")), absent(flow) ? null : steps(flow));
     }
 
-    private static @Nullable String string(@Nullable JsonNode node) {
-        return node != null && node.isString() ? node.asString() : null;
+    private static DetailDoc.Block block(JsonNode node) {
+        return switch (string(node.get("type"))) {
+            case "paragraph" -> new DetailDoc.Paragraph(string(node.get("text")));
+            case "list" -> new DetailDoc.Items(strings(node.get("items")));
+            case "flow" -> new DetailDoc.Flow(steps(node.get("steps")));
+            case "columns" ->
+                new DetailDoc.Columns(
+                        linked(string(node.get("style"))),
+                        optionalString(node.get("caption")),
+                        list(
+                                node.get("columns"),
+                                c -> new DetailDoc.Column(string(c.get("name")), strings(c.get("lines")))),
+                        optionalString(node.get("result")));
+            case "code" -> new DetailDoc.Code(string(node.get("text")));
+            case "release" ->
+                new DetailDoc.Release(
+                        optionalString(node.get("version")), date(node.get("date")), strings(node.get("items")));
+            default -> throw new UnreadableException();
+        };
+    }
+
+    private static boolean linked(String style) {
+        return switch (style) {
+            case "link" -> true;
+            case "compare" -> false;
+            default -> throw new UnreadableException();
+        };
+    }
+
+    private static @Nullable LocalDate date(@Nullable JsonNode node) {
+        String text = optionalString(node);
+        if (text == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(text);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static List<DetailDoc.FlowStep> steps(@Nullable JsonNode node) {
+        return list(node, s -> new DetailDoc.FlowStep(string(s.get("name")), string(s.get("description"))));
+    }
+
+    private static List<String> strings(@Nullable JsonNode node) {
+        return list(node, DetailDocJson::string);
+    }
+
+    private static <T> List<T> list(@Nullable JsonNode node, Function<JsonNode, T> item) {
+        if (node == null || !node.isArray()) {
+            throw new UnreadableException();
+        }
+        List<T> items = new ArrayList<>();
+        for (JsonNode child : node) {
+            items.add(item.apply(child));
+        }
+        return items;
+    }
+
+    private static @Nullable String optionalString(@Nullable JsonNode node) {
+        if (absent(node)) {
+            return null;
+        }
+        String text = string(node);
+        return text.isBlank() ? null : text;
+    }
+
+    private static String string(@Nullable JsonNode node) {
+        if (node == null || !node.isString()) {
+            throw new UnreadableException();
+        }
+        return node.asString();
+    }
+
+    private static boolean absent(@Nullable JsonNode node) {
+        return node == null || node.isNull();
+    }
+
+    private static final class UnreadableException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        UnreadableException() {
+            super(null, null, false, false);
+        }
     }
 }

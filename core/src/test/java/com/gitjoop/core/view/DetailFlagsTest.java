@@ -22,7 +22,8 @@ class DetailFlagsTest {
 
     @Test
     void hasDetail은_새_형식이나_줄글_중_하나라도_있으면_참이다() {
-        DetailView view = new DetailView(List.of(new DetailSectionView("a:1", "1", "제목", List.of(), List.of())));
+        DetailView view =
+                new DetailView(1, List.of(new DetailSectionView("a:1", "1", "제목", List.of(), List.of(), List.of())));
 
         assertThat(card(null, null).hasDetail()).isFalse();
         assertThat(card("줄글", null).hasDetail()).isTrue();

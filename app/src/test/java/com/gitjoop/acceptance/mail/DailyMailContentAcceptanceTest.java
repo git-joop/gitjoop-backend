@@ -252,10 +252,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
     /** n위 레포의 레포 상세 링크: 짧은 소개만 한 레포는 "레포 보기", 나머지는 그날의 자세한 분석. */
     private static String repoLinkAt(int rank, String separator) {
         String page = BASE + "/repos/" + repoAt(rank);
-        return rank == SHORT_RANK
-                ? "레포 보기" + separator + page
-                : "자세한 분석 보기" + separator + page + "?date=2026-11-25#"
-                        + repoAt(rank).replace("/", "--") + ":detail";
+        return rank == SHORT_RANK ? "레포 보기" + separator + page : "자세한 분석 보기" + separator + page + "?date=2026-11-25";
     }
 
     private int subscriberCount() {

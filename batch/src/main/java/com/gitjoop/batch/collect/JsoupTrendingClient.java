@@ -7,11 +7,13 @@ import java.time.LocalDate;
 import java.util.List;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
 @Profile("!local")
+@Conditional(FixedTrendingCondition.Not.class)
 public class JsoupTrendingClient implements TrendingClient {
 
     public static final String DAILY_URL = "https://github.com/trending?since=daily";

@@ -139,7 +139,7 @@ public class DigestAssembler {
         if (fullDate == null && !row.newEntry() && !past.introduced()) {
             return null;
         }
-        return RepoLinks.of(baseUrl, row.fullName(), DisplayText.anchorId(row.owner(), row.name()), fullDate);
+        return RepoLinks.of(baseUrl, row.fullName(), fullDate);
     }
 
     public RepoCardView card(DigestRow row, LocalDate date) {
@@ -179,7 +179,7 @@ public class DigestAssembler {
         boolean full = kind == CardKind.FULL;
         boolean introduced = full || kind == CardKind.RETURN;
         String reason = introduced ? InlineMarks.strip(row.reason()) : null;
-        DetailView detailView = full ? DetailViews.read(row.detailDoc(), anchorId) : null;
+        DetailView detailView = full ? DetailViews.read(row.detailDoc(), anchorId, date) : null;
         String returnNote = kind == CardKind.RETURN
                 ? DisplayText.returnNote(row.lastIntroDate(), row.returnCount(), reason != null)
                 : null;

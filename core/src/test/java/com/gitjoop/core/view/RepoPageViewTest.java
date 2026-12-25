@@ -109,7 +109,7 @@ class RepoPageViewTest {
                 null,
                 detail,
                 null);
-        return new IntroArticleView(card, "소개", "안내", "/archive/2026-12-03#owner--name", false);
+        return new IntroArticleView(card, card.easyParagraphs(), "소개", "안내", "/archive/2026-12-03#owner--name", false);
     }
 
     private RepoPageView about(@Nullable RepoDescriptionView description, @Nullable IntroArticleView intro) {

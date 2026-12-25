@@ -436,7 +436,7 @@ class RepoPageTest {
             assertThat(date).hasSize(1);
             assertThat(date.first().tagName()).isEqualTo(log.get(i).introUrl() == null ? "span" : "a");
             if (log.get(i).introUrl() != null) {
-                assertThat(date.attr("href")).isEqualTo(log.get(i).introUrl()).endsWith(":intro");
+                assertThat(date.attr("href")).isEqualTo(log.get(i).introUrl()).doesNotContain("#");
             }
             assertThat(rows.get(i).select("a.intro-log__day").eachText()).containsExactly("그날 소개 보기");
         }
