@@ -23,7 +23,7 @@ class DetailViewsTest {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 25);
 
     private static DetailView read(String json) {
-        DetailView view = DetailViews.read(json, "o--r", DAY);
+        DetailView view = DetailViews.read(json, DAY);
         assertThat(view).isNotNull();
         return view;
     }
@@ -37,7 +37,7 @@ class DetailViewsTest {
     }
 
     @Test
-    void 버전_1은_옛_값이_그대로이고_같은_글이_블록에도_순서대로_있다() {
+    void 버전_1의_문단과_흐름이_블록에_순서대로_있다() {
         DetailView view = read("""
                 {"version":1,"sections":[
                   {"title":"소개","paragraphs":["하나","둘"],"flow":[{"name":"설치","description":"끝"}]},
@@ -49,17 +49,12 @@ class DetailViewsTest {
         assertThat(view.sections())
                 .containsExactly(
                         new DetailSectionView(
-                                "o--r:1",
-                                "1",
                                 "소개",
-                                List.of(plain("하나"), plain("둘")),
-                                flow,
                                 List.of(
                                         text("하나"),
                                         text("둘"),
                                         new DetailBlockView(null, null, List.of(), flow, null, null))),
-                        new DetailSectionView(
-                                "o--r:2", "2", "알아 둘 점", List.of(plain("셋")), List.of(), List.of(text("셋"))));
+                        new DetailSectionView("알아 둘 점", List.of(text("셋"))));
     }
 
     @Test
@@ -141,6 +136,6 @@ class DetailViewsTest {
     @ParameterizedTest
     @ValueSource(strings = {"{", "[]", "{\"version\":3,\"sections\":[]}", "{\"version\":2,\"sections\":[]}"})
     void 읽을_수_없거나_비면_없다(String json) {
-        assertThat(DetailViews.read(json, "o--r", DAY)).isNull();
+        assertThat(DetailViews.read(json, DAY)).isNull();
     }
 }

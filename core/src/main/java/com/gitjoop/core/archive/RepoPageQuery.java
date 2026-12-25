@@ -103,7 +103,7 @@ public class RepoPageQuery {
             summary = InlineMarks.strip(latestFull.getOneLiner());
         }
         String hook = shown == null ? null : InlineMarks.strip(shown.getHook());
-        IntroArticleView article = shown == null ? null : article(shown, repo, anchorId, date);
+        IntroArticleView article = shown == null ? null : article(shown, repo, anchorId);
 
         return Optional.of(new RepoPageView(
                 repo.getFullName(),
@@ -179,8 +179,7 @@ public class RepoPageQuery {
         return note == null ? REWRITTEN : note;
     }
 
-    private @Nullable IntroArticleView article(
-            Introduction intro, Repo repo, String anchorId, @Nullable LocalDate requested) {
+    private @Nullable IntroArticleView article(Introduction intro, Repo repo, String anchorId) {
         DigestRow row = loader.load(intro.getRun(), repo).stream().findFirst().orElse(null);
         if (row == null) {
             return null;
@@ -189,12 +188,7 @@ public class RepoPageQuery {
         String day = DisplayText.monthDayLabel(date);
         RepoCardView card = assembler.card(row, date);
         return new IntroArticleView(
-                card,
-                DetailViews.easyParagraphs(card),
-                day + " 소개",
-                day + "에 쓴 글이에요.",
-                dayUrl(date, anchorId),
-                date.equals(requested));
+                card, DetailViews.easyParagraphs(card), day + " 소개", day + "에 쓴 글이에요.", dayUrl(date, anchorId));
     }
 
     private static List<IntroDayView> introDays(List<Introduction> fulls, LocalDate shown, Repo repo) {

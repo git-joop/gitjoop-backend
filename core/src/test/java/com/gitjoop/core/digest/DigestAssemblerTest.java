@@ -12,7 +12,6 @@ import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.MoleFace;
-import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
@@ -352,8 +351,13 @@ class DigestAssemblerTest {
         return assembler.assemble(DAY, false, List.of(row), null).newRepos().getFirst();
     }
 
+    /** 소제목 안 흐름 블록의 단계들. 흐름이 없으면 비어 있다. */
+    private static List<FlowStepView> steps(DetailSectionView section) {
+        return section.blocks().stream().flatMap(b -> b.steps().stream()).toList();
+    }
+
     @Test
-    void detail_doc이_있으면_번호_붙은_소제목과_흐름으로_detailView를_만들고_줄글은_null이다() {
+    void detail_doc이_있으면_소제목과_블록으로_detailView를_만들고_줄글은_null이다() {
         RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", THREE_SECTIONS));
 
         assertThat(card.detail()).isNull();
@@ -362,18 +366,14 @@ class DigestAssemblerTest {
         assertThat(view.sections())
                 .extracting(DetailSectionView::heading)
                 .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "최근에 바뀐 점");
-        assertThat(view.sections()).extracting(DetailSectionView::number).containsExactly("1", "2", "3");
-        assertThat(view.sections())
-                .extracting(DetailSectionView::anchorId)
-                .containsExactly("owner--name:1", "owner--name:2", "owner--name:3");
-        assertThat(view.sections().get(1).flow())
+        assertThat(steps(view.sections().get(1)))
                 .extracting(FlowStepView::number)
                 .containsExactly("1", "2", "3");
-        assertThat(view.sections().get(1).flow()).extracting(FlowStepView::name).containsExactly("설치", "설정", "실행");
-        assertThat(view.sections().get(0).flow()).isEmpty();
-        assertThat(view.sections().get(2).flow()).isEmpty();
-        assertThat(view.sections().get(0).paragraphs())
-                .extracting(ParagraphView::spans)
+        assertThat(steps(view.sections().get(1))).extracting(FlowStepView::name).containsExactly("설치", "설정", "실행");
+        assertThat(steps(view.sections().get(0))).isEmpty();
+        assertThat(steps(view.sections().get(2))).isEmpty();
+        assertThat(view.sections().get(0).blocks())
+                .extracting(b -> b.text().spans())
                 .containsExactly(
                         List.of(
                                 new InlineSpan(InlineKind.BOLD, "Strata"),
@@ -381,7 +381,7 @@ class DigestAssemblerTest {
                                 new InlineSpan(InlineKind.CODE, "pip"),
                                 new InlineSpan(InlineKind.TEXT, " 도구예요")),
                         List.of(new InlineSpan(InlineKind.TEXT, "둘째 문단")));
-        assertThat(view.sections().get(1).flow().getFirst().description())
+        assertThat(steps(view.sections().get(1)).getFirst().description())
                 .containsExactly(
                         new InlineSpan(InlineKind.CODE, "pip install strata"),
                         new InlineSpan(InlineKind.TEXT, "로 설치해요"));
@@ -396,9 +396,8 @@ class DigestAssemblerTest {
         DetailView view = cardOf(detailRow(IntroVolume.FULL, null, doc)).detailView();
 
         assertThat(view).isNotNull();
-        assertThat(view.sections().getFirst().number()).isEqualTo("1");
         assertThat(view.sections().getFirst().heading()).isEqualTo("**굵게** 제목");
-        assertThat(view.sections().getFirst().flow().getFirst().name()).isEqualTo("`설치`");
+        assertThat(steps(view.sections().getFirst()).getFirst().name()).isEqualTo("`설치`");
     }
 
     @Test

@@ -333,7 +333,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         soft.assertThat(repo.select(".repo-intro .intro-reason p:not(.muted)").eachText())
                 .as("왜 주목받나요?")
                 .containsExactly(BACK_STORY.reason());
-        soft.assertThat(repo.select(".repo-intro details.intro-detail .detail-section p")
+        soft.assertThat(repo.select(".repo-intro > .detail-body > .detail-section p")
                         .eachText())
                 .as("자세한 분석")
                 .containsExactly(BACK_STORY.detail());

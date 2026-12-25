@@ -62,7 +62,7 @@ public final class RepoPageSamples {
     }
 
     public RepoPageView repo() {
-        return described(article(blocksCard(), DATE, false), introDays(DATE));
+        return described(article(blocksCard(), DATE), introDays(DATE));
     }
 
     public RepoPageView dated() {
@@ -194,17 +194,17 @@ public final class RepoPageSamples {
     }
 
     private IntroArticleView latest() {
-        return article(latestCard(), DATE, false);
+        return article(latestCard(), DATE);
     }
 
     private IntroArticleView earlier() {
-        return article(earlierCard(), EARLIER, true);
+        return article(earlierCard(), EARLIER);
     }
 
-    private static IntroArticleView article(RepoCardView card, LocalDate date, boolean openDetail) {
+    private static IntroArticleView article(RepoCardView card, LocalDate date) {
         String day = DisplayText.monthDayLabel(date);
         return new IntroArticleView(
-                card, DetailViews.easyParagraphs(card), day + " 소개", day + "에 쓴 글이에요.", dayUrl(date), openDetail);
+                card, DetailViews.easyParagraphs(card), day + " 소개", day + "에 쓴 글이에요.", dayUrl(date));
     }
 
     private RepoCardView blocksCard() {

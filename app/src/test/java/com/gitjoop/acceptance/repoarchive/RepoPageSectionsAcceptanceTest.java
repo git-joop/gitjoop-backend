@@ -11,8 +11,8 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 
 /**
- * 레포 상세 W10 구역 인수 테스트 (TE-017, F-013): 구역 순서(머리 → 쉽게 설명하면 → 주요 기능 → 어떤 레포인가요 → 왜
- * 주목받나요? → 레포 정보·설명 변경 내역 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·주요 기능·어떤 레포인가요·설명 변경 내역·"설명 고친 날"을
+ * 레포 상세 W10 구역 인수 테스트 (TE-017, F-013): 구역 순서(머리 → 쉽게 설명하면 → 왜 주목받나요? → 주요 기능 → 어떤
+ * 레포인가요 → 레포 정보·설명 변경 내역 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·주요 기능·어떤 레포인가요·설명 변경 내역·"설명 고친 날"을
  * 숨기는 것. 레포 설명은 실제 레포 설명 작업을 가짜 AI 응답으로 돌려 만들고, 토픽은 가짜 GraphQL 레포 정보 갱신으로 받는다.
  */
 class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
@@ -50,7 +50,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(sections(page))
-                .containsExactly("쉽게 설명하면", "주요 기능", "어떤 레포인가요", "왜 주목받나요?", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "주요 기능", "어떤 레포인가요", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
         Element main = page.doc().selectFirst("main");
         assertThat(main.select("h1").text()).isEqualTo("sec/main hook " + DAY_2);
         assertThat(main.select(".repo-head__name").text()).isEqualTo("sec/main");

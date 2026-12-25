@@ -100,16 +100,16 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         // 왜 주목받나요·안내·자세한 분석은 가장 최근 전체 소개 구역에 있다(04 §7.7, 02 §6.7).
         String latest = main.substring(main.indexOf("aria-label=\"소개 글\""), main.indexOf("레포 정보"));
         assertThat(latest)
-                .doesNotContain(REPO + " hook " + DAY_3, REPO + " 한 줄 소개 " + DAY_3, REPO + " 쉬운 설명 " + DAY_3)
+                .doesNotContain(REPO + " hook " + DAY_3, REPO + " 한 줄 소개 " + DAY_3, "<details", "펼치기", "접기")
                 .containsSubsequence(
+                        "쉽게 설명하면",
+                        REPO + " 쉬운 설명 " + DAY_3,
                         "왜 주목받나요?",
                         REPO + " 주목받는 이유 " + DAY_3,
                         "근거: README 업데이트, CHANGELOG 업데이트",
+                        REPO + " 자세한 분석 " + DAY_3,
                         "11월 24일에 쓴 글이에요.",
-                        "href=\"/archive/2026-11-24#" + ANCHOR + "\">그날 소개 보기</a>",
-                        "<details",
-                        "자세한 분석 펼치기",
-                        REPO + " 자세한 분석 " + DAY_3);
+                        "href=\"/archive/2026-11-24#" + ANCHOR + "\">그날 소개 보기</a>");
         assertThat(page.mainText()).doesNotContain("날짜별 소개에서", "생긴 지", "소개 횟수");
         assertThat(main.substring(main.indexOf("깃줍 소개 기록"))).contains(REPO + " 주목받는 이유 " + DAY_3);
         // 진행 중인 날의 소개는 보이지 않는다
@@ -139,13 +139,13 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(noindex(latest)).isFalse();
     }
 
-    /** FE-047 (F-013, DEC-50): 소개 기록과 날짜 선택의 주소를 열면 그날 글이고 자세한 분석이 펼쳐져 있다. */
+    /** FE-047 (F-013, DEC-50): 소개 기록과 날짜 선택의 주소를 열면 그날 글이다. 어느 주소로 열어도 접히지 않고 앵커가 없다(DEC-51). */
     @Test
-    void F013_소개_기록과_소개한_날_선택의_링크로_그날_글이_펼쳐져_열린다() throws Exception {
+    void F013_소개_기록과_소개한_날_선택의_링크로_그날_글이_접히지_않고_열린다() throws Exception {
         prepareHistory();
 
         Document latest = Jsoup.parse(open("/repos/" + REPO).html());
-        assertThat(latest.select("details.intro-detail").hasAttr("open")).isFalse();
+        assertNotFolded(latest);
         assertThat(latest.select(".intro-days > summary").text()).isEqualTo("소개한 날 고르기: 11월 24일 소개");
         assertThat(latest.select(".intro-log__date").eachText())
                 .containsExactly("2026년 11월 24일", "2026년 11월 22일", "2026년 11월 20일");
@@ -154,11 +154,35 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(latest.select("a.intro-log__date").eachAttr("href")).isEqualTo(days);
 
         Document dated = Jsoup.parse(open("/repos/" + REPO + "?date=" + DAY_1).html());
-        assertThat(dated.getElementById(ANCHOR + ":intro")).isNotNull();
-        assertThat(dated.select("details.intro-detail").hasAttr("open")).isTrue();
-        assertThat(dated.select("details.intro-detail").text()).contains(REPO + " 자세한 분석 " + DAY_1);
+        assertNotFolded(dated);
+        assertThat(dated.select("section.repo-intro > .detail-body").text()).isEqualTo(REPO + " 자세한 분석 " + DAY_1);
         assertThat(dated.select(".intro-days > summary").text()).isEqualTo("소개한 날 고르기: 11월 20일 소개");
         assertThat(dated.select(".intro-days a[aria-current=true]").eachText()).containsExactly("2026년 11월 20일");
+    }
+
+    /** 자세한 분석이 하나 있고, 접는 요소는 소개한 날 선택뿐이며, 소개 글에 앵커가 없다. */
+    private static void assertNotFolded(Document page) {
+        assertThat(page.select("section.repo-intro > .detail-body")).hasSize(1);
+        assertThat(page.select("main details").eachAttr("class")).containsExactly("intro-days");
+        assertThat(page.select(".repo-body__about[id], .repo-body__about [id]")).isEmpty();
+        assertThat(page.select("script")).isEmpty();
+    }
+
+    /** 버전 줄의 연도는 오늘이나 다른 날이 아니라 소개한 날과 견준다 (02 §6.3). */
+    @Test
+    void F041_버전_줄은_소개한_날과_해가_다른_릴리스만_연도까지_보인다() throws Exception {
+        LocalDate introDay = LocalDate.of(2025, 12, 30);
+        SnapshotRef ref = data.successfulSnapshot(introDay, DailyRunStatus.SENT, items(1));
+        fullIntro(ref.runId(), REPO, 1, introDay);
+        jdbc.update("update introduction set detail = null, detail_doc = ? where run_id = ?", """
+                {"version":2,"sections":[{"title":"최근에 바뀐 점","blocks":[
+                  {"type":"release","version":"v2.0.0","date":"2025-12-23","items":["올해 바뀐 점"]},
+                  {"type":"release","version":"v1.9.0","date":"2024-12-20","items":["지난해 바뀐 점"]}]}]}""", ref.runId());
+
+        Document page = Jsoup.parse(open("/repos/" + REPO).html());
+
+        assertThat(page.select(".detail-section > *").eachText())
+                .containsExactly("최근에 바뀐 점", "v2.0.0 (12/23)", "올해 바뀐 점", "v1.9.0 (2024/12/20)", "지난해 바뀐 점");
     }
 
     @ParameterizedTest

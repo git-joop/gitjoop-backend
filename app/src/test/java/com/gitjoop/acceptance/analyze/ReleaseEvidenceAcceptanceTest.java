@@ -298,14 +298,13 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
     /** W10에 있는 그 레포의 자세한 분석. 없으면 실패한다. */
     private Element repoDetail(int rank) throws Exception {
-        List<Element> details = open("/repos/" + repo(rank)).select("details.intro-detail");
+        List<Element> details = open("/repos/" + repo(rank)).select("section.repo-intro > .detail-body");
         assertThat(details).as("W10 %s 자세한 분석", repo(rank)).hasSize(1);
         return details.getFirst();
     }
 
     private static List<String> sectionTitles(Element detail) {
-        return detail.select(".detail-section h4 span:not(.detail-section__num)")
-                .eachText();
+        return detail.select(".detail-section h3").eachText();
     }
 
     private static Element dayItem(Document day, int rank) {

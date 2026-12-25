@@ -7,6 +7,9 @@ import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailBlockView;
+import com.gitjoop.core.view.DetailColumnView;
+import com.gitjoop.core.view.DetailColumnsView;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
@@ -175,12 +178,45 @@ class ArchivePageProbeController {
                 c.detailView());
     }
 
+    private static RepoCardView withoutEvidence(RepoCardView c) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoLink(),
+                c.rank(),
+                c.rankLabel(),
+                c.rankChange(),
+                c.trend(),
+                c.face(),
+                c.entryTag(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.label(),
+                c.oneLiner(),
+                c.returnNote(),
+                c.easyExplanation(),
+                c.reason(),
+                null,
+                c.detail(),
+                c.detailView());
+    }
+
     private RepoPageView repo(String scenario) {
         RepoPageView base = repoPages.repoPage("repo");
         return switch (scenario) {
             case "prose-detail" -> proseDetailRepo(base);
             case "no-meta" -> withHead(base, withoutInfo(base.info()), null, null, List.of());
             case "new-detail" -> withIntroCard(base, detailCard());
+            case "no-evidence" ->
+                withIntroCard(
+                        base,
+                        withoutEvidence(Objects.requireNonNull(base.intro()).card()));
+            case "empty-blocks" -> withIntroCard(base, card(1, "empty/blocks", null, emptyBlocks()));
             case "xss-detail" -> withIntroCard(base, xssCard());
             case "digest-full" ->
                 withIntroCard(base, samples.digestFull().newRepos().getFirst());
@@ -194,8 +230,7 @@ class ArchivePageProbeController {
                                 noDetailCard().easyParagraphs(),
                                 "소개",
                                 "안내",
-                                "/archive/2026-11-25#no--detail",
-                                false));
+                                "/archive/2026-11-25#no--detail"));
             case "no-similar" -> withoutSimilar(base);
             case "description-only" -> withoutIntro(base);
             case "topics-only" -> withHead(base, base.info(), null, null, List.of("linter"));
@@ -212,8 +247,7 @@ class ArchivePageProbeController {
         IntroArticleView i = Objects.requireNonNull(base.intro());
         return withIntro(
                 base,
-                new IntroArticleView(
-                        card, DetailViews.easyParagraphs(card), i.dayLabel(), i.dayNote(), i.dayUrl(), i.openDetail()));
+                new IntroArticleView(card, DetailViews.easyParagraphs(card), i.dayLabel(), i.dayNote(), i.dayUrl()));
     }
 
     static RepoPageView withHead(
@@ -349,54 +383,110 @@ class ArchivePageProbeController {
                 d.pageUrl());
     }
 
-    static final String DETAIL_ANCHOR = "new--form";
     static final String DETAIL_XSS = "<script>alert(1)</script>";
 
-    /** FE-007 새 형식: 소제목 3개, 2번만 흐름(3단계), 1번 첫 문단은 CODE·TEXT·BOLD가 붙은 조각, 3번 문단에 HTML이 섞인 TEXT. */
+    /** FE-049 (04 §7.6): 블록 여섯 가지가 섞인 글. 셋째 소제목은 모든 자리에 HTML이 섞인 글자가 있다. */
     static DetailView detailView() {
         return new DetailView(
-                1,
+                2,
                 List.of(
                         new DetailSectionView(
-                                DETAIL_ANCHOR + ":1",
-                                "1",
                                 "어떤 프로젝트인가요",
                                 List.of(
-                                        paragraph(
+                                        text(paragraph(
                                                 span(InlineKind.CODE, "a"),
                                                 span(InlineKind.TEXT, "b"),
-                                                span(InlineKind.BOLD, "c")),
-                                        paragraph(
+                                                span(InlineKind.BOLD, "c"))),
+                                        code("  $ strata **run** `x`\n\n\tdone  <ok>"),
+                                        text(paragraph(
                                                 span(InlineKind.BOLD, "Strata"),
-                                                span(InlineKind.TEXT, "는 설정 파일을 읽는 도구예요."))),
-                                List.of(),
-                                List.of()),
+                                                span(InlineKind.TEXT, "는 설정 파일을 읽는 도구예요."))))),
                         new DetailSectionView(
-                                DETAIL_ANCHOR + ":2",
-                                "2",
                                 "어떻게 쓰나요",
-                                List.of(paragraph(
-                                        span(InlineKind.TEXT, "설치는 "),
-                                        span(InlineKind.CODE, "pip install strata"),
-                                        span(InlineKind.TEXT, "예요."))),
                                 List.of(
-                                        new FlowStepView(
-                                                "1", "설치", List.of(span(InlineKind.CODE, "pip install strata"))),
-                                        new FlowStepView(
-                                                "2",
-                                                "설정",
-                                                List.of(
-                                                        span(InlineKind.TEXT, "파일 하나를 "),
-                                                        span(InlineKind.BOLD, "고쳐요"))),
-                                        new FlowStepView("3", "실행", List.of(span(InlineKind.TEXT, "명령 한 줄이면 돼요.")))),
-                                List.of()),
+                                        steps(
+                                                new FlowStepView(
+                                                        "1",
+                                                        "설치",
+                                                        List.of(span(InlineKind.CODE, "pip install strata"))),
+                                                new FlowStepView(
+                                                        "2",
+                                                        "설정",
+                                                        List.of(
+                                                                span(InlineKind.TEXT, "파일 하나를 "),
+                                                                span(InlineKind.BOLD, "고쳐요"))),
+                                                new FlowStepView(
+                                                        "3", "실행", List.of(span(InlineKind.TEXT, "명령 한 줄이면 돼요.")))),
+                                        text(paragraph(span(InlineKind.TEXT, "흐름 뒤 문단"))),
+                                        columns(new DetailColumnsView(
+                                                false,
+                                                paragraph(span(InlineKind.TEXT, "둘을 견주면")),
+                                                List.of(column("전"), column("뒤")),
+                                                paragraph(span(InlineKind.BOLD, "빨라요")))),
+                                        columns(new DetailColumnsView(
+                                                true, null, List.of(column("하나"), column("둘"), column("셋")), null)))),
                         new DetailSectionView(
-                                DETAIL_ANCHOR + ":3",
-                                "3",
-                                "최근에 바뀐 점",
-                                List.of(paragraph(span(InlineKind.TEXT, DETAIL_XSS))),
-                                List.of(),
-                                List.of())));
+                                "최근에 바뀐 점 " + DETAIL_XSS,
+                                List.of(
+                                        text(plain(DETAIL_XSS)),
+                                        release(DETAIL_XSS, plain(DETAIL_XSS)),
+                                        items(plain(DETAIL_XSS), paragraph(span(InlineKind.CODE, DETAIL_XSS))),
+                                        steps(new FlowStepView(
+                                                "1", DETAIL_XSS, List.of(span(InlineKind.TEXT, DETAIL_XSS)))),
+                                        columns(new DetailColumnsView(
+                                                true,
+                                                plain(DETAIL_XSS),
+                                                List.of(
+                                                        new DetailColumnView(DETAIL_XSS, List.of(plain(DETAIL_XSS))),
+                                                        column("둘")),
+                                                plain(DETAIL_XSS))),
+                                        code(DETAIL_XSS)))));
+    }
+
+    /** 단계나 칸이 빈 블록이 앞뒤 문단 사이에 낀 글. */
+    static DetailView emptyBlocks() {
+        return new DetailView(
+                2,
+                List.of(new DetailSectionView(
+                        "빈 블록",
+                        List.of(
+                                text(plain("앞")),
+                                steps(),
+                                columns(new DetailColumnsView(true, plain("설명"), List.of(), plain("결과"))),
+                                items(),
+                                text(plain("뒤"))))));
+    }
+
+    private static DetailBlockView text(ParagraphView text) {
+        return new DetailBlockView(text, null, List.of(), List.of(), null, null);
+    }
+
+    private static DetailBlockView items(ParagraphView... items) {
+        return new DetailBlockView(null, null, List.of(items), List.of(), null, null);
+    }
+
+    private static DetailBlockView release(String label, ParagraphView... items) {
+        return new DetailBlockView(null, label, List.of(items), List.of(), null, null);
+    }
+
+    private static DetailBlockView steps(FlowStepView... steps) {
+        return new DetailBlockView(null, null, List.of(), List.of(steps), null, null);
+    }
+
+    private static DetailBlockView columns(DetailColumnsView columns) {
+        return new DetailBlockView(null, null, List.of(), List.of(), columns, null);
+    }
+
+    private static DetailBlockView code(String code) {
+        return new DetailBlockView(null, null, List.of(), List.of(), null, code);
+    }
+
+    private static DetailColumnView column(String name) {
+        return new DetailColumnView(name, List.of(plain(name + " 첫 줄"), plain(name + " 둘째 줄")));
+    }
+
+    private static ParagraphView plain(String text) {
+        return paragraph(span(InlineKind.TEXT, text));
     }
 
     private static ParagraphView paragraph(InlineSpan... spans) {
