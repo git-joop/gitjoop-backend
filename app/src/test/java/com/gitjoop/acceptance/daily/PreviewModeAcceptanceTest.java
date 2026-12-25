@@ -43,7 +43,7 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         // 설정을 끄고 다시 시작한 앱으로 다음 날
         mailSender.reset();
         DailyBatchRunner previewOff = runner(false);
-        previewOff.recoverInterruptedSend();
+        previewOff.finishStuckSends();
         // 둘째 날은 첫날과 겹치지 않는 탑10(겹치면 계속 있는 레포만 남아 제목이 바뀜, BE-081)
         givenNormalDay(TrendingFixtures.items(TrendingFixtures.NORMAL_SIZE, "next"));
         runWholeDay(previewOff, day2);
@@ -63,7 +63,7 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         givenNormalDay();
 
         runWholeDay(runner, today());
-        runner.recoverInterruptedSend();
+        runner.finishStuckSends();
         runner.runDay(today());
         runWholeDay(runner, today());
 
@@ -80,7 +80,7 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("READY");
 
         DailyBatchRunner previewOff = runner(false); // 설정을 끄고 재시작
-        previewOff.recoverInterruptedSend();
+        previewOff.finishStuckSends();
         tickAt(previewOff, LocalTime.of(8, 0));
 
         assertThat(status(today())).isEqualTo("SENT");

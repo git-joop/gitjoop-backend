@@ -16,14 +16,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
-/** tick 스레드와 작업 스레드의 나눔: 첫 tick의 발송 중단 처리, 단계 진행 1개씩, 진행 중에도 시각 규칙, 닫을 때 인터럽트. */
+/** tick 스레드와 작업 스레드의 나눔: tick마다 멈춘 발송 끝내기, 단계 진행 1개씩, 진행 중에도 시각 규칙, 닫을 때 인터럽트. */
 class DailyBatchSchedulerTest {
 
     private final DailyBatchRunner runner = mock(DailyBatchRunner.class);
     private final DailyBatchScheduler scheduler = new DailyBatchScheduler(runner);
 
     @Test
-    void 첫_tick만_단계를_진행하기_전에_발송_도중_중단을_처리한다() throws Exception {
+    void tick마다_작업_스레드가_단계를_진행하기_전에_멈춘_발송을_끝낸다() throws Exception {
         Semaphore advances = new Semaphore(0);
         AtomicInteger calls = new AtomicInteger();
         CountDownLatch ticksDone = new CountDownLatch(1);
@@ -45,10 +45,12 @@ class DailyBatchSchedulerTest {
         verify(runner, timeout(5000).times(2)).advanceToday();
 
         InOrder order = inOrder(runner);
-        order.verify(runner).recoverInterruptedSend();
         order.verify(runner).checkClock();
+        order.verify(runner).finishStuckSends();
         order.verify(runner).advanceToday();
-        verify(runner, times(1)).recoverInterruptedSend();
+        order.verify(runner).finishStuckSends();
+        order.verify(runner).advanceToday();
+        verify(runner, times(2)).finishStuckSends();
         scheduler.destroy();
     }
 

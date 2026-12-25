@@ -54,7 +54,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         DailyBatchRunner app = runner(false);
 
         // 앱이 05:05 이후에야 켜짐
-        app.recoverInterruptedSend();
+        app.finishStuckSends();
         tickAt(app, LocalTime.of(5, 5));
         tickAt(app, LocalTime.of(6, 0));
         tickAt(app, LocalTime.of(8, 0));
@@ -95,7 +95,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         tickAt(app, LocalTime.of(5, 0));
         assertThat(status(today())).isEqualTo("READY");
         // 08:00~08:04에 앱이 꺼져 있다가 08:05에 다시 켜짐
-        app.recoverInterruptedSend();
+        app.finishStuckSends();
         tickAt(app, LocalTime.of(8, 5));
         tickAt(app, LocalTime.of(8, 6));
         tickAt(app, LocalTime.of(9, 0));
@@ -116,7 +116,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         data.run(today(), DailyRunStatus.COLLECTING); // 05:00에 행을 만든 뒤 수집 중 앱이 꺼짐
         DailyBatchRunner app = runner(false);
 
-        app.recoverInterruptedSend();
+        app.finishStuckSends();
         tickAt(app, LocalTime.of(8, 5));
         tickAt(app, LocalTime.of(8, 10));
 
@@ -146,7 +146,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         assertThat(status(today())).isEqualTo("ANALYZING");
 
         DailyBatchRunner restarted = runner(false);
-        restarted.recoverInterruptedSend();
+        restarted.finishStuckSends();
         tickAt(restarted, LocalTime.of(5, 30));
         tickAt(restarted, LocalTime.of(8, 0));
 
@@ -189,7 +189,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         // 다시 시작한 앱 (발송은 정상 단계)
         DailyBatchRunner restarted = runner(false);
         clock.set(today(), LocalTime.of(8, 1));
-        restarted.recoverInterruptedSend();
+        restarted.finishStuckSends();
         tickAt(restarted, LocalTime.of(8, 2));
         tickAt(restarted, LocalTime.of(8, 5));
         restarted.runDay(today());
@@ -234,7 +234,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
 
         // 같은 날 tick·재시작·관리용 명령으로도 발송 단계를 다시 부르지 않는다
         tickAt(app, LocalTime.of(8, 1));
-        app.recoverInterruptedSend();
+        app.finishStuckSends();
         tickAt(app, LocalTime.of(8, 5));
         app.runDay(today());
 
@@ -271,7 +271,7 @@ class TimeRulesAcceptanceTest extends DailyAcceptanceTest {
         // 다음 날 04:30에 앱 시작
         DailyBatchRunner restarted = runner(false);
         clock.set(day, LocalTime.of(4, 30));
-        restarted.recoverInterruptedSend();
+        restarted.finishStuckSends();
         runWholeDay(restarted, day);
 
         assertThat(status(yesterday)).isEqualTo("SENT");

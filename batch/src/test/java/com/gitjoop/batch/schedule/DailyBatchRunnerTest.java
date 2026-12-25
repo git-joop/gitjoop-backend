@@ -9,6 +9,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.batch.collect.CollectStep;
 import com.gitjoop.batch.schedule.FakeSteps.StepLog;
+import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
@@ -21,24 +22,32 @@ import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.subscription.Subscriber;
+import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
+import com.gitjoop.core.testsupport.DeliveryBuilder;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * BE-012 수용 기준: 고정 시계와 가짜 단계(상태를 바꾸지 않음)로 상태 전이·시각 규칙·운영자 알림을 실제 DB(postgres:18)에서 확인한다.
@@ -82,6 +91,15 @@ class DailyBatchRunnerTest {
     JdbcTemplate jdbc;
 
     @Autowired
+    SubscriberRepository subscribers;
+
+    @Autowired
+    TransactionTemplate tx;
+
+    @Autowired
+    EntityManager em;
+
+    @Autowired
     ApplicationContext context;
 
     ListAppender<ILoggingEvent> logs;
@@ -98,7 +116,8 @@ class DailyBatchRunnerTest {
     }
 
     @AfterEach
-    void detachLogs() {
+    void restore() {
+        restoreFinish();
         runnerLogger.detachAppender(logs);
     }
 
@@ -311,8 +330,8 @@ class DailyBatchRunnerTest {
         jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
 
         at("08:02");
-        runner.recoverInterruptedSend(); // 앱 시작
-        runner.recoverInterruptedSend();
+        runner.finishStuckSends(); // 앱 시작
+        runner.finishStuckSends();
         runner.tick();
 
         DailyRun done = today();
@@ -330,7 +349,7 @@ class DailyBatchRunnerTest {
         jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
 
         at("03:00");
-        runner.recoverInterruptedSend();
+        runner.finishStuckSends();
 
         DailyRun done = runs.findByRunDate(yesterday).orElseThrow();
         assertThat(done.getStatus()).isEqualTo(DailyRunStatus.SENT);
@@ -340,15 +359,17 @@ class DailyBatchRunnerTest {
     }
 
     @Test
-    void tick은_SENDING인_날의_발송_단계를_다시_부르지_않는다() {
+    void tick은_멈춘_SENDING인_날의_발송_단계를_다시_부르지_않고_중단으로_끝낸다() {
         DailyRun run = transitions.createCollecting(TODAY, clock.instant());
         jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
         at("08:01");
         runner.tick();
         at("08:06");
         runner.tick();
-        assertThat(status()).isEqualTo(DailyRunStatus.SENDING);
+        assertThat(status()).isEqualTo(DailyRunStatus.SENT);
+        assertThat(today().isSendInterrupted()).isTrue();
         assertThat(steps.calls).isEmpty();
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_INTERRUPTED);
     }
 
     @Test
@@ -367,6 +388,197 @@ class DailyBatchRunnerTest {
         assertThat(done.isSendInterrupted()).isTrue();
         assertThat(steps.steps()).containsOnlyOnce("send");
         assertThat(steps.alertTypes).containsExactly(AlertType.SEND_INTERRUPTED);
+    }
+
+    // ── BE-113: 발송 끝내기 ───────────────────────────────────────────
+
+    /** {@code run}에 상태마다 구독자 1명씩 발송 행을 만든다. */
+    private void deliveries(DailyRun run, DeliveryStatus... statuses) {
+        tx.executeWithoutResult(s -> {
+            DailyRun managed = runs.findById(run.getId()).orElseThrow();
+            for (int i = 0; i < statuses.length; i++) {
+                String email = "s" + i + "-" + run.getRunDate() + "@example.com";
+                Subscriber subscriber = subscribers.save(new Subscriber(email, "unsub-" + email, clock.instant()));
+                DeliveryBuilder.forSubscriber(managed, subscriber, clock.instant())
+                        .status(statuses[i])
+                        .save(em);
+            }
+        });
+    }
+
+    private DailyRun stuckSending(LocalDate date, DeliveryStatus... statuses) {
+        DailyRun run = transitions.createCollecting(date, clock.instant());
+        jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
+        deliveries(run, statuses);
+        return run;
+    }
+
+    /** 발송 끝내기가 DB 오류로 실패하게 한다: {@code SENT}로 바꾸는 갱신이 제약에 걸린다. */
+    private void failFinish() {
+        jdbc.execute("alter table daily_run add constraint test_finish_fails check (status <> 'SENT') not valid");
+    }
+
+    private void restoreFinish() {
+        jdbc.execute("alter table daily_run drop constraint if exists test_finish_fails");
+    }
+
+    private void assertFinished(LocalDate date, boolean interrupted) {
+        DailyRun done = runs.findByRunDate(date).orElseThrow();
+        assertThat(done.getStatus()).isEqualTo(DailyRunStatus.SENT);
+        assertThat(done.isSendInterrupted()).isEqualTo(interrupted);
+        assertThat(done.getSentAt()).isEqualTo(clock.instant());
+    }
+
+    @Test
+    void 메일을_다_보낸_뒤_끝내기가_DB_오류로_실패하면_다음_tick에_정상_SENT이고_알림이_없다() {
+        at("05:02");
+        runner.tick();
+        steps.onNext("send", () -> deliveries(today(), DeliveryStatus.SENT, DeliveryStatus.FAILED));
+        failFinish();
+        at("08:00");
+        runner.tick();
+        assertThat(status()).isEqualTo(DailyRunStatus.SENDING);
+
+        restoreFinish();
+        at("08:01");
+        runner.tick();
+        runner.tick();
+
+        assertFinished(TODAY, false);
+        assertThat(steps.steps()).containsOnlyOnce("send");
+        assertThat(steps.alerts).isEmpty();
+    }
+
+    @Test
+    void 활성_구독자가_0명이라_발송_행이_없는_날도_끝내기가_실패하면_다음_tick에_정상_SENT이다() {
+        at("05:02");
+        runner.tick();
+        failFinish();
+        at("08:00");
+        runner.tick();
+        at("08:01");
+        runner.tick(); // 끝내기가 또 실패해도 기억은 남는다
+        assertThat(status()).isEqualTo(DailyRunStatus.SENDING);
+
+        restoreFinish();
+        at("08:06");
+        runner.tick();
+
+        assertFinished(TODAY, false);
+        assertThat(steps.steps()).containsOnlyOnce("send");
+        assertThat(steps.alerts).isEmpty();
+    }
+
+    @Test
+    void 예외_없이_끝난_발송의_기억은_다른_날짜의_멈춘_발송에_쓰이지_않는다() {
+        LocalDate yesterday = TODAY.minusDays(1);
+        at("05:02");
+        runner.tick();
+        failFinish();
+        at("08:00");
+        runner.tick();
+        stuckSending(yesterday);
+
+        restoreFinish();
+        at("08:01");
+        runner.tick();
+
+        assertFinished(TODAY, false);
+        assertFinished(yesterday, true);
+        assertThat(steps.alerts).singleElement().asString().startsWith("SEND_INTERRUPTED " + yesterday);
+    }
+
+    @Test
+    void 다시_연_날의_발송이_도중에_멈추면_앞_발송의_기억으로_정상_처리하지_않는다() {
+        at("05:02");
+        runner.tick();
+        failFinish();
+        at("08:00");
+        runner.tick(); // 예외 없이 끝났고 끝내기만 실패
+        restoreFinish();
+        jdbc.update("update daily_run set status = 'READY' where run_date = ?", TODAY);
+        steps.onNext("send", () -> {
+            throw new CancellationException("앱 종료");
+        });
+        at("08:01");
+        runner.tick();
+        assertThat(status()).isEqualTo(DailyRunStatus.SENDING);
+
+        at("08:02");
+        runner.tick();
+
+        assertFinished(TODAY, true);
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_INTERRUPTED);
+    }
+
+    @Test
+    void 앱이_뜰_때_SENDING인_날의_발송_행이_모두_보냄_실패면_오늘도_어제도_정상_SENT이고_알림이_없다() {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.FAILED);
+        stuckSending(TODAY.minusDays(1), DeliveryStatus.SENT);
+
+        restartedRunner().tick();
+
+        assertFinished(TODAY, false);
+        assertFinished(TODAY.minusDays(1), false);
+        assertThat(steps.calls).isEmpty();
+        assertThat(steps.alerts).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = DeliveryStatus.class,
+            names = {"PENDING", "SENDING"})
+    void 앱이_뜰_때_대기나_보내는_중_행이_1개라도_남았으면_오늘도_어제도_중단이고_알림은_날마다_1통이다(DeliveryStatus left) {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.SENT, left);
+        stuckSending(TODAY.minusDays(1), DeliveryStatus.SENT, left);
+
+        DailyBatchRunner restarted = restartedRunner();
+        restarted.tick();
+        restarted.tick();
+
+        assertFinished(TODAY, true);
+        assertFinished(TODAY.minusDays(1), true);
+        assertThat(steps.calls).isEmpty();
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_INTERRUPTED, AlertType.SEND_INTERRUPTED);
+    }
+
+    @Test
+    void 발송_단계가_예외로_끝나도_발송_행이_모두_보냄_실패면_정상_SENT이고_알림이_없다() {
+        at("05:02");
+        runner.tick();
+        steps.onNext("send", () -> {
+            deliveries(today(), DeliveryStatus.SENT, DeliveryStatus.FAILED);
+            throw new IllegalStateException("깨짐");
+        });
+        at("08:00");
+        runner.tick();
+
+        assertFinished(TODAY, false);
+        assertThat(steps.alerts).isEmpty();
+    }
+
+    @Test
+    void 발송_단계가_도는_동안_tick이_여러_번_돌아도_SENDING을_끝내지_않는다() {
+        at("05:02");
+        runner.tick();
+        List<DailyRunStatus> seen = new ArrayList<>();
+        steps.onNext("send", () -> {
+            deliveries(today(), DeliveryStatus.SENT);
+            for (String time : List.of("08:01", "08:05", "09:00")) {
+                at(time);
+                runner.tick();
+                seen.add(status());
+            }
+        });
+        at("08:00");
+        runner.tick();
+
+        assertThat(seen).hasSize(3).containsOnly(DailyRunStatus.SENDING);
+        assertFinished(TODAY, false);
+        assertThat(steps.steps()).containsOnlyOnce("send");
+        assertThat(steps.alerts).isEmpty();
     }
 
     // ── 08:05 발송 놓침 ──────────────────────────────────────────────

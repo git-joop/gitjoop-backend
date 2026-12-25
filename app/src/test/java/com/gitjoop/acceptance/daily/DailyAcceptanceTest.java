@@ -52,8 +52,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * <p>스케줄러({@code @Scheduled})는 인수 테스트에서 꺼져 있으므로, tick이 부르는 {@link DailyBatchRunner#tick()}을 시계를
  * 옮겨 가며 직접 부른다(05:00 → 08:00 → 08:05). 한 번의 tick은 행 만들기·08:05 규칙을 보고 오늘 단계를 할 수 있는 데까지
- * 같은 스레드에서 끝까지 돈다. 앱 시작은 {@link DailyBatchRunner#recoverInterruptedSend()}로 흉내 낸다
- * (스케줄러가 첫 tick에서 부르는 것과 같음).
+ * 같은 스레드에서 끝까지 돈다. 앱 시작은 {@link DailyBatchRunner#finishStuckSends()}로 흉내 낸다
+ * (스케줄러가 tick마다 단계를 진행하기 전에 부르는 것과 같음).
  *
  * <p>단계는 모두 실제 구현(BE-002·004·005·012·013·015)이고, 외부 연동만 가짜다. 미리보기 설정은 앱 설정값
  * ({@code gitjoop.mail.preview-mode}, 기본 켜짐)이라 테스트 컨텍스트에서는 바꿀 수 없다. 그래서 "설정을 끄고 다시 시작한 앱"은

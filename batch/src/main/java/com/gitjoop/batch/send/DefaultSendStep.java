@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CancellationException;
@@ -45,6 +46,8 @@ public class DefaultSendStep implements SendStep {
     static final long MAX_RETRY_AFTER_SECONDS = 10;
     private static final Duration DEFAULT_RETRY_AFTER = Duration.ofSeconds(DEFAULT_RETRY_AFTER_SECONDS);
     private static final Duration MAX_RETRY_AFTER = Duration.ofSeconds(MAX_RETRY_AFTER_SECONDS);
+    static final Duration SAVE_RETRY_INTERVAL = Duration.ofSeconds(10);
+    static final Duration SAVE_RETRY_LIMIT = Duration.ofMinutes(10);
 
     private final DailyRunRepository runs;
     private final DigestService digests;
@@ -98,6 +101,7 @@ public class DefaultSendStep implements SendStep {
         int sent = 0;
         int failed = 0;
         int skipped = 0;
+        List<Outcome> unsaved = new ArrayList<>();
         Pacer pacer = new Pacer();
         for (Long deliveryId : pending) {
             if (Thread.currentThread().isInterrupted()) {
@@ -111,7 +115,7 @@ public class DefaultSendStep implements SendStep {
                 recipient = tx.execute(status -> claim(deliveryId)).orElse(null);
             } catch (RuntimeException e) {
                 log.warn("{} 발송 행 {} 준비 실패: {}", run.getRunDate(), deliveryId, LogSafe.describe(e));
-                markFailed(deliveryId, null, e);
+                saveOrKeep(new Outcome.Failed(deliveryId, failureReason(false, e)), unsaved);
                 failed++;
                 continue;
             }
@@ -135,12 +139,16 @@ public class DefaultSendStep implements SendStep {
                         deliveryId,
                         recipient.subscriberIdForLog(),
                         LogSafe.describe(e));
-                markFailed(deliveryId, recipient, e);
+                saveOrKeep(new Outcome.Failed(deliveryId, failureReason(recipient.operator(), e)), unsaved);
                 failed++;
                 continue;
             }
-            markSent(deliveryId, result == null ? null : result.messageId());
+            saveOrKeep(
+                    new Outcome.Sent(deliveryId, clock.instant(), result == null ? null : result.messageId()), unsaved);
             sent++;
+        }
+        if (!saveRemaining(run, unsaved)) {
+            throw cancelled(run, sent, failed, skipped);
         }
         log.info("{} 발송 끝: 보냄 {}, 실패 {}, 빠짐 {} (미리보기 {})", run.getRunDate(), sent, failed, skipped, run.getPreview());
         return new Result(sent, failed, skipped);
@@ -172,7 +180,7 @@ public class DefaultSendStep implements SendStep {
                         wait.toMillis(),
                         retry + 1,
                         rateLimitRetries);
-                if (!pacer.pause(wait) || !pacer.awaitTurn()) {
+                if (!pause(wait) || !pacer.awaitTurn()) {
                     throw new CancellationException("429 뒤 기다리는 중 인터럽트됨");
                 }
             }
@@ -199,16 +207,6 @@ public class DefaultSendStep implements SendStep {
             long elapsed = pauser.nanoTime() - lastCallNanos;
             long remaining = callInterval.toNanos() - elapsed;
             return remaining <= 0 || pause(Duration.ofNanos(remaining));
-        }
-
-        boolean pause(Duration duration) {
-            try {
-                pauser.pause(duration);
-                return true;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
         }
 
         void markCall() {
@@ -251,23 +249,64 @@ public class DefaultSendStep implements SendStep {
                 row.kind() == RecipientKind.OPERATOR, row.subscriberId(), row.email(), row.unsubscribeToken()));
     }
 
-    private void markSent(long deliveryId, @Nullable String messageId) {
-        try {
-            tx.executeWithoutResult(
-                    status -> deliveries.markSent(deliveryId, DeliveryStatus.SENT, clock.instant(), messageId));
-        } catch (RuntimeException e) {
-            log.error("발송 행 {} 보냄 기록 실패: {}", deliveryId, LogSafe.describe(e));
+    private void saveOrKeep(Outcome outcome, List<Outcome> unsaved) {
+        if (!save(outcome)) {
+            unsaved.add(outcome);
         }
     }
 
-    private void markFailed(long deliveryId, @Nullable Recipient recipient, Exception cause) {
+    private boolean save(Outcome outcome) {
         try {
-            tx.executeWithoutResult(status -> deliveries.markFailed(
-                    deliveryId,
-                    DeliveryStatus.FAILED,
-                    failureReason(recipient != null && recipient.operator(), cause)));
+            tx.executeWithoutResult(status -> {
+                switch (outcome) {
+                    case Outcome.Sent sent ->
+                        deliveries.markSent(sent.deliveryId(), DeliveryStatus.SENT, sent.sentAt(), sent.messageId());
+                    case Outcome.Failed failed ->
+                        deliveries.markFailed(failed.deliveryId(), DeliveryStatus.FAILED, failed.reason());
+                }
+            });
+            return true;
         } catch (RuntimeException e) {
-            log.error("발송 행 {} 실패 기록 실패: {}", deliveryId, LogSafe.describe(e));
+            log.error("발송 행 {} 결과 기록 실패: {}", outcome.deliveryId(), LogSafe.describe(e));
+            return false;
+        }
+    }
+
+    private boolean saveRemaining(DailyRun run, List<Outcome> unsaved) {
+        long startedNanos = pauser.nanoTime();
+        while (!unsaved.isEmpty()) {
+            if (Thread.currentThread().isInterrupted()) {
+                return false;
+            }
+            if (saveTimedOut(startedNanos)) {
+                throw new IllegalStateException(
+                        "발송 결과 " + unsaved.size() + "건을 " + SAVE_RETRY_LIMIT + " 안에 저장하지 못함: " + run.getRunDate());
+            }
+            log.warn("{} 저장하지 못한 발송 결과 {}건을 {} 뒤 다시 쓴다", run.getRunDate(), unsaved.size(), SAVE_RETRY_INTERVAL);
+            if (!pause(SAVE_RETRY_INTERVAL)) {
+                return false;
+            }
+            Iterator<Outcome> remaining = unsaved.iterator();
+            do {
+                if (save(remaining.next())) {
+                    remaining.remove();
+                }
+            } while (remaining.hasNext() && !Thread.currentThread().isInterrupted() && !saveTimedOut(startedNanos));
+        }
+        return true;
+    }
+
+    private boolean saveTimedOut(long startedNanos) {
+        return pauser.nanoTime() - startedNanos >= SAVE_RETRY_LIMIT.toNanos();
+    }
+
+    private boolean pause(Duration duration) {
+        try {
+            pauser.pause(duration);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -284,5 +323,15 @@ public class DefaultSendStep implements SendStep {
         Object subscriberIdForLog() {
             return operator ? "운영자" : subscriberId;
         }
+    }
+
+    private sealed interface Outcome {
+
+        long deliveryId();
+
+        record Sent(
+                long deliveryId, Instant sentAt, @Nullable String messageId) implements Outcome {}
+
+        record Failed(long deliveryId, String reason) implements Outcome {}
     }
 }

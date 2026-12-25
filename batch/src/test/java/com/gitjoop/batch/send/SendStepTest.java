@@ -3,7 +3,14 @@ package com.gitjoop.batch.send;
 import static com.gitjoop.batch.send.FakeDailyMailService.OPERATOR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 
+import com.gitjoop.batch.schedule.DailyRunTransitions;
+import com.gitjoop.batch.schedule.DailyRunTransitions.SendFinish;
 import com.gitjoop.batch.support.Pauser;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.Delivery;
@@ -21,6 +28,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.DeliveryBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.mail.send.MailRateLimitedException;
 import com.gitjoop.mail.send.MailSendException;
@@ -35,8 +43,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -112,6 +129,14 @@ class SendStepTest {
 
     @Autowired
     PlatformTransactionManager transactionManager;
+
+    @Autowired
+    TrendingSnapshotRepository snapshots;
+
+    @AfterEach
+    void restore() {
+        restoreDeliveryUpdates();
+    }
 
     @BeforeEach
     void clean() {
@@ -651,6 +676,214 @@ class SendStepTest {
             assertThat(Duration.ofNanos(callTimes.get(i) - callTimes.get(i - 1)))
                     .isGreaterThanOrEqualTo(gap);
         }
+    }
+
+    // ── BE-113: 대상을 정할 때 구독자 행 잠금 ──────────────────────────────────
+
+    @Test
+    void 대상을_읽은_뒤의_삭제는_발송_행이_커밋될_때까지_기다리고_나머지는_모두_1통씩_받는다() throws Exception {
+        active("a@example.com");
+        Subscriber b = active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+            AtomicReference<Future<Integer>> deletion = new AtomicReference<>();
+            AtomicBoolean waited = new AtomicBoolean();
+            SubscriberRepository readThenDelete = mock(SubscriberRepository.class, delegatesTo(subscribers));
+            doAnswer(inv -> {
+                        List<Subscriber> read =
+                                subscribers.findRecipientsOfRun(inv.getArgument(0), inv.<Long>getArgument(1));
+                        deletion.set(other.submit(() -> unsubscribe(b)));
+                        waited.set(awaitBlockedByThisTransaction(
+                                () -> deletion.get().isDone()));
+                        return read;
+                    })
+                    .when(readThenDelete)
+                    .findRecipientsOfRun(any(), anyLong());
+            mail.beforeSend(to -> {
+                try {
+                    assertThat(deletion.get().get(10, TimeUnit.SECONDS)).isEqualTo(1);
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+
+            SendStep.Result result = stepWith(readThenDelete).run(run.getId());
+
+            assertThat(waited).as("삭제가 커밋을 기다림").isTrue();
+            assertThat(result).isEqualTo(new SendStep.Result(2, 0, 1));
+        }
+        assertThat(mail.attempts()).containsExactly("a@example.com", "c@example.com");
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of("a@example.com", DeliveryStatus.SENT, "c@example.com", DeliveryStatus.SENT));
+    }
+
+    @Test
+    void 삭제가_먼저_커밋되면_그_구독자의_발송_행은_없고_나머지는_모두_받는다() throws Exception {
+        active("a@example.com");
+        Subscriber b = active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        CountDownLatch deleted = new CountDownLatch(1);
+        try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+            Future<Boolean> deletion = other.submit(() -> tx.execute(s -> {
+                subscribers.deleteByUnsubscribeToken(b.getUnsubscribeToken());
+                deleted.countDown();
+                return awaitBlockedByThisTransaction(() -> false);
+            }));
+            assertThat(deleted.await(10, TimeUnit.SECONDS)).isTrue();
+
+            SendStep.Result result = sendStep.run(run.getId());
+
+            assertThat(deletion.get(10, TimeUnit.SECONDS))
+                    .as("대상 읽기가 삭제의 커밋을 기다림")
+                    .isTrue();
+            assertThat(result).isEqualTo(new SendStep.Result(2, 0, 0));
+        }
+        assertThat(mail.attempts()).containsExactly("a@example.com", "c@example.com");
+        assertThat(statusByEmail(run)).containsOnlyKeys("a@example.com", "c@example.com");
+    }
+
+    private int unsubscribe(Subscriber subscriber) {
+        return tx.execute(s -> subscribers.deleteByUnsubscribeToken(subscriber.getUnsubscribeToken()));
+    }
+
+    /** 다른 연결이 지금 트랜잭션의 잠금을 기다리게 될 때까지 본다. {@code giveUp}이거나 10초가 지나면 {@code false}. */
+    private boolean awaitBlockedByThisTransaction(BooleanSupplier giveUp) {
+        long until = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (System.nanoTime() - until < 0) {
+            if (Boolean.TRUE.equals(jdbc.queryForObject(
+                    "select exists (select 1 from pg_locks l where not l.granted"
+                            + " and pg_backend_pid() = any (pg_blocking_pids(l.pid)))",
+                    Boolean.class))) {
+                return true;
+            }
+            if (giveUp.getAsBoolean()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private SendStep stepWith(SubscriberRepository subscriberRepository) {
+        return new DefaultSendStep(
+                runs,
+                digests,
+                mail,
+                deliveries,
+                subscriberRepository,
+                em,
+                clock,
+                transactionManager,
+                pausers,
+                properties);
+    }
+
+    // ── BE-113: 저장하지 못한 결과 다시 쓰기 ───────────────────────────────────
+
+    /** {@code condition}을 어기는 발송 행 갱신이 DB 오류가 되게 한다. */
+    private void failDeliveryUpdatesUnless(String condition) {
+        jdbc.execute("alter table delivery add constraint test_save_fails check (" + condition + ") not valid");
+    }
+
+    private void restoreDeliveryUpdates() {
+        jdbc.execute("alter table delivery drop constraint if exists test_save_fails");
+    }
+
+    private long saveRetries() {
+        return pauser.pauses().stream()
+                .filter(DefaultSendStep.SAVE_RETRY_INTERVAL::equals)
+                .count();
+    }
+
+    @Test
+    void 보냄_기록이_2번_실패해도_메일은_3통만_나가고_끝나면_모두_SENT이며_메시지_ID가_있다() {
+        active("a@example.com");
+        active("b@example.com");
+        active("c@example.com");
+        DailyRun run = preparedRun(false);
+        failDeliveryUpdatesUnless("message_id <> 'msg-2'");
+        pauser.onPause(d -> {
+            if (saveRetries() == 2) {
+                restoreDeliveryUpdates();
+            }
+        });
+
+        SendStep.Result result = sendStep.run(run.getId());
+
+        assertThat(result).isEqualTo(new SendStep.Result(3, 0, 0));
+        assertThat(saveRetries()).isEqualTo(2);
+        assertThat(mail.attempts()).containsExactly("a@example.com", "b@example.com", "c@example.com");
+        assertThat(deliveriesOf(run)).hasSize(3).allSatisfy(d -> {
+            assertThat(d.getStatus()).isEqualTo(DeliveryStatus.SENT);
+            assertThat(d.getSentAt()).isEqualTo(NOW);
+        });
+        assertThat(deliveriesOf(run))
+                .extracting(Delivery::getMessageId)
+                .containsExactlyInAnyOrder("msg-1", "msg-2", "msg-3");
+    }
+
+    @Test
+    void 실패_기록을_저장하지_못해도_다시_써서_이유와_함께_FAILED가_되고_메일은_다시_보내지_않는다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        mail.beforeSend(to -> {
+            if (to.equals("a@example.com")) {
+                throw new IllegalStateException("깨짐");
+            }
+        });
+        failDeliveryUpdatesUnless("failure_reason is null");
+        pauser.onPause(d -> {
+            if (saveRetries() == 1) {
+                restoreDeliveryUpdates();
+            }
+        });
+
+        assertThat(sendStep.run(run.getId())).isEqualTo(new SendStep.Result(1, 1, 0));
+
+        assertThat(mail.attempts()).containsExactly("a@example.com", "b@example.com");
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of("a@example.com", DeliveryStatus.FAILED, "b@example.com", DeliveryStatus.SENT));
+        assertThat(deliveriesOf(run)).extracting(Delivery::getFailureReason).contains("IllegalStateException");
+    }
+
+    @Test
+    void 기록이_10분_동안_계속_실패하면_예외로_끝나고_그날은_중단으로_끝난다() {
+        active("a@example.com");
+        active("b@example.com");
+        DailyRun run = preparedRun(false);
+        failDeliveryUpdatesUnless("message_id <> 'msg-1'");
+
+        assertThatThrownBy(() -> sendStep.run(run.getId())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(saveRetries()).isEqualTo(60);
+        assertThat(mail.attempts()).containsExactly("a@example.com", "b@example.com");
+        assertThat(statusByEmail(run))
+                .isEqualTo(Map.of("a@example.com", DeliveryStatus.SENDING, "b@example.com", DeliveryStatus.SENT));
+
+        jdbc.update("update daily_run set status = 'SENDING' where id = ?", run.getId());
+        DailyRunTransitions transitions = new DailyRunTransitions(runs, snapshots, deliveries, em, transactionManager);
+        assertThat(transitions.finishSend(run.getId(), false, NOW)).isEqualTo(SendFinish.INTERRUPTED);
+        assertThat(runs.findById(run.getId()).orElseThrow().isSendInterrupted()).isTrue();
+    }
+
+    @Test
+    void 기록을_다시_쓰려고_기다리는_중_인터럽트되면_CancellationException이고_메일은_1통이다() {
+        active("a@example.com");
+        DailyRun run = preparedRun(false);
+        failDeliveryUpdatesUnless("message_id <> 'msg-1'");
+        pauser.interruptNextPause();
+
+        try {
+            assertThatThrownBy(() -> sendStep.run(run.getId())).isInstanceOf(CancellationException.class);
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertThat(mail.attempts()).containsExactly("a@example.com");
+        assertThat(statusByEmail(run)).isEqualTo(Map.of("a@example.com", DeliveryStatus.SENDING));
     }
 
     // ── 도우미 ─────────────────────────────────────────────────────────────

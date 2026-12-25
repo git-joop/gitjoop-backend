@@ -368,6 +368,32 @@ class AdminBatchLockTest {
         assertThat(steps.alertTypes).containsExactly(AlertType.SEND_MISSED);
     }
 
+    @Test
+    void BE_113_관리_실행이_보내는_중이면_tick이_여러_번_돌아도_SENDING을_끝내지_않는다() throws InterruptedException {
+        AdminBatchService admin = admin();
+        LocalDate past = TODAY.minusDays(3);
+        at(TODAY, "15:00");
+        row(TODAY, DailyRunStatus.SENT);
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        blockAt("send", entered, release);
+        assertThat(admin.startDailyBatch(past)).isEqualTo(BatchStartResult.STARTED);
+        assertThat(entered.await(WAIT.toSeconds(), TimeUnit.SECONDS)).isTrue();
+
+        for (int i = 0; i < 3; i++) {
+            runner.tick();
+            assertThat(status(past)).isEqualTo(DailyRunStatus.SENDING);
+        }
+        assertThat(admin.runningDates()).containsExactly(past);
+
+        release.countDown();
+        awaitIdle();
+        assertThat(status(past)).isEqualTo(DailyRunStatus.SENT);
+        assertThat(runs.findByRunDate(past).orElseThrow().isSendInterrupted()).isFalse();
+        assertThat(steps.steps()).containsOnlyOnce("send");
+        assertThat(steps.alerts).isEmpty();
+    }
+
     // ── 앱 종료 ──────────────────────────────────────────────────────
 
     @Test

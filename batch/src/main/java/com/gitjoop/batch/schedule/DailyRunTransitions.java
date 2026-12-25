@@ -1,5 +1,8 @@
 package com.gitjoop.batch.schedule;
 
+import com.gitjoop.core.delivery.DeliveryCount;
+import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.DailyRunStatus;
@@ -20,18 +23,23 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class DailyRunTransitions {
 
+    private static final Set<DeliveryStatus> FINISHED_DELIVERIES = Set.of(DeliveryStatus.SENT, DeliveryStatus.FAILED);
+
     private final DailyRunRepository runs;
     private final TrendingSnapshotRepository snapshots;
+    private final DeliveryRepository deliveries;
     private final EntityManager em;
     private final TransactionTemplate tx;
 
     public DailyRunTransitions(
             DailyRunRepository runs,
             TrendingSnapshotRepository snapshots,
+            DeliveryRepository deliveries,
             EntityManager em,
             PlatformTransactionManager transactionManager) {
         this.runs = runs;
         this.snapshots = snapshots;
+        this.deliveries = deliveries;
         this.em = em;
         this.tx = new TransactionTemplate(transactionManager);
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -131,18 +139,29 @@ public class DailyRunTransitions {
         return Boolean.TRUE.equals(reopened);
     }
 
-    public boolean finishInterrupted(long runId, Instant now) {
-        Boolean done = tx.execute(status -> {
+    public enum SendFinish {
+        NOT_SENDING,
+        COMPLETED,
+        INTERRUPTED
+    }
+
+    public SendFinish finishSend(long runId, boolean stepCompleted, Instant now) {
+        return tx.execute(status -> {
             DailyRun run = em.find(DailyRun.class, runId, LockModeType.PESSIMISTIC_WRITE);
             if (run == null || run.getStatus() != DailyRunStatus.SENDING) {
-                return false;
+                return SendFinish.NOT_SENDING;
             }
+            boolean interrupted = !stepCompleted && !allDeliveriesFinished(runId);
             run.setStatus(DailyRunStatus.SENT);
-            run.setSendInterrupted(true);
+            run.setSendInterrupted(interrupted);
             run.setSentAt(now);
             run.setUpdatedAt(now);
-            return true;
+            return interrupted ? SendFinish.INTERRUPTED : SendFinish.COMPLETED;
         });
-        return Boolean.TRUE.equals(done);
+    }
+
+    private boolean allDeliveriesFinished(long runId) {
+        List<DeliveryCount> counts = deliveries.countByRunIds(List.of(runId));
+        return !counts.isEmpty() && counts.stream().allMatch(count -> FINISHED_DELIVERIES.contains(count.status()));
     }
 }

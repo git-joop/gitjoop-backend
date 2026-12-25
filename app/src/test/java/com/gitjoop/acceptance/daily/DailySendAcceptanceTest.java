@@ -159,7 +159,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         // 두 번째 실행: 같은 날 tick 반복, 앱 재시작, 관리용 명령으로 그 날짜를 다시 돌림
         tickAt(app, LocalTime.of(8, 1));
         tickAt(app, LocalTime.of(8, 2));
-        app.recoverInterruptedSend();
+        app.finishStuckSends();
         tickAt(app, LocalTime.of(8, 3));
         app.runDay(today());
         runWholeDay(app, today());
