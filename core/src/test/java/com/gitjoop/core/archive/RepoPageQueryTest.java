@@ -26,6 +26,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.FlowStepView;
@@ -125,7 +126,7 @@ class RepoPageQueryTest {
         return runs.computeIfAbsent(date, d -> {
             DailyRun run = new DailyRun(d, status, NOW);
             em.persist(run);
-            TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+            TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
             em.persist(snapshot);
             snapshots.put(d, snapshot);
             return run;

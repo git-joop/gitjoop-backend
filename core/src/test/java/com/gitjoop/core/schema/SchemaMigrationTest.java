@@ -25,6 +25,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import com.gitjoop.core.webhook.ProcessedWebhookEvent;
@@ -123,7 +124,8 @@ class SchemaMigrationTest {
     void 모든_엔티티를_저장하고_읽는다() {
         DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.COLLECTING, NOW));
         Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
-        TrendingSnapshot snapshot = snapshots.saveAndFlush(new TrendingSnapshot(run, true, 1, NOW));
+        TrendingSnapshot snapshot =
+                snapshots.saveAndFlush(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 1, NOW));
         entries.saveAndFlush(new TrendingEntry(snapshot, repo, 1, "A linter", "Rust", 45_200, 3_412));
         RepoDetailSnapshot detail = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
         detail.setReadme("# turbo-lint");

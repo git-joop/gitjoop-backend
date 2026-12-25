@@ -18,6 +18,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
@@ -107,7 +108,7 @@ class ArchiveQueryServiceTest {
         DailyRun run = new DailyRun(nov(day), status, NOW);
         run.setPreview(preview);
         em.persist(run);
-        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
         em.persist(snapshot);
         snapshots.put(nov(day), snapshot);
         return run;
@@ -479,7 +480,7 @@ class ArchiveQueryServiceTest {
     private void publicDay(LocalDate date, EntryKind kind) {
         DailyRun run = new DailyRun(date, DailyRunStatus.SENT, NOW);
         em.persist(run);
-        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
         em.persist(snapshot);
         snapshots.put(date, snapshot);
         intro(run, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(kind, date, null, null);

@@ -35,6 +35,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
@@ -239,7 +240,7 @@ class LlmAnalyzeStepTest {
     DailyRun run(LocalDate date) {
         clock.set(date, LocalTime.of(5, 0));
         DailyRun run = runs.save(new DailyRun(date, DailyRunStatus.ANALYZING, clock.instant()));
-        snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
+        snapshots.save(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, clock.instant()));
         clock.set(date, LocalTime.of(6, 30));
         return run;
     }

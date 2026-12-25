@@ -14,6 +14,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.HomeRepoView;
@@ -112,7 +113,7 @@ class HomePreviewQueryTest {
     private DailyRun run(LocalDate date, DailyRunStatus status) {
         DailyRun run = new DailyRun(date, status, NOW);
         em.persist(run);
-        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
         em.persist(snapshot);
         snapshots.put(date, snapshot);
         return run;

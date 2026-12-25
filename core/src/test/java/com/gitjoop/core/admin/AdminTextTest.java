@@ -11,6 +11,7 @@ import com.gitjoop.core.describe.DescriptionKind;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -28,9 +29,9 @@ class AdminTextTest {
     @Test
     void 수집_실패_이유가_비어_있으면_실패만_쓴다() {
         DailyRun run = new DailyRun(LocalDate.of(2026, 12, 3), DailyRunStatus.COLLECT_FAILED, AT);
-        TrendingSnapshot blank = new TrendingSnapshot(run, false, 0, AT);
+        TrendingSnapshot blank = new TrendingSnapshot(run, TrendingPeriod.DAILY, false, 0, AT);
         blank.setFailureReason(" ");
-        TrendingSnapshot none = new TrendingSnapshot(run, false, 0, AT);
+        TrendingSnapshot none = new TrendingSnapshot(run, TrendingPeriod.DAILY, false, 0, AT);
 
         assertThat(AdminText.collectSummary(blank)).isEqualTo("실패");
         assertThat(AdminText.collectSummary(none)).isEqualTo("실패");

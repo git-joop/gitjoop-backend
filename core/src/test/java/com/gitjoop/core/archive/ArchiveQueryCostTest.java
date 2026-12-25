@@ -17,6 +17,7 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
@@ -136,7 +137,7 @@ class ArchiveQueryCostTest {
             run.setSubject("저장된 제목 " + n);
             run.setPreheader("저장된 미리보기 " + n);
             em.persist(run);
-            TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+            TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
             em.persist(snapshot);
 
             int shape = n % 6;
@@ -271,7 +272,7 @@ class ArchiveQueryCostTest {
     void digest_조립은_릴리스_본문을_읽지_않고_근거_문구의_발행일은_그대로다() {
         DailyRun run = new DailyRun(FIRST_DAY, DailyRunStatus.SENT, NOW);
         em.persist(run);
-        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 25, NOW);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
         em.persist(snapshot);
         Repo repo = repos.getFirst();
         em.persist(new TrendingEntry(snapshot, repo, 1, "desc", "Java", 100, 10));
@@ -303,7 +304,7 @@ class ArchiveQueryCostTest {
     void 근거_문구가_저장돼_있거나_릴리스_근거가_없으면_릴리스를_조회하지_않는다() {
         DailyRun run = new DailyRun(FIRST_DAY, DailyRunStatus.SENT, NOW);
         em.persist(run);
-        em.persist(new TrendingSnapshot(run, true, 25, NOW));
+        em.persist(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW));
         IntroductionBuilder.introduction(run, repos.get(0), 1, IntroVolume.FULL, NOW)
                 .reason("이유")
                 .evidenceText("저장된 근거")

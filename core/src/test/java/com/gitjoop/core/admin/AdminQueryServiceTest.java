@@ -24,6 +24,7 @@ import com.gitjoop.core.testsupport.DeliveryBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminRepoView;
@@ -123,7 +124,7 @@ class AdminQueryServiceTest {
     }
 
     private TrendingSnapshot snapshot(DailyRun run, boolean success, int count, String failureReason) {
-        TrendingSnapshot s = new TrendingSnapshot(run, success, count, NOW);
+        TrendingSnapshot s = new TrendingSnapshot(run, TrendingPeriod.DAILY, success, count, NOW);
         s.setFailureReason(failureReason);
         em.persist(s);
         return s;

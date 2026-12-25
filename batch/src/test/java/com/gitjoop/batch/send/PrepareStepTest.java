@@ -18,6 +18,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import java.time.Instant;
@@ -135,7 +136,7 @@ class PrepareStepTest {
 
     private DailyRun analyzedRun() {
         DailyRun run = runs.save(new DailyRun(TODAY, DailyRunStatus.ANALYZING, EARLIER));
-        snapshots.save(new TrendingSnapshot(run, true, 25, EARLIER));
+        snapshots.save(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, EARLIER));
         return run;
     }
 

@@ -35,10 +35,6 @@ public class TrendingSnapshot {
 
     protected TrendingSnapshot() {}
 
-    public TrendingSnapshot(DailyRun run, boolean success, int entryCount, Instant collectedAt) {
-        this(run, TrendingPeriod.DAILY, success, entryCount, collectedAt);
-    }
-
     public TrendingSnapshot(DailyRun run, TrendingPeriod period, boolean success, int entryCount, Instant collectedAt) {
         this.run = run;
         this.period = period;

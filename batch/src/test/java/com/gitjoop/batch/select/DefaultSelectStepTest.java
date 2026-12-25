@@ -542,7 +542,8 @@ class DefaultSelectStepTest {
             successDates.add(date);
         }
         DailyRun run = runs.save(newRun);
-        TrendingSnapshot snapshot = snapshots.save(new TrendingSnapshot(run, success, names.length, NOW));
+        TrendingSnapshot snapshot =
+                snapshots.save(new TrendingSnapshot(run, TrendingPeriod.DAILY, success, names.length, NOW));
         for (int i = 0; i < names.length; i++) {
             Repo repo = repoByName.computeIfAbsent(names[i], n -> repos.save(new Repo("owner", n, date, NOW)));
             entries.save(new TrendingEntry(snapshot, repo, i + 1, null, null, 100, 10));

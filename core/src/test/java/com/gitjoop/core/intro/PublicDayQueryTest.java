@@ -10,6 +10,7 @@ import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
@@ -58,7 +59,7 @@ class PublicDayQueryTest {
     private DailyRun day(int day, DailyRunStatus status) {
         DailyRun run = new DailyRun(nov(day), status, NOW);
         em.persist(run);
-        TrendingSnapshot snapshot = new TrendingSnapshot(run, true, 2, NOW);
+        TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 2, NOW);
         em.persist(snapshot);
         em.persist(new TrendingEntry(snapshot, repo, 1, "d", "Go", day * 100, 1));
         em.persist(new TrendingEntry(snapshot, other, 2, "d", "Go", 1, 1));
