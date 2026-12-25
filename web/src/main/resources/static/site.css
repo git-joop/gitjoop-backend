@@ -971,19 +971,63 @@
     line-height: 1.4;
 }
 
-.repo-latest {
+.repo-body__about {
     scroll-margin-top: var(--space-5);
 }
 
-.repo-latest__note {
+.intro-days > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 2.75rem;
+    list-style: none;
+}
+
+.intro-days > summary::-webkit-details-marker {
+    display: none;
+}
+
+.intro-days[open] > summary .icon {
+    transform: rotate(180deg);
+}
+
+.intro-days__list {
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-inner);
+    background: var(--surface);
+    list-style: none;
+}
+
+.intro-days__link {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline;
+}
+
+.intro-days__link[aria-current="true"] {
+    color: var(--text);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.repo-intro {
+    scroll-margin-top: var(--space-5);
+}
+
+.repo-intro__note {
     margin: 0 0 var(--space-2);
 }
 
-.repo-latest .intro-reason {
+.repo-intro .intro-reason {
     margin-bottom: var(--space-3);
 }
 
-.repo-latest .intro-detail {
+.repo-intro .intro-detail {
     margin-bottom: 0;
 }
 
@@ -1047,6 +1091,7 @@
 }
 
 .intro-log__row {
+    position: relative;
     display: grid;
     grid-template-columns: 3rem minmax(0, 1fr);
     align-items: start;
@@ -1084,6 +1129,17 @@
     font-variant-numeric: tabular-nums;
 }
 
+a.intro-log__date {
+    color: var(--link);
+    text-decoration: underline;
+}
+
+a.intro-log__date::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
 .intro-log__line {
     margin: 0 0 var(--space-2);
     color: var(--text);
@@ -1094,6 +1150,8 @@
 }
 
 .intro-log__day {
+    position: relative;
+    z-index: 1;
     font-weight: 700;
     text-decoration: underline;
 }
@@ -1688,7 +1746,7 @@
 }
 
 .burrow .intro-detail {
-    scroll-margin-top: var(--space-5);
+    scroll-margin-top: 5rem;
 }
 
 .burrow .intro-detail > summary {

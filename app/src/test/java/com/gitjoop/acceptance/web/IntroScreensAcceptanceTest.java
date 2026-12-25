@@ -330,15 +330,15 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         soft.assertThat(repo.select(".intro-easy p").eachText())
                 .as("쉬운 설명")
                 .containsExactly(BACK_STORY.easy1(), BACK_STORY.easy2());
-        soft.assertThat(repo.select(".repo-latest .intro-reason p:not(.muted)").eachText())
+        soft.assertThat(repo.select(".repo-intro .intro-reason p:not(.muted)").eachText())
                 .as("왜 주목받나요?")
                 .containsExactly(BACK_STORY.reason());
-        soft.assertThat(repo.select(".repo-latest details.intro-detail .detail-section p")
+        soft.assertThat(repo.select(".repo-intro details.intro-detail .detail-section p")
                         .eachText())
                 .as("자세한 분석")
                 .containsExactly(BACK_STORY.detail());
-        soft.assertThat(repo.select(".repo-latest__note").text()).as("안내").isEqualTo("12월 1일에 쓴 글이에요. 그날 소개 보기");
-        soft.assertThat(repo.select(".repo-latest__note a").eachAttr("href"))
+        soft.assertThat(repo.select(".repo-intro__note").text()).as("안내").isEqualTo("12월 1일에 쓴 글이에요. 그날 소개 보기");
+        soft.assertThat(repo.select(".repo-intro__note a").eachAttr("href"))
                 .as("안내의 그날 소개 보기")
                 .containsExactly("/archive/2026-12-01#back--again");
         soft.assertThat(repo.select("main").text()).as("다시 돌아온 날의 글은 이 화면에 없다").doesNotContain(BACK_HOOK, BACK_REASON);
@@ -411,7 +411,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         soft.assertThat(repo.select(".repo-head__name")).as("큰 제목 위 이름").isEmpty();
         soft.assertThat(repo.select("main h2").eachText()).as("맨 앞 구역").startsWith("레포 정보", "깃줍 소개 기록");
         soft.assertThat(repo.select("main").text()).as("전체 소개에만 있는 글").doesNotContain("쉽게 설명하면", "왜 주목받나요?", "자세한 분석");
-        soft.assertThat(repo.select(".intro-easy, .intro-reason, .repo-latest, details"))
+        soft.assertThat(repo.select(".intro-easy, .intro-reason, .repo-intro, details"))
                 .as("전체 소개에만 있는 요소")
                 .isEmpty();
         soft.assertThat(repo.select(".intro-log__line").eachText()).as("소개 기록").containsExactly("짧은 소개만 보낸 날");

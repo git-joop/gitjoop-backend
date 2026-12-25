@@ -66,7 +66,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.doc().select(".intro-log__day").stream().map(a -> a.attr("href")))
                 .as("깃줍 소개 기록 최신순")
                 .containsExactly("/archive/2026-11-21#sec--main", "/archive/2026-11-20#sec--main");
-        assertThat(page.doc().selectFirst(".repo-latest__note").text()).isEqualTo("11월 21일에 쓴 글이에요. 그날 소개 보기");
+        assertThat(page.doc().selectFirst(".repo-intro__note").text()).isEqualTo("11월 21일에 쓴 글이에요. 그날 소개 보기");
     }
 
     @Test

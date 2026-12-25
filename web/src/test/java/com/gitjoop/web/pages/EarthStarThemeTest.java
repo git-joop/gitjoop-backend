@@ -117,7 +117,7 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.rule(css, ".detail-body"))
                 .contains("border-top: " + divider + ";")
                 .doesNotContain("border-radius", "background", "border:");
-        assertThat(css).as("W10도 W9와 같은 자세한 분석").doesNotContain(".repo-latest .detail-body");
+        assertThat(css).as("W10도 W9와 같은 자세한 분석").doesNotContain(".repo-intro .detail-body");
         assertThat(RenderedCss.declaration(css, ".detail-flow__num", "border")).isEqualTo(thick);
 
         assertThat(RenderedCss.declaration(css, ".site-header", "border-bottom"))

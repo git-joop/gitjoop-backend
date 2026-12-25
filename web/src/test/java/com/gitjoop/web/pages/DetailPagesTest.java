@@ -124,7 +124,8 @@ class DetailPagesTest {
         assertThat(body.child(0).is("p.pre-line")).isTrue();
         assertThat(body.child(0).wholeText()).isEqualTo("줄글 자세한 분석\n둘째 줄");
         assertThat(prose.select("nav.detail-toc, section.detail-section")).isEmpty();
-        assertThat(Jsoup.parse(render("repo", "no-body")).select("details")).isEmpty();
+        assertThat(Jsoup.parse(render("repo", "no-body")).select("details.intro-detail"))
+                .isEmpty();
     }
 
     @Test
@@ -206,7 +207,7 @@ class DetailPagesTest {
     }
 
     @Test
-    void W10_가장_최근_소개도_같은_구성으로_그린다() throws Exception {
+    void W10_소개_글도_같은_구성으로_그린다() throws Exception {
         Document doc = Jsoup.parse(render("repo", "repo"));
         RepoCardView intro = new RepoPageSamples("https://gitjoop.test")
                 .repoPage("repo")

@@ -399,8 +399,8 @@ class ArchivePagesTest {
         var repo = repoPages.repoPage("repo");
         RepoCardView intro = repo.intro().card();
         Element latest = Jsoup.parse(html).getElementById(intro.anchorId());
-        assertThat(latest.attr("aria-label")).isEqualTo("가장 최근 소개");
-        assertThat(latest.selectFirst(".repo-latest__note").text())
+        assertThat(latest.attr("aria-label")).isEqualTo("소개 글");
+        assertThat(latest.selectFirst(".repo-intro__note").text())
                 .isEqualTo(repo.intro().dayNote() + " 그날 소개 보기");
         assertThat(html).contains(repo.headline());
         assertThat(latest.text())
@@ -421,12 +421,9 @@ class ArchivePagesTest {
                 .asString()
                 .startsWith("1. ");
         assertThat(html).doesNotContain("아직 자세히 소개한 적이 없어요");
-        int prev = -1;
-        for (var l : repo.log()) {
-            int at = html.indexOf("<span class=\"intro-log__date\">" + l.dateLabel() + "</span>");
-            assertThat(at).as(l.dateLabel()).isGreaterThan(prev);
-            prev = at;
-        }
+        assertThat(Jsoup.parse(html).select(".intro-log__row .intro-log__date").eachText())
+                .containsExactlyElementsOf(
+                        repo.log().stream().map(l -> l.dateLabel()).toList());
         assertThat(html).contains("짧은 소개만 보낸 날");
     }
 
