@@ -191,8 +191,8 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         assertThat(location).as("다시 분석 결과 안내").contains("notice=REANALYZED");
         Element after = detailBody(page(targetPage));
         assertThat(after.select("section.detail-section > h3").eachText())
-                .as("다시 분석 뒤: 소제목이 저장된 순서대로 있다")
-                .containsExactlyElementsOf(RICH_HEADINGS);
+                .as("다시 분석 뒤: 소제목이 저장된 순서대로 있다(새 릴리스가 없는 레포라 최근에 바뀐 점은 없음)")
+                .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, NOTES_HEADING);
         assertThat(after.text()).as("다시 분석 뒤: 화면에 이전 줄글이 없다").doesNotContain(OLD_DETAIL);
         assertThat(jdbc.queryForObject("select detail from introduction" + rowFilter, String.class, D2, repo(target)))
                 .as("DB의 이전 줄글 detail은 그대로")

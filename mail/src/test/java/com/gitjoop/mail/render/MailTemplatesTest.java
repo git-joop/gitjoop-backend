@@ -7,13 +7,13 @@ import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.CardKind;
+import com.gitjoop.core.view.DetailBlockView;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.OperatorAlertView;
-import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
@@ -275,8 +275,10 @@ class MailTemplatesTest {
             List<String> texts = new ArrayList<>();
             for (DetailSectionView section : view.sections()) {
                 texts.add(section.heading());
-                for (FlowStepView step : section.flow()) {
-                    texts.add(step.name());
+                for (DetailBlockView block : section.blocks()) {
+                    for (FlowStepView step : block.steps()) {
+                        texts.add(step.name());
+                    }
                 }
             }
             return texts;
@@ -286,11 +288,13 @@ class MailTemplatesTest {
         private static List<String> detailViewSpanTexts(DetailView view) {
             List<String> texts = new ArrayList<>();
             for (DetailSectionView section : view.sections()) {
-                for (ParagraphView paragraph : section.paragraphs()) {
-                    texts.add(withoutSpaces(spansText(paragraph.spans())));
-                }
-                for (FlowStepView step : section.flow()) {
-                    texts.add(withoutSpaces(spansText(step.description())));
+                for (DetailBlockView block : section.blocks()) {
+                    if (block.hasText()) {
+                        texts.add(withoutSpaces(spansText(block.text().spans())));
+                    }
+                    for (FlowStepView step : block.steps()) {
+                        texts.add(withoutSpaces(spansText(step.description())));
+                    }
                 }
             }
             return texts;
