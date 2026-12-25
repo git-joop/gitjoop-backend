@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -20,11 +22,13 @@ public class LocalGitHubClient implements GitHubClient {
     static final int STARS = 12_345;
     static final String NODE_ID_PREFIX = "R_local_";
     static final String RELEASE_TAG = "v1.0.0";
-    static final Instant RELEASE_PUBLISHED_AT = Instant.parse("2026-01-15T00:00:00Z");
+    static final Duration RELEASE_AGE = Duration.ofDays(7);
 
+    private final Clock clock;
     private final String readme;
 
-    public LocalGitHubClient() {
+    public LocalGitHubClient(Clock clock) {
+        this.clock = clock;
         try (InputStream in = new ClassPathResource(README_RESOURCE).getInputStream()) {
             this.readme = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -59,7 +63,7 @@ public class LocalGitHubClient implements GitHubClient {
                 RELEASE_TAG,
                 "- 첫 정식 릴리스 (local 가짜 데이터)",
                 "https://github.com/" + owner + "/" + name + "/releases/tag/" + RELEASE_TAG,
-                RELEASE_PUBLISHED_AT,
+                clock.instant().minus(RELEASE_AGE),
                 false,
                 false));
     }

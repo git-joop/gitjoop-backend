@@ -124,7 +124,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                 .contains(
                         "빈 줄 하나로 나눈 두 문단으로 써.",
                         "나누되 줄이지 마. 두 문단에 맞추려고 기능이나 예시를 빼지 마.",
-                        "- label: 웹 목차에 쓰는 짧은 이름. 명사로 끝나는 20자 이하.");
+                        "- label: 웹 목차에 쓰는 짧은 이름. 명사로 끝나고, 띄어쓰기를 포함해 25자 이하.");
         soft.assertThat(request.jsonSchema())
                 .as("출력 형식")
                 .contains(

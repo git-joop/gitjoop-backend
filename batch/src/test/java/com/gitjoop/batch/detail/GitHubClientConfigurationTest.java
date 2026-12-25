@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import java.time.Clock;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -24,6 +25,7 @@ class GitHubClientConfigurationTest {
     final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(RestClientAutoConfiguration.class))
             .withUserConfiguration(Properties.class, GitHubClientConfiguration.class, LocalGitHubClient.class)
+            .withBean(Clock.class, Clock::systemUTC)
             .withPropertyValues(TestGitjoopProperties.required());
 
     @Test
