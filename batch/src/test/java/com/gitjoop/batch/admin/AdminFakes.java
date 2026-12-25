@@ -58,6 +58,11 @@ final class AdminFakes {
             return items;
         }
 
+        @Override
+        public List<TrendingItem> fetchWeekly(LocalDate runDate) {
+            throw new TrendingFetchException("가짜 주간 네트워크 오류");
+        }
+
         void reset() {
             calls.set(0);
             fail = false;

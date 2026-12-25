@@ -28,6 +28,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import java.math.BigDecimal;
@@ -125,7 +126,7 @@ class RefusalFallbackTest {
         reanalyzer = new Reanalyzer(llm, inputs, writer, costs, properties);
         clock.set(DAY, LocalTime.of(5, 0));
         run = runs.save(new DailyRun(DAY, DailyRunStatus.ANALYZING, clock.instant()));
-        snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
+        snapshots.save(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, clock.instant()));
         clock.set(DAY, LocalTime.of(6, 30));
     }
 
@@ -179,7 +180,8 @@ class RefusalFallbackTest {
         String[] parts = fullName.split("/", -1);
         Repo repo = repos.save(new Repo(parts[0], parts[1], lastIntro, clock.instant()));
         DailyRun before = runs.save(new DailyRun(lastIntro, DailyRunStatus.SENT, clock.instant()));
-        TrendingSnapshot beforeSnapshot = snapshots.save(new TrendingSnapshot(before, true, 25, clock.instant()));
+        TrendingSnapshot beforeSnapshot =
+                snapshots.save(new TrendingSnapshot(before, TrendingPeriod.DAILY, true, 25, clock.instant()));
         entries.save(new TrendingEntry(beforeSnapshot, repo, rank, fullName + " 설명", "Go", 10_000, 100));
         RepoDetailSnapshot old = new RepoDetailSnapshot(
                 repo,

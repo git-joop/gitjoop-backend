@@ -6,6 +6,7 @@ import com.gitjoop.batch.collect.TrendingClient;
 import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.mail.send.MailSendResult;
 import com.gitjoop.mail.send.MailSender;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
@@ -27,7 +28,17 @@ class FakeExternalConfigurationTest {
         @Bean
         TrendingClient jsoupTrendingClient() {
             realCreated = true;
-            return List::<TrendingItem>of;
+            return new TrendingClient() {
+                @Override
+                public List<TrendingItem> fetchDaily() {
+                    return List.of();
+                }
+
+                @Override
+                public List<TrendingItem> fetchWeekly(LocalDate runDate) {
+                    return List.of();
+                }
+            };
         }
 
         @Bean

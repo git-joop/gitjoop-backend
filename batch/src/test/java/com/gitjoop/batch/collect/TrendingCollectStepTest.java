@@ -13,6 +13,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
@@ -48,6 +49,8 @@ import org.springframework.transaction.PlatformTransactionManager;
     PostgresContainerConfiguration.class,
     TrendingCollectStep.class,
     PreviousCollectionFinder.class,
+    TrendingListWriter.class,
+    WeeklyTrendingCollector.class,
     TrendingCollectStepTest.Config.class
 })
 class TrendingCollectStepTest {
@@ -64,6 +67,11 @@ class TrendingCollectStepTest {
         public List<TrendingItem> fetchDaily() {
             calls.incrementAndGet();
             return response.get();
+        }
+
+        @Override
+        public List<TrendingItem> fetchWeekly(LocalDate runDate) {
+            throw new TrendingFetchException("가짜 주간 네트워크 오류");
         }
     }
 
@@ -100,6 +108,12 @@ class TrendingCollectStepTest {
 
     @Autowired
     RepoRepository repos;
+
+    @Autowired
+    TrendingListWriter writer;
+
+    @Autowired
+    WeeklyTrendingCollector weekly;
 
     @Autowired
     EntityManager em;
@@ -148,7 +162,7 @@ class TrendingCollectStepTest {
 
     private void respond(String samplePath) {
         String html = TrendingSamples.read(samplePath);
-        client.response = () -> TrendingHtmlParser.parse(html);
+        client.response = () -> TrendingHtmlParser.parse(html, TrendingPeriod.DAILY);
     }
 
     private TrendingSnapshot snapshotOf(DailyRun run) {
@@ -170,7 +184,8 @@ class TrendingCollectStepTest {
         assertThat(snapshot.getEntryCount()).isEqualTo(16);
         assertThat(snapshot.getCollectedAt()).isEqualTo(NOW);
 
-        List<TrendingItem> expected = TrendingHtmlParser.parse(TrendingSamples.read(TrendingSamples.DAILY));
+        List<TrendingItem> expected =
+                TrendingHtmlParser.parse(TrendingSamples.read(TrendingSamples.DAILY), TrendingPeriod.DAILY);
         List<TrendingEntry> saved = entries.findBySnapshotOrderByRankAsc(snapshot);
         assertThat(saved).hasSize(16);
         assertThat(saved)
@@ -281,11 +296,11 @@ class TrendingCollectStepTest {
     void 실제_클라이언트도_실패하면_요청_1번으로_끝난다() {
         try (StubTrendingServer server = new StubTrendingServer(500, "")) {
             CollectStep realStep = new TrendingCollectStep(
-                    new JsoupTrendingClient(server.url()),
+                    new JsoupTrendingClient(server.url(), server.url()),
                     runs,
                     snapshots,
-                    entries,
-                    repos,
+                    writer,
+                    weekly,
                     previousCollection,
                     CLOCK,
                     transactionManager);
@@ -303,8 +318,8 @@ class TrendingCollectStepTest {
                 new LocalFakeTrendingClient(CLOCK),
                 runs,
                 snapshots,
-                entries,
-                repos,
+                writer,
+                weekly,
                 previousCollection,
                 CLOCK,
                 transactionManager);

@@ -1,11 +1,8 @@
 package com.gitjoop.batch.collect;
 
-import com.gitjoop.core.repo.Repo;
-import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
-import com.gitjoop.core.trending.TrendingEntry;
-import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import java.time.Clock;
@@ -29,8 +26,8 @@ public class TrendingCollectStep implements CollectStep {
     private final TrendingClient client;
     private final DailyRunRepository runs;
     private final TrendingSnapshotRepository snapshots;
-    private final TrendingEntryRepository entries;
-    private final RepoRepository repos;
+    private final TrendingListWriter writer;
+    private final WeeklyTrendingCollector weekly;
     private final PreviousCollectionFinder previousCollection;
     private final Clock clock;
     private final TransactionTemplate tx;
@@ -39,16 +36,16 @@ public class TrendingCollectStep implements CollectStep {
             TrendingClient client,
             DailyRunRepository runs,
             TrendingSnapshotRepository snapshots,
-            TrendingEntryRepository entries,
-            RepoRepository repos,
+            TrendingListWriter writer,
+            WeeklyTrendingCollector weekly,
             PreviousCollectionFinder previousCollection,
             Clock clock,
             PlatformTransactionManager transactionManager) {
         this.client = client;
         this.runs = runs;
         this.snapshots = snapshots;
-        this.entries = entries;
-        this.repos = repos;
+        this.writer = writer;
+        this.weekly = weekly;
         this.previousCollection = previousCollection;
         this.clock = clock;
         this.tx = new TransactionTemplate(transactionManager);
@@ -57,7 +54,12 @@ public class TrendingCollectStep implements CollectStep {
     @Override
     public Result run(long runId) {
         DailyRun run = runs.findById(runId).orElseThrow(() -> new IllegalArgumentException("daily_run이 없음: " + runId));
+        Result result = collectDaily(run);
+        weekly.collect(run);
+        return result;
+    }
 
+    private Result collectDaily(DailyRun run) {
         Optional<TrendingSnapshot> existing = snapshots.findByRun(run);
         if (existing.isPresent()) {
             log.info(
@@ -82,7 +84,7 @@ public class TrendingCollectStep implements CollectStep {
             failure = "네트워크 오류: " + e.getMessage();
         }
 
-        Result result = save(runId, items, failure);
+        Result result = save(Objects.requireNonNull(run.getId()), items, failure);
         if (result == Result.SUCCESS) {
             log.info("수집 성공: {} 레포 {}개", run.getRunDate(), items.size());
         } else {
@@ -95,37 +97,16 @@ public class TrendingCollectStep implements CollectStep {
         return tx.execute(status -> {
             DailyRun run = runs.findById(runId).orElseThrow();
             Instant now = clock.instant();
-            TrendingSnapshot snapshot = new TrendingSnapshot(run, failure == null, items.size(), now);
             if (failure != null) {
-                snapshot.setFailureReason(failure);
-                snapshots.save(snapshot);
+                writer.saveFailure(run, TrendingPeriod.DAILY, items.size(), failure, now);
                 return Result.FAILED;
             }
-            snapshots.save(snapshot);
-            for (TrendingItem item : items) {
-                Repo repo = findOrCreate(Objects.requireNonNull(item.fullName()), run, now);
-                entries.save(new TrendingEntry(
-                        snapshot,
-                        repo,
-                        item.rank(),
-                        item.description(),
-                        item.language(),
-                        Objects.requireNonNull(item.totalStars()),
-                        Objects.requireNonNull(item.todayStars())));
-            }
+            writer.saveSuccess(run, TrendingPeriod.DAILY, items, now);
             previousCollection.findBefore(run.getRunDate()).ifPresent(previous -> {
                 run.setPreviousSuccessRunDate(previous.getRun().getRunDate());
                 run.setUpdatedAt(now);
             });
             return Result.SUCCESS;
-        });
-    }
-
-    private Repo findOrCreate(String fullName, DailyRun run, Instant now) {
-        return repos.findByFullName(fullName).orElseGet(() -> {
-            int slash = fullName.indexOf('/');
-            return repos.save(
-                    new Repo(fullName.substring(0, slash), fullName.substring(slash + 1), run.getRunDate(), now));
         });
     }
 }

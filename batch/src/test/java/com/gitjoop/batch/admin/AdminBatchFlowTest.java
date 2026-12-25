@@ -83,7 +83,7 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         trending.fail = true;
         assertThat(admin.startDailyBatch(PAST)).isEqualTo(BatchStartResult.STARTED);
         assertThat(status(PAST)).isEqualTo(DailyRunStatus.COLLECT_FAILED);
-        assertThat(count("select count(*) from trending_snapshot where success = false"))
+        assertThat(count("select count(*) from trending_snapshot where period = 'DAILY' and success = false"))
                 .isEqualTo(1);
         assertThat(alerts.types).containsExactly(AlertType.COLLECT_FAILED);
 
@@ -97,9 +97,9 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
 
         assertThat(status(PAST)).isEqualTo(DailyRunStatus.SENT);
         assertThat(trending.calls).hasValue(3);
-        assertThat(count("select count(*) from trending_snapshot where success = false"))
+        assertThat(count("select count(*) from trending_snapshot where period = 'DAILY' and success = false"))
                 .isZero();
-        assertThat(count("select count(*) from trending_snapshot where success = true"))
+        assertThat(count("select count(*) from trending_snapshot where period = 'DAILY' and success = true"))
                 .isEqualTo(1);
         assertThat(mail.recipients()).containsExactly(OPERATOR);
     }

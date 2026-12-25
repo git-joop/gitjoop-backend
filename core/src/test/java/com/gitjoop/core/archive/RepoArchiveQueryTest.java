@@ -21,6 +21,7 @@ import com.gitjoop.core.testsupport.DatabaseCleaner;
 import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HighlightSpan;
@@ -98,7 +99,7 @@ class RepoArchiveQueryTest {
         return runs.computeIfAbsent(date, d -> {
             DailyRun run = new DailyRun(d, status, NOW);
             em.persist(run);
-            em.persist(new TrendingSnapshot(run, true, 25, NOW));
+            em.persist(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW));
             return run;
         });
     }

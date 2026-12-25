@@ -168,7 +168,7 @@ class DailyBatchRunnerTest {
 
     @Test
     void 과거_성공_스냅샷이_없는_첫_성공_수집한_날도_SENT까지_가고_BASELINE은_없다() {
-        assertThat(jdbc.queryForObject("select count(*) from trending_snapshot", Integer.class))
+        assertThat(jdbc.queryForObject("select count(*) from trending_snapshot where period = 'DAILY'", Integer.class))
                 .isZero();
         assertThat(Arrays.stream(DailyRunStatus.values()).map(Enum::name)).doesNotContain("BASELINE");
 

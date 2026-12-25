@@ -37,7 +37,8 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(day.collect()).isEqualTo(CollectStep.Result.SUCCESS);
         assertThat(trending.calls()).isEqualTo(1);
         Map<String, Object> snapshot = jdbc.queryForMap(
-                "select success, entry_count, failure_reason from trending_snapshot where run_id = ?", day.runId());
+                "select success, entry_count, failure_reason from trending_snapshot where run_id = ? and period = 'DAILY'",
+                day.runId());
         assertThat(snapshot).containsEntry("success", true).containsEntry("entry_count", items.size());
         assertThat(snapshot.get("failure_reason")).isNull();
 
@@ -46,7 +47,7 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
                 from trending_entry e
                 join trending_snapshot s on s.id = e.snapshot_id
                 join repository r on r.id = e.repo_id
-                where s.run_id = ?
+                where s.run_id = ? and s.period = 'DAILY'
                 order by e.rank
                 """, day.runId());
         assertThat(saved).hasSize(TrendingFixtures.NORMAL_SIZE); // 11위 아래도 모두 저장 (전체 목록)
@@ -84,7 +85,7 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(jdbc.queryForMap("""
                 select e.description, e.language, e.total_stars, e.today_stars from trending_entry e
                 join trending_snapshot s on s.id = e.snapshot_id join repository r on r.id = e.repo_id
-                where s.run_id = ? and r.full_name = 'owner1/repo1'
+                where s.run_id = ? and s.period = 'DAILY' and r.full_name = 'owner1/repo1'
                 """, day.runId()))
                 .containsEntry("description", "바뀐 설명")
                 .containsEntry("language", null)
@@ -157,7 +158,7 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
 
         assertThat(collectStep.run(failed.runId())).isEqualTo(CollectStep.Result.FAILED);
         assertThat(trending.calls()).isEqualTo(1);
-        assertThat(count("trending_snapshot")).isEqualTo(1);
+        assertThat(count("trending_snapshot where period = 'DAILY'")).isEqualTo(1);
     }
 
     // ── F-015: 실패한 목록은 비교 기준이 아님 ──────────────────────
@@ -204,14 +205,15 @@ class TrendingCollectAcceptanceTest extends CollectSelectAcceptanceTest {
     private void assertFailed(Day day) {
         assertThat(day.collect()).isEqualTo(CollectStep.Result.FAILED);
         assertThat(trending.calls()).as("재시도 없음 (F-016)").isEqualTo(1);
-        Map<String, Object> snapshot =
-                jdbc.queryForMap("select success, failure_reason from trending_snapshot where run_id = ?", day.runId());
+        Map<String, Object> snapshot = jdbc.queryForMap(
+                "select success, failure_reason from trending_snapshot where run_id = ? and period = 'DAILY'",
+                day.runId());
         assertThat(snapshot.get("success")).isEqualTo(false);
         assertThat((String) snapshot.get("failure_reason")).isNotBlank();
         assertThat(entryCount(day.runId())).isZero();
         assertThat(jdbc.queryForObject("""
                 select count(*) from trending_entry e join trending_snapshot s on s.id = e.snapshot_id
-                where s.run_id = ?""", Integer.class, day.runId())).isZero();
+                where s.run_id = ? and s.period = 'DAILY'""", Integer.class, day.runId())).isZero();
         assertThat(jdbc.queryForObject(
                         "select count(*) from introduction where run_id = ?", Integer.class, day.runId()))
                 .isZero();

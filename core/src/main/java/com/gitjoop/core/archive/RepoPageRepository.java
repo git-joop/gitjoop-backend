@@ -15,6 +15,7 @@ public interface RepoPageRepository extends Repository<Repo, Long> {
             value = "select e.total_stars as \"totalStars\", r.run_date as \"runDate\", e.language as \"language\""
                     + " from trending_entry e join trending_snapshot s on s.id = e.snapshot_id"
                     + " join daily_run r on r.id = s.run_id where e.repo_id = :repoId and r.status = 'SENT'"
+                    + " and s.period = 'DAILY'"
                     + " order by r.run_date desc, e.id desc limit 1",
             nativeQuery = true)
     Optional<LastEntry> findLastPublicEntry(@Param("repoId") long repoId);
@@ -26,7 +27,7 @@ public interface RepoPageRepository extends Repository<Repo, Long> {
                     + " last_entry as (select distinct on (e.repo_id) e.repo_id, e.language"
                     + " from trending_entry e join trending_snapshot s on s.id = e.snapshot_id"
                     + " join daily_run r on r.id = s.run_id where r.status = 'SENT'"
-                    + " order by e.repo_id, r.run_date desc, e.id desc),"
+                    + " and s.period = 'DAILY' order by e.repo_id, r.run_date desc, e.id desc),"
                     + " candidate as (select p.id, p.owner, p.name, p.full_name, u.last_date, d.category,"
                     + " coalesce(p.language, le.language) as language,"
                     + " (select count(*) from jsonb_array_elements_text("

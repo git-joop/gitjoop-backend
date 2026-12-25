@@ -32,6 +32,7 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import java.math.BigDecimal;
@@ -125,7 +126,7 @@ class ReanalyzerTest {
         reanalyzer = new Reanalyzer(llm, inputs, writer, costs, properties);
         clock.set(DAY, LocalTime.of(5, 0));
         run = runs.save(new DailyRun(DAY, DailyRunStatus.ANALYZING, clock.instant()));
-        snapshots.save(new TrendingSnapshot(run, true, 25, clock.instant()));
+        snapshots.save(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, clock.instant()));
         clock.set(DAY, LocalTime.of(6, 30));
     }
 

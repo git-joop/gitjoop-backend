@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.RecordingMailSender.SentMail;
 import com.gitjoop.acceptance.support.TrendingFixtures;
+import com.gitjoop.batch.collect.TrendingItem;
 import com.gitjoop.batch.schedule.DailyBatchRunner;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -39,11 +40,12 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         assertThat(trending.calls()).isEqualTo(1);
         Map<String, Object> snapshot = jdbc.queryForMap("""
                 select s.success, s.entry_count from trending_snapshot s
-                join daily_run d on d.id = s.run_id where d.run_date = ?""", today());
+                join daily_run d on d.id = s.run_id where d.run_date = ? and s.period = 'DAILY'""", today());
         assertThat(snapshot).containsEntry("success", true).containsEntry("entry_count", TrendingFixtures.NORMAL_SIZE);
         List<Map<String, Object>> entries = jdbc.queryForList("""
                 select e.rank, r.full_name, e.description, e.language, e.total_stars, e.today_stars
-                from trending_entry e join repository r on r.id = e.repo_id order by e.rank""");
+                from trending_entry e join repository r on r.id = e.repo_id
+                join trending_snapshot s on s.id = e.snapshot_id where s.period = 'DAILY' order by e.rank""");
         assertThat(entries).hasSize(TrendingFixtures.NORMAL_SIZE);
         var first = TrendingFixtures.item(1);
         assertThat(entries.getFirst())
@@ -59,6 +61,52 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         tickAt(LocalTime.of(5, 1));
         tickAt(LocalTime.of(6, 0));
         assertThat(trending.calls()).isEqualTo(1);
+    }
+
+    // ── F-053 ────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("F-053: 05:00 수집이 끝나면 daily와 주간 목록이 성공 행 1개씩 저장되고, 주간 항목의 스타는 이번 주 받은 스타다")
+    void savesWeeklyListAfterDaily() {
+        givenNormalDay();
+        trending.respondWeeklyWith(List.of(
+                TrendingFixtures.item(1, "weekly/a"),
+                TrendingFixtures.item(2, "weekly/b"),
+                TrendingFixtures.item(3, "weekly/c"),
+                TrendingFixtures.item(4, "weekly/d"),
+                TrendingFixtures.item(5, "weekly/e"),
+                TrendingFixtures.item(6, "weekly/f"),
+                TrendingFixtures.item(7, "weekly/g"),
+                TrendingFixtures.item(8, "weekly/h"),
+                TrendingFixtures.item(9, "weekly/i"),
+                new TrendingItem(10, "weekly/j", "설명", "Go", 50_000, 7_777)));
+
+        tickAt(FIVE);
+
+        assertThat(jdbc.queryForList(
+                        "select period from trending_snapshot where success order by period", String.class))
+                .containsExactly("DAILY", "WEEKLY");
+        assertThat(jdbc.queryForObject("""
+                select e.today_stars from trending_entry e join trending_snapshot s on s.id = e.snapshot_id
+                where s.period = 'WEEKLY' and e.rank = 10""", Integer.class)).isEqualTo(7_777);
+        assertThat(trending.weeklyCalls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("F-053: 주간 목록 수집이 실패해도 그날 발송까지 가고 운영자 알림이 없으며 실패 이유가 남는다")
+    void weeklyFailureDoesNotAffectTheDay() {
+        givenNormalDay();
+        data.activeSubscriber("alice@example.com");
+
+        runWholeDay(runner(false), today());
+
+        assertThat(status(today())).isEqualTo("SENT");
+        assertThat(dailyMailsTo("alice@example.com")).hasSize(1);
+        assertThat(operatorAlerts.sent()).isEmpty();
+        assertThat(jdbc.queryForObject(
+                        "select failure_reason from trending_snapshot where period = 'WEEKLY' and not success",
+                        String.class))
+                .contains("네트워크 오류");
     }
 
     // ── F-006 ────────────────────────────────────────────────
@@ -201,7 +249,8 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
     void firstSuccessfulDaySendsMail() {
         givenNormalDay();
         data.activeSubscriber("alice@example.com");
-        assertThat(count("select count(*) from trending_snapshot")).isZero();
+        assertThat(count("select count(*) from trending_snapshot where period = 'DAILY'"))
+                .isZero();
 
         runWholeDay(runner(false), today());
 

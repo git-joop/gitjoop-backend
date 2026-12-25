@@ -119,7 +119,8 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
                 (select count(i) from Introduction i where i.run = r),
                 (select count(i) from Introduction i where i.run = r and i.entryKind in :kinds),
                 f.finalVolume, f.volume, f.hook, fr.owner, fr.name,
-                (select e.repo.fullName from TrendingEntry e where e.snapshot.run = r and e.rank = 1))
+                (select e.repo.fullName from TrendingEntry e where e.snapshot.run = r and e.rank = 1
+                    and e.snapshot.period = com.gitjoop.core.trending.TrendingPeriod.DAILY))
             from DailyRun r
                 left join Introduction f on f.run = r and f.id =
                     (select min(i1.id) from Introduction i1 where i1.run = r and i1.entryKind in :kinds

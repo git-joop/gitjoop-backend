@@ -17,6 +17,7 @@ import com.gitjoop.core.testsupport.IntroductionBuilder;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingEntryRepository;
+import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.trending.TrendingSnapshotRepository;
 import jakarta.persistence.EntityManager;
@@ -89,8 +90,8 @@ public class TestData {
     public SnapshotRef successfulSnapshot(LocalDate date, DailyRunStatus status, List<TrendingItem> items) {
         return tx.execute(s -> {
             DailyRun run = runs.save(new DailyRun(date, status, clock.instant()));
-            TrendingSnapshot snapshot =
-                    snapshots.save(new TrendingSnapshot(run, true, items.size(), collectedAt(date)));
+            TrendingSnapshot snapshot = snapshots.save(
+                    new TrendingSnapshot(run, TrendingPeriod.DAILY, true, items.size(), collectedAt(date)));
             for (TrendingItem item : items) {
                 Repo repo = findOrCreateRepo(item.fullName(), date);
                 entries.save(new TrendingEntry(
@@ -110,7 +111,7 @@ public class TestData {
     public SnapshotRef failedSnapshot(LocalDate date, String failureReason) {
         return tx.execute(s -> {
             DailyRun run = runs.save(new DailyRun(date, DailyRunStatus.COLLECT_FAILED, clock.instant()));
-            TrendingSnapshot snapshot = new TrendingSnapshot(run, false, 0, collectedAt(date));
+            TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, false, 0, collectedAt(date));
             snapshot.setFailureReason(failureReason);
             snapshots.save(snapshot);
             return new SnapshotRef(run.getId(), snapshot.getId(), date);

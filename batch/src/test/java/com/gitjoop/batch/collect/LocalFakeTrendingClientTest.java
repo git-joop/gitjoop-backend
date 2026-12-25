@@ -104,4 +104,19 @@ class LocalFakeTrendingClientTest {
         assertThat(new LocalFakeTrendingClient(CLOCK).fetchDaily())
                 .isEqualTo(new LocalFakeTrendingClient(CLOCK).fetchDaily(LocalDate.parse("2026-11-29")));
     }
+
+    @Test
+    void 주간_샘플은_수집_성공_조건을_만족하고_daily와_순서가_다르다() {
+        LocalFakeTrendingClient fake = new LocalFakeTrendingClient(CLOCK);
+        List<TrendingItem> weekly = fake.fetchWeekly(LocalDate.parse("2026-11-29"));
+
+        assertThat(TrendingValidator.failureReason(weekly)).isEmpty();
+        assertThat(weekly.getFirst().fullName())
+                .isNotEqualTo(fake.fetchDaily(LocalDate.parse("2026-11-29"))
+                        .getFirst()
+                        .fullName())
+                .isNotEqualTo(fake.fetchDaily(LocalDate.parse("2026-11-30"))
+                        .getFirst()
+                        .fullName());
+    }
 }
