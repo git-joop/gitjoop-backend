@@ -11,12 +11,13 @@ record AnalysisJob(
         String fullName,
         LlmRequest request,
         Set<String> allowedEvidenceIds,
+        boolean hasChanges,
         IntroVolume format,
         @Nullable String label,
         @Nullable String oneLiner) {
 
-    AnalysisJob(long introId, String fullName, LlmRequest request, Set<String> allowedEvidenceIds) {
-        this(introId, fullName, request, allowedEvidenceIds, IntroVolume.FULL, null, null);
+    AnalysisJob(long introId, String fullName, LlmRequest request, Set<String> allowedEvidenceIds, boolean hasChanges) {
+        this(introId, fullName, request, allowedEvidenceIds, hasChanges, IntroVolume.FULL, null, null);
     }
 
     boolean returning() {

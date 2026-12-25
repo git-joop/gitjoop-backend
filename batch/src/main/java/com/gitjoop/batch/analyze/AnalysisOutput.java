@@ -119,11 +119,11 @@ public record AnalysisOutput(
         return within(evidenceIds, allowed);
     }
 
-    public DetailDoc detailWithin(Set<String> allowedEvidenceIds) {
+    public DetailDoc detailWithin(boolean hasChanges) {
         List<DetailDoc.Section> sections = new ArrayList<>();
         sections.add(detail.overview());
         sections.addAll(detail.sections());
-        if (!allowedEvidenceIds.isEmpty() && detail.recentChanges() != null) {
+        if (hasChanges && detail.recentChanges() != null) {
             sections.add(detail.recentChanges());
         }
         if (detail.notes() != null) {

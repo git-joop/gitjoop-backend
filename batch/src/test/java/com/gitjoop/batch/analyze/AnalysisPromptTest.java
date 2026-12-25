@@ -294,7 +294,7 @@ class AnalysisPromptTest {
     }
 
     @Test
-    void 허용_근거_ID가_없으면_사용자_메시지_끝에_최근에_바뀐_점을_쓰지_않는다고_적는다() {
+    void 변화가_없으면_사용자_메시지_끝에_최근에_바뀐_점을_쓰지_않는다고_적는다() {
         String user =
                 prompt.request(input("# README", true, null, null, List.of())).userPrompt();
 
@@ -317,5 +317,54 @@ class AnalysisPromptTest {
         assertThat(prompt.request(input("# README", true, "+바뀜", null, List.of()))
                         .userPrompt())
                 .endsWith(expected);
+    }
+
+    // ── 릴리스 나이와 14일 기준 (BE-108, F-051) ────────────
+
+    /** run_date 2026-11-25 기준 KST 달력 일수. 자정 앞뒤 시각으로 두어 UTC로 세면 어긋난다. */
+    static AnalysisInput.ReleaseNote published(String tag, String instant) {
+        return new AnalysisInput.ReleaseNote(tag, null, Instant.parse(instant), tag + " 노트");
+    }
+
+    static final AnalysisInput.ReleaseNote DAYS_14 = published("v2", "2026-11-10T15:00:00Z");
+    static final AnalysisInput.ReleaseNote DAYS_15 = published("v1", "2026-11-10T14:59:59Z");
+
+    @Test
+    void 릴리스_머리줄에_며칠_전인지_적고_14일_이내만_근거로_허용한다() {
+        AnalysisInput in = input("# README", false, null, null, List.of(DAYS_15, DAYS_14));
+
+        assertThat(prompt.request(in).userPrompt())
+                .contains(
+                        "### v2 (2026-11-11, 오늘 기준 14일 전)\n",
+                        "### v1 (2026-11-10, 오늘 기준 15일 전)\n",
+                        "## 근거 ID로 쓸 수 있는 값\n- release:v2\n"
+                                + "- 14일보다 오래된 릴리스(v1)는 reason의 근거가 아니야."
+                                + " 쓰려면 detail.recentChanges에 언제 나왔는지와 함께 써.\n\n## 자세한");
+        assertThat(AnalysisPrompt.allowedEvidenceIds(in)).containsExactly("release:v2");
+    }
+
+    @Test
+    void 오래된_릴리스만_있으면_근거는_없지만_최근에_바뀐_점은_쓸_수_있다() {
+        AnalysisInput in =
+                input("# README", false, null, null, List.of(published("v0", "2026-10-01T00:00:00Z"), DAYS_15));
+
+        assertThat(AnalysisPrompt.allowedEvidenceIds(in)).isEmpty();
+        assertThat(AnalysisPrompt.hasChanges(in)).isTrue();
+        assertThat(prompt.request(in).userPrompt())
+                .contains("(없음 — 근거가 없으므로 reason은 null, evidenceIds는 빈 배열)\n- 14일보다 오래된 릴리스(v1, v0)는 reason")
+                .endsWith("- 쓸 수 있음 (입력에 새 릴리스나 README·CHANGELOG 변화가 있음)\n");
+    }
+
+    @Test
+    void 변화_여부는_릴리스나_직전_수집과_비교한_README_CHANGELOG_변화로_정한다() {
+        assertThat(AnalysisPrompt.hasChanges(input("r", true, null, " ", List.of())))
+                .isFalse();
+        assertThat(AnalysisPrompt.hasChanges(input("r", false, "+a", "+b", List.of())))
+                .isFalse();
+        assertThat(AnalysisPrompt.hasChanges(input("r", true, "+a", null, List.of())))
+                .isTrue();
+        assertThat(AnalysisPrompt.hasChanges(input("r", true, null, "+b", List.of())))
+                .isTrue();
+        assertThat(prompt.request(withReleases(List.of(DAYS_14))).userPrompt()).doesNotContain("14일보다 오래된");
     }
 }

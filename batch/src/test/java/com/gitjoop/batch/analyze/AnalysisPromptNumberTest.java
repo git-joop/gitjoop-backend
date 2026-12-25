@@ -53,10 +53,11 @@ class AnalysisPromptNumberTest {
     }
 
     @Test
-    void 새_소개와_돌아온_소개_시스템_프롬프트는_구분자_규칙_숫자_규칙_쓰지_않는_것_순서로_끝난다() {
+    void 새_소개와_돌아온_소개_시스템_프롬프트는_구분자_규칙_숫자_규칙_쓰지_않는_것_뒤에_공통_규칙_조각으로_끝난다() {
         String tail = "레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE + "\n"
-                + PromptParts.CONTENT_RULE;
-        assertThat(AnalysisPrompt.SYSTEM_PROMPT).endsWith(tail);
+                + PromptParts.CONTENT_RULE + "\n" + PromptParts.READER_RULE + "\n" + PromptParts.SOURCE_RULE + "\n"
+                + PromptParts.LIST_RULE;
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT).endsWith(tail + "\n" + PromptParts.KIND_RULE);
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT).endsWith(tail);
         assertThat(AnalysisPrompt.SYSTEM_PROMPT.split("## 숫자 표기", -1)).hasSize(2);
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT.split("## 숫자 표기", -1)).hasSize(2);
@@ -69,8 +70,8 @@ class AnalysisPromptNumberTest {
                         + " 예: \"마인크래프트를 Rust로 처음부터 다시 만들었어요\", \"말로 설명하면 편집할 수 있는 영상으로 만들어 줘요\"\n")
                 .doesNotContain("v3.0 하나로");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
-                .contains(
-                        "  - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)을 써." + " 예: \"3.0 버전에서 플러그인이 붙었어요\"\n")
+                .contains("  - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)을 써."
+                        + " 예: \"3.0 버전에서 플러그인이 붙었어요\", \"작은 수정은 계획 없이 바로 고치게 됐어요\"\n")
                 .doesNotContain("v3.0을 내고");
     }
 

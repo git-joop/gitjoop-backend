@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.DetailDocJson;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,8 +12,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 /** BE-043 자세한 분석 응답 읽기·정리 (02-architecture.md §6.6 ③). */
 class AnalysisOutputTest {
 
-    static final Set<String> CHANGED = Set.of("readme");
-    static final Set<String> UNCHANGED = Set.of();
+    static final boolean CHANGED = true;
+    static final boolean UNCHANGED = false;
 
     static String response(String detail) {
         return """
@@ -28,10 +27,10 @@ class AnalysisOutputTest {
 
     static final String OVERVIEW = "{\"paragraphs\":[\"소개\"],\"flow\":null}";
 
-    static DetailDoc doc(String detail, Set<String> allowed) {
+    static DetailDoc doc(String detail, boolean hasChanges) {
         AnalysisOutput.Read read = AnalysisOutput.read(response(detail));
         assertThat(read.failure()).isNull();
-        return read.output().detailWithin(allowed);
+        return read.output().detailWithin(hasChanges);
     }
 
     static List<String> titles(DetailDoc doc) {
@@ -55,7 +54,7 @@ class AnalysisOutputTest {
     }
 
     @Test
-    void 허용_근거_ID가_없으면_최근에_바뀐_점을_빼고_나머지는_같다() {
+    void 변화가_없으면_최근에_바뀐_점을_빼고_나머지는_같다() {
         String d = detail(
                 OVERVIEW,
                 "[{\"title\":\"어떻게 쓰나요\",\"paragraphs\":[\"가\"],\"flow\":null}]",

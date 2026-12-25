@@ -456,6 +456,21 @@ class ReturnAnalyzeStepTest {
         assertThat(saved.getCostUsd()).isPositive();
     }
 
+    /** BE-108: 다시 돌아온 소개는 제목만 길이를 보고, 다시 분석도 같다. */
+    @Test
+    void 제목이_40자를_넘어도_그대로_저장하고_정기_분석과_다시_분석_모두_경고_한_줄을_남긴다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
+        String hook = "가".repeat(45);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON.replace("v3.0을 내고 탑10에 돌아왔어요", hook));
+        String warning = "AI 글 길이 초과 (octo/cat): hook 45자 > 40자";
+
+        assertThat(LlmAnalyzeStepTest.lengthWarnings(this::runF)).containsExactly(warning);
+        assertThat(reload(returned).getHook()).isEqualTo(hook);
+        assertThat(LlmAnalyzeStepTest.lengthWarnings(() -> reanalyzer.reanalyze(returned.getId())))
+                .containsExactly(warning);
+        assertThat(reload(returned).getHook()).isEqualTo(hook);
+    }
+
     @Test
     void 근거가_모두_걸러지면_reason은_null이다() {
         Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
