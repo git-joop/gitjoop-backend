@@ -106,6 +106,7 @@ final class RepoDocSelector {
             "roadmap",
             "todo",
             "development");
+    private static final String SKIPPED_ROOT_NAME = "security-context";
     private static final Pattern YEAR_MONTH = Pattern.compile("(?<!\\d)(?:19|20)\\d{2}-(?:0[1-9]|1[0-2])(?!\\d)");
 
     private static final Set<String> SECURITY_WORDS = Set.of(
@@ -235,7 +236,8 @@ final class RepoDocSelector {
             return null;
         }
         String name = folderPage ? hyphenated(folders.getLast()) : ownName;
-        if (isSkippedName(fileName) || isSkippedName(name)) {
+        boolean skippedAtRoot = folders.isEmpty() && fileName.equals(SKIPPED_ROOT_NAME);
+        if (skippedAtRoot || isSkippedName(fileName) || isSkippedName(name)) {
             return null;
         }
         String topic = withoutNumber(name);
