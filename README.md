@@ -109,7 +109,7 @@ deploy/deploy.sh prod   # 운영: main 브랜치, 커밋하지 않은 변경 없
 - 이미지를 만들고 `docker compose up -d`로 바꿔 띄웁니다. 옛 앱은 SIGTERM을 받고 최대 40초(`stop_grace_period`) 안에 멈춥니다.
 - `prod`는 하루 배치가 도는 05:00~08:10(KST, 양 끝 포함)에는 멈춥니다. 발송 도중 멈추면 남은 구독자가 그날 메일을 못 받기 때문입니다. 조건이 맞지 않으면 이유를 찍고 0이 아닌 값으로 끝납니다.
 - `DEPLOY_NOW_KST=HH:MM`으로 시각 검사의 지금 시각을 바꿀 수 있고, `DEPLOY_DRY_RUN=1`이면 검사만 하고 빌드·배포는 하지 않습니다.
-- `deploy/test.sh`는 배포 스크립트의 검사, 예제 `.env`로 만든 compose 설정 값(포트·메모리·이름), 깃 제외를 확인합니다(Docker Compose 필요, 이미지는 만들지 않음).
+- `deploy/test.sh`는 배포 스크립트의 검사, 예제 `.env`로 만든 compose 설정 값(포트·메모리·이름·DB 로그 설정), 깃 제외를 확인합니다(Docker Compose 필요, 이미지는 만들지 않음).
 
 ### 로그 보기
 
@@ -119,6 +119,8 @@ docker compose -f deploy/compose.prod.yaml ps
 ```
 
 로그는 `json-file`로 컨테이너마다 `10m` × 5개까지 남습니다.
+
+DB 로그에는 오류 문장(`ERROR:` 줄)만 남고 `DETAIL`과 실패한 SQL은 남지 않습니다. 이메일 주소가 로그에 남지 않게 하는 설정입니다(두 compose 파일의 `db` `command`).
 
 ### 개발 메일 파일
 

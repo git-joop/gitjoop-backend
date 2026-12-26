@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # deploy/ 파일 확인 (BE-036 수용 기준). 레포 루트에서 deploy/test.sh 로 돌린다.
 #   1) deploy.sh prod 검사: main 아님·커밋하지 않은 변경·05:00~08:10이면 멈추고, 08:11이면 통과
-#   2) 예제 .env를 복사한 상태에서 두 compose 파일의 config 성공, 포트·메모리·이름 값,
+#   2) 예제 .env를 복사한 상태에서 두 compose 파일의 config 성공, 포트·메모리·이름·DB 로그 설정 값,
 #      작은따옴표로 감싼 보내는 주소가 그대로 넘어가는지 (docker compose 필요)
 #   3) deploy/prod.env·dev.env가 깃 제외인지
 # 이미지 빌드와 개발 스택 띄우기는 오래 걸려 여기서 하지 않는다(README "운영·개발 컨테이너"의 확인 방법).
@@ -104,6 +104,7 @@ expected = {
     "dev": (dev, "gitjoop-dev", "gitjoop-dev-db", {"8081": 8080, "9091": 9090},
             {"app": (1024 * MiB, 500), "db": (512 * MiB, 500)}),
 }
+db_command = ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
 for env, (c, project, volume, ports, memory) in expected.items():
     check(c["name"] == project, f"{env}: 프로젝트 이름 {c['name']}")
     vols = [v.get("name") for v in c.get("volumes", {}).values()]
@@ -131,6 +132,8 @@ for env, (c, project, volume, ports, memory) in expected.items():
     check(env_vars.get("GITJOOP_ADMIN_ADDRESS") == "0.0.0.0", f"{env}: GITJOOP_ADMIN_ADDRESS")
     check(app.get("stop_grace_period") == "40s", f"{env}: stop_grace_period {app.get('stop_grace_period')}")
     check(c["services"]["db"]["image"] == "postgres:18", f"{env}: db 이미지")
+    # design/02-architecture.md §4.3 "DB 로그": 오류의 DETAIL과 실패한 SQL(이메일 주소가 들 수 있음)을 남기지 않는다
+    check(c["services"]["db"].get("command") == db_command, f"{env}: db command {c['services']['db'].get('command')}")
 
 check(prod["services"]["app"]["environment"].get("SPRING_PROFILES_ACTIVE") is None, "prod: 프로필이 켜져 있음")
 check(dev["services"]["app"]["environment"].get("SPRING_PROFILES_ACTIVE") == "dev", "dev: SPRING_PROFILES_ACTIVE")
@@ -146,7 +149,7 @@ print("\n".join(errors))
 sys.exit(1 if errors else 0)
 PY
 )"; then
-    pass "모든 ports가 127.0.0.1:, 포트·메모리·oom_score_adj·이름·볼륨이 §11.2·§11.3과 같음, db에 ports 없음, 외부 연동 확인은 운영만 true"
+    pass "모든 ports가 127.0.0.1:, 포트·메모리·oom_score_adj·이름·볼륨이 §11.2·§11.3과 같음, db에 ports 없음, db command가 §4.3과 같음, 외부 연동 확인은 운영만 true"
   else
     bad "compose 값: $out"
   fi
