@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -228,33 +229,131 @@ class ListPagesTest {
     }
 
     @Test
-    void W11의_항목_8개와_내용이_그대로다() throws Exception {
+    void W11의_항목_14개와_내용이_그대로다() throws Exception {
         Document doc = open("/privacy");
 
-        assertThat(doc.select("main h1 + p").text()).isEqualTo("깃줍은 메일을 보내는 데 꼭 필요한 개인정보만 받고, 구독하는 동안에만 보관해요.");
+        assertThat(doc.select("main h1 + p").text()).isEqualTo("깃줍은 메일을 보내고 문의에 답하는 데 꼭 필요한 개인정보만 받고, 보관 기간이 끝나면 지워요.");
         assertThat(doc.select("main section.policy-item").eachAttr("id"))
                 .containsExactly(
-                        "items", "purpose", "retention", "processor", "transfer", "third-party", "rights", "contact");
+                        "items",
+                        "purpose",
+                        "retention",
+                        "destruction",
+                        "processor",
+                        "transfer",
+                        "third-party",
+                        "safety",
+                        "under-14",
+                        "automatic",
+                        "rights",
+                        "contact",
+                        "remedy",
+                        "effective-date");
         assertThat(doc.select("main h2").eachText())
-                .containsExactly("수집 항목", "이용 목적", "보관 기간", "처리 위탁", "국외 이전", "제3자 제공", "이용자 권리", "문의처");
-        assertThat(doc.select("main .policy-item > h2 + .policy-item__body > p, main .policy-item__body > ul > li")
-                        .eachText())
                 .containsExactly(
-                        "이메일 주소, 수집·이용 동의 일시",
-                        "깃줍 메일(인증 메일, 환영 메일, 정기 메일) 발송",
+                        "수집 항목",
+                        "이용 목적",
+                        "보관 기간",
+                        "파기 절차와 방법",
+                        "처리 위탁",
+                        "국외 이전",
+                        "제3자 제공",
+                        "안전성 확보 조치",
+                        "만 14세 미만",
+                        "자동 수집",
+                        "이용자 권리",
+                        "개인정보 보호책임자",
+                        "피해 구제",
+                        "시행일");
+        List<String> lines = doc.select("main .policy-item > h2 + .policy-item__body")
+                .select("> p, > h3, > ul > li")
+                .eachText();
+        assertThat(lines.subList(0, lines.size() - 1))
+                .containsExactly(
+                        "구독할 때: 이메일 주소, 수집·이용 동의 일시",
+                        "문의 메일을 보낼 때: 보낸 사람의 메일 주소, 문의 내용",
+                        "구독: 깃줍 메일(인증 메일, 환영 메일, 정기 메일) 발송",
+                        "문의: 답변",
                         "구독하는 동안에만 보관해요. 수신 거부하면 바로 삭제해요.",
                         "24시간 안에 인증하지 않은 신청은 삭제해요.",
                         "메일이 영구 반송(없는 주소·도메인)되거나 스팸 신고가 오면 바로 삭제해요. 일시 반송이 3일 연속이면 삭제해요.",
-                        "메일 발송: Resend, Inc.",
-                        "이전받는 자: Resend, Inc.",
+                        "문의 메일은 답변을 마친 뒤 3개월 안에 삭제해요.",
+                        "보관 기간이 끝나면 되살릴 수 없게 지워요.",
+                        "구독 정보는 앱이 데이터베이스에서 자동으로 지워요.",
+                        "문의 메일은 운영자가 메일함과 휴지통에서 지워요.",
+                        "종이로 보관하는 개인정보는 없어요.",
+                        "메일 발송: Resend(Plus Five Five, Inc.)",
+                        "웹사이트 연결과 보안, 문의 메일 전달: Cloudflare, Inc.",
+                        "문의 메일 보관: Google LLC(Gmail)",
+                        "메일 발송, 웹사이트 연결, 문의 답변에 필요한 개인정보 처리와 보관을 국외에 있는 아래 세 곳에 맡겨요.",
+                        "법적 근거: 개인정보 보호법 제28조의8 제1항 제3호(계약 이행에 필요한 처리 위탁·보관)",
+                        "메일을 보낼 때",
+                        "이전받는 자: Resend(Plus Five Five, Inc.), privacy@resend.com",
                         "이전되는 국가: 미국",
-                        "이전되는 항목: 이메일 주소",
+                        "이전되는 항목: 이메일 주소, 메일 내용",
                         "이전 목적: 메일 발송",
                         "이전 시기와 방법: 메일을 보낼 때 네트워크로 전송",
-                        "보관 기간: 위탁 계약에 따름",
+                        "보관 기간: 위탁 계약 기간. 계약이 끝나면 90일 안에 삭제",
+                        "거부 방법과 효과: 구독하지 않거나 수신 거부하면 돼요. 거부하면 메일을 받을 수 없어요.",
+                        "웹사이트에 접속하거나 문의할 때",
+                        "이전받는 자: Cloudflare, Inc., dpo@cloudflare.com",
+                        "이전되는 국가: 미국 등 Cloudflare 서버가 있는 나라",
+                        "이전되는 항목: IP 주소, 브라우저 정보, 구독 폼에 적은 이메일 주소, 문의 메일의 주소와 내용",
+                        "이전 목적: 웹사이트 연결과 보안, 문의 메일 전달",
+                        "이전 시기와 방법: 웹사이트에 접속하거나 문의 메일을 보낼 때 네트워크로 전송",
+                        "보관 기간: Cloudflare의 개인정보 처리방침에 따름",
+                        "거부 방법과 효과: 웹사이트에 접속하지 않으면 돼요. 거부하면 웹사이트와 구독을 이용할 수 없어요.",
+                        "문의 메일을 보관할 때",
+                        "이전받는 자: Google LLC, googlekrsupport@google.com",
+                        "이전되는 국가: 미국 등 Google 데이터 센터가 있는 나라",
+                        "이전되는 항목: 문의 메일의 주소와 내용",
+                        "이전 목적: 문의 메일 보관과 답변",
+                        "이전 시기와 방법: 문의 메일을 보낼 때 네트워크로 전송",
+                        "보관 기간: 답변을 마친 뒤 3개월 안에 삭제",
+                        "거부 방법과 효과: 문의 메일을 보내지 않으면 돼요. 거부하면 메일로 문의할 수 없어요.",
                         "제3자에게 제공하지 않아요.",
+                        "개인정보는 운영자만 볼 수 있어요.",
+                        "데이터베이스와 관리 페이지는 인터넷에 공개하지 않아요.",
+                        "만 14세 미만은 구독할 수 없어요.",
+                        "쿠키와 방문자 통계 도구를 쓰지 않아요.",
+                        "메일을 열었는지, 링크를 눌렀는지 재지 않아요.",
+                        "웹사이트에 연결할 때 IP 주소와 브라우저 정보가 Cloudflare를 거쳐요.",
                         "언제든 받으신 메일의 수신 거부 링크로 이메일 주소를 삭제할 수 있어요.",
-                        "운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.");
+                        "메일을 찾을 수 없거나 개인정보의 열람·정정·삭제·처리 정지를 원하면 아래 개인정보 보호책임자에게 메일로 요청해 주세요.",
+                        "깃줍 개인정보 담당",
+                        "운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.",
+                        "개인정보 침해를 상담하거나 신고하려면 아래 기관에 문의할 수 있어요.",
+                        "개인정보 분쟁조정위원회: 1833-6972 (www.kopico.go.kr)",
+                        "개인정보침해 신고센터: 118 (privacy.kisa.or.kr)",
+                        "경찰청: 182 (ecrm.police.go.kr)");
+        assertThat(lines.getLast()).as("시행일").matches("\\d{4}년 ([1-9]|1[0-2])월 ([1-9]|[12]\\d|3[01])일");
+        assertThat(doc.select("main .policy-item__body").eachText())
+                .as("p·h3·점 목록 밖에 글자가 없다")
+                .containsExactlyElementsOf(doc.select("main .policy-item__body").stream()
+                        .map(body -> String.join(
+                                " ", body.select("> p, > h3, > ul > li").eachText()))
+                        .toList());
+        assertThat(doc.select("main a, main table")).isEmpty();
+    }
+
+    @Test
+    void W11의_국외_이전은_법적_근거_다음에_받는_곳_셋이_일곱_줄씩이다() throws Exception {
+        Element body = Objects.requireNonNull(open("/privacy").selectFirst("#transfer > .policy-item__body"));
+
+        assertThat(body.children())
+                .extracting(Element::tagName)
+                .containsExactly("p", "p", "h3", "ul", "h3", "ul", "h3", "ul");
+        assertThat(body.select("> p").get(1).text()).startsWith("법적 근거: ");
+        for (Element list : body.select("> h3 + ul")) {
+            assertThat(list.select("> li").eachText())
+                    .extracting(line -> line.substring(0, line.indexOf(": ")))
+                    .containsExactly("이전받는 자", "이전되는 국가", "이전되는 항목", "이전 목적", "이전 시기와 방법", "보관 기간", "거부 방법과 효과");
+        }
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.rule(css, ".policy-item__subtitle"))
+                .contains("margin: var(--space-5) 0 var(--space-1);", "font-size: 1rem;");
+        assertThat(RenderedCss.declaration(css, ".policy-item__body", "overflow-wrap"))
+                .isEqualTo("anywhere");
     }
 
     @Test

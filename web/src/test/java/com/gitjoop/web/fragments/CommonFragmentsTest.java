@@ -265,9 +265,16 @@ class CommonFragmentsTest {
     }
 
     @Test
-    void W1용_compact는_동의_항목_요약을_빼고_처리방침_링크만_둔다() throws Exception {
+    void W1용_compact에도_동의_안내_다섯_가지가_처리방침_링크_다음_한_문단으로_있다() throws Exception {
         String form = block(page("?compact=true"), "form", "subscribe-form");
-        assertThat(form).doesNotContain("수집 항목").contains("개인정보 수집·이용에 동의해요", "href=\"/privacy\"");
+        assertThat(form).contains("개인정보 수집·이용에 동의해요", "href=\"/privacy\"");
+        Element parsed = Jsoup.parse(form);
+        assertThat(parsed.select(".field--consent > .field__privacy + p.field__notice")
+                        .eachText())
+                .containsExactly("이메일 주소와 동의 일시를 메일 발송에만 쓰고, 구독하는 동안만 보관해요. "
+                        + "동의하지 않을 수 있지만, 그러면 구독할 수 없어요. 만 14세 이상만 구독할 수 있어요.");
+        assertThat(parsed.select(".field__summary, details, [hidden]")).isEmpty();
+        assertThat(parsed.select("input[type=checkbox]")).hasSize(1);
     }
 
     /** 수용 기준: errors가 모델에 없을 때(W1)와 빈 Set일 때(W2 blank) 모두 오류 없이 렌더링되고 오류 문구가 없다. */

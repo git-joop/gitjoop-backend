@@ -53,7 +53,9 @@ public record GitjoopProperties(
     public record Site(
             @NotBlank @DefaultValue("깃줍") String name,
             String contact,
-            @NotBlank @DefaultValue("Resend, Inc.") String mailProcessor) {}
+
+            @NotBlank @DefaultValue("Resend(Plus Five Five, Inc.)")
+            String mailProcessor) {}
 
     public record Mail(
             @DefaultValue("true") boolean previewMode,

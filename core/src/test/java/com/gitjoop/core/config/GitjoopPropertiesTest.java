@@ -51,7 +51,7 @@ class GitjoopPropertiesTest {
             assertThat(p.site().name()).isEqualTo("깃줍");
 
             assertThat(context.getBean(SiteView.class))
-                    .isEqualTo(new SiteView("깃줍", "https://gitjoop.test", null, "Resend, Inc."));
+                    .isEqualTo(new SiteView("깃줍", "https://gitjoop.test", null, "Resend(Plus Five Five, Inc.)"));
             assertThat(context.getBean(Clock.class).getZone()).isEqualTo(ZoneId.of("Asia/Seoul"));
         });
     }

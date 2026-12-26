@@ -344,7 +344,7 @@ class ArchiveControllerTest {
                 .andExpect(model().attributeExists("theme"))
                 .andReturn();
         SiteView site = (SiteView) result.getModelAndView().getModel().get("site");
-        assertThat(site.mailProcessor()).isEqualTo("Resend, Inc.");
+        assertThat(site.mailProcessor()).isEqualTo("Resend(Plus Five Five, Inc.)");
         assertThat(site.contact()).isEqualTo("hello@gitjoop.test");
     }
 
