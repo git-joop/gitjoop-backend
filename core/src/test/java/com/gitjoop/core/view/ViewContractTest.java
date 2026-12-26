@@ -151,7 +151,7 @@ class ViewContractTest {
                 Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
                 Arguments.of(
                         IntroArticleView.class,
-                        "RepoCardView card, List<String> easyParagraphs, String dayLabel, String dayNote, String dayUrl"),
+                        "RepoCardView card, List<String> easyParagraphs, String dayNote, String dayUrl"),
                 Arguments.of(IntroDayView.class, "String label, String url, boolean current"),
                 Arguments.of(
                         IntroLogView.class,

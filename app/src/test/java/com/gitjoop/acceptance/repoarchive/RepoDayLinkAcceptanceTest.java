@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -315,7 +316,7 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
     // ── 날 고르기 ────────────────────────────────────────────────
 
     @Test
-    @DisplayName("F-013, DEC-50: 전체 소개가 2번인 레포에만 소개한 날 선택이 있고, 선택과 소개 기록의 날짜 링크가 그날 글을 연다")
+    @DisplayName("F-013, DEC-50: 전체 소개가 2번인 레포에만 소개한 날 카드가 있고, 카드와 소개 기록의 날짜 링크가 그날 글을 연다")
     void pickingADayOpensThatDaysArticle() throws Exception {
         assertThat(introDays(open("/repos/" + C))).as("공개된 전체 소개가 1번일 때 C의 선택").isEmpty();
         publishFirstDayOfC();
@@ -326,17 +327,13 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page page = open("/repos/" + C);
 
         assertThat(page.status()).isEqualTo(200);
-        List<Element> choices = introDays(page);
-        assertThat(choices.stream().map(Element::text)).as("소개한 날, 최신순").containsExactlyElementsOf(fullDays.keySet());
-        for (Element choice : choices) {
-            Page opened = open(choice.attr("href"));
-            assertShows(opened, C, fullDays.get(choice.text()));
-            assertThat(introDays(opened).stream()
-                            .filter(a -> a.attr("aria-current").equals("true"))
-                            .map(Element::text))
-                    .as("%s로 연 화면에서 고른 날", choice.attr("href"))
-                    .containsExactly(choice.text());
-        }
+        assertDayRows(page, fullDays.keySet(), "2026년 12월 18일");
+        Page earlier = openOtherDay(page);
+        assertShows(earlier, C, DEC_8);
+        assertDayRows(earlier, fullDays.keySet(), "2026년 12월 8일");
+        Page back = openOtherDay(earlier);
+        assertShows(back, C, DEC_18);
+        assertDayRows(back, fullDays.keySet(), "2026년 12월 18일");
 
         List<Element> logDates = page.doc().select(".intro-log .intro-log__date");
         assertThat(logDates.stream().map(Element::text))
@@ -354,7 +351,7 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
             assertThat(other.status()).as(repo).isEqualTo(200);
             assertThat(other.doc().select(".repo-head__name").text()).isEqualTo(repo);
             assertThat(introDays(other)).as("%s 날 선택", repo).isEmpty();
-            assertThat(other.mainText()).doesNotContain("소개한 날 고르기");
+            assertThat(other.mainText()).doesNotContain("소개한 날 고르기", "다른 날 소개 보기");
         }
     }
 
@@ -612,7 +609,31 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     private static List<Element> introDays(Page page) {
         assertThat(page.status()).isEqualTo(200);
-        return page.doc().select(".intro-days a");
+        return page.doc().select(".intro-days__row");
+    }
+
+    /** 카드의 날짜 줄이 {@code labels} 순서이고, {@code current} 줄 하나만 보는 중이며 링크가 아니다. */
+    private static void assertDayRows(Page page, Collection<String> labels, String current) {
+        List<Element> rows = introDays(page);
+        assertThat(rows.stream().map(r -> r.select(".intro-days__date").text()))
+                .as("소개한 날, 최신순")
+                .containsExactlyElementsOf(labels);
+        assertThat(rows.stream()
+                        .filter(r -> r.attr("aria-current").equals("true"))
+                        .map(Element::text))
+                .as("보고 있는 날")
+                .containsExactly(current + " 보는 중");
+        assertThat(rows.stream().filter(r -> !r.hasAttr("href")).map(Element::text))
+                .as("링크가 아닌 줄")
+                .containsExactly(current + " 보는 중");
+    }
+
+    /** 보고 있지 않은 하나뿐인 날의 링크를 연다. */
+    private Page openOtherDay(Page page) throws Exception {
+        List<Element> links =
+                introDays(page).stream().filter(r -> r.hasAttr("href")).toList();
+        assertThat(links).hasSize(1);
+        return open(links.getFirst().attr("href"));
     }
 
     /** 제목이 {@code title}인 구역의 글. 구역이 없으면 실패한다. */

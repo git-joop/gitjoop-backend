@@ -86,7 +86,7 @@
     </ol>
 </figure>
 
-<section class="section repo-intro" th:fragment="intro-article(intro)" aria-label="소개 글">
+<section class="section repo-intro" th:fragment="intro-article(intro, hasIntroDays)" aria-label="소개 글">
     <div class="intro-easy" th:unless="${#lists.isEmpty(intro.easyParagraphs)}">
         <h2 class="section__title">쉽게 설명하면</h2>
         <p class="pre-line" th:each="paragraph : ${intro.easyParagraphs}" th:text="${paragraph}">동료에게 리뷰를 부탁하듯 …</p>
@@ -97,7 +97,12 @@
     </div>
     <th:block th:if="${intro.card.hasDetail}"><div th:replace="~{fragments/card :: detail-body(${intro.card})}"></div></th:block>
     <p class="repo-intro__note small muted"><th:block th:text="${intro.dayNote}">12월 9일에 쓴 글이에요.</th:block> <a th:href="${intro.dayUrl}">그날 소개 보기</a></p>
+    <p class="repo-intro__days small" th:if="${hasIntroDays}"><a href="#intro-days">다른 날 소개 보기</a></p>
 </section>
+
+<ul class="intro-days__list" th:fragment="intro-days(days)">
+    <li th:each="day : ${days}"><span class="intro-days__row intro-days__row--current" aria-current="true" th:if="${day.current}"><span class="intro-days__date" th:text="${day.label}">2026년 12월 18일</span> <span class="intro-days__now">보는 중</span></span><a class="intro-days__row" th:unless="${day.current}" th:href="${day.url}"><span class="intro-days__date" th:text="${day.label}">2026년 12월 8일</span> <svg th:replace="~{fragments/icon :: chevron}"></svg></a></li>
+</ul>
 
 <th:block th:fragment="inline-spans(spans)"><th:block th:each="span : ${spans}"><strong th:if="${span.bold}" th:text="${span.text}">굵게</strong><code th:if="${span.code}" th:text="${span.text}">code</code><th:block th:if="${span.plain}" th:text="${span.text}">글자</th:block></th:block></th:block>
 </body>

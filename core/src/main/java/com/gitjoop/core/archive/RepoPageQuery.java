@@ -185,10 +185,12 @@ public class RepoPageQuery {
             return null;
         }
         LocalDate date = intro.getRun().getRunDate();
-        String day = DisplayText.monthDayLabel(date);
         RepoCardView card = assembler.card(row, date);
         return new IntroArticleView(
-                card, DetailViews.easyParagraphs(card), day + " 소개", day + "에 쓴 글이에요.", dayUrl(date, anchorId));
+                card,
+                DetailViews.easyParagraphs(card),
+                DisplayText.monthDayLabel(date) + "에 쓴 글이에요.",
+                dayUrl(date, anchorId));
     }
 
     private static List<IntroDayView> introDays(List<Introduction> fulls, LocalDate shown, Repo repo) {

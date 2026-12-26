@@ -267,7 +267,7 @@ class ArchivePagesTest {
         assertThat(small.selectFirst(".repo-intro > .detail-body > p.pre-line").wholeText())
                 .isEqualTo(prose.detail());
         for (Document doc : List.of(full, small)) {
-            assertThat(doc.select("details").not(".intro-days")).isEmpty();
+            assertThat(doc.select("details")).isEmpty();
             assertThat(doc.text()).doesNotContain("펼치기", "접기", "목차");
         }
     }

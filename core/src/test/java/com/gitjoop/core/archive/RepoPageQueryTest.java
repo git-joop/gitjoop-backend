@@ -643,7 +643,6 @@ class RepoPageQueryTest {
         assertThat(page.intro().card().hook()).isEqualTo("acme/lint hook " + shown);
         assertThat(page.intro().card().detail()).isEqualTo("acme/lint 자세한 분석 " + shown);
         String day = shown.equals(NOV_20) ? "11월 20일" : "12월 18일";
-        assertThat(page.intro().dayLabel()).isEqualTo(day + " 소개");
         assertThat(page.intro().dayNote()).isEqualTo(day + "에 쓴 글이에요.");
         assertThat(page.intro().dayUrl()).isEqualTo("/archive/" + shown + "#acme--lint");
         assertThat(page.hasIntroDays()).isTrue();

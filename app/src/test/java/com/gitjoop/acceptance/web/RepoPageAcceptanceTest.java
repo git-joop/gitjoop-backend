@@ -139,31 +139,36 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         assertThat(noindex(latest)).isFalse();
     }
 
-    /** FE-047 (F-013, DEC-50): 소개 기록과 날짜 선택의 주소를 열면 그날 글이다. 어느 주소로 열어도 접히지 않고 앵커가 없다(DEC-51). */
+    /** FE-047 (F-013, DEC-50): 소개 기록과 소개한 날 카드의 주소를 열면 그날 글이다. 어느 주소로 열어도 접히지 않고 앵커가 없다(DEC-51). */
     @Test
-    void F013_소개_기록과_소개한_날_선택의_링크로_그날_글이_접히지_않고_열린다() throws Exception {
+    void F013_소개_기록과_소개한_날_카드의_링크로_그날_글이_접히지_않고_열린다() throws Exception {
         prepareHistory();
 
         Document latest = Jsoup.parse(open("/repos/" + REPO).html());
         assertNotFolded(latest);
-        assertThat(latest.select(".intro-days > summary").text()).isEqualTo("소개한 날 고르기: 11월 24일 소개");
+        assertThat(latest.select(".intro-days__row").eachText()).containsExactly("2026년 11월 24일 보는 중", "2026년 11월 20일");
+        assertThat(latest.select(".intro-days__row[aria-current=true]").eachText())
+                .containsExactly("2026년 11월 24일 보는 중");
         assertThat(latest.select(".intro-log__date").eachText())
                 .containsExactly("2026년 11월 24일", "2026년 11월 22일", "2026년 11월 20일");
-        List<String> days = latest.select(".intro-days a").eachAttr("href");
-        assertThat(days).containsExactly("/repos/" + REPO + "?date=" + DAY_3, "/repos/" + REPO + "?date=" + DAY_1);
-        assertThat(latest.select("a.intro-log__date").eachAttr("href")).isEqualTo(days);
+        assertThat(latest.select(".intro-days a").eachAttr("href"))
+                .containsExactly("/repos/" + REPO + "?date=" + DAY_1);
+        assertThat(latest.select("a.intro-log__date").eachAttr("href"))
+                .containsExactly("/repos/" + REPO + "?date=" + DAY_3, "/repos/" + REPO + "?date=" + DAY_1);
 
         Document dated = Jsoup.parse(open("/repos/" + REPO + "?date=" + DAY_1).html());
         assertNotFolded(dated);
         assertThat(dated.select("section.repo-intro > .detail-body").text()).isEqualTo(REPO + " 자세한 분석 " + DAY_1);
-        assertThat(dated.select(".intro-days > summary").text()).isEqualTo("소개한 날 고르기: 11월 20일 소개");
-        assertThat(dated.select(".intro-days a[aria-current=true]").eachText()).containsExactly("2026년 11월 20일");
+        assertThat(dated.select(".intro-days__row").eachText()).containsExactly("2026년 11월 24일", "2026년 11월 20일 보는 중");
+        assertThat(dated.select(".intro-days__row[aria-current=true]").eachText())
+                .containsExactly("2026년 11월 20일 보는 중");
+        assertThat(dated.select(".intro-days a").eachAttr("href")).containsExactly("/repos/" + REPO + "?date=" + DAY_3);
     }
 
-    /** 자세한 분석이 하나 있고, 접는 요소는 소개한 날 선택뿐이며, 소개 글에 앵커가 없다. */
+    /** 자세한 분석이 하나 있고, 소개한 날이 5개 이하라 접는 요소가 없으며, 소개 글에 앵커가 없다. */
     private static void assertNotFolded(Document page) {
         assertThat(page.select("section.repo-intro > .detail-body")).hasSize(1);
-        assertThat(page.select("main details").eachAttr("class")).containsExactly("intro-days");
+        assertThat(page.select("main details")).isEmpty();
         assertThat(page.select(".repo-body__about[id], .repo-body__about [id]")).isEmpty();
         assertThat(page.select("script")).isEmpty();
     }

@@ -25,15 +25,8 @@
     <div class="wrap">
         <div class="repo-body">
             <div class="repo-body__about" th:if="${repo.hasAbout}">
-                <details class="intro-days" th:if="${repo.hasIntroDays}">
-                    <summary><span class="visually-hidden">소개한 날 고르기:</span> <span th:text="${repo.intro.dayLabel}">12월 18일 소개</span><svg th:replace="~{fragments/icon :: chevron}"></svg></summary>
-                    <ul class="intro-days__list">
-                        <li th:each="day : ${repo.introDays}"><a class="intro-days__link" th:href="${day.url}" th:attr="aria-current=${day.current} ? 'true' : null" th:text="${day.label}">2026년 12월 18일</a></li>
-                    </ul>
-                </details>
-
                 <th:block th:if="${repo.intro != null}">
-                    <section th:replace="~{fragments/card :: intro-article(${repo.intro})}"></section>
+                    <section th:replace="~{fragments/card :: intro-article(${repo.intro}, ${repo.hasIntroDays})}"></section>
                 </th:block>
 
                 <section class="section" th:if="${repo.description != null}">
@@ -80,6 +73,14 @@
                             <dd class="tnum" th:text="${repo.info.descriptionDateLabel}">2026년 11월 20일</dd>
                         </div>
                     </dl>
+                </section>
+                <section class="repo-card intro-days" id="intro-days" th:if="${repo.hasIntroDays}">
+                    <h2 class="section__title">소개한 날</h2>
+                    <ul th:replace="~{fragments/card :: intro-days(${repo.recentIntroDays})}"></ul>
+                    <details class="intro-days__more" th:unless="${#lists.isEmpty(repo.olderIntroDays)}" th:open="${repo.olderIntroDaysOpen}">
+                        <summary><span class="visually-hidden">소개한 날 </span>더 보기<svg th:replace="~{fragments/icon :: chevron}"></svg></summary>
+                        <ul th:replace="~{fragments/card :: intro-days(${repo.olderIntroDays})}"></ul>
+                    </details>
                 </section>
                 <section class="repo-card" th:unless="${#lists.isEmpty(repo.changes)}">
                     <h2 class="section__title">설명 변경 내역</h2>

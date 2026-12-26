@@ -229,9 +229,8 @@ public final class RepoPageSamples {
     }
 
     private static IntroArticleView article(RepoCardView card, LocalDate date) {
-        String day = DisplayText.monthDayLabel(date);
         return new IntroArticleView(
-                card, DetailViews.easyParagraphs(card), day + " 소개", day + "에 쓴 글이에요.", dayUrl(date));
+                card, DetailViews.easyParagraphs(card), DisplayText.monthDayLabel(date) + "에 쓴 글이에요.", dayUrl(date));
     }
 
     private RepoCardView blocksCard() {
