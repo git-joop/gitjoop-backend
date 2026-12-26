@@ -225,7 +225,7 @@ class SubscribePagesTest {
         assertThat(doc.select("form .field--consent > label + .field__summary > li")
                         .eachText())
                 .containsExactly(
-                        "수집 항목: 이메일 주소, 동의 일시",
+                        "수집 항목: 이메일 주소, 동의 일시, 구독·발송 기록",
                         "이용 목적: 메일 발송",
                         "보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)",
                         "동의하지 않을 수 있지만, 그러면 구독할 수 없어요.",

@@ -271,7 +271,7 @@ class CommonFragmentsTest {
         Element parsed = Jsoup.parse(form);
         assertThat(parsed.select(".field--consent > .field__privacy + p.field__notice")
                         .eachText())
-                .containsExactly("이메일 주소와 동의 일시를 메일 발송에만 쓰고, 구독하는 동안만 보관해요. "
+                .containsExactly("이메일 주소, 동의 일시, 구독·발송 기록을 메일 발송에만 쓰고, 구독하는 동안만 보관해요. "
                         + "동의하지 않을 수 있지만, 그러면 구독할 수 없어요. 만 14세 이상만 구독할 수 있어요.");
         assertThat(parsed.select(".field__summary, details, [hidden]")).isEmpty();
         assertThat(parsed.select("input[type=checkbox]")).hasSize(1);

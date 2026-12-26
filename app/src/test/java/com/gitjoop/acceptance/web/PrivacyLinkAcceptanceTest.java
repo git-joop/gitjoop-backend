@@ -61,8 +61,10 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
                         "미국",
                         "제3자에게 제공하지 않아요",
                         "수신 거부");
+        assertThat(item(doc, "수집 항목")).contains("구독하는 동안 생기는 구독·발송 기록: 구독 상태와 시각, 인증·정기 메일 발송 기록, 반송 횟수");
         assertThat(item(doc, "보관 기간")).contains("3개월 안에 삭제해요");
-        assertThat(item(doc, "파기 절차와 방법")).contains("되살릴 수 없게 지워요", "데이터베이스에서 자동으로", "메일함과 휴지통에서");
+        assertThat(item(doc, "파기 절차와 방법"))
+                .contains("되살릴 수 없게 지워요", "구독·발송 기록까지 앱이 데이터베이스에서 자동으로", "이메일 주소를 로그에 남기지 않아요", "메일함과 휴지통에서");
         assertThat(item(doc, "처리 위탁"))
                 .contains("메일 발송: Resend(Plus Five Five, Inc.)", "Cloudflare, Inc.", "Google LLC(Gmail)");
         assertThat(item(doc, "국외 이전")).contains("개인정보 보호법 제28조의8 제1항 제3호");
