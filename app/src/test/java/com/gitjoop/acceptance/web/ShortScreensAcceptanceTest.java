@@ -107,12 +107,17 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
                 .as("요약 세 줄의 이름")
                 .containsExactly("수집 항목", "이용 목적", "보관 기간");
         List<String> items = values(summary.get(0));
-        List<String> policyItems = Arrays.asList(subscribeLine(privacy, "수집 항목").split(", "));
-        assertThat(policyItems).as("처리방침의 수집 항목 수 = 요약의 항목 수").hasSameSizeAs(items);
-        for (int i = 0; i < items.size(); i++) {
+        assertThat(items).as("요약의 수집 항목 수").hasSize(3);
+        List<String> policyItems =
+                Arrays.asList(subscribeLine(privacy, "수집 항목", 3).split(", "));
+        assertThat(policyItems).as("처리방침의 구독할 때 항목 수 = 요약의 앞 두 항목").hasSize(2);
+        for (int i = 0; i < policyItems.size(); i++) {
             assertThat(policyItems.get(i)).as("수집 항목 %d", i + 1).endsWith(items.get(i));
         }
-        assertThat(subscribeLine(privacy, "이용 목적").replaceAll("\\(.*?\\)", ""))
+        assertThat(policyLines(privacy, "수집 항목").get(1))
+                .as("수집 항목 3: 처리방침 둘째 줄의 이름")
+                .startsWith("구독하는 동안 생기는 " + items.get(2) + ": ");
+        assertThat(subscribeLine(privacy, "이용 목적", 2).replaceAll("\\(.*?\\)", ""))
                 .as("이용 목적(메일 종류를 적은 괄호를 뺌)")
                 .endsWith(values(summary.get(1)).getFirst());
         assertThat(policy(privacy, "보관 기간"))
@@ -211,12 +216,17 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
                 summaryLine.substring(summaryLine.indexOf(": ") + 2).split(", "));
     }
 
-    /** 구독과 문의로 나뉜 항목의 첫 줄(구독). */
-    private static String subscribeLine(Document privacy, String title) {
-        List<Element> lines = policyItem(privacy, title).select(".policy-item__body li");
-        assertThat(lines).as("처리방침의 %s 줄(구독, 문의)", title).hasSize(2);
-        assertThat(lines.getFirst().text()).as("%s 첫 줄", title).startsWith("구독");
-        return lines.getFirst().text().replaceFirst("^구독(할 때)?: ", "");
+    /** 첫 줄이 구독, 마지막 줄이 문의인 항목의 첫 줄(구독). */
+    private static String subscribeLine(Document privacy, String title, int lineCount) {
+        List<String> lines = policyLines(privacy, title);
+        assertThat(lines).as("처리방침의 %s 줄", title).hasSize(lineCount);
+        assertThat(lines.getFirst()).as("%s 첫 줄", title).matches("구독(할 때)?: .+");
+        assertThat(lines.getLast()).as("%s 마지막 줄", title).startsWith("문의");
+        return lines.getFirst().replaceFirst("^구독(할 때)?: ", "");
+    }
+
+    private static List<String> policyLines(Document privacy, String title) {
+        return policyItem(privacy, title).select(".policy-item__body li").eachText();
     }
 
     private static String policy(Document privacy, String title) {
