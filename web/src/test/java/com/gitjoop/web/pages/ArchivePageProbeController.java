@@ -233,7 +233,6 @@ class ArchivePageProbeController {
                         new IntroArticleView(
                                 noDetailCard(),
                                 noDetailCard().easyParagraphs(),
-                                "소개",
                                 "안내",
                                 "/archive/2026-11-25#no--detail"));
             case "no-similar" -> withoutSimilar(base);
@@ -250,9 +249,7 @@ class ArchivePageProbeController {
 
     private static RepoPageView withIntroCard(RepoPageView base, RepoCardView card) {
         IntroArticleView i = Objects.requireNonNull(base.intro());
-        return withIntro(
-                base,
-                new IntroArticleView(card, DetailViews.easyParagraphs(card), i.dayLabel(), i.dayNote(), i.dayUrl()));
+        return withIntro(base, new IntroArticleView(card, DetailViews.easyParagraphs(card), i.dayNote(), i.dayUrl()));
     }
 
     static RepoPageView withHead(
