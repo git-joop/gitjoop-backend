@@ -185,6 +185,38 @@ class MailDesignTest {
                 d.pageUrl());
     }
 
+    /** 계속 있는 레포마다 릴리스 태그가 {@code label}인 digest. */
+    static DigestView withRelease(DigestView d, String label) {
+        List<StayLineView> lines = d.stayRepos().stream()
+                .map(l -> new StayLineView(
+                        l.fullName(),
+                        l.githubUrl(),
+                        l.anchorId(),
+                        l.detailUrl(),
+                        l.repoLink(),
+                        l.rank(),
+                        l.rankLabel(),
+                        l.dayLabel(),
+                        l.rankMove(),
+                        label,
+                        l.title()))
+                .toList();
+        return new DigestView(
+                d.date(),
+                d.dateLabel(),
+                d.shortDateLabel(),
+                d.preview(),
+                d.subject(),
+                d.preheader(),
+                d.newCount(),
+                d.countLabel(),
+                d.newRepos(),
+                lines,
+                d.emptyHandedFace(),
+                d.archiveUrl(),
+                d.pageUrl());
+    }
+
     /** 표정이 있는 카드 수(1위만, DEC-43). */
     static int faceCount(DigestView digest) {
         return (int) digest.newRepos().stream().filter(c -> c.face() != null).count();
@@ -543,6 +575,29 @@ class MailDesignTest {
                             "border-radius:999px;",
                             "font-size:13px;",
                             "font-weight:bold;");
+        }
+    }
+
+    /** FE-050: 릴리스 태그는 길이를 알 수 없어 태그 안에서 줄을 바꾸고, 다시 왔어요 태그는 끊지 않는다. 나머지 모양은 같다. */
+    @Test
+    void 릴리스_태그는_break_all로_줄을_바꾸고_글자를_줄이지_않으며_다시_왔어요_태그는_nowrap이다() {
+        String label = "a1".repeat(75) + " 릴리스";
+        DigestView digest = withRelease(samples.digestFull(), label);
+        Document doc = Jsoup.parse(daily(digest, ROLES));
+        Elements returned = doc.select("span:matchesOwn(^다시 왔어요$)");
+        assertThat(returned)
+                .isNotEmpty()
+                .allSatisfy(tag -> assertThat(tag.attr("style"))
+                        .contains("white-space:nowrap;")
+                        .doesNotContain("word-break"));
+        String releaseStyle = returned.getFirst().attr("style").replace("white-space:nowrap;", "word-break:break-all;");
+        for (StayLineView line : digest.stayRepos()) {
+            Elements tags = stayRow(doc, line).select("span:matchesOwn( 릴리스$)");
+            assertThat(tags.eachText()).as(line.fullName()).containsExactly(label);
+            assertThat(tags.getFirst().attr("style"))
+                    .isEqualTo(releaseStyle)
+                    .contains("word-break:break-all;")
+                    .doesNotContain("white-space");
         }
     }
 

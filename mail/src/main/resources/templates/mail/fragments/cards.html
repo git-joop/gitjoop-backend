@@ -75,7 +75,7 @@
           <td th:if="${card.rankChange != null}" valign="middle" style="padding:0 12px 0 0;"><span
               th:style="|font-family:${theme.fontMail};font-size:14px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light[card.trendToken]};|"
               th:text="${card.rankChange}">▲4</span></td>
-          <td th:if="${card.entryTag != null}" valign="middle" style="padding:0;"><span th:replace="~{mail/fragments/cards.html :: tag(${card.entryTag})}">다시 왔어요</span></td>
+          <td th:if="${card.entryTag != null}" valign="middle" style="padding:0;"><span th:replace="~{mail/fragments/cards.html :: tag(${card.entryTag}, false)}">다시 왔어요</span></td>
         </tr>
       </table>
       <th:block th:if="${card.full}"><th:block th:replace="~{mail/fragments/cards.html :: intro(${card})}"></th:block></th:block>
@@ -145,7 +145,7 @@
          th:text="${line.fullName}">owner/repo-a</a>&nbsp; <span
          th:style="|font-family:${theme.fontMail};font-size:13px;line-height:1.6;color:${theme.light['text-soft']};|"><th:block
          th:text="${line.dayLabel}">4일째</th:block><th:block th:if="${line.rankMove != null}" th:text="| · ${line.rankMove}|"> · 1위→2위</th:block><th:block
-         th:if="${line.releaseLabel != null}"> · <span th:replace="~{mail/fragments/cards.html :: tag(${line.releaseLabel})}">v2.0 릴리스</span></th:block></span></p>
+         th:if="${line.releaseLabel != null}"> · <span th:replace="~{mail/fragments/cards.html :: tag(${line.releaseLabel}, true)}">v2.0 릴리스</span></th:block></span></p>
       <p th:if="${line.title != null}"
          th:style="|margin:8px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;font-weight:normal;color:${theme.light['ink']};|"
          th:text="${line.title}">여러 코딩 에이전트를 동시에 돌려 줘요</p>
@@ -159,8 +159,8 @@
             th:text="${label}">1위</span><span th:unless="${lead}"
             th:style="|display:inline-block;padding:4px 12px;border-radius:999px;background-color:${theme.light['ink']};font-family:${theme.fontMail};font-size:14px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['card']};|"
             th:text="${label}">3위</span></th:block>
-      <span th:fragment="tag(label)"
-            th:style="|display:inline-block;padding:1px 8px;border-radius:999px;background-color:${theme.light['tag']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;white-space:nowrap;color:${theme.light['on-tag']};|"
+      <span th:fragment="tag(label, breakable)"
+            th:style="|display:inline-block;padding:1px 8px;border-radius:999px;background-color:${theme.light['tag']};font-family:${theme.fontMail};font-size:13px;line-height:1.6;font-weight:bold;${breakable ? 'word-break:break-all' : 'white-space:nowrap'};color:${theme.light['on-tag']};|"
             th:text="${label}">다시 왔어요</span>
     </td>
   </tr>

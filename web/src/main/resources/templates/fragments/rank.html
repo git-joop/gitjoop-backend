@@ -13,6 +13,8 @@
 
 <span class="tag" th:fragment="tag(label)" th:if="${label != null}" th:text="${label}">다시 왔어요</span>
 
+<span class="tag tag--release" th:fragment="release-tag(label)" th:text="${label}">v2.0 릴리스</span>
+
 <div class="rank-line" th:fragment="rank-line(card)"><th:block th:if="${card.face != null}"><span th:replace="~{fragments/mascot :: lead-seat(${card.face})}"></span></th:block><span th:replace="~{fragments/rank :: rank(${card})}"></span><span th:replace="~{fragments/rank :: rank-change(${card})}"></span><span th:replace="~{fragments/rank :: tag(${card.entryTag})}"></span></div>
 </body>
 </html>
