@@ -30,14 +30,30 @@ import org.jspecify.annotations.Nullable;
 
 public final class RepoPageSamples {
 
-    public static final List<String> SCENARIOS =
-            List.of("repo", "repo-dated", "repo-no-description", "repo-no-image", "repo-short-only", "repo-rewritten");
+    public static final List<String> SCENARIOS = List.of(
+            "repo",
+            "repo-dated",
+            "repo-no-description",
+            "repo-no-image",
+            "repo-short-only",
+            "repo-rewritten",
+            "repo-many-days",
+            "repo-many-days-dated");
 
     private static final String OWNER = "acme";
     private static final String NAME = "turbo-lint";
     private static final String FULL_NAME = OWNER + "/" + NAME;
     private static final String ANCHOR = OWNER + "--" + NAME;
     private static final LocalDate EARLIER = DATE.minusDays(5);
+    private static final List<LocalDate> TWO_DAYS = List.of(DATE, EARLIER);
+    private static final List<LocalDate> MANY_DAYS = List.of(
+            DATE,
+            DATE.minusDays(8),
+            DATE.minusDays(17),
+            DATE.minusDays(26),
+            DATE.minusDays(38),
+            DATE.minusDays(51),
+            DATE.minusDays(64));
     private static final String EARLIER_REASON = "첫 정식 버전이 나오면서 처음 탑10에 들어왔어요.";
     private static final String FIRST_WRITTEN = "깃줍이 이 레포 설명을 처음 썼어요.";
 
@@ -57,33 +73,44 @@ public final class RepoPageSamples {
             case "repo-no-image" -> noImage();
             case "repo-short-only" -> shortOnly();
             case "repo-rewritten" -> rewritten();
+            case "repo-many-days" -> manyDays();
+            case "repo-many-days-dated" -> manyDaysDated();
             default -> throw unknown("repo", scenario);
         };
     }
 
     public RepoPageView repo() {
-        return described(article(blocksCard(), DATE), introDays(DATE));
+        return described(article(blocksCard(), DATE), introDays(TWO_DAYS, DATE), fullLog());
     }
 
     public RepoPageView dated() {
-        return described(earlier(), introDays(EARLIER));
+        return described(earlier(EARLIER), introDays(TWO_DAYS, EARLIER), fullLog());
     }
 
-    private RepoPageView described(IntroArticleView intro, List<IntroDayView> introDays) {
+    public RepoPageView manyDays() {
+        return described(article(blocksCard(), DATE), introDays(MANY_DAYS, DATE), manyDaysLog());
+    }
+
+    public RepoPageView manyDaysDated() {
+        LocalDate oldest = MANY_DAYS.getLast();
+        return described(earlier(oldest), introDays(MANY_DAYS, oldest), manyDaysLog());
+    }
+
+    private RepoPageView described(IntroArticleView intro, List<IntroDayView> introDays, List<IntroLogView> log) {
         return page(
                 image(),
                 "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
                 "개발 도구",
                 description(),
-                List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
+                List.of(new DescriptionChangeView(log.getLast().dateLabel(), FIRST_WRITTEN)),
                 intro,
                 introDays,
-                fullLog());
+                log);
     }
 
     public RepoPageView noDescription() {
         RepoCardView card = latestCard();
-        return page(image(), card.oneLiner(), null, null, List.of(), latest(), introDays(DATE), fullLog());
+        return page(image(), card.oneLiner(), null, null, List.of(), latest(), introDays(TWO_DAYS, DATE), fullLog());
     }
 
     public RepoPageView noImage() {
@@ -121,7 +148,7 @@ public final class RepoPageSamples {
                         new DescriptionChangeView("2026년 11월 22일", "설명을 다시 썼어요"),
                         new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
                 latest(),
-                introDays(DATE),
+                introDays(TWO_DAYS, DATE),
                 fullLog());
     }
 
@@ -155,7 +182,7 @@ public final class RepoPageSamples {
                         "TypeScript",
                         "MIT",
                         DisplayText.fullDateLabel(first),
-                        description == null ? null : "2026년 11월 20일"),
+                        description == null ? null : DisplayText.fullDateLabel(first)),
                 changes,
                 intro,
                 introDays,
@@ -197,8 +224,8 @@ public final class RepoPageSamples {
         return article(latestCard(), DATE);
     }
 
-    private IntroArticleView earlier() {
-        return article(earlierCard(), EARLIER);
+    private IntroArticleView earlier(LocalDate date) {
+        return article(earlierCard(date), date);
     }
 
     private static IntroArticleView article(RepoCardView card, LocalDate date) {
@@ -275,14 +302,14 @@ public final class RepoPageSamples {
                 DATE);
     }
 
-    private RepoCardView earlierCard() {
+    private RepoCardView earlierCard(LocalDate date) {
         return withDetailView(
                 new RepoCardView(
                         CardKind.FULL,
                         FULL_NAME,
                         "https://github.com/" + FULL_NAME,
                         ANCHOR,
-                        baseUrl + dayUrl(EARLIER),
+                        baseUrl + dayUrl(date),
                         null,
                         7,
                         DisplayText.rankLabel(7),
@@ -299,7 +326,7 @@ public final class RepoPageSamples {
                         null,
                         "새 가전을 사서 콘센트만 꽂으면 켜지듯, 설치하면 바로 코드를 검사해요.\n\n규칙을 고르는 일은 나중에 필요할 때 해도 돼요.",
                         EARLIER_REASON,
-                        "v1.0.0 릴리스 (11/19)",
+                        "v1.0.0 릴리스 (" + DisplayText.shortDateLabel(date.minusDays(1)) + ")",
                         null,
                         null),
                 new DetailDoc(
@@ -310,11 +337,11 @@ public final class RepoPageSamples {
                                         List.of("**turbo-lint**는 설정 없이 `turbo-lint .` 한 줄로 쓰는 린터예요."),
                                         null),
                                 DetailDoc.Section.of("최근에 바뀐 점", List.of("**v1.0**에서 명령어 이름과 기본 규칙이 정해졌어요."), null))),
-                EARLIER);
+                date);
     }
 
-    private static List<IntroDayView> introDays(LocalDate shown) {
-        return List.of(DATE, EARLIER).stream()
+    private static List<IntroDayView> introDays(List<LocalDate> days, LocalDate shown) {
+        return days.stream()
                 .map(d -> new IntroDayView(DisplayText.fullDateLabel(d), introUrl(d), d.equals(shown)))
                 .toList();
     }
@@ -325,6 +352,17 @@ public final class RepoPageSamples {
                 returnedDay(),
                 shortDay(DATE.minusDays(3), 6, MoleFace.RELIEVED),
                 fullDay(EARLIER, 7, MoleFace.SURPRISED, EARLIER_REASON));
+    }
+
+    private List<IntroLogView> manyDaysLog() {
+        return List.of(
+                latestDay(),
+                fullDay(MANY_DAYS.get(1), 4, MoleFace.RELIEVED, "편집기에서 고칠 방법까지 바로 보여 줘요."),
+                fullDay(MANY_DAYS.get(2), 8, MoleFace.RELIEVED, "바뀐 파일만 골라 검사할 수 있게 됐어요."),
+                fullDay(MANY_DAYS.get(3), 5, MoleFace.RELIEVED, "간단한 실수를 스스로 고치는 기능이 생겼어요."),
+                fullDay(MANY_DAYS.get(4), 9, MoleFace.RELIEVED, "타입스크립트 코드도 검사해요."),
+                fullDay(MANY_DAYS.get(5), 6, MoleFace.RELIEVED, "규칙 파일 하나를 팀이 함께 쓸 수 있어요."),
+                fullDay(MANY_DAYS.getLast(), 7, MoleFace.SURPRISED, EARLIER_REASON));
     }
 
     private List<IntroLogView> singleFullLog() {

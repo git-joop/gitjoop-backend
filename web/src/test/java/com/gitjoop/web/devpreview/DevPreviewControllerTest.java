@@ -90,7 +90,14 @@ class DevPreviewControllerTest {
             b.add(Arguments.of("pages/archive-list", s));
         }
         for (String s : new String[] {
-            "repo", "repo-dated", "repo-no-description", "repo-no-image", "repo-short-only", "repo-rewritten"
+            "repo",
+            "repo-dated",
+            "repo-no-description",
+            "repo-no-image",
+            "repo-short-only",
+            "repo-rewritten",
+            "repo-many-days",
+            "repo-many-days-dated"
         }) { // repo (BE-072)
             b.add(Arguments.of("pages/repo", s));
         }

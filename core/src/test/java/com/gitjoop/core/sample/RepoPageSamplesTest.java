@@ -3,17 +3,20 @@ package com.gitjoop.core.sample;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.DetailBlockView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.RepoPageView;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
-/** BE-072 W10 가짜 데이터 시나리오 여섯 개가 FE가 기대는 조건을 지키는지. */
+/** BE-072·BE-126 W10 가짜 데이터 시나리오 여덟 개가 FE가 기대는 조건을 지키는지. */
 class RepoPageSamplesTest {
 
     private static final String FIRST_WRITTEN = "깃줍이 이 레포 설명을 처음 썼어요.";
@@ -21,7 +24,7 @@ class RepoPageSamplesTest {
     private final RepoPageSamples samples = new RepoPageSamples("https://gitjoop.test");
 
     @Test
-    void 시나리오는_여섯_개다() {
+    void 시나리오는_여덟_개다() {
         assertThat(RepoPageSamples.SCENARIOS)
                 .containsExactly(
                         "repo",
@@ -29,7 +32,9 @@ class RepoPageSamplesTest {
                         "repo-no-description",
                         "repo-no-image",
                         "repo-short-only",
-                        "repo-rewritten");
+                        "repo-rewritten",
+                        "repo-many-days",
+                        "repo-many-days-dated");
         for (String s : RepoPageSamples.SCENARIOS) {
             RepoPageView v = samples.repoPage(s);
             assertThat(v.log()).as(s).isNotEmpty();
@@ -160,5 +165,73 @@ class RepoPageSamplesTest {
         }
         assertThat(samples.repoPage("repo-no-image").intro()).isNotNull();
         assertThat(samples.repoPage("repo-no-image").introDays()).isEmpty();
+    }
+
+    /** BE-126 (02 §6.7): 소개한 날이 7번인 레포. FE-051이 "더 보기" 접힘·펼침을 이 둘로 본다. */
+    @Test
+    void repo_many_days는_7번_중_가장_최근_날을_보고_더_보기가_접혀_있다() {
+        RepoPageView v = samples.repoPage("repo-many-days");
+
+        assertThat(v.introDays())
+                .extracting(IntroDayView::current)
+                .containsExactly(true, false, false, false, false, false, false);
+        assertThat(v.recentIntroDays()).hasSize(5);
+        assertThat(v.olderIntroDays()).hasSize(2);
+        assertThat(v.olderIntroDaysOpen()).isFalse();
+    }
+
+    @Test
+    void repo_many_days_dated는_같은_레포의_가장_오래된_날이고_더_보기가_펼쳐져_있다() {
+        RepoPageView latest = samples.repoPage("repo-many-days");
+        RepoPageView dated = samples.repoPage("repo-many-days-dated");
+
+        assertThat(dated.introDays())
+                .extracting(IntroDayView::current)
+                .containsExactly(false, false, false, false, false, false, true);
+        assertThat(dated.olderIntroDaysOpen()).isTrue();
+        assertThat(dated.headline()).isEqualTo(dated.intro().card().hook()).isNotEqualTo(latest.headline());
+        assertThat(dated)
+                .usingRecursiveComparison()
+                .ignoringFields("headline", "intro", "introDays")
+                .isEqualTo(latest);
+        assertThat(dated.introDays())
+                .extracting(IntroDayView::url)
+                .containsExactlyElementsOf(
+                        latest.introDays().stream().map(IntroDayView::url).toList());
+    }
+
+    @Test
+    void 소개한_날이_7번인_시나리오는_소개_기록과_소개_글의_날짜가_서로_맞고_최신순이다() {
+        for (String s : List.of("repo-many-days", "repo-many-days-dated")) {
+            RepoPageView v = samples.repoPage(s);
+            List<LocalDate> days = v.introDays().stream()
+                    .map(d -> LocalDate.parse(d.url().substring(d.url().indexOf("?date=") + "?date=".length())))
+                    .toList();
+
+            assertThat(days).as(s).hasSize(7).doesNotHaveDuplicates().isSortedAccordingTo(Comparator.reverseOrder());
+            assertThat(v.introDays())
+                    .as(s)
+                    .extracting(IntroDayView::label)
+                    .containsExactlyElementsOf(
+                            days.stream().map(DisplayText::fullDateLabel).toList())
+                    .containsExactlyElementsOf(
+                            v.log().stream().map(IntroLogView::dateLabel).toList());
+            assertThat(v.log())
+                    .as(s)
+                    .extracting(IntroLogView::introUrl)
+                    .containsExactlyElementsOf(
+                            v.introDays().stream().map(IntroDayView::url).toList());
+            assertThat(v.log())
+                    .as(s)
+                    .zipSatisfy(days, (l, day) -> assertThat(l.dayUrl()).startsWith("/archive/" + day + "#"));
+
+            int shown =
+                    v.introDays().stream().map(IntroDayView::current).toList().indexOf(true);
+            assertThat(v.intro().dayUrl()).as(s).isEqualTo(v.log().get(shown).dayUrl());
+            assertThat(v.intro().dayNote()).as(s).isEqualTo(DisplayText.monthDayLabel(days.get(shown)) + "에 쓴 글이에요.");
+            assertThat(v.info().firstIntroLabel())
+                    .as(s)
+                    .isEqualTo(v.introDays().getLast().label());
+        }
     }
 }
