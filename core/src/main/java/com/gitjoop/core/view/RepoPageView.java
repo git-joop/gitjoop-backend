@@ -23,6 +23,8 @@ public record RepoPageView(
         List<IntroLogView> log,
         List<SimilarRepoView> similar) {
 
+    private static final int RECENT_INTRO_DAYS = 5;
+
     public boolean hasMeta() {
         return info.starsLabel() != null || language != null || categoryLabel != null || !topics.isEmpty();
     }
@@ -33,5 +35,17 @@ public record RepoPageView(
 
     public boolean hasIntroDays() {
         return !introDays.isEmpty();
+    }
+
+    public List<IntroDayView> recentIntroDays() {
+        return introDays.stream().limit(RECENT_INTRO_DAYS).toList();
+    }
+
+    public List<IntroDayView> olderIntroDays() {
+        return introDays.stream().skip(RECENT_INTRO_DAYS).toList();
+    }
+
+    public boolean olderIntroDaysOpen() {
+        return olderIntroDays().stream().anyMatch(IntroDayView::current);
     }
 }
