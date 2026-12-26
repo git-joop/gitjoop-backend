@@ -41,6 +41,7 @@ services:
 
   db:
     image: postgres:18
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     env_file: prod.env
     environment:
       POSTGRES_DB: gitjoop
