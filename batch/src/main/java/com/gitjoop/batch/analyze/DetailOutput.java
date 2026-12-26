@@ -4,6 +4,7 @@ import com.gitjoop.core.intro.DetailDoc;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiFunction;
@@ -27,6 +28,9 @@ public record DetailOutput(
 
     private static final Pattern FENCE_START = Pattern.compile("\\s*```[^`]*");
     private static final Pattern FENCE_END = Pattern.compile("\\s*```\\s*");
+
+    private static final Comparator<DetailDoc.Release> NEWEST_FIRST =
+            Comparator.comparing(DetailDoc.Release::date, Comparator.nullsLast(Comparator.reverseOrder()));
 
     public DetailOutput {
         sections = List.copyOf(sections);
@@ -59,10 +63,7 @@ public record DetailOutput(
                 list(detail, path, "sections", DetailOutput::section),
                 new DetailDoc.Section(EXTRAS_TITLE, items(strings(detail, path, "extras"))),
                 new DetailDoc.Section(
-                        RECENT_CHANGES_TITLE,
-                        list(detail, path, "recentChanges", DetailOutput::release).stream()
-                                .flatMap(List::stream)
-                                .toList()),
+                        RECENT_CHANGES_TITLE, newestFirst(list(detail, path, "recentChanges", DetailOutput::release))),
                 new DetailDoc.Section(NOTES_TITLE, items(strings(detail, path, "notes"))));
     }
 
@@ -119,11 +120,18 @@ public record DetailOutput(
         return new DetailDoc.Column(oneLine(string(node, path, "name")), oneLines(strings(node, path, "lines")));
     }
 
-    private static List<DetailDoc.Block> release(JsonNode node, String path) {
+    private static List<DetailDoc.Block> newestFirst(List<DetailDoc.Release> releases) {
+        return releases.stream()
+                .filter(release -> !release.items().isEmpty())
+                .sorted(NEWEST_FIRST)
+                .<DetailDoc.Block>map(release -> release)
+                .toList();
+    }
+
+    private static DetailDoc.Release release(JsonNode node, String path) {
         String version = oneLineOrNull(string(node, path, "version"));
         LocalDate date = date(string(node, path, "date"));
-        List<String> items = oneLines(strings(node, path, "items"));
-        return items.isEmpty() ? List.of() : List.of(new DetailDoc.Release(version, date, items));
+        return new DetailDoc.Release(version, date, oneLines(strings(node, path, "items")));
     }
 
     private static @Nullable LocalDate date(String text) {
