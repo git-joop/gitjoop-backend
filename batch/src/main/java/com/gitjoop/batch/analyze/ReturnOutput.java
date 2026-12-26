@@ -1,5 +1,6 @@
 package com.gitjoop.batch.analyze;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -35,10 +36,31 @@ public record ReturnOutput(String hook, @Nullable String reason, List<String> ev
         if (hook == null) {
             return new Read(null, "문자열 필드가 없음 (hook)");
         }
-        return new Read(new ReturnOutput(hook, AnalysisOutput.reason(root), AnalysisOutput.evidenceIds(root)), null);
+        return new Read(new ReturnOutput(hook, AnalysisOutput.reason(root), evidenceIds(root)), null);
+    }
+
+    private static List<String> evidenceIds(JsonNode root) {
+        List<String> ids = new ArrayList<>();
+        JsonNode idsNode = root.get("evidenceIds");
+        if (idsNode != null && idsNode.isArray()) {
+            for (JsonNode id : idsNode) {
+                if (id.isString()) {
+                    ids.add(id.asString());
+                }
+            }
+        }
+        return ids;
     }
 
     public List<String> evidenceIdsWithin(Set<String> allowed) {
-        return AnalysisOutput.within(evidenceIds, allowed);
+        return evidenceIds.stream()
+                .map(String::strip)
+                .filter(allowed::contains)
+                .distinct()
+                .toList();
+    }
+
+    static String toJsonArray(List<String> values) {
+        return JSON.writeValueAsString(values);
     }
 }

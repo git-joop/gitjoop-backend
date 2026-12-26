@@ -16,8 +16,8 @@ record AnalysisJob(
         @Nullable String label,
         @Nullable String oneLiner) {
 
-    AnalysisJob(long introId, String fullName, LlmRequest request, Set<String> allowedEvidenceIds, boolean hasChanges) {
-        this(introId, fullName, request, allowedEvidenceIds, hasChanges, IntroVolume.FULL, null, null);
+    AnalysisJob(long introId, String fullName, LlmRequest request, boolean hasChanges) {
+        this(introId, fullName, request, Set.of(), hasChanges, IntroVolume.FULL, null, null);
     }
 
     boolean returning() {

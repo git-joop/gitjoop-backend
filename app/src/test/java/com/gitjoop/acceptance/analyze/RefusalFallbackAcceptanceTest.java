@@ -57,8 +57,7 @@ class RefusalFallbackAcceptanceTest extends AcceptanceTest {
 
     private static String analysis(String hook, String oneLiner, String easy) {
         return """
-                {"hook":"%s","oneLiner":"%s","easyExplanation":"%s","reason":null,"evidenceIds":[],\
-                "detail":{"overview":{"paragraphs":["자세한 설명"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(hook, oneLiner, easy);
+                {"hook":"%s","oneLiner":"%s","easyExplanation":"%s","reason":null,"detail":{"overview":["자세한 설명"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(hook, oneLiner, easy);
     }
 
     /** 다시 요청 모델의 정상 응답 (입력 1000·출력 500 토큰). */

@@ -237,6 +237,15 @@ class RepoDocSelectorTest {
                 .hasSize(2);
     }
 
+    /** 레포를 고치는 사람용으로 자동 생성된 문서라 맨 위의 것만 뺀다 (gitjoop-docs#358). */
+    @ParameterizedTest
+    @ValueSource(strings = {"SECURITY_CONTEXT.md", "security-context.md", "Security.Context.txt"})
+    void BE_123_security_context는_레포_맨_위에_있을_때만_뺀다(String root) {
+        assertThat(selected(root)).isEmpty();
+        assertThat(selected(root, "SECURITY.md", "docs/security-context.md", "docs/a/SECURITY_CONTEXT.md"))
+                .containsExactlyInAnyOrder("SECURITY.md", "docs/security-context.md", "docs/a/SECURITY_CONTEXT.md");
+    }
+
     @Test
     void README와_index는_바로_위_폴더_이름으로_종류를_보고_맨_위의_것은_뺀다() {
         assertThat(candidates(

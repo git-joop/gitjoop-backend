@@ -35,8 +35,11 @@ import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
 import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailDocument;
+import com.gitjoop.core.repo.RepoDetailDocumentRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoDocumentKind;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -156,6 +159,9 @@ class DescribeJobTest {
     RepoDetailSnapshotRepository snapshots;
 
     @Autowired
+    RepoDetailDocumentRepository documents;
+
+    @Autowired
     RepoDescriptionRepository descriptions;
 
     @Autowired
@@ -208,6 +214,23 @@ class DescribeJobTest {
         assertThat(call.getCostUsd()).isEqualByComparingTo("0.6");
         assertThat(call.getModel()).isEqualTo("claude-opus-5-5");
         assertThat(call.getAiRawOutput()).isEqualTo(FakeDescribeLlm.VALID);
+    }
+
+    @Test
+    void BE_123_저장된_레포_문서가_있어도_레포_설명의_요청에는_없다() {
+        Repo fresh = repo("octo/fresh");
+        introduce(SINCE, fresh, 1, README);
+        snapshots
+                .findAll()
+                .forEach(s -> documents.save(
+                        new RepoDetailDocument(s, 1, RepoDocumentKind.START, "docs/start.md", "레포 문서 본문")));
+
+        job.run();
+
+        assertThat(llm.describeRequests())
+                .singleElement()
+                .satisfies(r -> assertThat(r.systemPrompt() + r.userPrompt())
+                        .doesNotContain("repo_doc", "레포 문서", "docs/start.md"));
     }
 
     @Test

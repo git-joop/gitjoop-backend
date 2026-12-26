@@ -113,12 +113,11 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
             return List.of(hook, easy, reason, detail);
         }
 
-        String json(String releaseTag) {
+        String json() {
             return """
                     {"hook":"%s","label":"이름","oneLiner":"한 줄 소개","easyExplanation":"%s","reason":"%s",
-                     "evidenceIds":["release:%s"],
-                     "detail":{"overview":{"paragraphs":["%s"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}
-                    """.formatted(hook, easy, reason, releaseTag, detail);
+                     "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}
+                    """.formatted(hook, easy, reason, detail);
         }
     }
 
@@ -477,7 +476,7 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
                                     false,
                                     false))));
             llm.forPrompt(
-                    promptKey(repo), Behavior.success(Article.of(repo, date).json(tag(date))));
+                    promptKey(repo), Behavior.success(Article.of(repo, date).json()));
         }
     }
 

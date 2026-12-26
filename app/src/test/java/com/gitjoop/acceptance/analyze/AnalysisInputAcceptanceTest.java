@@ -188,9 +188,7 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         givenRepo(repo(1), RepoResponse.of(repo(1)).withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         llm.defaultBehavior(Behavior.success(validJson(null)));
         llm.forPrompt(
-                promptKey(1),
-                Behavior.success(validJson("v1.0.0에서 브라우저 확장이 생겼어요.", "release:v1.0.0"))
-                        .withTokens(2_000, 1_000));
+                promptKey(1), Behavior.success(validJson("회의 앱을 바꾸지 않아도 돼요.")).withTokens(2_000, 1_000));
 
         long runId = runDay(D1);
 
@@ -199,8 +197,8 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("hook", "생긴 지 6일 된 신인이 단숨에 1위로")
                 .containsEntry("one_liner", "회의록을 AI가 대신 정리해 주는 도구예요.")
                 .containsEntry("easy_explanation", "회의를 녹음해 두면 할 일을 뽑아 줘요.")
-                .containsEntry("reason", "v1.0.0에서 브라우저 확장이 생겼어요.")
-                .containsEntry("evidence_ids", "[\"release:v1.0.0\"]")
+                .containsEntry("reason", "회의 앱을 바꾸지 않아도 돼요.")
+                .containsEntry("evidence_ids", "[]")
                 .containsEntry("detail", null)
                 .containsEntry("input_tokens", 2_000)
                 .containsEntry("output_tokens", 1_000);
@@ -209,36 +207,25 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(intro.get("analyzed_at")).isNotNull();
         assertThat(DetailDocJson.read((String) intro.get("detail_doc")))
                 .contains(new DetailDoc(
-                        DetailDoc.PARAGRAPHS_AND_FLOW,
-                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));
+                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));
     }
 
     @Test
-    void F023_입력에_없는_근거는_저장되지_않고_걸러서_근거가_없으면_reason은_null이다() {
+    void F023_전체_소개의_reason은_릴리스나_변화가_없어도_저장되고_근거는_비어_있다() {
         givenRepo(repo(1), RepoResponse.of(repo(1)).withReleases(List.of(release("v1.0.0", BEFORE_D1))));
         respondWithValidJson();
-        // 첫날이라 README 바뀐 부분·CHANGELOG 추가분이 없다 → readme·changelog는 허용되지 않음
-        llm.forPrompt(
-                promptKey(1),
-                Behavior.success(validJson(
-                        "이유 1",
-                        "readme",
-                        "release:v9.9.9",
-                        "release:v1.0.0",
-                        "changelog",
-                        "release:v1.0.0",
-                        "issue:12")));
-        llm.forPrompt(promptKey(2), Behavior.success(validJson("이유 2", "readme")));
+        llm.forPrompt(promptKey(1), Behavior.success(validJson("이유 1")));
+        llm.forPrompt(promptKey(2), Behavior.success(validJson("이유 2")));
 
         long runId = runDay(D1);
 
-        assertThat(introduction(runId, 1))
-                .containsEntry("reason", "이유 1")
-                .containsEntry("evidence_ids", "[\"release:v1.0.0\"]");
-        Map<String, Object> second = introduction(runId, 2);
-        assertThat(second.get("reason")).isNull();
-        assertThat((String) second.get("evidence_ids")).doesNotContain("readme");
-        assertThat(second).containsEntry("volume", "FULL");
+        for (int rank : List.of(1, 2)) {
+            assertThat(introduction(runId, rank))
+                    .containsEntry("reason", "이유 " + rank)
+                    .containsEntry("evidence_ids", "[]")
+                    .containsEntry("volume", "FULL");
+        }
+        assertThat(introduction(runId, 3)).containsEntry("reason", null).containsEntry("volume", "FULL");
     }
 
     @Test

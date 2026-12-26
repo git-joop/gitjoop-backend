@@ -20,8 +20,11 @@ import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailDocument;
+import com.gitjoop.core.repo.RepoDetailDocumentRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoDocumentKind;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -95,6 +98,9 @@ class ReanalyzerTest {
     RepoDetailSnapshotRepository details;
 
     @Autowired
+    RepoDetailDocumentRepository documents;
+
+    @Autowired
     ReleaseRepository releases;
 
     @Autowired
@@ -154,7 +160,7 @@ class ReanalyzerTest {
 
     static LlmResponse response(String hook, LlmResponse.StopReason stop, long in, long out) {
         String text = stop == LlmResponse.StopReason.END_TURN ? """
-                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["새 자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(hook) : REFUSED;
+                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"detail":{"overview":["새 자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(hook) : REFUSED;
         return new LlmResponse(text, stop, in, out);
     }
 
@@ -189,8 +195,7 @@ class ReanalyzerTest {
         assertThat(after.getDetail()).isNull();
         assertThat(DetailDocJson.read(after.getDetailDoc()))
                 .contains(new DetailDoc(
-                        DetailDoc.PARAGRAPHS_AND_FLOW,
-                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
         assertThat(after.getEvidenceIds()).isEqualTo("[]");
         assertThat(after.getReason()).isNull();
         assertThat(after.getAiRawOutput()).isEqualTo(ok.text());
@@ -283,12 +288,34 @@ class ReanalyzerTest {
         assertThat(after.getDetail()).isEqualTo("이전 줄글");
         assertThat(DetailDocJson.read(after.getDetailDoc()))
                 .contains(new DetailDoc(
-                        DetailDoc.PARAGRAPHS_AND_FLOW,
-                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
         Introduction afterFailure = reload(failing);
         assertThat(afterFailure.getDetail()).isEqualTo("이전 줄글");
         assertThat(afterFailure.getDetailDoc()).isEqualTo(previousDoc);
         assertThat(afterFailure.getHook()).isEqualTo("이전 훅");
+    }
+
+    @Test
+    void BE_123_다시_분석한_행만_버전_2가_되고_다른_행의_전에_저장된_글은_글자까지_그대로다() {
+        Introduction target = pending("octo/target", 1, true);
+        Introduction other = pending("octo/other", 2, true);
+        String stored =
+                "{\"version\":1,\"sections\":[{\"title\":\"어떤 프로젝트인가요\",\"paragraphs\":[\"가\"],\"flow\":null}]}";
+        jdbc.update(
+                "update introduction set analysis_status = 'DONE', hook = '이전 훅', reason = '이전 이유',"
+                        + " evidence_ids = '[\"release:v1\"]', detail_doc = ?",
+                stored);
+        llm.on("octo/target", r -> response("새 훅", LlmResponse.StopReason.END_TURN, 1_000, 500));
+
+        assertThat(reanalyzer.reanalyze(target.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        assertThat(reload(target).getDetailDoc()).startsWith("{\"version\":2,");
+        assertThat(reload(target).getEvidenceIds()).isEqualTo("[]");
+        Introduction untouched = reload(other);
+        assertThat(untouched.getDetailDoc()).isEqualTo(stored);
+        assertThat(untouched.getHook()).isEqualTo("이전 훅");
+        assertThat(untouched.getReason()).isEqualTo("이전 이유");
+        assertThat(untouched.getEvidenceIds()).isEqualTo("[\"release:v1\"]");
     }
 
     @Test
@@ -312,9 +339,9 @@ class ReanalyzerTest {
         assertThat(reload(intro).getLabel()).as("새 응답에 없으면 이전 이름을 남기지 않음").isNull();
     }
 
-    /** BE-108: 다음 달에 다시 분석해도 14일 기준과 며칠 전은 소개 행의 날짜(11/24)로 센다. */
+    /** BE-108: 다음 달에 다시 분석해도 며칠 전은 소개 행의 날짜(11/24)로 센다. */
     @Test
-    void BE_108_다시_분석은_소개_행의_날짜로_14일_기준을_세고_길이_경고를_남긴다() {
+    void BE_108_다시_분석은_소개_행의_날짜로_며칠_전인지_세고_길이_경고를_남긴다() {
         Introduction intro = pending("octo/cat", 1, true);
         for (String[] release : new String[][] {{"v2", "2026-11-10T03:00:00Z"}, {"v1", "2026-11-09T03:00:00Z"}}) {
             releases.save(new Release(
@@ -324,7 +351,7 @@ class ReanalyzerTest {
         String label = "나".repeat(30);
         llm.on(
                 "octo/cat",
-                r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withEvidence("[\"release:v2\",\"release:v1\"]")
+                r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withReason("새 기능")
                         .replace("\"oneLiner\"", "\"label\":\"" + label + "\",\"oneLiner\"")));
 
         List<String> warnings = LlmAnalyzeStepTest.lengthWarnings(
@@ -332,7 +359,7 @@ class ReanalyzerTest {
 
         assertThat(llm.requestFor("octo/cat").userPrompt()).contains("오늘 기준 14일 전", "오늘 기준 15일 전");
         Introduction after = reload(intro);
-        assertThat(after.getEvidenceIds()).isEqualTo("[\"release:v2\"]");
+        assertThat(after.getEvidenceIds()).isEqualTo("[]");
         assertThat(after.getReason()).isEqualTo("새 기능");
         assertThat(after.getLabel()).isEqualTo(label);
         assertThat(LlmAnalyzeStepTest.titles(after)).contains("최근에 바뀐 점");
@@ -345,13 +372,13 @@ class ReanalyzerTest {
         Introduction intro = pending("octo/cat", 1, true);
         releases.save(new Release(
                 intro.getRepo(), "v1", "v1", "노트", null, Instant.parse("2026-10-01T00:00:00Z"), clock.instant()));
-        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withEvidence("[\"release:v1\"]")));
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withReason("다른 점")));
 
         assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
 
         Introduction after = reload(intro);
         assertThat(after.getEvidenceIds()).isEqualTo("[]");
-        assertThat(after.getReason()).isNull();
+        assertThat(after.getReason()).isEqualTo("다른 점");
         assertThat(LlmAnalyzeStepTest.titles(after)).contains("최근에 바뀐 점");
     }
 
@@ -360,9 +387,7 @@ class ReanalyzerTest {
         Introduction intro = pending("octo/cat", 1, true);
         jdbc.update("update repo_detail_snapshot set changelog = ?", LlmAnalyzeStepTest.CHANGELOG_AROUND_14_DAYS);
         clock.set(DAY.plusDays(30), LocalTime.of(10, 0));
-        llm.on(
-                "octo/cat",
-                r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withEvidence("[\"changelog:2026-11-10:2.1.0\"]")));
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withReason("새 기능")));
 
         assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
 
@@ -370,7 +395,7 @@ class ReanalyzerTest {
                 .contains("### 2.1.0 (2026-11-10, 오늘 기준 14일 전)")
                 .doesNotContain("2.0.0");
         Introduction after = reload(intro);
-        assertThat(after.getEvidenceIds()).isEqualTo("[\"changelog:2026-11-10:2.1.0\"]");
+        assertThat(after.getEvidenceIds()).isEqualTo("[]");
         assertThat(after.getReason()).isEqualTo("새 기능");
         assertThat(LlmAnalyzeStepTest.titles(after)).contains("최근에 바뀐 점");
     }
@@ -398,11 +423,21 @@ class ReanalyzerTest {
     void 입력은_AI_분석_단계가_보낸_요청과_같고_상세_수집이_실패한_레포는_빈_값이다() {
         Introduction ok = pending("octo/cat", 1, true);
         Introduction noDetail = pending("octo/dog", 2, false);
+        documents.save(new RepoDetailDocument(
+                details.findAll().stream()
+                        .filter(d -> d.getRepo().getId().equals(ok.getRepo().getId()))
+                        .findFirst()
+                        .orElseThrow(),
+                1,
+                RepoDocumentKind.START,
+                "docs/start.md",
+                "문서 본문"));
         noDetail.downgradeToShort(ShortReason.DETAIL_FAILED, AnalysisStatus.NOT_REQUIRED, clock.instant());
         introductions.save(noDetail);
         step.run(run.getId());
         LlmRequest sent = llm.requestFor("octo/cat");
 
+        assertThat(sent.userPrompt()).contains("<repo_doc path=\"docs/start.md\">\n문서 본문\n</repo_doc>");
         assertThat(reanalyzer.request(ok.getId())).contains(sent);
         assertThat(reanalyzer.request(noDetail.getId())).isEmpty();
         assertThat(reanalyzer.request(-1)).isEmpty();

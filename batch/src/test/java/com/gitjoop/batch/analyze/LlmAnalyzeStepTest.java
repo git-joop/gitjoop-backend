@@ -27,8 +27,11 @@ import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
+import com.gitjoop.core.repo.RepoDetailDocument;
+import com.gitjoop.core.repo.RepoDetailDocumentRepository;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
+import com.gitjoop.core.repo.RepoDocumentKind;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -183,6 +186,9 @@ class LlmAnalyzeStepTest {
     RepoDetailSnapshotRepository details;
 
     @Autowired
+    RepoDetailDocumentRepository documents;
+
+    @Autowired
     ReleaseRepository releases;
 
     @Autowired
@@ -325,9 +331,9 @@ class LlmAnalyzeStepTest {
                         "### v4.0.0",
                         "### v3.0.0",
                         "### v2.0.0",
-                        "v4.0.0 릴리스 노트",
-                        "- release:v4.0.0\n- release:v3.0.0\n- 14일보다 오래된 릴리스(v2.0.0)는 reason의 근거가 아니야.")
-                .doesNotContain("v1.0.0", "README 바뀐 부분", "CHANGELOG 추가분", "- readme", "▲", "▼");
+                        "v4.0.0 릴리스 노트")
+                .doesNotContain(
+                        "v1.0.0", "README 바뀐 부분", "CHANGELOG 추가분", "- readme", "- release:", "14일보다 오래된", "▲", "▼");
         // 연속 탑10 일수는 planning/03 §4.4에서 빠졌다 (gitjoop-docs 86ca320)
         assertThat(request.userPrompt()).doesNotContain("연속", "탑10 일수");
         assertReasonRequestedWithoutChangeSummary(request);
@@ -356,8 +362,8 @@ class LlmAnalyzeStepTest {
                         "## CHANGELOG 추가분 (직전 상세 수집 이후)\n<changelog_added>\n## 2.0.0\n- 새 기능\n</changelog_added>",
                         "직전 상세 수집 이후 나온 새 정식 릴리스",
                         "### v2.0.0",
-                        "- release:v2.0.0\n- readme\n- changelog\n")
-                .doesNotContain("v1.0.0");
+                        "\n- 쓸 수 있음 (")
+                .doesNotContain("v1.0.0", "근거 ID");
         assertReasonRequestedWithoutChangeSummary(request);
     }
 
@@ -390,7 +396,8 @@ class LlmAnalyzeStepTest {
         assertThat(request.jsonSchema())
                 .contains("\"reason\"")
                 .contains(
-                        "\"required\": [\"hook\", \"label\", \"oneLiner\", \"easyExplanation\", \"reason\", \"evidenceIds\", \"detail\"]");
+                        "\"required\": [\"hook\", \"label\", \"oneLiner\", \"easyExplanation\", \"reason\", \"detail\"]")
+                .doesNotContain("evidenceIds");
         assertThat(request.systemPrompt()).contains("- reason:");
         assertThat(request.systemPrompt() + request.jsonSchema() + request.userPrompt())
                 .doesNotContainIgnoringCase("changeSummary")
@@ -400,7 +407,7 @@ class LlmAnalyzeStepTest {
     // ── 저장 ───────────────────────────────────────────────
 
     @Test
-    void 새_릴리스가_7개면_최신_5개만_넣고_넣지_않은_6번째_태그를_근거로_돌려주면_저장하지_않는다() {
+    void 새_릴리스가_7개면_최신_5개만_넣고_근거_ID를_돌려줘도_저장하지_않는다() {
         DailyRun day1 = run(DAY1);
         pending(day1, "octo/cat", 4);
         DailyRun day2 = run(DAY2);
@@ -416,27 +423,21 @@ class LlmAnalyzeStepTest {
         llm.on("octo/cat", r -> new LlmResponse("""
                 {"hook":"h","oneLiner":"o","easyExplanation":"e","reason":"r",
                  "evidenceIds":["release:v1.2.0","release:v1.7.0","release:v1.3.0","release:v1.1.0"],
-                 "detail":{"overview":{"paragraphs":["d"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""", LlmResponse.StopReason.END_TURN, 10, 10));
+                 "detail":{"overview":["d"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""", LlmResponse.StopReason.END_TURN, 10, 10));
 
         step.run(day2.getId());
 
         String prompt = llm.requestFor("octo/cat").userPrompt();
         assertThat(prompt)
                 .contains(
-                        "최신 릴리스 5개만 넣었어요. 전체 7개",
-                        "### v1.7.0",
-                        "### v1.6.0",
-                        "### v1.5.0",
-                        "### v1.4.0",
-                        "### v1.3.0",
-                        "- release:v1.7.0\n- release:v1.6.0\n- release:v1.5.0\n- release:v1.4.0\n- release:v1.3.0\n")
+                        "최신 릴리스 5개만 넣었어요. 전체 7개", "### v1.7.0", "### v1.6.0", "### v1.5.0", "### v1.4.0", "### v1.3.0")
                 .doesNotContain("v1.2.0", "v1.1.0");
-        // v1.2.0(6번째)·v1.1.0(7번째)은 프롬프트에 넣지 않았으므로 근거로 저장하지 않는다
-        assertThat(reload(intro).getEvidenceIds()).isEqualTo("[\"release:v1.7.0\",\"release:v1.3.0\"]");
+        assertThat(reload(intro).getEvidenceIds()).isEqualTo("[]");
+        assertThat(reload(intro).getReason()).isEqualTo("r");
     }
 
     @Test
-    void 응답을_전체_소개로_저장하고_근거_ID는_세_형식과_입력에_준_릴리스_태그만_남긴다() {
+    void 응답을_전체_소개로_저장하고_근거_ID는_비운다() {
         DailyRun day1 = run(DAY1);
         pending(day1, "octo/cat", 4);
         DailyRun day2 = run(DAY2);
@@ -446,7 +447,7 @@ class LlmAnalyzeStepTest {
         String body = """
                 {"hook":"v2.0 하나로 2계단 올랐어요","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"v2.0에서 새 기능이 생겼어요.",
                  "evidenceIds":["release:v2.0.0","readme","changelog","release:v1.0.0","release:v9.9.9","issue:1","readme"],
-                 "detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""";
+                 "detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""";
         llm.on("octo/cat", r -> new LlmResponse(body, LlmResponse.StopReason.END_TURN, 2_000, 1_000));
 
         step.run(day2.getId());
@@ -462,10 +463,8 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getDetail()).isNull();
         assertThat(DetailDocJson.read(saved.getDetailDoc()))
                 .contains(new DetailDoc(
-                        DetailDoc.PARAGRAPHS_AND_FLOW,
-                        List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세히"), null))));
-        // changelog: 추가분을 넣지 않았음 / v1.0.0: 입력에 주지 않은 태그 / 그 밖의 형식은 버림
-        assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v2.0.0\",\"readme\"]");
+                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세히"), null))));
+        assertThat(saved.getEvidenceIds()).isEqualTo("[]");
         assertThat(saved.getEvidenceText()).isNull();
         assertThat(saved.getInputTokens()).isEqualTo(2_000);
         assertThat(saved.getOutputTokens()).isEqualTo(1_000);
@@ -513,38 +512,87 @@ class LlmAnalyzeStepTest {
 
     static String labeled(String labelField, String easyExplanation) {
         return """
-                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"evidenceIds":[],"detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""".formatted(labelField, easyExplanation);
+                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(labelField, easyExplanation);
     }
 
     @Test
-    void 근거가_없으면_reason은_null로_저장된다() {
+    void AI가_다른_점을_찾지_못해_reason이_null이면_null로_저장된다() {
         DailyRun run = run(DAY1);
         Introduction intro = pending(run, "octo/cat", 1);
 
         step.run(run.getId());
 
-        assertThat(llm.requestFor("octo/cat").userPrompt()).contains("(없음 — 근거가 없으므로 reason은 null");
+        assertThat(reload(intro).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(reload(intro).getReason()).isNull();
         assertThat(reload(intro).getEvidenceIds()).isEqualTo("[]");
     }
 
     @Test
-    void 걸러서_근거가_0개면_AI가_준_reason도_null로_저장된다() {
+    void BE_123_릴리스도_변화도_없는_레포의_reason도_저장되고_근거_ID는_비어_있다() {
         DailyRun run = run(DAY1);
         Introduction intro = pending(run, "octo/cat", 1);
-        release("octo/cat", "v1.0.0", "2026-11-01T00:00:00Z");
-        // 직전 기록이 없어 readme·changelog는 허용되지 않고, v9.9.9는 입력에 준 태그가 아니다
-        llm.on("octo/cat", r -> ScriptedLlmClient.ok("""
-                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"README가 크게 바뀌었어요.",
-                 "evidenceIds":["readme","changelog","release:v9.9.9"],"detail":{"overview":{"paragraphs":["자세히"],"flow":null},"sections":[],"recentChanges":null,"notes":null}}"""));
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(withReason("검토할 파일을 정해진 로직이 골라요.")));
 
         step.run(run.getId());
 
         Introduction saved = reload(intro);
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getReason()).isEqualTo("검토할 파일을 정해진 로직이 골라요.");
         assertThat(saved.getEvidenceIds()).isEqualTo("[]");
-        assertThat(saved.getReason()).isNull();
-        assertThat(saved.getHook()).isEqualTo("제목");
+        assertThat(saved.getEvidenceText()).isNull();
+    }
+
+    // ── 레포 문서 (BE-123, 01-backend-setup.md §5.1) ───────
+
+    void docs(DailyRun run, String fullName, String... pathsAndContents) {
+        RepoDetailSnapshot snapshot = details.findAll().stream()
+                .filter(s -> s.getRun().getId().equals(run.getId())
+                        && s.getRepo().getId().equals(repo(fullName).getId()))
+                .findFirst()
+                .orElseThrow();
+        // 저장 순서와 다르게 넣어 position으로 읽는지 본다
+        for (int i = pathsAndContents.length / 2; i >= 1; i--) {
+            documents.save(new RepoDetailDocument(
+                    snapshot, i, RepoDocumentKind.START, pathsAndContents[2 * i - 2], pathsAndContents[2 * i - 1]));
+        }
+    }
+
+    @Test
+    void BE_123_저장된_문서_3개가_저장_순서대로_README_다음에_들어가고_8000자를_넘으면_앞만_들어간다() {
+        pending(run(DAY1), "octo/cat", 4);
+        DailyRun day2 = run(DAY2);
+        pending(day2, "octo/cat", 2, 4, d -> d.setReadmeDiff("+바뀜"));
+        docs(runs.findByRunDate(DAY1).orElseThrow(), "octo/cat", "docs/old.md", "어제 문서");
+        docs(
+                day2,
+                "octo/cat",
+                "docs/z-first.md",
+                "가".repeat(8_000) + "나".repeat(10),
+                "docs/a-second.md",
+                "둘째 문서",
+                "ARCHITECTURE.md",
+                "셋째 문서");
+
+        step.run(day2.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt())
+                .contains("</readme>\n\n## 레포 문서 (3개)\n\n### docs/z-first.md\n<repo_doc path=\"docs/z-first.md\">\n"
+                        + "가".repeat(8_000)
+                        + "\n</repo_doc>\n(글이 길어 앞 8000자만 넣었어요. 전체 8010자)\n\n"
+                        + "### docs/a-second.md\n<repo_doc path=\"docs/a-second.md\">\n둘째 문서\n</repo_doc>\n\n"
+                        + "### ARCHITECTURE.md\n<repo_doc path=\"ARCHITECTURE.md\">\n셋째 문서\n</repo_doc>\n\n"
+                        + "## README 바뀐 부분")
+                .doesNotContain("나나", "어제 문서");
+    }
+
+    @Test
+    void BE_123_저장된_문서가_없으면_레포_문서_절이_없다() {
+        DailyRun run = run(DAY1);
+        pending(run, "octo/cat", 1);
+
+        step.run(run.getId());
+
+        assertThat(llm.requestFor("octo/cat").userPrompt()).doesNotContain("레포 문서", "repo_doc");
     }
 
     // ── 릴리스 14일 기준과 길이 로그 (BE-108, F-051) ──────
@@ -555,9 +603,8 @@ class LlmAnalyzeStepTest {
         release(fullName, "v1", "2026-11-09T03:00:00Z");
     }
 
-    static String withEvidence(String evidenceIds) {
-        return FULL_DETAIL.replace(
-                "\"reason\":null,\"evidenceIds\":[]", "\"reason\":\"새 기능\",\"evidenceIds\":" + evidenceIds);
+    static String withReason(String reason) {
+        return FULL_DETAIL.replace("\"reason\":null", "\"reason\":\"" + reason + "\"");
     }
 
     static List<String> titles(Introduction intro) {
@@ -567,43 +614,25 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
-    void BE_108_14일보다_오래된_릴리스는_근거로_저장하지_않고_남은_근거가_없으면_reason도_null이다() {
+    void BE_123_14일보다_오래된_릴리스만_있어도_며칠_전인지와_함께_입력에_들어가고_reason과_최근에_바뀐_점을_저장한다() {
         DailyRun run = run(DAY1);
-        Introduction onlyOld = pending(run, "octo/old", 1);
-        Introduction both = pending(run, "octo/both", 2);
+        Introduction old = pending(run, "octo/old", 1);
+        Introduction none = pending(run, "octo/none", 2);
         releasesAround14Days("octo/old");
-        releasesAround14Days("octo/both");
-        llm.on("octo/old", r -> ScriptedLlmClient.ok(withEvidence("[\"release:v1\"]")));
-        llm.on("octo/both", r -> ScriptedLlmClient.ok(withEvidence("[\"release:v2\",\"release:v1\"]")));
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(withReason("다른 점"));
 
         step.run(run.getId());
 
         assertThat(llm.requestFor("octo/old").userPrompt())
-                .contains(
-                        "### v2 (2026-11-10, 오늘 기준 14일 전)",
-                        "### v1 (2026-11-09, 오늘 기준 15일 전)",
-                        "- release:v2\n- 14일보다 오래된 릴리스(v1)는");
-        assertThat(reload(onlyOld).getEvidenceIds()).isEqualTo("[]");
-        assertThat(reload(onlyOld).getReason()).isNull();
-        assertThat(reload(both).getEvidenceIds()).isEqualTo("[\"release:v2\"]");
-        assertThat(reload(both).getReason()).isEqualTo("새 기능");
-    }
-
-    @Test
-    void BE_108_오래된_릴리스만_있으면_reason은_null이지만_최근에_바뀐_점은_저장한다() {
-        DailyRun run = run(DAY1);
-        Introduction old = pending(run, "octo/old", 1);
-        Introduction none = pending(run, "octo/none", 2);
-        release("octo/old", "v1", "2026-10-01T00:00:00Z");
-        llm.defaultBehavior = r -> ScriptedLlmClient.ok(withEvidence("[\"release:v1\"]"));
-
-        step.run(run.getId());
-
-        assertThat(llm.requestFor("octo/old").userPrompt()).contains("\n- 쓸 수 있음 (");
-        assertThat(reload(old).getReason()).isNull();
+                .contains("### v2 (2026-11-10, 오늘 기준 14일 전)", "### v1 (2026-11-09, 오늘 기준 15일 전)", "\n- 쓸 수 있음 (")
+                .doesNotContain("근거 ID", "14일보다 오래된");
         assertThat(titles(reload(old))).contains("최근에 바뀐 점");
         assertThat(llm.requestFor("octo/none").userPrompt()).contains("\n- 쓰지 않음: ");
         assertThat(titles(reload(none))).doesNotContain("최근에 바뀐 점");
+        for (Introduction saved : List.of(reload(old), reload(none))) {
+            assertThat(saved.getReason()).isEqualTo("다른 점");
+            assertThat(saved.getEvidenceIds()).isEqualTo("[]");
+        }
     }
 
     // ── CHANGELOG 최근 항목 (BE-110, F-052) ────────────────
@@ -620,27 +649,17 @@ class LlmAnalyzeStepTest {
             """;
 
     @Test
-    void BE_110_직전_상세_수집이_없으면_CHANGELOG의_14일_이내_항목만_입력과_근거가_되고_이유와_바뀐_점을_저장한다() {
+    void BE_110_직전_상세_수집이_없으면_CHANGELOG의_14일_이내_항목만_입력이_되고_바뀐_점을_저장한다() {
         DailyRun run = run(DAY1);
         Introduction recent = pending(run, "octo/new", 1, null, d -> d.setChangelog(CHANGELOG_AROUND_14_DAYS));
-        Introduction denied = pending(run, "octo/denied", 2, null, d -> d.setChangelog(CHANGELOG_AROUND_14_DAYS));
-        llm.on("octo/new", r -> ScriptedLlmClient.ok(withEvidence("[\"changelog:2026-11-10:2.1.0\"]")));
-        llm.on(
-                "octo/denied",
-                r -> ScriptedLlmClient.ok(withEvidence("[\"changelog:2026-11-09:2.0.0\",\"changelog\"]")));
+        llm.on("octo/new", r -> ScriptedLlmClient.ok(FULL_DETAIL));
 
         step.run(run.getId());
 
         assertThat(llm.requestFor("octo/new").userPrompt())
-                .contains(
-                        "### 2.1.0 (2026-11-10, 오늘 기준 14일 전)\n<changelog_entry>\n- 새 기능\n</changelog_entry>",
-                        "## 근거 ID로 쓸 수 있는 값\n- changelog:2026-11-10:2.1.0\n\n")
-                .doesNotContain("2.0.0", "옛 기능");
-        assertThat(reload(recent).getEvidenceIds()).isEqualTo("[\"changelog:2026-11-10:2.1.0\"]");
-        assertThat(reload(recent).getReason()).isEqualTo("새 기능");
+                .contains("### 2.1.0 (2026-11-10, 오늘 기준 14일 전)\n<changelog_entry>\n- 새 기능\n</changelog_entry>")
+                .doesNotContain("2.0.0", "옛 기능", "changelog:");
         assertThat(titles(reload(recent))).contains("최근에 바뀐 점");
-        assertThat(reload(denied).getEvidenceIds()).isEqualTo("[]");
-        assertThat(reload(denied).getReason()).isNull();
     }
 
     @ParameterizedTest
@@ -657,7 +676,7 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
-    void BE_110_직전_상세_수집이_있으면_CHANGELOG_최근_항목을_넣지_않고_추가분만_근거로_허용한다() {
+    void BE_110_직전_상세_수집이_있으면_CHANGELOG_최근_항목을_넣지_않고_추가분만_넣는다() {
         pending(run(DAY1), "octo/cat", 4);
         DailyRun day2 = run(DAY2);
         pending(day2, "octo/cat", 2, 4, d -> {
@@ -668,14 +687,14 @@ class LlmAnalyzeStepTest {
         step.run(day2.getId());
 
         assertThat(llm.requestFor("octo/cat").userPrompt())
-                .contains("<changelog_added>\n- 새 기능\n</changelog_added>", "## 근거 ID로 쓸 수 있는 값\n- changelog\n\n")
+                .contains("<changelog_added>\n- 새 기능\n</changelog_added>")
                 .doesNotContain("## CHANGELOG 최근 항목", "changelog_entry", "changelog:");
     }
 
     // ── 릴리스 기준 시각 (BE-110, gitjoop-docs#342) ──────────
 
     @Test
-    void BE_110_지난_날짜를_돌리면_그날보다_늦은_릴리스가_입력과_근거에_없다() {
+    void BE_110_지난_날짜를_돌리면_그날보다_늦은_릴리스가_입력에_없다() {
         DailyRun run = run(DAY1);
         pending(run, "octo/cat", 1);
         fetchedAt(DAY1, "2026-11-29T01:00:00Z");
@@ -690,8 +709,7 @@ class LlmAnalyzeStepTest {
                 .contains(
                         "### v8 (2026-11-20, 오늘 기준 4일 전)",
                         "### v7 (2026-11-10, 오늘 기준 14일 전)",
-                        "### v6 (2026-10-01, 오늘 기준 54일 전)",
-                        "## 근거 ID로 쓸 수 있는 값\n- release:v8\n- release:v7\n- 14일보다 오래된 릴리스(v6)는")
+                        "### v6 (2026-10-01, 오늘 기준 54일 전)")
                 .doesNotContain("v9", "기준 -");
     }
 
@@ -706,7 +724,7 @@ class LlmAnalyzeStepTest {
         step.run(run.getId());
 
         assertThat(llm.requestFor("octo/cat").userPrompt())
-                .contains("### last-second (2026-11-24, 오늘 기준 0일 전)", "- release:last-second\n")
+                .contains("### last-second (2026-11-24, 오늘 기준 0일 전)")
                 .doesNotContain("next-day");
     }
 
@@ -773,12 +791,6 @@ class LlmAnalyzeStepTest {
                 <release_note tag="after">
                 after 릴리스 노트
                 </release_note>
-
-                ## 근거 ID로 쓸 수 있는 값
-                - release:now
-                - release:after
-                - readme
-                - changelog
 
                 ## 자세한 분석의 "최근에 바뀐 점"
                 """);
@@ -847,15 +859,20 @@ class LlmAnalyzeStepTest {
     // ── 자세한 분석 소제목 형식 (BE-043, 02-architecture.md §6.6) ──
 
     static final String FULL_DETAIL = """
-            {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],
-             "detail":{
-               "overview":{"paragraphs":["**v2** <script>x</script> `a`"],"flow":null},
+            {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{
+               "overview":["**v2** <script>x</script> `a`"],
                "sections":[
-                 {"title":"어떻게 쓰나요","paragraphs":["설치해요"],
-                  "flow":[{"name":"설치","description":"`pip install x`"},{"name":" ","description":" "}]},
-                 {"title":"누가 쓰나요","paragraphs":["개발자"],"flow":null}],
-               "recentChanges":{"paragraphs":["새 릴리스가 나왔어요"]},
-               "notes":{"paragraphs":["아직 베타예요"]}}}""";
+                 {"title":"봇에게 일을 맡겨요","blocks":[
+                  {"type":"paragraph","text":"설치해요"},
+                  {"type":"flow","steps":[{"name":"설치","description":"`pip install x`"},{"name":" ","description":" "}]},
+                  {"type":"code","text":"$ x run"},
+                  {"type":"paragraph","text":"끝나면 알려 줘요"}]},
+                 {"title":"빈 소제목","blocks":[{"type":"list","items":[" "]},{"type":"flow","steps":[]}]},
+                 {"title":"무엇이 다른가요","blocks":[
+                  {"type":"columns","style":"compare","caption":"","columns":[{"name":"전","lines":["느림"]}],"result":""}]}],
+               "extras":["자막도 만들어요"],
+               "recentChanges":[{"version":"v2","date":"2026-11-24","items":["새 릴리스가 나왔어요"]}],
+               "notes":["아직 베타예요"]}}""";
 
     Introduction changedIntro(String fullName) {
         DailyRun day1 = run(DAY1);
@@ -865,7 +882,7 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
-    void BE_043_변화가_있는_입력의_정상_응답은_소제목_순서대로_detail_doc에_저장되고_detail은_null이다() {
+    void BE_043_변화가_있는_입력의_정상_응답은_소제목과_블록_순서대로_버전_2로_detail_doc에_저장되고_detail은_null이다() {
         Introduction intro = changedIntro("octo/cat");
         llm.on("octo/cat", r -> ScriptedLlmClient.ok(FULL_DETAIL));
 
@@ -875,15 +892,21 @@ class LlmAnalyzeStepTest {
                 .endsWith("## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n");
         Introduction saved = reload(intro);
         assertThat(saved.getDetail()).isNull();
-        assertThat(saved.getDetailDoc()).startsWith("{\"version\":1,");
+        assertThat(saved.getDetailDoc()).startsWith("{\"version\":2,");
         DetailDoc doc = DetailDocJson.read(saved.getDetailDoc()).orElseThrow();
         assertThat(doc.sections())
                 .extracting(DetailDoc.Section::title)
-                .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "누가 쓰나요", "최근에 바뀐 점", "알아 둘 점");
+                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점");
         assertThat(doc.sections().get(0).blocks())
                 .containsExactly(new DetailDoc.Paragraph("**v2** <script>x</script> `a`"));
         assertThat(doc.sections().get(1).blocks())
-                .contains(new DetailDoc.Flow(List.of(new DetailDoc.FlowStep("설치", "`pip install x`"))));
+                .containsExactly(
+                        new DetailDoc.Paragraph("설치해요"),
+                        new DetailDoc.Flow(List.of(new DetailDoc.FlowStep("설치", "`pip install x`"))),
+                        new DetailDoc.Code("$ x run"),
+                        new DetailDoc.Paragraph("끝나면 알려 줘요"));
+        assertThat(doc.sections().get(4).blocks())
+                .containsExactly(new DetailDoc.Release("v2", DAY1, List.of("새 릴리스가 나왔어요")));
     }
 
     @Test
@@ -899,12 +922,13 @@ class LlmAnalyzeStepTest {
 
         assertThat(llm.requestFor("octo/cat").userPrompt()).endsWith("""
                         ## 자세한 분석의 "최근에 바뀐 점"
-                        - 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 null
+                        - 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 빈 배열
                         """);
         DetailDoc doc = DetailDocJson.read(reload(intro).getDetailDoc()).orElseThrow();
         assertThat(doc.sections())
                 .extracting(DetailDoc.Section::title)
-                .containsExactly("어떤 프로젝트인가요", "어떻게 쓰나요", "누가 쓰나요", "알아 둘 점");
+                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "알아 둘 점");
+        assertThat(reload(intro).getDetailDoc()).doesNotContain("release", "새 릴리스가 나왔어요");
     }
 
     @Test
@@ -912,28 +936,36 @@ class LlmAnalyzeStepTest {
         DailyRun run = run(DAY1);
         Introduction text = pending(run, "fail/text", 1);
         Introduction emptyOverview = pending(run, "fail/overview", 2);
+        Introduction unknownType = pending(run, "fail/type", 3);
+        Introduction missingField = pending(run, "fail/field", 4);
         String textBody = """
-                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],"detail":"줄글"}""";
+                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":"줄글"}""";
         String emptyOverviewBody = """
-                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"evidenceIds":[],
-                 "detail":{"overview":{"paragraphs":[],"flow":null},"sections":[],"recentChanges":null,"notes":null}}""";
+                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":[],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""";
         llm.on("fail/text", r -> ScriptedLlmClient.ok(textBody));
         llm.on("fail/overview", r -> ScriptedLlmClient.ok(emptyOverviewBody));
+        llm.on("fail/type", r -> ScriptedLlmClient.ok(FULL_DETAIL.replace("\"type\":\"code\"", "\"type\":\"table\"")));
+        llm.on("fail/field", r -> ScriptedLlmClient.ok(FULL_DETAIL.replace("\"text\":\"$ x run\"", "\"lines\":[]")));
 
         step.run(run.getId());
 
         assertThat(reload(text).getAiFailureReason()).isEqualTo("응답을 읽을 수 없음: detail 형식이 아님 (detail)");
         assertThat(reload(emptyOverview).getAiFailureReason())
                 .isEqualTo("응답을 읽을 수 없음: detail 형식이 아님 (detail.overview)");
-        assertThat(List.of(reload(text), reload(emptyOverview))).allSatisfy(saved -> {
-            assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
-            assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
-            assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
-            assertThat(saved.getInputTokens()).isEqualTo(1_000);
-            assertThat(saved.getOutputTokens()).isEqualTo(500);
-            assertThat(saved.getCostUsd()).isNotNull();
-            assertThat(saved.getDetailDoc()).isNull();
-        });
+        assertThat(reload(unknownType).getAiFailureReason())
+                .isEqualTo("응답을 읽을 수 없음: detail 형식이 아님 (detail.sections[0].blocks[2].type)");
+        assertThat(reload(missingField).getAiFailureReason())
+                .isEqualTo("응답을 읽을 수 없음: detail 형식이 아님 (detail.sections[0].blocks[2].text)");
+        assertThat(List.of(reload(text), reload(emptyOverview), reload(unknownType), reload(missingField)))
+                .allSatisfy(saved -> {
+                    assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+                    assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+                    assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+                    assertThat(saved.getInputTokens()).isEqualTo(1_000);
+                    assertThat(saved.getOutputTokens()).isEqualTo(500);
+                    assertThat(saved.getCostUsd()).isNotNull();
+                    assertThat(saved.getDetailDoc()).isNull();
+                });
         assertThat(reload(text).getAiRawOutput()).isEqualTo(textBody);
         assertThat(reload(emptyOverview).getAiRawOutput()).isEqualTo(emptyOverviewBody);
     }
@@ -1356,14 +1388,15 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getLabel()).isNotBlank().hasSizeLessThanOrEqualTo(25);
         assertThat(saved.getEasyExplanation().split("\n\n")).as("두 문단").hasSize(2);
         assertThat(saved.getReason()).isNotBlank();
-        assertThat(saved.getEvidenceIds()).isEqualTo("[\"release:v1.0.0\"]");
+        assertThat(saved.getEvidenceIds()).isEqualTo("[]");
         assertThat(saved.getInputTokens()).isZero();
         assertThat(saved.getOutputTokens()).isZero();
         assertThat(saved.getCostUsd()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(DetailDocJson.read(saved.getDetailDoc()))
                 .hasValueSatisfying(doc -> assertThat(doc.sections())
                         .extracting(DetailDoc.Section::title)
-                        .containsExactly("어떤 프로젝트인가요", "어떻게 동작하나요", "무엇이 들어 있나요"));
+                        .containsExactly(
+                                "어떤 프로젝트인가요", "어떻게 동작하나요", "실제 AI와 무엇이 다른가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점"));
     }
 
     // ── 동시 호출 ───────────────────────────────────────────

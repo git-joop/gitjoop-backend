@@ -20,7 +20,7 @@ public final class DetailDocJson {
     private DetailDocJson() {}
 
     public static String write(DetailDoc doc) {
-        if (doc.version() != DetailDoc.PARAGRAPHS_AND_FLOW) {
+        if (doc.version() != DetailDoc.BLOCKS) {
             throw new IllegalArgumentException("쓸 수 없는 저장 형식입니다: " + doc.version());
         }
         ObjectNode root = JSON.createObjectNode();
@@ -34,21 +34,41 @@ public final class DetailDocJson {
 
     private static void writeSection(ObjectNode section, DetailDoc.Section s) {
         section.put("title", s.title());
-        ArrayNode paragraphs = section.putArray("paragraphs");
-        section.putNull("flow");
+        ArrayNode blocks = section.putArray("blocks");
         for (DetailDoc.Block block : s.blocks()) {
-            if (section.get("flow").isArray()) {
-                throw new IllegalArgumentException("흐름 뒤에는 블록을 쓸 수 없습니다: " + s.title());
+            writeBlock(blocks.addObject(), block);
+        }
+    }
+
+    private static void writeBlock(ObjectNode node, DetailDoc.Block block) {
+        switch (block) {
+            case DetailDoc.Paragraph p -> node.put("type", "paragraph").put("text", p.text());
+            case DetailDoc.Items list -> {
+                node.put("type", "list");
+                list.items().forEach(node.putArray("items")::add);
             }
-            switch (block) {
-                case DetailDoc.Paragraph p -> paragraphs.add(p.text());
-                case DetailDoc.Flow f -> {
-                    ArrayNode flow = section.putArray("flow");
-                    for (DetailDoc.FlowStep step : f.steps()) {
-                        flow.addObject().put("name", step.name()).put("description", step.description());
-                    }
+            case DetailDoc.Flow f -> {
+                node.put("type", "flow");
+                ArrayNode steps = node.putArray("steps");
+                for (DetailDoc.FlowStep step : f.steps()) {
+                    steps.addObject().put("name", step.name()).put("description", step.description());
                 }
-                default -> throw new IllegalArgumentException("문단과 흐름만 쓸 수 있습니다: " + s.title());
+            }
+            case DetailDoc.Columns c -> {
+                node.put("type", "columns").put("style", c.linked() ? "link" : "compare");
+                node.put("caption", c.caption());
+                ArrayNode columns = node.putArray("columns");
+                for (DetailDoc.Column column : c.columns()) {
+                    ObjectNode cell = columns.addObject().put("name", column.name());
+                    column.lines().forEach(cell.putArray("lines")::add);
+                }
+                node.put("result", c.result());
+            }
+            case DetailDoc.Code c -> node.put("type", "code").put("text", c.text());
+            case DetailDoc.Release r -> {
+                node.put("type", "release").put("version", r.version());
+                node.put("date", r.date() == null ? null : r.date().toString());
+                r.items().forEach(node.putArray("items")::add);
             }
         }
     }

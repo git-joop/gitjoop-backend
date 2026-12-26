@@ -6,6 +6,8 @@ import com.gitjoop.batch.detail.GitHubRelease;
 import com.gitjoop.batch.detail.GitHubRepoInfo;
 import com.gitjoop.batch.detail.RepoFile;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -64,11 +66,13 @@ public class FakeGitHubClient implements GitHubClient {
 
     private final Map<String, RepoResponse> responses = new ConcurrentHashMap<>();
     private final Map<String, RuntimeException> failures = new ConcurrentHashMap<>();
+    private final Map<String, Map<String, String>> documents = new ConcurrentHashMap<>();
     private final List<Call> calls = new CopyOnWriteArrayList<>();
 
     public void reset() {
         responses.clear();
         failures.clear();
+        documents.clear();
         calls.clear();
     }
 
@@ -81,6 +85,13 @@ public class FakeGitHubClient implements GitHubClient {
         failures.remove(fullName);
         responses.put(fullName, response);
         return response;
+    }
+
+    /** 이 레포의 파일 목록에 문서를 하나 더한다. 정하지 않은 레포는 문서가 없다. */
+    public void givenDocument(String fullName, String path, String content) {
+        documents
+                .computeIfAbsent(fullName, name -> Collections.synchronizedMap(new LinkedHashMap<>()))
+                .put(path, content);
     }
 
     /** 이 레포는 어떤 요청이든 실패한다. */
@@ -116,17 +127,24 @@ public class FakeGitHubClient implements GitHubClient {
         return lookup("fetchReleases", owner, name).releases();
     }
 
-    /** 레포 문서 없음: 파일 목록이 비어 있어 문서 요청도 없다. */
+    /** {@link #givenDocument}로 정한 문서만 있다. 없으면 파일 목록이 비어 있어 문서 요청도 없다. */
     @Override
     public List<RepoFile> fetchFiles(String owner, String name) {
         lookup("fetchFiles", owner, name);
-        return List.of();
+        return documents.getOrDefault(owner + "/" + name, Map.of()).entrySet().stream()
+                .map(doc -> new RepoFile(
+                        doc.getKey(),
+                        "100644",
+                        "blob",
+                        Math.max(1_000, doc.getValue().length())))
+                .toList();
     }
 
     @Override
     public Optional<String> fetchDocument(String owner, String name, String path) {
         lookup("fetchDocument", owner, name);
-        return Optional.empty();
+        return Optional.ofNullable(
+                documents.getOrDefault(owner + "/" + name, Map.of()).get(path));
     }
 
     private RepoResponse lookup(String method, String owner, String name) {
