@@ -252,6 +252,120 @@ class AnalysisOutputTest {
                         new DetailDoc.Release("v0", null, List.of("라")));
     }
 
+    // ── 최근에 바뀐 점의 순서 (BE-125) ───────────────────────
+
+    static DetailDoc.Release release(String version, String date, String... items) {
+        return new DetailDoc.Release(version, date == null ? null : LocalDate.parse(date), List.of(items));
+    }
+
+    static List<DetailDoc.Block> recentChanges(String recent) {
+        return doc(detail(OVERVIEW, "[]", "[]", recent, "[]"), CHANGED).sections().stream()
+                .filter(section -> section.title().equals("최근에 바뀐 점"))
+                .flatMap(section -> section.blocks().stream())
+                .toList();
+    }
+
+    @Test
+    void BE_125_최근에_바뀐_점은_버전_이름과_상관없이_날짜가_늦은_것부터다() {
+        assertThat(recentChanges("""
+                [{"version":"v3.11.0","date":"2026-07-06","items":["가"]},
+                 {"version":"v9.0.0","date":"2026-06-30","items":["나"]},
+                 {"version":"v3.11.1","date":"2026-08-08","items":["다"]}]"""))
+                .containsExactly(
+                        release("v3.11.1", "2026-08-08", "다"),
+                        release("v3.11.0", "2026-07-06", "가"),
+                        release("v9.0.0", "2026-06-30", "나"));
+    }
+
+    @Test
+    void BE_125_날짜가_없거나_읽히지_않으면_보낸_순서대로_맨_뒤이고_글이_없는_버전은_빠진다() {
+        assertThat(recentChanges("""
+                [{"version":"없는 날짜","date":"2026-02-30","items":["가"]},
+                 {"version":"v1","date":"2026-06-30","items":["나"]},
+                 {"version":"빈 날짜","date":"","items":["다"]},
+                 {"version":"글 없음","date":"2026-12-01","items":[" "]},
+                 {"version":"한 자리","date":"2026-7-6","items":["라"]},
+                 {"version":"날짜 없는 글 없음","date":"","items":[]},
+                 {"version":"v2","date":" 2026-08-08 ","items":["마"]},
+                 {"version":"a","date":"12/23","items":["바"]}]"""))
+                .containsExactly(
+                        release("v2", "2026-08-08", "마"),
+                        release("v1", "2026-06-30", "나"),
+                        release("없는 날짜", null, "가"),
+                        release("빈 날짜", null, "다"),
+                        release("한 자리", null, "라"),
+                        release("a", null, "바"));
+    }
+
+    @Test
+    void BE_125_날짜가_같으면_보낸_순서이고_같은_버전이_두_번_와도_모두_남으며_items_순서도_그대로다() {
+        assertThat(recentChanges("""
+                [{"version":"v1","date":"2026-07-06","items":["하","가","나"]},
+                 {"version":"v2","date":"2026-07-06","items":["다"]},
+                 {"version":"v3","date":"2026-08-08","items":["라"]},
+                 {"version":"v1","date":"2026-07-06","items":["마"]},
+                 {"version":"v1","date":"2026-07-06","items":["마"]}]"""))
+                .containsExactly(
+                        release("v3", "2026-08-08", "라"),
+                        release("v1", "2026-07-06", "하", "가", "나"),
+                        release("v2", "2026-07-06", "다"),
+                        release("v1", "2026-07-06", "마"),
+                        release("v1", "2026-07-06", "마"));
+    }
+
+    static final String OUT_OF_ORDER = detail(
+            "[\"2026-01-01\",\"2026-03-03\",\"2026-02-02\"]",
+            "[{\"title\":\"나\",\"blocks\":[{\"type\":\"list\",\"items\":[\"2026-01-01\",\"2026-02-02\"]},"
+                    + "{\"type\":\"paragraph\",\"text\":\"2026-03-03\"}]},"
+                    + "{\"title\":\"가\",\"blocks\":[{\"type\":\"code\",\"text\":\"x\"}]}]",
+            "[\"2026-01-01\",\"2026-03-03\",\"2026-02-02\"]",
+            "[{\"version\":\"v1\",\"date\":\"2026-01-01\",\"items\":[\"옛것\"]},"
+                    + "{\"version\":\"v2\",\"date\":\"2026-02-02\",\"items\":[\"새것\"]}]",
+            "[\"나\",\"다\",\"가\"]");
+
+    @Test
+    void BE_125_다른_소제목의_블록과_항목은_보낸_순서_그대로다() {
+        DetailDoc doc = doc(OUT_OF_ORDER, CHANGED);
+
+        assertThat(titles(doc)).containsExactly("어떤 프로젝트인가요", "나", "가", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점");
+        assertThat(doc.sections())
+                .extracting(DetailDoc.Section::blocks)
+                .containsExactly(
+                        List.of(
+                                new DetailDoc.Paragraph("2026-01-01"),
+                                new DetailDoc.Paragraph("2026-03-03"),
+                                new DetailDoc.Paragraph("2026-02-02")),
+                        List.of(
+                                new DetailDoc.Items(List.of("2026-01-01", "2026-02-02")),
+                                new DetailDoc.Paragraph("2026-03-03")),
+                        List.of(new DetailDoc.Code("x")),
+                        List.of(new DetailDoc.Items(List.of("2026-01-01", "2026-03-03", "2026-02-02"))),
+                        List.of(release("v2", "2026-02-02", "새것"), release("v1", "2026-01-01", "옛것")),
+                        List.of(new DetailDoc.Items(List.of("나", "다", "가"))));
+    }
+
+    @Test
+    void BE_125_변화가_없는_입력이면_순서가_섞인_최근에_바뀐_점도_저장하지_않는다() {
+        DetailDoc doc = doc(OUT_OF_ORDER, UNCHANGED);
+
+        assertThat(titles(doc)).containsExactly("어떤 프로젝트인가요", "나", "가", "이런 것도 돼요", "알아 둘 점");
+        assertThat(DetailDocJson.write(doc)).doesNotContain("release", "옛것", "새것");
+    }
+
+    /** 저장된 글을 읽는 쪽(DetailDocJson)도 날짜로 읽는 글자와 날짜 없음으로 두는 글자가 같다. */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"2026-07-06", "2028-02-29", "2026-02-29", "2026-02-30", "2026-7-6", "2026/07/06", "20260706", ""
+            })
+    void BE_125_날짜로_읽는_기준은_저장된_글을_읽는_쪽과_같다(String date) {
+        DetailDoc read = DetailDocJson.read("""
+                {"version":2,"sections":[{"title":"최근에 바뀐 점","blocks":[
+                  {"type":"release","version":"v1","date":"%s","items":["가"]}]}]}""".formatted(date)).orElseThrow();
+
+        assertThat(recentChanges("[{\"version\":\"v1\",\"date\":\"" + date + "\",\"items\":[\"가\"]}]"))
+                .isEqualTo(read.sections().getFirst().blocks());
+    }
+
     @Test
     void 꾸밈_표시와_HTML_모양_글자는_그대로_둔다() {
         String d = detail(

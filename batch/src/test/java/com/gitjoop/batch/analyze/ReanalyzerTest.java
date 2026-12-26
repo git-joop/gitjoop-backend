@@ -319,6 +319,37 @@ class ReanalyzerTest {
     }
 
     @Test
+    void BE_125_다시_분석한_행만_최근에_바뀐_점이_새_버전부터_저장되고_이미_저장된_행은_글자까지_그대로다() {
+        Introduction target = pending("octo/target", 1, true);
+        Introduction other = pending("octo/other", 2, true);
+        releases.save(new Release(
+                target.getRepo(), "v3", "v3", "노트", null, Instant.parse("2026-11-10T03:00:00Z"), clock.instant()));
+        String stored = "{\"version\":2,\"sections\":[{\"title\":\"최근에 바뀐 점\",\"blocks\":["
+                + "{\"type\":\"release\",\"version\":\"v1\",\"date\":\"2026-06-30\",\"items\":[\"옛것\"]},"
+                + "{\"type\":\"release\",\"version\":\"v2\",\"date\":\"2026-08-08\",\"items\":[\"새것\"]}]}]}";
+        jdbc.update("update introduction set analysis_status = 'DONE', hook = '이전 훅', detail_doc = ?", stored);
+        llm.on("octo/target", r -> ScriptedLlmClient.ok("""
+                {"hook":"새 훅","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{
+                   "overview":["소개"],"sections":[],"extras":[],
+                   "recentChanges":[{"version":"v2","date":"2026-07-06","items":["가"]},
+                                    {"version":"v1","date":"2026-06-30","items":["나"]},
+                                    {"version":"v3","date":"2026-08-08","items":["다"]}],
+                   "notes":[]}}"""));
+
+        assertThat(reanalyzer.reanalyze(target.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+
+        DetailDoc after = DetailDocJson.read(reload(target).getDetailDoc()).orElseThrow();
+        assertThat(after.sections().getLast())
+                .isEqualTo(new DetailDoc.Section(
+                        "최근에 바뀐 점",
+                        List.of(
+                                new DetailDoc.Release("v3", LocalDate.of(2026, 8, 8), List.of("다")),
+                                new DetailDoc.Release("v2", LocalDate.of(2026, 7, 6), List.of("가")),
+                                new DetailDoc.Release("v1", LocalDate.of(2026, 6, 30), List.of("나")))));
+        assertThat(reload(other).getDetailDoc()).isEqualTo(stored);
+    }
+
+    @Test
     void BE_102_다시_분석하면_목차_이름과_쉬운_설명이_새_응답_값으로_바뀐다() {
         Introduction intro = pending("octo/cat", 1, true);
         llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.labeled("\"label\":\"처음 이름\",", "처음 설명")));
