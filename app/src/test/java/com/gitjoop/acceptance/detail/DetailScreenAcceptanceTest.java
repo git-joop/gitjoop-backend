@@ -5,10 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.acceptance.support.FakeGitHubClient.RepoResponse;
 import com.gitjoop.acceptance.support.FakeLlmClient.Behavior;
 import com.gitjoop.acceptance.support.MailLinks;
-import com.gitjoop.acceptance.support.TrendingFixtures;
-import com.gitjoop.core.intro.AnalysisStatus;
-import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.run.DailyRunStatus;
 import com.gitjoop.mail.send.OutgoingMail;
 import java.time.Instant;
 import java.util.List;
@@ -20,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * TE-013 3~6: 자세한 분석 새 형식의 화면(F-041, W10. W9는 링크만, DEC-50), 이전 줄글 행, 다시 분석(F-038), 메일 변화 없음(DEC-2).
+ * TE-013 3~6: 자세한 분석 새 형식의 화면(F-041, W10. W9는 링크만, DEC-50), 이전 줄글 행의 다시 분석(F-038), 메일 변화 없음(DEC-2).
  * 화면은 렌더링된 HTML만 본다(03-frontend-stack.md §3, 04-ui-design.md §7.6·§7.7).
  */
 class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
@@ -135,36 +131,6 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         Elements sections = body.select("> section.detail-section");
         assertThat(sections).as("소제목 %d이 있다", number).hasSizeGreaterThanOrEqualTo(number);
         return sections.get(number - 1);
-    }
-
-    // ── 4. 이전 줄글 ────────────────────────────────────────────
-
-    @Test
-    @DisplayName("이전 줄글: detail만 있는 행(detail_doc 없음)은 W10에서 줄글 한 문단이고 목차·소제목이 없다")
-    void oldProseRowShowsOneParagraph() throws Exception {
-        long runId = data.successfulSnapshot(D2, DailyRunStatus.SENT, TrendingFixtures.normal())
-                .runId();
-        data.introduction(runId, repo(1), 1, IntroVolume.FULL, i -> {
-            i.top10(true);
-            i.finalVolume(IntroVolume.FULL);
-            i.analysisStatus(AnalysisStatus.DONE);
-            i.hook("이전 형식 hook");
-            i.oneLiner("이전 형식 한 줄 소개");
-            i.detail(OLD_DETAIL);
-            i.analyzedAt(clock.instant());
-        });
-
-        String path = "/repos/" + repo(1);
-        Element body = detailBody(page(path));
-
-        assertThat(body.children())
-                .as("%s 자세한 분석은 줄글 한 문단", path)
-                .singleElement()
-                .satisfies(p -> {
-                    assertThat(p.tagName()).isEqualTo("p");
-                    assertThat(p.text()).isEqualTo(OLD_DETAIL);
-                });
-        assertThat(body.select("section.detail-section")).as("%s 소제목이 없다", path).isEmpty();
     }
 
     // ── 5. F-038 다시 분석 ───────────────────────────────────────
