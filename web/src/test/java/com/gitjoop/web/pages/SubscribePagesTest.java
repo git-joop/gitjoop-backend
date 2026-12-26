@@ -209,7 +209,7 @@ class SubscribePagesTest {
     }
 
     @Test
-    void W2는_전체_구독_폼이고_동의_요약과_처리방침_링크가_있다() throws Exception {
+    void W2는_전체_구독_폼이고_동의_안내_다섯_줄과_처리방침_링크가_있다() throws Exception {
         String main = main(render("pages/subscribe", "blank"));
         assertThat(main)
                 .contains(
@@ -217,8 +217,24 @@ class SubscribePagesTest {
                         "[필수] 개인정보 수집·이용에 동의해요",
                         "<a class=\"field__privacy-link\" href=\"/privacy\">개인정보 처리방침 전체 보기</a>",
                         "<button class=\"button button--block\" type=\"submit\">구독하기</button>");
-        assertThat(Jsoup.parse(main).select("form .field__summary > li").eachText())
-                .containsExactly("수집 항목: 이메일 주소, 동의 일시", "이용 목적: 메일 발송", "보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)");
+        assertConsentNotice(main);
+    }
+
+    static void assertConsentNotice(String html) {
+        Element doc = Jsoup.parse(html);
+        assertThat(doc.select("form .field--consent > label + .field__summary > li")
+                        .eachText())
+                .containsExactly(
+                        "수집 항목: 이메일 주소, 동의 일시",
+                        "이용 목적: 메일 발송",
+                        "보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)",
+                        "동의하지 않을 수 있지만, 그러면 구독할 수 없어요.",
+                        "만 14세 이상만 구독할 수 있어요.");
+        assertThat(doc.select("form .field__summary + .field__privacy")).hasSize(1);
+        assertThat(doc.select("form .field__notice, form details, form .field__summary[hidden]"))
+                .isEmpty();
+        assertThat(doc.select("form input[type=checkbox]")).hasSize(1);
+        assertThat(doc.select("[id]").eachAttr("id")).doesNotHaveDuplicates();
     }
 
     /** 실제 POST /subscribe(BE-010) 오류 응답이 이 화면으로 오류 문구와 입력값을 보여준다. W1에서 보낸 폼도 같은 경로다. */
@@ -237,6 +253,7 @@ class SubscribePagesTest {
                 .getResponse()
                 .getContentAsString();
         assertThat(html).contains(message, "value=\"" + email + "\"", "<html lang=\"ko\">");
+        assertConsentNotice(html);
     }
 
     static Stream<Arguments> 실제_구독_오류() {
@@ -281,10 +298,24 @@ class SubscribePagesTest {
     // ── 처리방침 (planning/02 §5.1) ────────────────────────────────
 
     @Test
-    void 처리방침에_8개_항목이_모두_있다() throws Exception {
+    void 처리방침에_14개_항목이_모두_있다() throws Exception {
         String main = main(render("pages/privacy", "with-contact"));
         String text = text(main);
-        for (String heading : List.of("수집 항목", "이용 목적", "보관 기간", "처리 위탁", "국외 이전", "제3자 제공", "이용자 권리", "문의처")) {
+        for (String heading : List.of(
+                "수집 항목",
+                "이용 목적",
+                "보관 기간",
+                "파기 절차와 방법",
+                "처리 위탁",
+                "국외 이전",
+                "제3자 제공",
+                "안전성 확보 조치",
+                "만 14세 미만",
+                "자동 수집",
+                "이용자 권리",
+                "개인정보 보호책임자",
+                "피해 구제",
+                "시행일")) {
             assertThat(main).contains("<h2 class=\"policy-item__title\">" + heading + "</h2>");
         }
         assertThat(text)
@@ -293,16 +324,22 @@ class SubscribePagesTest {
                         "깃줍 메일(인증 메일, 환영 메일, 정기 메일) 발송", // 이용 목적
                         "수신 거부하면 바로 삭제해요",
                         "24시간 안에 인증하지 않은 신청은 삭제해요", // 보관 기간
-                        "메일 발송: Resend, Inc.", // 처리 위탁 (site.mailProcessor)
-                        "이전받는 자: Resend, Inc.",
+                        "메일 발송: Resend(Plus Five Five, Inc.)", // 처리 위탁 (site.mailProcessor)
+                        "이전받는 자: Resend(Plus Five Five, Inc.)",
+                        "privacy@resend.com",
                         "이전되는 국가: 미국",
-                        "이전되는 항목: 이메일 주소", // 국외 이전
+                        "이전되는 항목: 이메일 주소, 메일 내용", // 국외 이전
                         "이전 목적: 메일 발송",
                         "메일을 보낼 때 네트워크로 전송",
-                        "위탁 계약에 따름",
+                        "위탁 계약 기간. 계약이 끝나면 90일 안에 삭제",
                         "제3자에게 제공하지 않아요.", // 제3자 제공
                         "언제든 받으신 메일의 수신 거부 링크로 이메일 주소를 삭제할 수 있어요.", // 이용자 권리
-                        SubscribePageProbeController.CONTACT); // 문의처 (site.contact)
+                        "깃줍 개인정보 담당", // 개인정보 보호책임자
+                        SubscribePageProbeController.CONTACT); // 개인정보 보호책임자 (site.contact)
+        assertThat(text).doesNotContain("Resend, Inc.", "운영자 연락처는");
+        assertThat(Jsoup.parse(main).select("#contact li").eachText())
+                .containsExactly("깃줍 개인정보 담당", SubscribePageProbeController.CONTACT);
+        assertThat(Jsoup.parse(main).select("a, table")).isEmpty();
         assertThat(text).doesNotContain("매일" + " 메일"); // 옛 용어가 없다 (BE-017, gitjoop-docs#78. 나눠 쓴 것은 git grep 0건 기준 때문)
     }
 
@@ -312,6 +349,8 @@ class SubscribePagesTest {
         assertThat(main)
                 .contains("운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.")
                 .doesNotContain(SubscribePageProbeController.CONTACT);
+        assertThat(Jsoup.parse(main).select("#contact li").eachText())
+                .containsExactly("깃줍 개인정보 담당", "운영자 연락처는 정식 발송을 시작하기 전에 이곳에 알려 드려요.");
     }
 
     @Test
@@ -319,8 +358,9 @@ class SubscribePagesTest {
         String src = ArchivePagesTest.read("privacy");
         assertThat(src).contains("${site.name}", "${site.mailProcessor}", "${site.contact}");
         // "Resend"는 th:text가 덮어쓰는 자리 표시값에만 있다
-        assertThat(src.replaceAll("<span th:text=\"\\$\\{site\\.mailProcessor}\">Resend, Inc\\.</span>", ""))
-                .doesNotContain("Resend");
+        assertThat(src.replaceAll(
+                        "<span th:text=\"\\$\\{site\\.mailProcessor}\">Resend\\(Plus Five Five, Inc\\.\\)</span>", ""))
+                .doesNotContain("Resend", "Plus Five Five");
     }
 
     // ── 공통 머리·꼬리, lang, meta ──────────────────────────────

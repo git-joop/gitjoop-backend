@@ -24,8 +24,11 @@
             <li>수집 항목: 이메일 주소, 동의 일시</li>
             <li>이용 목적: 메일 발송</li>
             <li>보관 기간: 구독하는 동안(수신 거부하면 바로 삭제)</li>
+            <li>동의하지 않을 수 있지만, 그러면 구독할 수 없어요.</li>
+            <li>만 14세 이상만 구독할 수 있어요.</li>
         </ul>
         <p class="field__hint field__privacy"><a class="field__privacy-link" th:href="@{/privacy}">개인정보 처리방침 전체 보기</a></p>
+        <p class="field__hint field__notice" th:if="${compact}">이메일 주소와 동의 일시를 메일 발송에만 쓰고, 구독하는 동안만 보관해요. 동의하지 않을 수 있지만, 그러면 구독할 수 없어요. 만 14세 이상만 구독할 수 있어요.</p>
         <p class="field__error" id="subscribe-consent-error" th:id="|subscribe-consent-error${idSuffix}|" th:if="${form.consentError}">동의가 필요해요.</p>
     </div>
     <button class="button button--block" type="submit" th:text="${compact} ? '무료로 구독하기' : '구독하기'">구독하기</button>

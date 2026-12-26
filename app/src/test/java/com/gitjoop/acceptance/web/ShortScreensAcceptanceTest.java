@@ -31,6 +31,9 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
     private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
     private static final String READER = "short-screens@example.com";
 
+    private static final String REFUSAL = "동의하지 않을 수 있지만, 그러면 구독할 수 없어요.";
+    private static final String AGE = "만 14세 이상만 구독할 수 있어요.";
+
     private static final String LETTER_STAR = "scene-letter-star";
     private static final String LETTER = "scene-letter";
     private static final String STAR = "scene-star";
@@ -91,28 +94,49 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     @Test
-    @DisplayName("TE-028 기준3 (F-001, F-030): 구독 화면의 동의 요약 세 줄은 처리방침의 수집 항목·이용 목적·보관 기간과 어긋나지 않는다")
+    @DisplayName(
+            "TE-028 기준3 (F-001, F-030): 구독 폼의 동의 안내는 처리방침의 수집 항목·이용 목적(구독 줄)·보관 기간·만 14세 미만과 어긋나지 않고, 첫 화면의 두 폼과 오류 화면에도 있다")
     void consentSummaryAgreesWithThePrivacyPolicy() throws Exception {
         List<String> summary =
                 open("/subscribe").doc().select(".field__summary li").eachText();
         Document privacy = open("/privacy").doc();
 
-        assertThat(summary)
+        assertThat(summary).as("동의 안내 줄 수").hasSize(5);
+        assertThat(summary.subList(0, 3))
                 .extracting(line -> line.substring(0, line.indexOf(':')))
                 .as("요약 세 줄의 이름")
                 .containsExactly("수집 항목", "이용 목적", "보관 기간");
         List<String> items = values(summary.get(0));
-        List<String> policyItems = Arrays.asList(policy(privacy, "수집 항목").split(", "));
+        List<String> policyItems = Arrays.asList(subscribeLine(privacy, "수집 항목").split(", "));
         assertThat(policyItems).as("처리방침의 수집 항목 수 = 요약의 항목 수").hasSameSizeAs(items);
         for (int i = 0; i < items.size(); i++) {
             assertThat(policyItems.get(i)).as("수집 항목 %d", i + 1).endsWith(items.get(i));
         }
-        assertThat(policy(privacy, "이용 목적").replaceAll("\\(.*?\\)", ""))
+        assertThat(subscribeLine(privacy, "이용 목적").replaceAll("\\(.*?\\)", ""))
                 .as("이용 목적(메일 종류를 적은 괄호를 뺌)")
                 .endsWith(values(summary.get(1)).getFirst());
         assertThat(policy(privacy, "보관 기간"))
                 .as("보관 기간")
                 .contains(values(summary.get(2)).getFirst().split("[()]"));
+        assertThat(summary.subList(3, 5)).containsExactly(REFUSAL, AGE);
+        assertThat(policy(privacy, "만 14세 미만")).as("만 14세 미만").isEqualTo("만 14세 미만은 구독할 수 없어요.");
+
+        assertThat(perform(post("/subscribe").param("email", "not-an-email")))
+                .as("오류 화면")
+                .satisfies(error -> {
+                    assertThat(error.status()).isEqualTo(400);
+                    assertThat(error.doc().select(".field__summary li").eachText())
+                            .isEqualTo(summary);
+                });
+
+        List<String> notices = open("/")
+                .doc()
+                .select("main form[action=/subscribe] .field__notice")
+                .eachText();
+        assertThat(notices).as("첫 화면(최근 메일 없음)의 두 폼").hasSize(2);
+        for (String notice : notices) {
+            assertThat(notice).contains(items).contains(values(summary.get(1)).getFirst(), "구독하는 동안", REFUSAL, AGE);
+        }
     }
 
     // ── 도우미 ──────────────────────────────────────────────────
@@ -187,11 +211,23 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
                 summaryLine.substring(summaryLine.indexOf(": ") + 2).split(", "));
     }
 
+    /** 구독과 문의로 나뉜 항목의 첫 줄(구독). */
+    private static String subscribeLine(Document privacy, String title) {
+        List<Element> lines = policyItem(privacy, title).select(".policy-item__body li");
+        assertThat(lines).as("처리방침의 %s 줄(구독, 문의)", title).hasSize(2);
+        assertThat(lines.getFirst().text()).as("%s 첫 줄", title).startsWith("구독");
+        return lines.getFirst().text().replaceFirst("^구독(할 때)?: ", "");
+    }
+
     private static String policy(Document privacy, String title) {
+        return policyItem(privacy, title).select(".policy-item__body").text();
+    }
+
+    private static Element policyItem(Document privacy, String title) {
         List<Element> items = privacy.select(".policy-item").stream()
                 .filter(item -> item.select("h2").text().equals(title))
                 .toList();
         assertThat(items).as("처리방침의 %s", title).hasSize(1);
-        return items.getFirst().select(".policy-item__body").text();
+        return items.getFirst();
     }
 }

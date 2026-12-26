@@ -150,6 +150,26 @@ class HomePageTest {
         }
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"latest", "none"})
+    void 두_폼_모두_처리방침_링크_아래에_동의_안내_문단이_보인다(String scenario) throws Exception {
+        Document doc = render(scenario);
+        for (String place : List.of(".home-hero", ".home-close")) {
+            Element form = one(doc, place + " form[action=/subscribe]");
+            assertThat(form.select(".field--consent > .field__privacy + p.field__notice")
+                            .eachText())
+                    .as(place)
+                    .containsExactly("이메일 주소와 동의 일시를 메일 발송에만 쓰고, 구독하는 동안만 보관해요. "
+                            + "동의하지 않을 수 있지만, 그러면 구독할 수 없어요. 만 14세 이상만 구독할 수 있어요.");
+            assertThat(form.select("input[type=checkbox]")).as(place).hasSize(1);
+            assertThat(form.select("details, [hidden]")).as(place).isEmpty();
+        }
+        assertThat(doc.select("[id]").eachAttr("id")).doesNotHaveDuplicates();
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.declaration(css, ".burrow--home .field__notice", "flex-basis"))
+                .isEqualTo("100%");
+    }
+
     @Test
     void 판에는_1_3위가_다음_구역에는_4_10위가_순위순으로_있고_줍더지와_순위가_있다() throws Exception {
         Document doc = render("latest");

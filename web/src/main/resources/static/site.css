@@ -1687,10 +1687,22 @@ a.intro-log__date::after {
 
 .policy-item__body {
     min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .policy-item__body p {
     margin: 0;
+}
+
+.policy-item__body p + p,
+.policy-item__body p + ul {
+    margin-top: var(--space-1);
+}
+
+.policy-item__subtitle {
+    margin: var(--space-5) 0 var(--space-1);
+    font-size: 1rem;
+    letter-spacing: normal;
 }
 
 .policy-item__body ul {
@@ -1954,6 +1966,10 @@ a.intro-log__date::after {
     align-items: center;
     gap: var(--space-2) var(--space-3);
     font-size: 0.875rem;
+}
+
+.burrow--home .field__notice {
+    flex-basis: 100%;
 }
 
 .burrow--home .subscribe-form {

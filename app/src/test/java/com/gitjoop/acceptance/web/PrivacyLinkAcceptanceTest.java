@@ -8,7 +8,10 @@ import com.gitjoop.core.subscription.Subscriber;
 import jakarta.servlet.RequestDispatcher;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,7 +34,23 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
         assertThat(page.view()).isEqualTo("pages/privacy");
         String main = page.main();
         assertThat(main).contains("<h1>개인정보 처리방침</h1>");
-        assertThat(main).containsSubsequence("수집 항목", "이용 목적", "보관 기간", "처리 위탁", "국외 이전", "제3자 제공", "이용자 권리", "문의처");
+        Document doc = Jsoup.parse(page.html());
+        assertThat(doc.select("main h2").eachText())
+                .containsExactly(
+                        "수집 항목",
+                        "이용 목적",
+                        "보관 기간",
+                        "파기 절차와 방법",
+                        "처리 위탁",
+                        "국외 이전",
+                        "제3자 제공",
+                        "안전성 확보 조치",
+                        "만 14세 미만",
+                        "자동 수집",
+                        "이용자 권리",
+                        "개인정보 보호책임자",
+                        "피해 구제",
+                        "시행일");
         assertThat(main)
                 .contains(
                         "이메일 주소, 수집·이용 동의 일시",
@@ -39,10 +58,33 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
                         "수신 거부하면 바로 삭제해요",
                         "24시간 안에 인증하지 않은 신청은 삭제해요",
                         "일시 반송이 3일 연속이면 삭제해요",
-                        "Resend, Inc.",
                         "미국",
                         "제3자에게 제공하지 않아요",
                         "수신 거부");
+        assertThat(item(doc, "보관 기간")).contains("3개월 안에 삭제해요");
+        assertThat(item(doc, "파기 절차와 방법")).contains("되살릴 수 없게 지워요", "데이터베이스에서 자동으로", "메일함과 휴지통에서");
+        assertThat(item(doc, "처리 위탁"))
+                .contains("메일 발송: Resend(Plus Five Five, Inc.)", "Cloudflare, Inc.", "Google LLC(Gmail)");
+        assertThat(item(doc, "국외 이전")).contains("개인정보 보호법 제28조의8 제1항 제3호");
+        assertThat(doc.select("#transfer h3 + ul > li:first-child").eachText())
+                .as("국외 이전의 받는 곳")
+                .containsExactly(
+                        "이전받는 자: Resend(Plus Five Five, Inc.), privacy@resend.com",
+                        "이전받는 자: Cloudflare, Inc., dpo@cloudflare.com",
+                        "이전받는 자: Google LLC, googlekrsupport@google.com");
+        assertThat(doc.select("#transfer h3 + ul"))
+                .hasSize(3)
+                .allSatisfy(list -> assertThat(list.select("> li").eachText())
+                        .extracting(line -> line.substring(0, line.indexOf(": ")))
+                        .containsExactly("이전받는 자", "이전되는 국가", "이전되는 항목", "이전 목적", "이전 시기와 방법", "보관 기간", "거부 방법과 효과"));
+        assertThat(item(doc, "안전성 확보 조치")).contains("데이터베이스와 관리 페이지는 인터넷에 공개하지 않아요");
+        assertThat(item(doc, "만 14세 미만")).contains("구독할 수 없어요");
+        assertThat(item(doc, "자동 수집")).contains("쓰지 않아요", "재지 않아요", "IP 주소와 브라우저 정보");
+        assertThat(item(doc, "개인정보 보호책임자")).contains("깃줍 개인정보 담당");
+        assertThat(item(doc, "피해 구제")).contains("1833-6972", "118", "182");
+        assertThat(item(doc, "시행일")).matches("\\d{4}년 \\d{1,2}월 \\d{1,2}일");
+        assertThat(doc.select("main a, main table")).as("주소는 글자이고 표가 없다").isEmpty();
+        assertThat(main).doesNotContain("Resend, Inc.");
         assertThat(main).doesNotContain("매일" + " 메일"); // 옛 용어가 없다 (BE-017, gitjoop-docs#78. 나눠 쓴 것은 git grep 0건 기준 때문)
     }
 
@@ -140,6 +182,16 @@ class PrivacyLinkAcceptanceTest extends WebAcceptanceSupport {
     }
 
     // ── 도우미 ──────────────────────────────────────────────────────
+
+    /** 제목이 {@code title}인 항목 하나의 내용 글자. */
+    private static String item(Document doc, String title) {
+        List<String> bodies = doc.select(".policy-item").stream()
+                .filter(item -> item.select("h2").text().equals(title))
+                .map(item -> item.select(".policy-item__body").text())
+                .toList();
+        assertThat(bodies).as("처리방침의 %s", title).hasSize(1);
+        return bodies.getFirst();
+    }
 
     private static String formOf(Page page) {
         int start = page.html().indexOf("<form class=\"subscribe-form\"");
