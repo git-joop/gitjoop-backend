@@ -36,7 +36,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * <ul>
  *   <li>정기·환영 메일과 W9의 응원 얼굴은 1위에만, {@code 다시 왔어요} 태그, 계속 있는 레포가 1위인 날의 메일:
  *       {@code design/EntryFaceAcceptanceTest}</li>
- *   <li>자세한 분석 안쪽(목차·소제목·흐름)과 이전 줄글: {@code detail/DetailScreenAcceptanceTest}</li>
+ *   <li>자세한 분석 안쪽(소제목·흐름): {@code detail/DetailScreenAcceptanceTest}, 블록 순서와 이전 글: {@code repoarchive/IntroArticleAcceptanceTest}</li>
  * </ul>
  */
 @DisplayName("F-012·F-013 소개 화면 새 배치")

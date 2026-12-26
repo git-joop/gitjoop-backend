@@ -83,6 +83,33 @@ class FakeExternalClientsTest {
     }
 
     @Test
+    void GitHub_문서는_파일_목록만_또는_문서_하나만_실패하게_정하고_요청한_경로를_남긴다() {
+        FakeGitHubClient client = new FakeGitHubClient();
+        client.givenRepo("a/b");
+        client.givenDocument("a/b", "docs/faq.md", "질문");
+        client.givenDocument("a/b", "docs/usage.md", "쓰는 법");
+        client.givenDocumentFailure("a/b", "docs/faq.md");
+        client.givenRepo("c/d");
+        client.givenFileListFailure("c/d");
+
+        assertThat(client.fetchFiles("a", "b")).hasSize(2);
+        assertThat(client.fetchDocument("a", "b", "docs/usage.md")).contains("쓰는 법");
+        assertThatThrownBy(() -> client.fetchDocument("a", "b", "docs/faq.md"))
+                .isInstanceOf(GitHubClientException.class);
+        assertThat(client.fetchReadme("c", "d")).isPresent();
+        assertThatThrownBy(() -> client.fetchFiles("c", "d")).isInstanceOf(GitHubClientException.class);
+        assertThat(client.documentCallsFor("a/b"))
+                .containsExactly(
+                        new FakeGitHubClient.Call("fetchFiles", "a/b", ""),
+                        new FakeGitHubClient.Call("fetchDocument", "a/b", "docs/usage.md"),
+                        new FakeGitHubClient.Call("fetchDocument", "a/b", "docs/faq.md"));
+
+        client.reset();
+        client.givenRepo("c/d");
+        assertThat(client.fetchFiles("c", "d")).isEmpty();
+    }
+
+    @Test
     void 레포_정보_이름_id_묶음_응답과_모르는_레포_null_묶음_실패() {
         FakeRepoInfoClient client = new FakeRepoInfoClient();
         client.givenRepo("a/b", FakeRepoInfoClient.Response.of("a/b").withStars(42));

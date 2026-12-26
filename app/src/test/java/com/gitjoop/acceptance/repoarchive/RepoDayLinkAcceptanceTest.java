@@ -39,8 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * TE-035: 메일·날짜별 상세(W9)에서 레포 상세(W10)로 가는 링크와 소개한 날 고르기 (F-012, F-013, F-041, F-042, F-048, DEC-50).
  *
  * <p>하루는 {@link MultiDayRunner}가 실제 하루 배치로 돌린다. 메일의 주소는 글자로 만들지 않고 메일 HTML·텍스트에서 뽑아 연다. 소개 글은 레포와
- * 날짜마다 다르게({@link Article}) 두어 다른 날 글이 나오면 실패한다. 자세한 분석의 펼침·접힘과 레포 상세 주소의 {@code #} 뒤는 보지
- * 않는다(DEC-51, gitjoop-docs#349).
+ * 날짜마다 다르게({@link Article}) 두어 다른 날 글이 나오면 실패한다. 레포 상세 주소에는 {@code #}이 없다(DEC-51, TE-036).
  *
  * <pre>
  * 날짜   {@link #A}      {@link #B}·{@link #B_PLAIN}   {@link #C}                {@link #HIDDEN}
@@ -89,15 +88,9 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
     /** 레포 상세 링크: 글자와 메일·화면에 실린 주소 그대로. */
     private record Link(String label, String url) {
 
-        /** 비교할 때 쓰는 {@code #} 앞까지의 주소. */
-        Link withoutFragment() {
-            int hash = url.indexOf('#');
-            return new Link(label, hash < 0 ? url : url.substring(0, hash));
-        }
-
         String path() {
-            assertThat(url).startsWith(MailLinks.BASE_URL + "/");
-            return withoutFragment().url().substring(MailLinks.BASE_URL.length());
+            assertThat(url).startsWith(MailLinks.BASE_URL + "/").doesNotContain("#");
+            return url.substring(MailLinks.BASE_URL.length());
         }
     }
 
@@ -259,10 +252,10 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
                     .as("%s W9 레포 수", date)
                     .hasSize(10);
             for (String repo : repos) {
-                assertThat(comparable(htmlLinks(dayEntry(page, repo))))
+                assertThat(htmlLinks(dayEntry(page, repo)))
                         .as("%s %s W9 링크 = 메일 링크", date, repo)
-                        .isEqualTo(
-                                comparable(htmlLinks(htmlEntry(mails.get(date).getFirst(), repo))));
+                        .isEqualTo(htmlLinks(htmlEntry(mails.get(date).getFirst(), repo)))
+                        .allSatisfy(link -> assertThat(link.url()).doesNotContain("#"));
             }
             for (String repo : repos) {
                 assertThat(page.html())
@@ -559,10 +552,10 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     private void assertMailLink(LocalDate date, String repo, Link expected) {
         for (OutgoingMail mail : mails.get(date)) {
-            assertThat(comparable(htmlLinks(htmlEntry(mail, repo))))
+            assertThat(htmlLinks(htmlEntry(mail, repo)))
                     .as("%s %s %s HTML", date, mail.subject(), repo)
                     .containsExactly(expected);
-            assertThat(comparable(textLinks(textEntry(mail, repo))))
+            assertThat(textLinks(textEntry(mail, repo)))
                     .as("%s %s %s 텍스트", date, mail.subject(), repo)
                     .containsExactly(expected);
         }
@@ -601,10 +594,6 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .results()
                 .map(m -> new Link(m.group(1), m.group(2)))
                 .toList();
-    }
-
-    private static List<Link> comparable(List<Link> links) {
-        return links.stream().map(Link::withoutFragment).toList();
     }
 
     // ── 화면 읽기 ───────────────────────────────────────────────

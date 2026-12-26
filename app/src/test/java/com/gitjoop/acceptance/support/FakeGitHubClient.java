@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -61,18 +62,22 @@ public class FakeGitHubClient implements GitHubClient {
         }
     }
 
-    /** 부른 메서드와 레포. */
-    public record Call(String method, String fullName) {}
+    /** 부른 메서드와 레포. {@code path}는 문서 요청({@code fetchDocument})에만 있고 나머지는 빈 글자다. */
+    public record Call(String method, String fullName, String path) {}
 
     private final Map<String, RepoResponse> responses = new ConcurrentHashMap<>();
     private final Map<String, RuntimeException> failures = new ConcurrentHashMap<>();
     private final Map<String, Map<String, String>> documents = new ConcurrentHashMap<>();
+    private final Set<String> fileListFailures = ConcurrentHashMap.newKeySet();
+    private final Map<String, String> documentFailures = new ConcurrentHashMap<>();
     private final List<Call> calls = new CopyOnWriteArrayList<>();
 
     public void reset() {
         responses.clear();
         failures.clear();
         documents.clear();
+        fileListFailures.clear();
+        documentFailures.clear();
         calls.clear();
     }
 
@@ -94,6 +99,16 @@ public class FakeGitHubClient implements GitHubClient {
                 .put(path, content);
     }
 
+    /** 이 레포는 파일 목록 요청만 실패한다. */
+    public void givenFileListFailure(String fullName) {
+        fileListFailures.add(fullName);
+    }
+
+    /** 이 레포의 문서 가운데 {@code path} 하나만 받다가 실패한다. 파일 목록에는 있어야 하므로 {@link #givenDocument}도 부른다. */
+    public void givenDocumentFailure(String fullName, String path) {
+        documentFailures.put(fullName, path);
+    }
+
     /** 이 레포는 어떤 요청이든 실패한다. */
     public void givenFailure(String fullName) {
         failures.put(fullName, new GitHubClientException("가짜 GitHub 실패 (acceptance): " + fullName));
@@ -101,6 +116,14 @@ public class FakeGitHubClient implements GitHubClient {
 
     public List<Call> calls() {
         return List.copyOf(calls);
+    }
+
+    /** 이 레포의 파일 목록·문서 요청 (부른 순서). */
+    public List<Call> documentCallsFor(String fullName) {
+        return calls.stream()
+                .filter(c -> c.fullName().equals(fullName))
+                .filter(c -> c.method().equals("fetchFiles") || c.method().equals("fetchDocument"))
+                .toList();
     }
 
     public long callsFor(String fullName) {
@@ -131,6 +154,9 @@ public class FakeGitHubClient implements GitHubClient {
     @Override
     public List<RepoFile> fetchFiles(String owner, String name) {
         lookup("fetchFiles", owner, name);
+        if (fileListFailures.contains(owner + "/" + name)) {
+            throw new GitHubClientException("가짜 GitHub 파일 목록 실패 (acceptance): " + owner + "/" + name);
+        }
         return documents.getOrDefault(owner + "/" + name, Map.of()).entrySet().stream()
                 .map(doc -> new RepoFile(
                         doc.getKey(),
@@ -142,14 +168,21 @@ public class FakeGitHubClient implements GitHubClient {
 
     @Override
     public Optional<String> fetchDocument(String owner, String name, String path) {
-        lookup("fetchDocument", owner, name);
+        lookup("fetchDocument", owner, name, path);
+        if (path.equals(documentFailures.get(owner + "/" + name))) {
+            throw new GitHubClientException("가짜 GitHub 문서 실패 (acceptance): " + path);
+        }
         return Optional.ofNullable(
                 documents.getOrDefault(owner + "/" + name, Map.of()).get(path));
     }
 
     private RepoResponse lookup(String method, String owner, String name) {
+        return lookup(method, owner, name, "");
+    }
+
+    private RepoResponse lookup(String method, String owner, String name, String path) {
         String fullName = owner + "/" + name;
-        calls.add(new Call(method, fullName));
+        calls.add(new Call(method, fullName, path));
         RuntimeException failure = failures.get(fullName);
         if (failure != null) {
             throw failure;
