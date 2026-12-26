@@ -162,6 +162,37 @@ class AnalysisPromptContentTest {
         }
     }
 
+    /** BE-123: 실제 AI 결과 1차 확인에서 되풀이된 문제를 막는 문구 (02-architecture.md §7). 새 소개에만 있다. */
+    @Test
+    void BE_123_입력에_없는_말과_빠진_조건을_막는_규칙이_새_소개에만_있다() {
+        String facts = "## 사실 (모든 칸)\n";
+        List<String> rules = List.of(
+                facts,
+                "상식으로 맞을 것 같은 짐작도 입력에 없으면 쓰지 마.",
+                "원문의 조건과 세기를 그대로 옮겨.",
+                "입력에 없는 평가(\"대표적인\", \"표준이 된\")",
+                "모든 문장을 \"~요\"로 끝내.",
+                "쓰기 전에 notes에 쓸 제약부터 확인해.",
+                "30자 안팎으로 잡아.",
+                "여기 쓴 기능은 detail의 sections나 extras에도 꼭 써.",
+                "그림에 담은 순서나 비교를 앞뒤 문단에서 또 쓰지 마.",
+                "단점이나 한계를 짐작해서 쓰지 마.",
+                "적힌 것이 없으면 빈 배열로 둬.");
+
+        for (String rule : rules) {
+            assertThat(AnalysisPrompt.SYSTEM_PROMPT).containsOnlyOnce(rule);
+            assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT).doesNotContain(rule);
+            assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT).doesNotContain(rule);
+        }
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .containsOnlyOnce("같은 홍보 문구는 레포 문서에 나온 조건")
+                .containsOnlyOnce("\"만든 쪽에 따르면\"처럼 써.")
+                .doesNotContain("사실만 적지 말고");
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT.indexOf(facts))
+                .as("모든 칸에 걸리는 규칙이라 필드 설명보다 먼저 온다")
+                .isLessThan(AnalysisPrompt.SYSTEM_PROMPT.indexOf("## 필드\n"));
+    }
+
     @Test
     void 돌아온_소개_프롬프트에는_종류별_규칙과_14일_기준이_없다() {
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
