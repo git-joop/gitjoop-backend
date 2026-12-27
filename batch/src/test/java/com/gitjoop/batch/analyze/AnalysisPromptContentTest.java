@@ -250,11 +250,13 @@ class AnalysisPromptContentTest {
                 condition,
                 "하나에만 맞는 재료나 조건을 전체에 붙이는 것도 같아",
                 "notes에는 코드명만 적지 말고, 앞에서 소개한 어느 기능인지 알아보게 풀어 써.",
-                "다른 곳에서 예외를 말하면 예외까지 써.",
-                "입력에 설치할 도구 목록이 따로 있으면 들어 있는 것이 아니야.",
-                "계획 목록에 있다는 것만으로 \"아직 안 돼요\"라고 쓰지 마.",
-                "다른 방법이 없다고 입력에서 알 수 있을 때만 잘라 말해.",
-                "조건을 쓰느라 길어지면 작은 기능부터 빼.");
+                "쓸지 말지나 되는 범위가 달라지는 예외(기본 설정에서 안 되는 경우 등)는 함께 써.",
+                "다른 곳에서 만든 도구를 따로 설치하라는 목록이 있으면 그 도구는 레포에 들어 있는 것이 아니야.",
+                "\"아직 안 돼요\"라고 쓰기 전에 지금 있는 기능에도 적혀 있는지 봐. 적혀 있으면 안 된다고 쓰지 마.",
+                "계획에만 있으면 안 되는 것이라고 써도 돼.",
+                "(\"required\", \"need\", \"only\") 그대로 잘라 말해.",
+                "\"기본 설정 예는 API 키를 써요\"처럼 적힌 만큼만 써.",
+                "조건을 쓰느라 길어지면 extras와 easyExplanation에 쓰지 않은 기능부터 빼.");
 
         for (String rule : rules) {
             assertThat(AnalysisPrompt.SYSTEM_PROMPT).containsOnlyOnce(rule);
@@ -276,7 +278,7 @@ class AnalysisPromptContentTest {
         assertThat(PromptParts.RELEASE_ITEM_RULE)
                 .contains(
                         "\n- \"새로 생겼어요\", \"이제 ~할 수 있어요\"는 전에 없던 것임이 입력에서 분명할 때만 써.",
-                        "이미 있는 설정에서 달라진 것은 새 기능이 아니야.",
+                        "이미 있는 설정에서 달라진 것은 새 기능이 아니야. 그럴 때는 달라진 점만 써(\"~를 다시 만들었어요\").",
                         "새로 나온 것보다 넓게 쓰지도 마.\n",
                         "나쁜 예: Rust용 도구 하나가 나온 것을 보고 쓴 \"이제 Rust에서도 쓸 수 있어요.\"");
         assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT + DescribePrompt.JUDGE_SYSTEM_PROMPT)
