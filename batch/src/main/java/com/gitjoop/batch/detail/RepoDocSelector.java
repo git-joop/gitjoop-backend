@@ -17,7 +17,8 @@ final class RepoDocSelector {
     static final long MIN_BYTES = 500;
     static final long MAX_BYTES = 200_000;
     static final int MAX_DEPTH_IN_DOCS = 2;
-    static final int REPORT_ONLY_MAX_CHARS = 5_000;
+    static final int MIN_CHARS_BESIDES_REPORTING_AT_ROOT = 1_500;
+    static final int MIN_CHARS_BESIDES_REPORTING_IN_FOLDER = 500;
 
     private static final Set<String> EXTENSIONS = Set.of("md", "mdx", "markdown", "rst", "adoc", "txt");
     private static final Set<String> DOC_FOLDERS = Set.of("docs", "doc", "documentation");
@@ -139,7 +140,9 @@ final class RepoDocSelector {
             "subscription",
             "subscriptions",
             "plans",
-            "credits",
+            "usage-credits",
+            "api-credits",
+            "ai-credits",
             "token-usage",
             "usage-tracking");
     private static final Set<String> FAQ_WORDS =
@@ -163,6 +166,15 @@ final class RepoDocSelector {
             "core-concepts");
     private static final Set<String> EXAMPLE_NAMES =
             Set.of("example", "examples", "demos", "showcase", "cookbook", "recipes", "samples", "use-cases");
+
+    private static final List<String> REPORT_WORDS =
+            List.of("report", "disclos", "vulnerab", "报告", "漏洞", "신고", "취약점", "報告", "脆弱性");
+    private static final Pattern REPORT_HEADING = Pattern.compile("(?<![a-z0-9])(?:"
+            + "(?:disclos|vulnerabilit|acknowledg|thank|bount|advisor)[a-z]*+"
+            + "|(?:report(?:s|ing|er)?|response|timeline|supported versions|severity|scope|safe harbor|recognition"
+            + "|hall of fame|pgp|cves?|what to include|what to expect|required information|classification)"
+            + "(?![a-z0-9]))"
+            + "|报告|漏洞|披露|报送|范围|신고|취약점|脆弱性|報告|開示");
 
     private static final String TRANSLATED = "(?:zh|cn|ja|jp|ko|kr|tw|pt|br|es|fr|de|ru|it|tr|vi|id|pl|uk|ar|hi|nl|cs"
             + "|th|fa|he|sv|da|fi|nb|nn|el|hu|ro|bn|ca|sk|bg|sr|hr|ms|ta|te|ur)"
@@ -198,18 +210,65 @@ final class RepoDocSelector {
 
     static boolean isUseful(RepoDocCandidate candidate, String content) {
         // PostgreSQL text 칸은 NUL을 받지 않아 문서 하나 때문에 상세 수집 저장이 실패한다.
-        return !content.isBlank() && content.indexOf('\0') < 0 && !isReportOnly(candidate.path(), content);
+        return !content.isBlank() && content.indexOf('\0') < 0 && !isMainlyReporting(candidate.path(), content);
     }
 
-    private static boolean isReportOnly(String path, String content) {
-        if (path.contains("/") || content.length() >= REPORT_ONLY_MAX_CHARS) {
+    private static boolean isMainlyReporting(String path, String content) {
+        if (!withoutLanguage(fileName(path.toLowerCase(Locale.ROOT))).equals("security") || !hasReportWord(content)) {
             return false;
         }
-        if (!withoutLanguage(fileName(path.toLowerCase(Locale.ROOT))).equals("security")) {
-            return false;
+        int minChars = path.contains("/") ? MIN_CHARS_BESIDES_REPORTING_IN_FOLDER : MIN_CHARS_BESIDES_REPORTING_AT_ROOT;
+        return charsBesidesReporting(content.replace("\r\n", "\n")) < minChars;
+    }
+
+    private static int charsBesidesReporting(String content) {
+        List<DocumentOutline.Section> sections = DocumentOutline.of(content).sections();
+        boolean reportHeading = sections.stream().anyMatch(RepoDocSelector::isReportSection);
+        int chars = 0;
+        int reportLevel = Integer.MAX_VALUE;
+        for (DocumentOutline.Section section : sections) {
+            if (section.level() > reportLevel) {
+                continue;
+            }
+            boolean report = isReportSection(section);
+            reportLevel = report && section.level() > 1 ? section.level() : Integer.MAX_VALUE;
+            if (!report) {
+                String body = content.substring(section.bodyStart(), section.end());
+                chars += (reportHeading ? body : withoutReportParagraphs(body))
+                        .strip()
+                        .length();
+            }
         }
-        String text = content.toLowerCase(Locale.ROOT);
-        return text.contains("report") && (text.contains("vulnerab") || text.contains("security issue"));
+        return chars;
+    }
+
+    private static boolean isReportSection(DocumentOutline.Section section) {
+        return REPORT_HEADING.matcher(section.title().toLowerCase(Locale.ROOT)).find();
+    }
+
+    private static String withoutReportParagraphs(String body) {
+        StringBuilder rest = new StringBuilder();
+        StringBuilder paragraph = new StringBuilder();
+        for (String line : body.split("(?<=\n)", -1)) {
+            paragraph.append(line);
+            if (line.isBlank()) {
+                appendUnlessReporting(rest, paragraph);
+            }
+        }
+        appendUnlessReporting(rest, paragraph);
+        return rest.toString();
+    }
+
+    private static void appendUnlessReporting(StringBuilder rest, StringBuilder paragraph) {
+        if (!hasReportWord(paragraph.toString())) {
+            rest.append(paragraph);
+        }
+        paragraph.setLength(0);
+    }
+
+    private static boolean hasReportWord(String text) {
+        String lower = text.toLowerCase(Locale.ROOT);
+        return REPORT_WORDS.stream().anyMatch(lower::contains);
     }
 
     private static List<Doc> oneLanguage(List<Doc> sorted) {
@@ -281,6 +340,7 @@ final class RepoDocSelector {
     private static boolean isSkippedName(String name) {
         return SKIPPED_NAMES.contains(withoutNumber(name))
                 || name.contains("migrat")
+                || name.contains("vulnerabilit")
                 || YEAR_MONTH.matcher(name).find();
     }
 

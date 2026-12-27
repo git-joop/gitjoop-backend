@@ -8,9 +8,11 @@ import static com.gitjoop.core.repo.RepoDocumentKind.START;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.repo.RepoDocumentKind;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -223,6 +225,8 @@ class RepoDocSelectorTest {
                 "development",
                 "migration-guide",
                 "security-migration",
+                "vulnerabilities",
+                "security-vulnerability-exceptions",
                 "security-2026-10",
                 "2026-10-security",
                 "2026_10_05 security"
@@ -306,12 +310,24 @@ class RepoDocSelectorTest {
                 "subscription",
                 "subscriptions",
                 "plans",
-                "credits",
+                "usage-credits",
+                "api-credits",
+                "ai-credits",
                 "token-usage",
                 "usage-tracking"
             })
     void 요금_낱말은_이름이_같거나_낱말로_들어_있으면_된다(String word) {
         assertKindByWord(COST, word);
+    }
+
+    /** 12/27에 openui의 사진 저작자 목록이 요금 문서로 골라졌다. */
+    @Test
+    void BE_129_credits_한_낱말은_저작자_표시라_요금이_아니다() {
+        assertThat(candidates(
+                        file("docs/public/appless/photo-credits.txt"),
+                        file("docs/content/docs/gateway/pricing-credits.mdx"),
+                        file("docs/credits.md")))
+                .containsExactly(new RepoDocCandidate(COST, "docs/content/docs/gateway/pricing-credits.mdx"));
     }
 
     @ParameterizedTest
@@ -474,29 +490,193 @@ class RepoDocSelectorTest {
 
     // ── ⑥ 받은 뒤 버리는 것 ──────────────────────────────────
 
-    static final String REPORT_ONLY = "Please report a vulnerability by email.";
+    static boolean useful(String path, String content) {
+        return RepoDocSelector.isUseful(new RepoDocCandidate(SECURITY, path), content);
+    }
+
+    /** 남은 글의 글자 수가 {@code minChars}이면 남고 하나 적으면 버린다. {@code %s} 자리가 남는 글이다. */
+    static void assertMinChars(String path, int minChars, String template) {
+        assertThat(useful(path, template.replace("%s", "x".repeat(minChars)))).isTrue();
+        assertThat(useful(path, template.replace("%s", "x".repeat(minChars - 1))))
+                .isFalse();
+    }
 
     @ParameterizedTest
     @CsvSource({
         "SECURITY.md, Please REPORT any Vulnerability, false",
         "SECURITY.md, Report a security issue to us, false",
         "SECURITY.md, We keep your data on your machine, true",
-        "SECURITY.md, Known vulnerability list, true",
-        "docs/security.md, Please report any vulnerability, true",
-        "privacy.md, Please report any vulnerability, true"
+        "SECURITY.md, Known vulnerability list, false",
+        "docs/security.md, Please report any vulnerability, false",
+        "docs/security.md, We keep your data on your machine, true",
+        "docs/01-Security.zh-CN.md, 请报告漏洞, false",
+        "SECURITY.md, 취약점은 메일로 알려 주세요, false",
+        "SECURITY.md, 脆弱性はメールで, false",
+        "privacy.md, Please report any vulnerability, true",
+        "docs/permissions.md, Please report any vulnerability, true",
+        "docs/app-security.md, Please report any vulnerability, true"
     })
-    void 맨_위_SECURITY가_취약점_신고_방법만_적힌_글이면_버린다(String path, String content, boolean useful) {
-        assertThat(RepoDocSelector.isUseful(new RepoDocCandidate(SECURITY, path), content))
-                .isEqualTo(useful);
+    void 이름이_security인_문서가_신고_이야기뿐이면_버린다(String path, String content, boolean useful) {
+        assertThat(useful(path, content)).isEqualTo(useful);
     }
 
     @Test
-    void 신고_문구가_있어도_5000자부터는_버리지_않는다() {
-        RepoDocCandidate root = new RepoDocCandidate(SECURITY, "SECURITY.md");
-        assertThat(RepoDocSelector.isUseful(root, REPORT_ONLY + "x".repeat(4_999 - REPORT_ONLY.length())))
+    void BE_129_신고_절을_뺀_나머지가_맨_위는_1500자_폴더_안은_500자부터_남는다() {
+        String template = "# Security Policy\n\n## Reporting a Vulnerability\n\nEmail us.\n\n## Defaults\n\n%s\n";
+
+        assertMinChars("SECURITY.md", 1_500, template);
+        assertMinChars("docs/security.md", 500, template);
+        assertMinChars("docs/a/security.md", 500, template.replace("\n", "\r\n"));
+    }
+
+    @Test
+    void BE_129_나머지는_부분마다_앞뒤_공백과_소제목_줄을_빼고_센다() {
+        String first = "앞".repeat(700) + "\n\n\n## Defaults\n\n\n";
+
+        assertMinChars("SECURITY.md", 800, first + "%s\n\n\n## Reporting\n\n메일\n");
+        assertMinChars("SECURITY.md", 800, first + "%s\n\n\n## Contact\n\nreport\n");
+    }
+
+    @Test
+    void BE_129_신고_낱말이_없으면_길이와_상관없이_남는다() {
+        assertThat(useful("SECURITY.md", "## Scope\n\n짧은 글")).isTrue();
+        assertThat(useful("docs/security.md", "짧은 글")).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"# Security Policy", "# Reporting Security Issues", "Vulnerability Reporting\n==="})
+    void BE_129_문서_제목이_신고_소제목이어도_아래_단계의_글은_남는다(String title) {
+        assertMinChars("SECURITY.md", 1_500, title + "\n\n## Defaults\n\n%s\n\n## Disclosure\n\n" + "y".repeat(3_000));
+    }
+
+    @Test
+    void BE_129_신고_소제목인_문서_제목은_자기_본문만_빠진다() {
+        assertMinChars("SECURITY.md", 1_500, "# Reporting\n\n" + "y".repeat(3_000) + "\n\n## Defaults\n\n%s");
+    }
+
+    @Test
+    void BE_129_신고_소제목의_아래_단계도_빠지고_같은_단계부터_다시_남는다() {
+        String below = "## Reporting\n\n### Email\n\n" + "y".repeat(3_000) + "\n\n#### PGP\n\n" + "y".repeat(3_000);
+
+        assertMinChars("SECURITY.md", 1_500, below + "\n\n## Defaults\n\n%s");
+        assertMinChars("SECURITY.md", 1_500, "### Timeline\n\nyy\n\n## Defaults\n\n%s\n\n" + below);
+    }
+
+    @Test
+    void BE_129_접힌_신고_안내가_닫힌_뒤의_글은_남는다() {
+        String folded = "<details>\n<summary>How to report</summary>\n" + "y".repeat(3_000) + "\n</details>\n\n";
+
+        assertThat(useful("SECURITY.md", folded + "x".repeat(1_500))).isTrue();
+        assertThat(useful("SECURITY.md", folded + "x".repeat(1_400))).isFalse();
+    }
+
+    @Test
+    void BE_129_신고_소제목이_없으면_신고_낱말이_든_문단만_빠진다() {
+        assertMinChars(
+                "SECURITY.md", 1_500, "# Security\n\nPlease report bugs\nby email. " + "y".repeat(3_000) + "\n \n%s");
+        assertMinChars("docs/security.md", 500, "%s\n\n" + "y".repeat(3_000) + " vulnerable");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "Report",
+                "Reports",
+                "How to report",
+                "🔒 Reporting a bug",
+                "For the reporter",
+                "Coordinated Disclosure",
+                "Vulnerabilities",
+                "Our response",
+                "Timeline",
+                "Supported  Versions",
+                "Severity",
+                "Out of scope",
+                "Safe Harbor",
+                "Acknowledgements",
+                "Recognition",
+                "Hall of Fame",
+                "Thanks",
+                "PGP key",
+                "Bug bounty",
+                "Past CVEs",
+                "Advisories",
+                "What to include",
+                "What to expect",
+                "Required information",
+                "Classification",
+                "报告问题",
+                "漏洞",
+                "披露",
+                "报送",
+                "范围",
+                "신고 방법",
+                "취약점",
+                "脆弱性",
+                "報告",
+                "開示"
+            })
+    void BE_129_신고_소제목의_글은_세지_않는다(String heading) {
+        assertThat(useful("SECURITY.md", "## " + heading + "\n\nvulnerability " + "x".repeat(5_000)))
                 .isFalse();
-        assertThat(RepoDocSelector.isUseful(root, REPORT_ONLY + "x".repeat(5_000 - REPORT_ONLY.length())))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Telescope", "Reported speed", "Scoped tokens", "Responses", "Sandbox"})
+    void BE_129_신고_소제목은_낱말_단위로_본다(String heading) {
+        assertThat(useful("SECURITY.md", "## " + heading + "\n\n" + "x".repeat(1_500) + "\n\n## Reporting\n\n메일"))
                 .isTrue();
+    }
+
+    /** future-agi 모양: 5,547자가 모두 신고 이야기다. */
+    static String reportingOnlyPolicy() {
+        String start = """
+                # Security Policy
+
+                ## Supported Versions
+
+                | Version | Supported |
+                | --- | --- |
+                | 1.x | yes |
+
+                ## Reporting a Vulnerability
+
+                Please do not open a public issue. Email security@example.test.
+
+                ### What to include
+
+                - Steps to reproduce
+
+                ## Our Response
+
+                We answer within two days.
+
+                ## Disclosure Timeline
+
+                ```bash
+                # Not a heading
+                ```
+
+                ## Scope
+
+                """;
+        return start + "x".repeat(5_546 - start.length()) + "\n";
+    }
+
+    @Test
+    void BE_129_모두_신고_이야기면_5547자여도_버린다() {
+        assertThat(reportingOnlyPolicy()).hasSize(5_547);
+        assertThat(useful("SECURITY.md", reportingOnlyPolicy())).isFalse();
+    }
+
+    @Test
+    @Timeout(60)
+    void BE_129_닫히지_않은_울타리와_문단이_아주_많아도_몇_초_안에_끝난다() {
+        for (String unit : List.of("```js\n", "<!--\n", "report\n\n", "a\n---\n", "\n \n")) {
+            long started = System.nanoTime();
+            useful("SECURITY.md", "vulnerability\n\n" + unit.repeat(40_000));
+            assertThat(Duration.ofNanos(System.nanoTime() - started)).as(unit).isLessThan(Duration.ofSeconds(5));
+        }
     }
 
     @ParameterizedTest
