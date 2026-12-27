@@ -79,6 +79,16 @@ class RepoDocFetcherTest {
     }
 
     @Test
+    void BE_129_신고_이야기뿐이면_길어도_버리고_다음_보안_후보를_받는다() {
+        cat.docs.put("SECURITY.md", RepoDocSelectorTest.reportingOnlyPolicy());
+        docs("docs/permissions.md");
+
+        assertThat(fetch()).containsExactly("docs/permissions.md");
+        assertThat(gitHub.docCalls)
+                .containsExactly("files octo/cat", "SECURITY.md octo/cat", "docs/permissions.md octo/cat");
+    }
+
+    @Test
     void 받기_시도는_404와_버린_것까지_8번이다() {
         for (int i = 0; i < 10; i++) {
             cat.docs.put("docs/f" + i + "/security.md", i % 2 == 0 ? null : " ");
