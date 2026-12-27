@@ -1,6 +1,7 @@
 package com.gitjoop.acceptance.repoarchive;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import com.gitjoop.acceptance.support.FakeRepoInfoClient;
 import com.gitjoop.core.describe.DescriptionCategory;
@@ -11,9 +12,9 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 
 /**
- * 레포 상세 W10 구역 인수 테스트 (TE-017, F-013): 구역 순서(머리 → 쉽게 설명하면 → 왜 주목받나요? → 주요 기능 → 어떤
- * 레포인가요 → 레포 정보·소개한 날·설명 변경 내역 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·주요 기능·어떤 레포인가요·설명 변경 내역·"설명 고친 날"을
- * 숨기는 것. 레포 설명은 실제 레포 설명 작업을 가짜 AI 응답으로 돌려 만들고, 토픽은 가짜 GraphQL 레포 정보 갱신으로 받는다.
+ * 레포 상세 W10 구역 인수 테스트 (TE-017·FE-054, F-013): 구역 순서(머리 → 쉽게 설명하면 → 왜 주목받나요? →
+ * 레포 정보·소개한 날·설명 변경 내역 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·설명 변경 내역·"설명 고친 날"을
+ * 숨기는 것. 레포 설명의 내용은 W10에 없고 관리 화면 A7에 있다(DEC-52). 레포 설명은 실제 레포 설명 작업을 가짜 AI 응답으로 돌려 만들고, 토픽은 가짜 GraphQL 레포 정보 갱신으로 받는다.
  */
 class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
@@ -50,14 +51,24 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(sections(page))
-                .containsExactly(
-                        "쉽게 설명하면", "왜 주목받나요?", "주요 기능", "어떤 레포인가요", "레포 정보", "소개한 날", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "소개한 날", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
         Element main = page.doc().selectFirst("main");
         assertThat(main.select("h1").text()).isEqualTo("sec/main hook " + DAY_2);
         assertThat(main.select(".repo-head__name").text()).isEqualTo("sec/main");
         assertThat(main.select("h1, h2").first().tagName()).as("머리(h1)가 맨 위").isEqualTo("h1");
-        assertThat(main.select(".repo-about h3").stream().map(Element::text))
-                .containsExactly("무엇을 하나요", "어떻게 동작하나요", "누구에게 맞나요");
+        assertThat(page.mainText())
+                .as("레포 설명의 내용은 W10에 없다")
+                .doesNotContain("기본 기능 하나", "무엇을 하는지 적은 문단", "어떻게 동작하는지 적은 문단", "누구에게 맞는지 적은 문단");
+        assertThat(adminDescription("sec/main"))
+                .as("A7에는 레포 설명의 모든 칸이 있다")
+                .containsExactly(
+                        entry("분류", List.of("개발 도구")),
+                        entry("한 문장", List.of("구역을 보는 레포")),
+                        entry("주요 기능", List.of("기본 기능 하나", "기본 기능 둘", "기본 기능 셋")),
+                        entry("무엇", List.of("무엇을 하는지 적은 문단")),
+                        entry("어떻게", List.of("어떻게 동작하는지 적은 문단")),
+                        entry("흐름", List.of()),
+                        entry("누구", List.of("누구에게 맞는지 적은 문단")));
         assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
                 .isEqualTo("구역을 보는 레포");
         assertThat(page.doc().selectFirst(".repo-head__tag").text()).isEqualTo("개발 도구");
@@ -71,7 +82,38 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    void F013_레포_설명이_없는_레포는_분류_주요_기능_어떤_레포인가요_설명_변경_내역_설명_고친_날을_숨긴다() throws Exception {
+    void F013_전체_소개가_없고_레포_설명이_있는_레포는_한_문장_설명이_큰_제목이고_레포_정보부터_나온다() throws Exception {
+        publishDay(DAY_1, "short/described", "short/bare");
+        assertThat(jdbc.update("update introduction set volume = 'SHORT', final_volume = 'SHORT'"))
+                .isEqualTo(2);
+        givenDescription("short/described", Description.of("짧게만 소개한 레포", DescriptionCategory.DEV_TOOLS));
+        clock.set(DAY_1, LocalTime.of(8, 30));
+        assertThat(describeJob(DAY_1).run().orElseThrow().created()).isEqualTo(1);
+
+        Page page = open("/repos/short/described");
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.doc().select("main h1").text()).isEqualTo("짧게만 소개한 레포");
+        assertThat(page.doc().select(".repo-body__about")).isEmpty();
+        assertThat(sections(page).subList(0, 3)).containsExactly("레포 정보", "설명 변경 내역", "깃줍 소개 기록");
+        assertThat(page.doc()
+                        .selectFirst(".repo-body")
+                        .child(0)
+                        .selectFirst("h2")
+                        .text())
+                .as("본문의 첫 요소")
+                .isEqualTo("레포 정보");
+        assertThat(hasInfoRow(page, "설명 고친 날")).isTrue();
+        assertThat(page.doc().select("ul.change-list li").eachText())
+                .containsExactly("2026년 11월 20일 깃줍이 이 레포 설명을 처음 썼어요.");
+
+        Page bare = open("/repos/short/bare");
+        assertThat(bare.doc().select("main h1").text()).as("대조군: 레포 설명도 없음").isEqualTo("short/bare");
+        assertThat(bare.doc().select(".repo-body__about, ul.change-list")).isEmpty();
+    }
+
+    @Test
+    void F013_레포_설명이_없는_레포는_분류_설명_변경_내역_설명_고친_날을_숨긴다() throws Exception {
         publishDay(DAY_1, "bare/repo");
 
         Page page = open("/repos/bare/repo");
@@ -79,8 +121,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "깃줍 소개 기록");
         assertThat(page.doc().select(".repo-head__tag")).as("분류 없음").isEmpty();
-        assertThat(page.doc().select("ul.repo-features, .repo-about, ul.change-list"))
-                .isEmpty();
+        assertThat(page.doc().select("ul.change-list")).isEmpty();
         assertThat(hasInfoRow(page, "설명 고친 날")).isFalse();
         assertThat(hasInfoRow(page, "처음 소개")).isTrue();
         assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))

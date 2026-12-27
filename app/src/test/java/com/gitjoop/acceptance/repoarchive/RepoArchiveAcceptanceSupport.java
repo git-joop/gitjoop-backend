@@ -26,7 +26,9 @@ import com.gitjoop.core.run.DailyRunStatus;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -315,6 +317,24 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
         private static String str(String s) {
             return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
         }
+    }
+
+    /** 관리 화면 A7의 현재 레포 설명 표: 칸 이름 → 줄마다 글자(줄 목록이 아닌 칸은 한 줄). 표가 없으면 실패한다. */
+    Map<String, List<String>> adminDescription(String fullName) throws Exception {
+        Page page = Page.of(getOnAdminPort("/admin/repos/" + fullName));
+        assertThat(page.status()).isEqualTo(200);
+        List<Element> rows = page.doc().select("table.description tr");
+        assertThat(rows).as("%s A7 레포 설명 표", fullName).isNotEmpty();
+        Map<String, List<String>> values = new LinkedHashMap<>();
+        for (Element row : rows) {
+            Element cell = row.selectFirst("td");
+            values.put(
+                    row.select("th").text(),
+                    cell.select("ul, ol").isEmpty()
+                            ? List.of(cell.text())
+                            : cell.select("li").eachText());
+        }
+        return values;
     }
 
     // ── 레포 정보 갱신 (F-050) ───────────────────────────────────

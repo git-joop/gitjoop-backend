@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-018·FE-036·FE-047·FE-051 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
+/** FE-018·FE-036·FE-047·FE-051·FE-054 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
 @WebSliceTest
 class RepoPageTest {
 
@@ -67,10 +67,7 @@ class RepoPageTest {
         RepoPageView repo = samples.repoPage("repo");
         Element main = main("repo");
         assertThat(sectionTitles(main))
-                .containsExactly(
-                        "쉽게 설명하면", "왜 주목받나요?", "주요 기능", "어떤 레포인가요", "레포 정보", "소개한 날", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
-        assertThat(main.select("section.repo-about > h3").eachText())
-                .containsExactly("무엇을 하나요", "어떻게 동작하나요", "누구에게 맞나요");
+                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "소개한 날", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
         Element head = main.selectFirst("section.repo-head > .wrap");
         assertThat(head.children())
                 .extracting(e -> e.classNames().iterator().next())
@@ -93,12 +90,32 @@ class RepoPageTest {
         Element github = head.selectFirst("a.button");
         assertThat(github.text()).isEqualTo("GitHub에서 보기");
         assertThat(github.attr("href")).isEqualTo(repo.githubUrl());
-        assertThat(main.select("ul.repo-features > li").eachText())
-                .containsExactlyElementsOf(repo.description().features());
-        assertThat(main.select("section.repo-about figure.detail-flow li.detail-flow__step"))
-                .hasSize(repo.description().flow().size());
-        assertThat(main.select("section.repo-about code").eachText()).contains("npm i -D turbo-lint");
-        assertThat(main.select("section.repo-about strong").eachText()).contains("turbo-lint");
+    }
+
+    static Stream<String> scenariosWithOldAndMissingArticles() {
+        return Stream.concat(scenarios(), Stream.of("prose-detail", "no-body", "description-only"));
+    }
+
+    /** FE-054 (F-013, DEC-52): 소개 글이 옛 형식이거나 줄글이거나 없어도 레포 설명 구역을 그리지 않는다. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scenariosWithOldAndMissingArticles")
+    void 어느_레포에도_레포_설명_구역이_없다(String scenario) throws Exception {
+        Element main = main(scenario);
+        assertThat(main.select("h1, h2, h3, h4").eachText()).doesNotContain("주요 기능", "어떤 레포인가요", "무엇을 하나요");
+        assertThat(main.select(".repo-body__about > *")).allMatch(e -> e.is("section.repo-intro"));
+    }
+
+    /** FE-054 (DESIGN.md §11.5 "W10 배치"): 소개 글이 없으면 레포 정보가 본문의 첫 요소다. */
+    @Test
+    void 레포_설명만_있으면_설명_덩어리가_없고_레포_정보가_본문의_첫_요소다() throws Exception {
+        RepoPageView repo = samples.repoPage("repo");
+        Element main = main("description-only");
+        assertThat(main.select(".repo-body__about")).isEmpty();
+        Element first = main.selectFirst(".repo-body").child(0);
+        assertThat(first.className()).isEqualTo("repo-body__info");
+        assertThat(first.selectFirst("h2").text()).isEqualTo("레포 정보");
+        assertThat(main.select("dl.info-list dt").eachText()).contains("설명 고친 날");
+        assertThat(main.select("ul.change-list > li")).hasSameSizeAs(repo.changes());
     }
 
     @Test
@@ -143,13 +160,12 @@ class RepoPageTest {
     }
 
     @Test
-    void 레포_설명이_없으면_주요_기능_어떤_레포인가요_변경_내역_분류_설명_고친_날이_없다() throws Exception {
+    void 레포_설명이_없으면_변경_내역_분류_설명_고친_날이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-no-description");
         Element main = main("repo-no-description");
         assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "소개한 날", "깃줍 소개 기록", "비슷한 레포");
-        assertThat(main.text()).doesNotContain("주요 기능", "어떤 레포인가요", "설명 변경 내역", "설명 고친 날", "개발 도구");
-        assertThat(main.select(".repo-head__tag, ul.repo-features, section.repo-about, ul.change-list"))
-                .isEmpty();
+        assertThat(main.text()).doesNotContain("설명 변경 내역", "설명 고친 날", "개발 도구");
+        assertThat(main.select(".repo-head__tag, ul.change-list")).isEmpty();
         assertThat(main.select("h1").text()).isEqualTo(repo.headline());
     }
 
@@ -171,7 +187,7 @@ class RepoPageTest {
         Element main = main("description-only");
         assertThat(main.select("h1").eachText()).containsExactly(repo.summary());
         assertThat(main.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
-        assertThat(sectionTitles(main)).containsExactly("주요 기능", "어떤 레포인가요", "레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
     }
 
     /** 04 §7.7: 화면은 {@code intro.easyParagraphs}를 쓴다. version 2 글은 첫 문단뿐이고 그 전 글은 전부다. */
@@ -704,6 +720,6 @@ class RepoPageTest {
         assertThat(RenderedCss.declaration(css, ".info-list__row", "grid-template-columns"))
                 .isEqualTo("6rem minmax(0, 1fr)");
         assertThat(RenderedCss.rule(css, ".info-list dd")).doesNotContain("font-weight", "text-align");
-        assertThat(RenderedCss.declaration(css, ".repo-about h3", "font-size")).isEqualTo("1.1875rem");
+        assertThat(css).as("지운 레포 설명 구역의 CSS").doesNotContain(".repo-about", ".repo-features");
     }
 }

@@ -30,14 +30,10 @@ import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.DescriptionChangeView;
-import com.gitjoop.core.view.FlowStepView;
-import com.gitjoop.core.view.InlineKind;
-import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
-import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoImageView;
 import com.gitjoop.core.view.RepoPageView;
 import com.gitjoop.core.view.SimilarRepoView;
@@ -273,28 +269,21 @@ class RepoPageQueryTest {
         assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 6일");
     }
 
+    /** FE-054 (F-013, DEC-52): 설명 덩어리는 소개 글만 보고, 레포 설명은 제목·분류·변경 내역·고친 날에만 쓴다. */
     @Test
-    void 레포_설명_문단과_흐름은_꾸밈_조각으로_나뉜다() {
-        intro("acme/lint", day(1), 2, IntroVolume.FULL);
+    void 레포_설명만_있으면_설명_덩어리가_없고_제목_분류_변경_내역_고친_날은_있다() {
+        intro("acme/lint", day(1), 2, IntroVolume.SHORT);
         describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
         flush();
 
-        var description = page("acme/lint").description();
+        RepoPageView page = page("acme/lint");
 
-        assertThat(description).isNotNull();
-        assertThat(description.features()).containsExactly("기능 하나", "기능 둘");
-        assertThat(description.what())
-                .containsExactly(new ParagraphView(
-                        List.of(new InlineSpan(InlineKind.BOLD, "굵은"), new InlineSpan(InlineKind.TEXT, " 무엇"))));
-        assertThat(description.how())
-                .containsExactly(new ParagraphView(
-                        List.of(new InlineSpan(InlineKind.CODE, "명령"), new InlineSpan(InlineKind.TEXT, "으로 동작"))));
-        assertThat(description.flow())
-                .containsExactly(
-                        new FlowStepView("1", "설치", List.of(new InlineSpan(InlineKind.CODE, "npm i"))),
-                        new FlowStepView("2", "실행", List.of(new InlineSpan(InlineKind.TEXT, "끝"))));
-        assertThat(description.who())
-                .containsExactly(new ParagraphView(List.of(new InlineSpan(InlineKind.TEXT, "누구"))));
+        assertThat(page.hasAbout()).isFalse();
+        assertThat(page.headline()).isEqualTo("acme/lint 설명 " + day(1));
+        assertThat(page.categoryLabel()).isEqualTo("개발 도구");
+        assertThat(page.changes())
+                .containsExactly(new DescriptionChangeView("2026년 12월 8일", RepoPageQuery.FIRST_WRITTEN));
+        assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 8일");
     }
 
     @Test
@@ -356,14 +345,13 @@ class RepoPageQueryTest {
     // ── 레포 설명 없음 ────────────────────────────────────────
 
     @Test
-    void 레포_설명이_없으면_description이_null이고_changes가_비며_한_문장은_최근_전체_소개_oneLiner다() {
+    void 레포_설명이_없으면_changes가_비고_분류와_고친_날이_없으며_한_문장은_최근_전체_소개_oneLiner다() {
         intro("o/plain", day(3), 1, IntroVolume.FULL);
         intro("o/plain", day(1), 2, IntroVolume.SHORT);
         flush();
 
         RepoPageView page = page("o/plain");
 
-        assertThat(page.description()).isNull();
         assertThat(page.changes()).isEmpty();
         assertThat(page.categoryLabel()).isNull();
         assertThat(page.info().descriptionDateLabel()).isNull();
@@ -947,16 +935,12 @@ class RepoPageQueryTest {
 
     private void describeMarked(DescriptionKind kind, LocalDate date, String summary, @Nullable String changeNote) {
         RepoDescription base = describe("acme/lint", kind, date, DescriptionCategory.DEV_TOOLS, changeNote);
-        jdbc.update(
-                "update repo_description set summary = ?, features = ?::jsonb where id = ?",
-                summary,
-                "[\"**빠른** `lint`\", \"****\", \"기능 둘\"]",
-                base.getId());
+        jdbc.update("update repo_description set summary = ? where id = ?", summary, base.getId());
         em.clear();
     }
 
     @Test
-    void 한_문장_설명과_주요_기능과_변경_내역에는_꾸밈_기호가_없다() {
+    void 한_문장_설명과_변경_내역에는_꾸밈_기호가_없다() {
         intro("acme/lint", day(5), 2, IntroVolume.FULL);
         describeMarked(DescriptionKind.NEW, day(5), "**옛** 설명", null);
         describeMarked(DescriptionKind.REWRITE, day(3), "**옛** 설명", "`--fix`가 **추가**됐어요");
@@ -965,8 +949,6 @@ class RepoPageQueryTest {
         RepoPageView page = page("acme/lint");
 
         assertThat(page.summary()).isEqualTo("린트 도구 lint예요");
-        assertThat(page.description()).isNotNull();
-        assertThat(page.description().features()).containsExactly("빠른 lint", "기능 둘");
         assertThat(page.changes())
                 .extracting(DescriptionChangeView::text)
                 .containsExactly(RepoPageQuery.REWRITTEN, "--fix가 추가됐어요", RepoPageQuery.FIRST_WRITTEN);

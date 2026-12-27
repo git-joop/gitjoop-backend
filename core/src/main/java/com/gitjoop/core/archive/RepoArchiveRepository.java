@@ -30,10 +30,10 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             + " coalesce(p.language, le.language) as language,"
             + " d.category,"
             + " coalesce(d.summary, lf.one_liner) as summary,"
-            + " (select string_agg(f.v, chr(31) order by f.n)"
-            + " from jsonb_array_elements_text(d.features) with ordinality as f(v, n)) as features,"
             + " (select string_agg(x.v, chr(31) order by x.part, x.n, x.k) from ("
-            + " select 1 as part, w.n, 0 as k, w.v from jsonb_array_elements_text(d.what) with ordinality as w(v, n)"
+            + " select 0 as part, f.n, 0 as k, f.v"
+            + " from jsonb_array_elements_text(d.features) with ordinality as f(v, n)"
+            + " union all select 1, w.n, 0, w.v from jsonb_array_elements_text(d.what) with ordinality as w(v, n)"
             + " union all select 2, hp.n, 0, hp.v"
             + " from jsonb_array_elements_text(d.how -> 'paragraphs') with ordinality as hp(v, n)"
             + " union all select 3, fl.n, 0, fl.s ->> 'name' from jsonb_array_elements("
@@ -54,7 +54,7 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             + " left join last_entry le on le.repo_id = p.id"
             + " left join intro_log g on g.repo_id = p.id) ";
 
-    String SEARCH_TEXT = "replace(replace(concat_ws(chr(10), a.full_name, a.summary, a.features, a.description,"
+    String SEARCH_TEXT = "replace(replace(concat_ws(chr(10), a.full_name, a.summary, a.description,"
             + " a.topics, a.intro_log, a.github_description), '**', ''), '`', '')";
 
     @Query(
@@ -71,7 +71,7 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             value = ARCHIVE_ROWS
                     + "select a.id as \"id\", a.owner as \"owner\", a.name as \"name\", a.full_name as \"fullName\","
                     + " a.last_date as \"lastDate\", a.stars as \"stars\", a.language as \"language\","
-                    + " a.category as \"category\", a.summary as \"summary\", a.features as \"features\","
+                    + " a.category as \"category\", a.summary as \"summary\","
                     + " a.description as \"description\", a.topics as \"topics\", a.intro_log as \"introLog\","
                     + " a.github_description as \"githubDescription\""
                     + " from archive_row a where a.id in (:ids)",
@@ -112,8 +112,6 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
         @Nullable String getCategory();
 
         @Nullable String getSummary();
-
-        @Nullable String getFeatures();
 
         @Nullable String getDescription();
 

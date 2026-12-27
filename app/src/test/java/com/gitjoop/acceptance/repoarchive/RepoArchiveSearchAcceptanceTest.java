@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
- * 레포 아카이브 W13 검색 인수 테스트 (TE-017, F-047): 이름·한 문장 설명 밖 칸(주요 기능·레포 설명·토픽·소개 기록·GitHub 설명)의
+ * 레포 아카이브 W13 검색 인수 테스트 (TE-017, F-047): 이름·한 문장 설명 밖 칸(레포 설명·토픽·소개 기록·GitHub 설명)의
  * 단어로 찾으면 그 레포가 나오고, 걸린 곳 한 줄(칸 이름 + 잘린 글)과 {@code <mark>}가 있다. 두 단어는 AND. 결과 없음 문구.
  */
 class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
@@ -93,12 +93,12 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    void F047_주요_기능의_단어로_찾으면_그_레포와_주요_기능_한_줄에_mark가_있다() throws Exception {
+    void F047_주요_기능의_단어로_찾으면_그_레포와_레포_설명_한_줄에_mark가_있다() throws Exception {
         Page page = search("백업");
 
         assertThat(page.rowNames()).containsExactly("photo/keeper");
         Element row = page.row("photo/keeper");
-        assertThat(hit(row)[0]).isEqualTo("주요 기능");
+        assertThat(hit(row)[0]).isEqualTo("레포 설명");
         assertThat(hit(row)[1]).contains("휴대폰 사진 자동 백업");
         assertThat(Page.marks(row.selectFirst(".repo-row__hit"))).containsExactly("백업");
     }
@@ -194,7 +194,7 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Element filteredRow = aiOnly.row("mix/alpha");
         Element searchRow = searchOnly.row("mix/alpha");
         assertThat(hit(filteredRow)).as("걸린 곳 한 줄은 검색만 할 때와 같다").containsExactly(hit(searchRow));
-        assertThat(hit(filteredRow)[0]).isEqualTo("주요 기능");
+        assertThat(hit(filteredRow)[0]).isEqualTo("레포 설명");
         assertThat(hit(filteredRow)[1]).contains("대화 자동 번역");
         assertThat(Page.marks(filteredRow.selectFirst(".repo-row__hit")))
                 .as("<mark>는 검색만 할 때와 같다")

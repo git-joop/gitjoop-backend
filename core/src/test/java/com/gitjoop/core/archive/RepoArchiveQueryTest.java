@@ -731,11 +731,13 @@ class RepoArchiveQueryTest {
 
         assertThat(row.hit())
                 .isEqualTo(new HitView(
-                        "주요 기능",
+                        "레포 설명",
                         List.of(
                                 new HighlightSpan("앨범 정리 · ", false),
                                 new HighlightSpan("사진", true),
-                                new HighlightSpan(" 백업", false))));
+                                new HighlightSpan(" 백업 · ", false),
+                                new HighlightSpan("사진", true),
+                                new HighlightSpan(" 설명 · 어떻게 · w", false))));
         assertThat(marks(row.name())).containsExactly("gallery");
     }
 
@@ -789,7 +791,7 @@ class RepoArchiveQueryTest {
                 .isEqualTo(new HitView(
                         "레포 설명",
                         List.of(
-                                new HighlightSpan("첫 문단 · 굵게 동작 · 받기 · ", false),
+                                new HighlightSpan("…첫 문단 · 굵게 동작 · 받기 · ", false),
                                 new HighlightSpan("fetch", true),
                                 new HighlightSpan("로 받음 · 누구", false))));
     }
@@ -820,7 +822,7 @@ class RepoArchiveQueryTest {
                         new HighlightSpan("단어", true),
                         new HighlightSpan("나".repeat(68) + "…", false));
         assertThat(hits.get("o/short").spans())
-                .containsExactly(new HighlightSpan("단어", true), new HighlightSpan(" 앞", false));
+                .containsExactly(new HighlightSpan("단어", true), new HighlightSpan(" 앞 · w · 어떻게 · w", false));
     }
 
     // ── 분류 ────────────────────────────────────────────────

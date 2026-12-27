@@ -21,9 +21,7 @@ import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
-import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
 import com.gitjoop.core.view.RepoInfoView;
 import com.gitjoop.core.view.RepoPageView;
@@ -119,29 +117,12 @@ public class RepoPageQuery {
                 LanguageTone.of(language),
                 current == null ? null : DisplayText.categoryLabel(current.getCategory()),
                 repo.getTopics(),
-                current == null ? null : description(current),
                 info(repo, lastEntry, language, intros.getLast(), current),
                 current == null ? List.of() : changes(versions),
                 article,
                 shown == null ? List.of() : introDays(fulls, shown.getRun().getRunDate(), repo),
                 intros.stream().map(i -> log(i, repo, anchorId)).toList(),
                 similar(repoId, current, repo.getTopics(), language)));
-    }
-
-    private static RepoDescriptionView description(RepoDescription d) {
-        return new RepoDescriptionView(
-                d.getFeatures().stream()
-                        .map(InlineMarks::strip)
-                        .filter(Objects::nonNull)
-                        .toList(),
-                paragraphs(d.getWhat()),
-                paragraphs(d.getHow().paragraphs()),
-                DetailViews.flow(d.getHow().flow()),
-                paragraphs(d.getWho()));
-    }
-
-    private static List<ParagraphView> paragraphs(List<String> texts) {
-        return texts.stream().map(t -> new ParagraphView(InlineMarks.parse(t))).toList();
     }
 
     private static RepoInfoView info(

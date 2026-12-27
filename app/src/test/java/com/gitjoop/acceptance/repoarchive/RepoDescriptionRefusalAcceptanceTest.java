@@ -89,7 +89,8 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
         Page page = open("/repos/" + repo);
         assertThat(page.status()).isEqualTo(200);
         assertThat(summary(page)).isEqualTo("다시 요청으로 쓴 레포 설명");
-        assertThat(page.doc().select("ul.repo-features li").eachText()).containsExactly("취약점 찾기", "보고서 만들기", "자동 고침");
+        assertThat(page.sectionTitles()).contains("설명 변경 내역");
+        assertThat(adminDescription(repo).get("주요 기능")).containsExactly("취약점 찾기", "보고서 만들기", "자동 고침");
 
         List<CallRow> calls = calls(repo);
         assertThat(calls).hasSize(2);
@@ -126,7 +127,7 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
         assertThat(llm.requests())
                 .extracting(LlmRequest::model)
                 .containsExactly(LlmRequest.Model.MAIN, LlmRequest.Model.FALLBACK);
-        assertThat(open("/repos/" + repo).sectionTitles()).doesNotContain("주요 기능");
+        assertThat(open("/repos/" + repo).sectionTitles()).doesNotContain("설명 변경 내역");
 
         assertThat(calls(repo))
                 .extracting(CallRow::model, CallRow::refusal)
@@ -155,7 +156,7 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
 
         assertThat(summary.created()).isZero();
         assertThat(llm.requests()).as("다시 요청 없음").extracting(LlmRequest::model).containsExactly(LlmRequest.Model.MAIN);
-        assertThat(open("/repos/" + repo).sectionTitles()).doesNotContain("주요 기능");
+        assertThat(open("/repos/" + repo).sectionTitles()).doesNotContain("설명 변경 내역");
 
         List<CallRow> calls = calls(repo);
         assertThat(calls).extracting(CallRow::model).containsExactlyInAnyOrder(MAIN, FALLBACK + FALLBACK_SUFFIX);

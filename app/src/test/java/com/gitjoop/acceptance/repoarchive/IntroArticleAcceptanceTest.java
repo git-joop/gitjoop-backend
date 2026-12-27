@@ -91,7 +91,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "F-013, F-041, DEC-51: W10은 쉽게 설명하면 첫 문단 → 왜 주목받나요?(근거 줄 없음) → 자세한 분석 → 쓴 날 안내 → 주요 기능 순서이고 접히지 않으며, 블록은 AI가 보낸 순서다")
+            "F-013, F-041, DEC-51: W10은 쉽게 설명하면 첫 문단 → 왜 주목받나요?(근거 줄 없음) → 자세한 분석 → 쓴 날 안내 순서이고 접히지 않으며, 블록은 AI가 보낸 순서다")
     void articleIsShownUnfoldedInOrder() throws Exception {
         runNewDay();
         llm.reset();
@@ -105,8 +105,9 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Element about = page.doc().selectFirst(".repo-body__about");
         assertThat(about).isNotNull();
         assertThat(about.children().stream().map(IntroArticleAcceptanceTest::titleOf))
-                .as("소개 글 뒤에 레포 설명")
-                .containsExactly("소개 글", "주요 기능", "어떤 레포인가요");
+                .as("소개 글뿐이고 레포 설명은 없다")
+                .containsExactly("소개 글");
+        assertThat(page.sectionTitles()).as("레포 설명이 있는 레포").contains("설명 변경 내역");
         Element article = articleOf(page);
         assertThat(article.children().eachAttr("class"))
                 .as("소개 글의 순서")

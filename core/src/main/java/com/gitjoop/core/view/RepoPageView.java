@@ -15,7 +15,6 @@ public record RepoPageView(
         @Nullable String languageTone,
         @Nullable String categoryLabel,
         List<String> topics,
-        @Nullable RepoDescriptionView description,
         RepoInfoView info,
         List<DescriptionChangeView> changes,
         @Nullable IntroArticleView intro,
@@ -30,7 +29,7 @@ public record RepoPageView(
     }
 
     public boolean hasAbout() {
-        return description != null || intro != null;
+        return intro != null;
     }
 
     public boolean hasIntroDays() {

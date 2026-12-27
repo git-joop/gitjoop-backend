@@ -96,7 +96,7 @@ class RepoArchivePageTest {
                         "문서·글",
                         "5,678",
                         "마지막 소개 2026년 11월 24일",
-                        new HitView("주요 기능", List.of(new HighlightSpan("<b>PDF</b>", true))))),
+                        new HitView("레포 설명", List.of(new HighlightSpan("<b>PDF</b>", true))))),
                 new PagerView(
                         "/archive?" + base,
                         "/archive?" + base + "&page=3",
@@ -170,7 +170,7 @@ class RepoArchivePageTest {
         assertThat(row.select(".repo-row__owner").text()).isEqualTo("pdfmaker/");
         assertThat(row.select(".repo-row__summary mark").eachText()).containsExactly("PDF");
         assertThat(row.select(".repo-row__summary").text()).isEqualTo("마크다운을 PDF로");
-        assertThat(row.select(".repo-row__hit-label").text()).isEqualTo("주요 기능");
+        assertThat(row.select(".repo-row__hit-label").text()).isEqualTo("레포 설명");
         assertThat(row.select(".repo-row__hit mark").eachText()).containsExactly("<b>PDF</b>");
         assertThat(row.select(".repo-row__hit b")).isEmpty();
         assertThat(row.select(".tile[aria-hidden=true]").text()).isEqualTo("P");

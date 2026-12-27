@@ -58,12 +58,11 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page created = open("/repos/new/one");
         assertThat(summary(created)).isEqualTo("새 레포를 한 문장으로");
         assertThat(created.doc().selectFirst(".repo-head__tag").text()).isEqualTo("개발 도구");
-        assertThat(created.doc().select("ul.repo-features li").stream().map(Element::text))
-                .containsExactly("빠른 검사", "자동 고침", "설정 없음");
+        assertThat(adminDescription("new/one").get("주요 기능")).containsExactly("빠른 검사", "자동 고침", "설정 없음");
         assertThat(changes(created)).containsExactly("2026년 11월 20일 깃줍이 이 레포 설명을 처음 썼어요.");
 
         Page untouched = open("/repos/old/one");
-        assertThat(untouched.sectionTitles()).doesNotContain("주요 기능", "어떤 레포인가요", "설명 변경 내역");
+        assertThat(untouched.sectionTitles()).doesNotContain("설명 변경 내역");
     }
 
     @Test
@@ -161,7 +160,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(first.created()).isEqualTo(1);
         assertThat(first.skippedCost()).as("한도를 넘어 2위 레포는 미룸").isEqualTo(1);
         assertThat(llm.requestsContaining(describePromptOf("cost/second"))).isZero();
-        assertThat(open("/repos/cost/second").sectionTitles()).doesNotContain("주요 기능");
+        assertThat(open("/repos/cost/second").sectionTitles()).doesNotContain("설명 변경 내역");
         String admin =
                 getOnAdminPort("/admin/repos/cost/second").getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(admin).as("관리 페이지(A7)에 한도로 미룬 호출이 보인다").contains("한도로 미룸");
@@ -190,7 +189,7 @@ class RepoDescriptionAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(llm.requests()).as("AI를 부르지 않는다").isEmpty();
         Page page = open("/repos/off/repo");
-        assertThat(page.sectionTitles()).doesNotContain("주요 기능", "어떤 레포인가요", "설명 변경 내역");
+        assertThat(page.sectionTitles()).doesNotContain("설명 변경 내역");
         assertThat(jdbc.queryForObject("select count(*) from repo_description", Long.class))
                 .isZero();
     }
