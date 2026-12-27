@@ -6,20 +6,16 @@ import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
 import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.format.DisplayText;
-import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DescriptionChangeView;
-import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
-import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
-import com.gitjoop.core.view.RepoDescriptionView;
 import com.gitjoop.core.view.RepoImageView;
 import com.gitjoop.core.view.RepoInfoView;
 import com.gitjoop.core.view.RepoPageView;
@@ -101,7 +97,6 @@ public final class RepoPageSamples {
                 image(),
                 "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
                 "개발 도구",
-                description(),
                 List.of(new DescriptionChangeView(log.getLast().dateLabel(), FIRST_WRITTEN)),
                 intro,
                 introDays,
@@ -110,7 +105,7 @@ public final class RepoPageSamples {
 
     public RepoPageView noDescription() {
         RepoCardView card = latestCard();
-        return page(image(), card.oneLiner(), null, null, List.of(), latest(), introDays(TWO_DAYS, DATE), fullLog());
+        return page(image(), card.oneLiner(), null, List.of(), latest(), introDays(TWO_DAYS, DATE), fullLog());
     }
 
     public RepoPageView noImage() {
@@ -118,7 +113,6 @@ public final class RepoPageSamples {
                 null,
                 "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
                 "개발 도구",
-                description(),
                 List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
                 latest(),
                 List.of(),
@@ -127,7 +121,6 @@ public final class RepoPageSamples {
 
     public RepoPageView shortOnly() {
         return page(
-                null,
                 null,
                 null,
                 null,
@@ -142,7 +135,6 @@ public final class RepoPageSamples {
                 image(),
                 "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
                 "개발 도구",
-                description(),
                 List.of(
                         new DescriptionChangeView("2026년 11월 25일", "v2.0에서 검사 속도가 10배 빨라진 내용을 더했어요."),
                         new DescriptionChangeView("2026년 11월 22일", "설명을 다시 썼어요"),
@@ -156,7 +148,6 @@ public final class RepoPageSamples {
             @Nullable RepoImageView image,
             @Nullable String summary,
             @Nullable String categoryLabel,
-            @Nullable RepoDescriptionView description,
             List<DescriptionChangeView> changes,
             @Nullable IntroArticleView intro,
             List<IntroDayView> introDays,
@@ -175,14 +166,13 @@ public final class RepoPageSamples {
                 LanguageTone.of("TypeScript"),
                 categoryLabel,
                 List.of("linter", "javascript", "typescript"),
-                description,
                 new RepoInfoView(
                         "45,299",
                         "2026년 11월 25일 기준",
                         "TypeScript",
                         "MIT",
                         DisplayText.fullDateLabel(first),
-                        description == null ? null : DisplayText.fullDateLabel(first)),
+                        changes.isEmpty() ? null : DisplayText.fullDateLabel(first)),
                 changes,
                 intro,
                 introDays,
@@ -196,24 +186,6 @@ public final class RepoPageSamples {
 
     private static RepoImageView image() {
         return new RepoImageView("/repo-images/1-0a1b2c3d.png", 1280, 640, FULL_NAME + " 레포 이미지");
-    }
-
-    private static RepoDescriptionView description() {
-        return new RepoDescriptionView(
-                List.of("저장할 때마다 바로 검사", "자동 고침 제안", "설정 파일 하나로 팀 규칙 공유"),
-                paragraphs("**turbo-lint**는 자바스크립트·타입스크립트 코드의 실수를 찾아 주는 린터예요."),
-                paragraphs("편집기가 파일을 저장하면 바뀐 부분만 다시 읽어 검사해요."),
-                List.of(
-                        new FlowStepView("1", "설치", InlineMarks.parse("`npm i -D turbo-lint`로 설치해요.")),
-                        new FlowStepView("2", "설정", InlineMarks.parse("`turbo-lint init`이 설정 파일을 만들어요.")),
-                        new FlowStepView("3", "검사", InlineMarks.parse("저장할 때마다 결과가 편집기에 떠요."))),
-                paragraphs("코드 리뷰에서 같은 지적을 자주 하는 팀", "큰 저장소에서 린터가 느려 답답했던 사람"));
-    }
-
-    private static List<ParagraphView> paragraphs(String... texts) {
-        return List.of(texts).stream()
-                .map(t -> new ParagraphView(InlineMarks.parse(t)))
-                .toList();
     }
 
     private RepoCardView latestCard() {
@@ -294,6 +266,10 @@ public final class RepoPageSamples {
                                                 "v2.0.0",
                                                 LocalDate.of(2026, 11, 24),
                                                 List.of("검사 엔진을 새로 써서 속도가 **10배** 빨라졌어요")))),
+                                new DetailDoc.Section(
+                                        "누구에게 맞나요",
+                                        List.of(new DetailDoc.Paragraph(
+                                                "코드 리뷰에서 같은 지적을 자주 하는 팀이나 큰 저장소에서 린터가 느려 답답했던 사람에게 맞아요."))),
                                 new DetailDoc.Section(
                                         "알아 둘 점",
                                         List.of(new DetailDoc.Items(

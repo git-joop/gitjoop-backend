@@ -208,7 +208,7 @@ class ArchiveListsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         soft.assertThat(filtered.rowNames()).as("'백업' + 사진·미디어 + Rust").containsExactly(KEEPER);
         soft.assertThat(filtered.doc().select(".repo-row__hit").text())
                 .as("걸린 곳 한 줄")
-                .startsWith("주요 기능 ")
+                .startsWith("레포 설명 ")
                 .contains("사진 자동 백업");
         soft.assertThat(Page.marks(filtered.doc().body())).as("강조된 글자").containsExactly("백업");
         soft.assertAll();

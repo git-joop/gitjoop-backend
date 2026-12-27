@@ -87,11 +87,11 @@ class RepoDescriptionIsolationAcceptanceTest extends RepoArchiveAcceptanceSuppor
         return broken;
     }
 
-    /** W10에 레포 설명이 보이는지. */
+    /** 레포 설명이 있는지. W10에 설명 변경 내역 구역이 있으면 있다. */
     private boolean hasDescription(String repo) throws Exception {
         Page page = open("/repos/" + repo);
         assertThat(page.status()).isEqualTo(200);
-        return page.sectionTitles().contains("주요 기능");
+        return page.sectionTitles().contains("설명 변경 내역");
     }
 
     private Document adminPage(String path) throws Exception {

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** FE-026·FE-036·BE-126 (02 §6.7 W10 모델): 설명 덩어리 조건 {@code hasAbout()}(gitjoop-docs#320), 머리 작은 글자 줄 조건 {@code hasMeta()}(별 수는 BE-103) (06-code-rules.md FS-1). */
+/** FE-026·FE-036·BE-126·FE-054 (02 §6.7 W10 모델): 설명 덩어리 조건 {@code hasAbout()}(gitjoop-docs#320), 머리 작은 글자 줄 조건 {@code hasMeta()}(별 수는 BE-103) (06-code-rules.md FS-1). */
 class RepoPageViewTest {
 
     private final RepoPageView sample = new RepoPageSamples("https://gitjoop.test").repo();
@@ -55,7 +55,6 @@ class RepoPageViewTest {
                 LanguageTone.of(language),
                 categoryLabel,
                 topics,
-                s.description(),
                 new RepoInfoView(starsLabel, null, language, null, s.info().firstIntroLabel(), null),
                 s.changes(),
                 s.intro(),
@@ -65,28 +64,28 @@ class RepoPageViewTest {
     }
 
     @Test
-    void hasAbout은_레포_설명이나_소개_글이_있으면_참이다() {
-        assertThat(about(sample.description(), null).hasAbout()).as("레포 설명만").isTrue();
-        assertThat(about(null, intro("쉽게", null, null)).hasAbout()).as("쉬운 설명만").isTrue();
-        assertThat(about(null, intro(null, "이유", null)).hasAbout()).as("이유만").isTrue();
-        assertThat(about(null, intro(null, null, "줄글")).hasAbout())
-                .as("자세한 분석만")
-                .isTrue();
-        assertThat(about(null, intro(null, null, null)).hasAbout())
+    void hasAbout은_소개_글이_있으면_참이다() {
+        assertThat(about(intro("쉽게", null, null)).hasAbout()).as("쉬운 설명만").isTrue();
+        assertThat(about(intro(null, "이유", null)).hasAbout()).as("이유만").isTrue();
+        assertThat(about(intro(null, null, "줄글")).hasAbout()).as("자세한 분석만").isTrue();
+        assertThat(about(intro(null, null, null)).hasAbout())
                 .as("소개 글에 셋 다 없어도 쓴 날 안내가 있음")
                 .isTrue();
     }
 
     @Test
-    void hasAbout은_소개_글도_레포_설명도_없으면_거짓이다() {
-        assertThat(about(null, null).hasAbout()).as("소개 글도 없음").isFalse();
+    void hasAbout은_소개_글이_없으면_레포_설명이_있어도_거짓이다() {
+        RepoPageView v = about(null);
+
+        assertThat(v.changes()).as("레포 설명이 있는 레포").isNotEmpty();
+        assertThat(v.hasAbout()).isFalse();
     }
 
     @Test
     void hasIntroDays는_고를_날이_있을_때만_참이다() {
         assertThat(sample.introDays()).isNotEmpty();
         assertThat(sample.hasIntroDays()).isTrue();
-        assertThat(about(null, null).hasIntroDays()).isFalse();
+        assertThat(about(null).hasIntroDays()).isFalse();
     }
 
     /** BE-126: 최근 5개와 나머지. {@code shown}은 1부터 세는 보고 있는 날. */
@@ -148,7 +147,7 @@ class RepoPageViewTest {
     }
 
     private RepoPageView withDays(List<IntroDayView> introDays) {
-        return page(sample.description(), sample.intro(), introDays);
+        return page(sample.intro(), introDays);
     }
 
     private static IntroArticleView intro(@Nullable String easy, @Nullable String reason, @Nullable String detail) {
@@ -180,12 +179,11 @@ class RepoPageViewTest {
         return new IntroArticleView(card, card.easyParagraphs(), "안내", "/archive/2026-12-03#owner--name");
     }
 
-    private RepoPageView about(@Nullable RepoDescriptionView description, @Nullable IntroArticleView intro) {
-        return page(description, intro, List.of());
+    private RepoPageView about(@Nullable IntroArticleView intro) {
+        return page(intro, List.of());
     }
 
-    private RepoPageView page(
-            @Nullable RepoDescriptionView description, @Nullable IntroArticleView intro, List<IntroDayView> introDays) {
+    private RepoPageView page(@Nullable IntroArticleView intro, List<IntroDayView> introDays) {
         RepoPageView s = sample;
         return new RepoPageView(
                 s.fullName(),
@@ -199,7 +197,6 @@ class RepoPageViewTest {
                 s.languageTone(),
                 s.categoryLabel(),
                 s.topics(),
-                description,
                 s.info(),
                 s.changes(),
                 intro,

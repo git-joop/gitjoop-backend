@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.DetailBlockView;
+import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
@@ -45,14 +46,13 @@ class RepoPageSamplesTest {
     }
 
     @Test
-    void repo는_설명과_이미지와_흐름과_자세한_분석이_있다() {
+    void repo는_설명_변경_내역과_이미지와_자세한_분석이_있다() {
         RepoPageView v = samples.repoPage("repo");
 
         assertThat(v.image()).isNotNull();
         assertThat(v.image().alt()).isEqualTo(v.fullName() + " 레포 이미지");
         assertThat(v.image().url()).startsWith("/repo-images/");
-        assertThat(v.description()).isNotNull();
-        assertThat(v.description().flow()).isNotEmpty();
+        assertThat(v.info().descriptionDateLabel()).isNotNull();
         assertThat(v.categoryLabel()).isNotNull();
         assertThat(v.changes()).extracting(DescriptionChangeView::text).containsExactly(FIRST_WRITTEN);
         assertThat(v.intro()).isNotNull();
@@ -87,11 +87,24 @@ class RepoPageSamplesTest {
         assertThat(dated.easyParagraphs()).hasSize(2).isEqualTo(dated.card().easyParagraphs());
     }
 
+    /** FE-054 (DEC-52): 문단 블록 하나인 "누구에게 맞나요"가 "알아 둘 점" 바로 앞에 있다. */
+    @Test
+    void repo의_자세한_분석은_알아_둘_점_바로_앞이_누구에게_맞나요다() {
+        List<DetailSectionView> sections =
+                samples.repoPage("repo").intro().card().detailView().sections();
+
+        assertThat(sections.subList(sections.size() - 2, sections.size()))
+                .extracting(DetailSectionView::heading)
+                .containsExactly("누구에게 맞나요", "알아 둘 점");
+        assertThat(sections.get(sections.size() - 2).blocks())
+                .singleElement()
+                .satisfies(b -> assertThat(b.hasText()).isTrue());
+    }
+
     @Test
     void repo_no_description은_설명_분류_변경_내역이_없고_한_문장은_oneLiner다() {
         RepoPageView v = samples.repoPage("repo-no-description");
 
-        assertThat(v.description()).isNull();
         assertThat(v.categoryLabel()).isNull();
         assertThat(v.changes()).isEmpty();
         assertThat(v.info().descriptionDateLabel()).isNull();
@@ -103,7 +116,8 @@ class RepoPageSamplesTest {
         RepoPageView v = samples.repoPage("repo-no-image");
 
         assertThat(v.image()).isNull();
-        assertThat(v.description()).isNotNull();
+        assertThat(v.changes()).isNotEmpty();
+        assertThat(v.info().descriptionDateLabel()).isNotNull();
     }
 
     @Test
@@ -112,7 +126,8 @@ class RepoPageSamplesTest {
 
         assertThat(v.intro()).isNull();
         assertThat(v.summary()).isNull();
-        assertThat(v.description()).isNull();
+        assertThat(v.changes()).isEmpty();
+        assertThat(v.info().descriptionDateLabel()).isNull();
         assertThat(v.log()).allSatisfy(l -> assertThat(l.shortOnly()).isTrue());
     }
 

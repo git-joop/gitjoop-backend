@@ -163,7 +163,7 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
         for (LocalDate day : List.of(LATEST, SIXTH)) {
             Page page = open(address(day));
             assertShows(page, day);
-            assertThat(page.sectionTitles()).as("모든 구역이 그려진 화면").contains("주요 기능", "어떤 레포인가요", "설명 변경 내역", "비슷한 레포");
+            assertThat(page.sectionTitles()).as("모든 구역이 그려진 화면").contains("설명 변경 내역", "비슷한 레포");
             List<Element> links = otherDaysLinks(page);
             assertThat(links).hasSize(1);
             String href = links.getFirst().attr("href");

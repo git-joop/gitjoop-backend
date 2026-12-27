@@ -290,12 +290,12 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertShows(latest, C, DEC_18);
         assertShows(dated, C, DEC_8);
-        assertThat(sectionText(latest, "주요 기능")).contains("기본 기능 하나");
-        assertThat(sectionText(latest, "어떤 레포인가요")).contains("무엇을 하는지 적은 문단");
+        assertThat(adminDescription(C).get("주요 기능")).contains("기본 기능 하나");
+        assertThat(adminDescription(C).get("무엇")).contains("무엇을 하는지 적은 문단");
         assertThat(sectionText(latest, "레포 정보")).contains("처음 소개", "설명 고친 날", "2026년 12월 18일");
         assertThat(sectionText(latest, "설명 변경 내역")).contains("2026년 12월 18일");
         assertThat(sectionText(latest, "비슷한 레포")).contains(PEER);
-        for (String title : List.of("주요 기능", "어떤 레포인가요", "레포 정보", "설명 변경 내역", "비슷한 레포", "깃줍 소개 기록")) {
+        for (String title : List.of("레포 정보", "설명 변경 내역", "비슷한 레포", "깃줍 소개 기록")) {
             assertThat(sectionText(dated, title)).as(title).isEqualTo(sectionText(latest, title));
         }
     }

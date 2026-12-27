@@ -109,7 +109,7 @@ public final class RepoArchiveSamples {
                                 "37.0k",
                                 "마지막 소개 2026년 11월 20일",
                                 new HitView(
-                                        "주요 기능",
+                                        "레포 설명",
                                         List.of(
                                                 new HighlightSpan("휴대폰 사진 자동 ", false),
                                                 new HighlightSpan("백업", true),
