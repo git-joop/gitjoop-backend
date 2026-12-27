@@ -242,6 +242,47 @@ class AnalysisPromptContentTest {
                 .doesNotContain("readme_part", "골라낸 부분");
     }
 
+    /** BE-131: 실제 AI 결과 1차 확인에서 나온 심각한 오류를 막는 문구 (02-architecture.md §7). 새 소개에만 있다. */
+    @Test
+    void BE_131_조건을_좁히고_없는_한계를_쓰지_않게_하는_규칙이_새_소개에만_있다() {
+        String condition = "\n- 일부 기능에만 붙는 조건은 어느 기능인지 함께 쓰고, 그 기능을 다른 칸에서 말할 때 조건 없이 쓸 수 있는 것처럼 쓰지 마.";
+        List<String> rules = List.of(
+                condition,
+                "하나에만 맞는 재료나 조건을 전체에 붙이는 것도 같아",
+                "notes에는 코드명만 적지 말고, 앞에서 소개한 어느 기능인지 알아보게 풀어 써.",
+                "다른 곳에서 예외를 말하면 예외까지 써.",
+                "입력에 설치할 도구 목록이 따로 있으면 들어 있는 것이 아니야.",
+                "계획 목록에 있다는 것만으로 \"아직 안 돼요\"라고 쓰지 마.",
+                "다른 방법이 없다고 입력에서 알 수 있을 때만 잘라 말해.",
+                "조건을 쓰느라 길어지면 작은 기능부터 빼.");
+
+        for (String rule : rules) {
+            assertThat(AnalysisPrompt.SYSTEM_PROMPT).containsOnlyOnce(rule);
+        }
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT.indexOf(condition))
+                .as("README 뒤쪽만이 아니라 모든 입력에 걸리는 규칙이라 사실 절에 따로 둔다")
+                .isBetween(
+                        AnalysisPrompt.SYSTEM_PROMPT.indexOf("## 사실 (모든 칸)\n"),
+                        AnalysisPrompt.SYSTEM_PROMPT.indexOf("- README 뒤쪽에서 골라낸 부분"));
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT
+                        + DescribePrompt.DESCRIBE_SYSTEM_PROMPT
+                        + DescribePrompt.JUDGE_SYSTEM_PROMPT)
+                .doesNotContain(rules);
+    }
+
+    /** BE-131: 다시 만든 것이나 도구 하나를 "이제 된다"로 넓히지 않는다. 릴리스 항목 규칙이라 두 소개에만 있다. */
+    @Test
+    void BE_131_새로_생겼다는_말은_전에_없던_것이_분명할_때만_쓰라고_한다() {
+        assertThat(PromptParts.RELEASE_ITEM_RULE)
+                .contains(
+                        "\n- \"새로 생겼어요\", \"이제 ~할 수 있어요\"는 전에 없던 것임이 입력에서 분명할 때만 써.",
+                        "이미 있는 설정에서 달라진 것은 새 기능이 아니야.",
+                        "새로 나온 것보다 넓게 쓰지도 마.\n",
+                        "나쁜 예: Rust용 도구 하나가 나온 것을 보고 쓴 \"이제 Rust에서도 쓸 수 있어요.\"");
+        assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT + DescribePrompt.JUDGE_SYSTEM_PROMPT)
+                .doesNotContain("새로 생겼어요");
+    }
+
     @Test
     void 돌아온_소개_프롬프트에는_종류별_규칙과_14일_기준이_없다() {
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
