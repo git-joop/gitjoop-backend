@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.format.DisplayText;
-import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.DetailBlockView;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.IntroArticleView;
@@ -17,15 +16,13 @@ import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
-/** BE-072·BE-126 W10 가짜 데이터 시나리오 여덟 개가 FE가 기대는 조건을 지키는지. */
+/** BE-072·BE-126 W10 가짜 데이터 시나리오 일곱 개가 FE가 기대는 조건을 지키는지. */
 class RepoPageSamplesTest {
-
-    private static final String FIRST_WRITTEN = "깃줍이 이 레포 설명을 처음 썼어요.";
 
     private final RepoPageSamples samples = new RepoPageSamples("https://gitjoop.test");
 
     @Test
-    void 시나리오는_여덟_개다() {
+    void 시나리오는_일곱_개다() {
         assertThat(RepoPageSamples.SCENARIOS)
                 .containsExactly(
                         "repo",
@@ -33,7 +30,6 @@ class RepoPageSamplesTest {
                         "repo-no-description",
                         "repo-no-image",
                         "repo-short-only",
-                        "repo-rewritten",
                         "repo-many-days",
                         "repo-many-days-dated");
         for (String s : RepoPageSamples.SCENARIOS) {
@@ -46,15 +42,13 @@ class RepoPageSamplesTest {
     }
 
     @Test
-    void repo는_설명_변경_내역과_이미지와_자세한_분석이_있다() {
+    void repo는_분류와_이미지와_자세한_분석이_있다() {
         RepoPageView v = samples.repoPage("repo");
 
         assertThat(v.image()).isNotNull();
         assertThat(v.image().alt()).isEqualTo(v.fullName() + " 레포 이미지");
         assertThat(v.image().url()).startsWith("/repo-images/");
-        assertThat(v.info().descriptionDateLabel()).isNotNull();
         assertThat(v.categoryLabel()).isNotNull();
-        assertThat(v.changes()).extracting(DescriptionChangeView::text).containsExactly(FIRST_WRITTEN);
         assertThat(v.intro()).isNotNull();
         assertThat(v.intro().card().detailView()).isNotNull();
         assertThat(v.log()).extracting(IntroLogView::shortOnly).contains(true, false);
@@ -102,12 +96,10 @@ class RepoPageSamplesTest {
     }
 
     @Test
-    void repo_no_description은_설명_분류_변경_내역이_없고_한_문장은_oneLiner다() {
+    void repo_no_description은_분류가_없고_한_문장은_oneLiner다() {
         RepoPageView v = samples.repoPage("repo-no-description");
 
         assertThat(v.categoryLabel()).isNull();
-        assertThat(v.changes()).isEmpty();
-        assertThat(v.info().descriptionDateLabel()).isNull();
         assertThat(v.summary()).isEqualTo(v.intro().card().oneLiner());
     }
 
@@ -116,8 +108,7 @@ class RepoPageSamplesTest {
         RepoPageView v = samples.repoPage("repo-no-image");
 
         assertThat(v.image()).isNull();
-        assertThat(v.changes()).isNotEmpty();
-        assertThat(v.info().descriptionDateLabel()).isNotNull();
+        assertThat(v.categoryLabel()).as("레포 설명이 있음").isNotNull();
     }
 
     @Test
@@ -126,18 +117,8 @@ class RepoPageSamplesTest {
 
         assertThat(v.intro()).isNull();
         assertThat(v.summary()).isNull();
-        assertThat(v.changes()).isEmpty();
-        assertThat(v.info().descriptionDateLabel()).isNull();
+        assertThat(v.categoryLabel()).as("레포 설명이 없음").isNull();
         assertThat(v.log()).allSatisfy(l -> assertThat(l.shortOnly()).isTrue());
-    }
-
-    @Test
-    void repo_rewritten은_판_3개이고_맨_아래가_처음_쓴_판이다() {
-        RepoPageView v = samples.repoPage("repo-rewritten");
-
-        assertThat(v.changes()).hasSize(3);
-        assertThat(v.changes().getLast().text()).isEqualTo(FIRST_WRITTEN);
-        assertThat(v.changes()).extracting(DescriptionChangeView::text).contains("설명을 다시 썼어요");
     }
 
     /** BE-119 (02 §6.3): repo-dated는 repo를 앞선 전체 소개 날짜로 연 모양이다. */

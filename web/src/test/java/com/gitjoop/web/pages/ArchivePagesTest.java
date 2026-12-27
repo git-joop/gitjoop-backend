@@ -78,8 +78,7 @@ class ArchivePagesTest {
                 Arguments.of("repo", "repo-dated"),
                 Arguments.of("repo", "repo-no-description"),
                 Arguments.of("repo", "repo-no-image"),
-                Arguments.of("repo", "repo-short-only"),
-                Arguments.of("repo", "repo-rewritten"));
+                Arguments.of("repo", "repo-short-only"));
     }
 
     /** digest를 그리는 화면: W9의 digest 시나리오. W1은 FE-011(DEC-32)부터 digest를 그리지 않는다. */

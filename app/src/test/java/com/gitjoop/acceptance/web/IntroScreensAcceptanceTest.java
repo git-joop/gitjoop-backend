@@ -408,7 +408,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         SoftAssertions soft = new SoftAssertions();
         soft.assertThat(repo.select("h1").eachText()).as("큰 제목").containsExactly(AI_FAILED);
         soft.assertThat(repo.select(".repo-head__name")).as("큰 제목 위 이름").isEmpty();
-        soft.assertThat(repo.select("main h2").eachText()).as("맨 앞 구역").startsWith("레포 정보", "깃줍 소개 기록");
+        soft.assertThat(repo.select("main h2").eachText()).as("맨 앞 구역").startsWith("깃줍 소개 기록", "레포 정보");
         soft.assertThat(repo.select("main").text()).as("전체 소개에만 있는 글").doesNotContain("쉽게 설명하면", "왜 주목받나요?", "자세한 분석");
         soft.assertThat(repo.select(".intro-easy, .intro-reason, .repo-intro, details"))
                 .as("전체 소개에만 있는 요소")

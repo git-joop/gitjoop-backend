@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.entry;
 
 import com.gitjoop.acceptance.support.FakeRepoInfoClient;
 import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -12,9 +13,9 @@ import org.jsoup.nodes.Element;
 import org.junit.jupiter.api.Test;
 
 /**
- * 레포 상세 W10 구역 인수 테스트 (TE-017·FE-054, F-013): 구역 순서(머리 → 쉽게 설명하면 → 왜 주목받나요? →
- * 레포 정보·소개한 날·설명 변경 내역 → 깃줍 소개 기록 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류·설명 변경 내역·"설명 고친 날"을
- * 숨기는 것. 레포 설명의 내용은 W10에 없고 관리 화면 A7에 있다(DEC-52). 레포 설명은 실제 레포 설명 작업을 가짜 AI 응답으로 돌려 만들고, 토픽은 가짜 GraphQL 레포 정보 갱신으로 받는다.
+ * 레포 상세 W10 구역 인수 테스트 (TE-017·FE-054·FE-055, F-013): 구역 순서(머리 → 쉽게 설명하면 → 왜 주목받나요? →
+ * 깃줍 소개 기록 → 레포 정보 → 소개한 날 → 비슷한 레포)와, 레포 설명이 없는 레포에서 분류를 숨기는 것. 레포 설명의 내용과 판
+ * 목록은 W10에 없고 관리 화면 A7에 있다(DEC-52). 레포 설명은 실제 레포 설명 작업을 가짜 AI 응답으로 돌려 만들고, 토픽은 가짜 GraphQL 레포 정보 갱신으로 받는다.
  */
 class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
@@ -50,8 +51,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page page = open("/repos/sec/main");
 
         assertThat(page.status()).isEqualTo(200);
-        assertThat(sections(page))
-                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "소개한 날", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날", "비슷한 레포");
         Element main = page.doc().selectFirst("main");
         assertThat(main.select("h1").text()).isEqualTo("sec/main hook " + DAY_2);
         assertThat(main.select(".repo-head__name").text()).isEqualTo("sec/main");
@@ -72,7 +72,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
                 .isEqualTo("구역을 보는 레포");
         assertThat(page.doc().selectFirst(".repo-head__tag").text()).isEqualTo("개발 도구");
-        assertThat(hasInfoRow(page, "설명 고친 날")).isTrue();
+        assertThat(adminVersions("sec/main")).containsExactly(VersionRow.first("11/21"));
         assertThat(page.doc().select(".similar-list a").stream().map(a -> a.attr("href")))
                 .containsExactly("/repos/sec/peer");
         assertThat(page.doc().select(".intro-log__day").stream().map(a -> a.attr("href")))
@@ -82,7 +82,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    void F013_전체_소개가_없고_레포_설명이_있는_레포는_한_문장_설명이_큰_제목이고_레포_정보부터_나온다() throws Exception {
+    void F013_전체_소개가_없고_레포_설명이_있는_레포는_한_문장_설명이_큰_제목이고_소개_기록부터_나온다() throws Exception {
         publishDay(DAY_1, "short/described", "short/bare");
         assertThat(jdbc.update("update introduction set volume = 'SHORT', final_volume = 'SHORT'"))
                 .isEqualTo(2);
@@ -95,34 +95,66 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.doc().select("main h1").text()).isEqualTo("짧게만 소개한 레포");
         assertThat(page.doc().select(".repo-body__about")).isEmpty();
-        assertThat(sections(page).subList(0, 3)).containsExactly("레포 정보", "설명 변경 내역", "깃줍 소개 기록");
+        assertThat(sections(page).subList(0, 2)).containsExactly("깃줍 소개 기록", "레포 정보");
         assertThat(page.doc()
                         .selectFirst(".repo-body")
                         .child(0)
                         .selectFirst("h2")
                         .text())
-                .as("본문의 첫 요소")
-                .isEqualTo("레포 정보");
-        assertThat(hasInfoRow(page, "설명 고친 날")).isTrue();
-        assertThat(page.doc().select("ul.change-list li").eachText())
-                .containsExactly("2026년 11월 20일 깃줍이 이 레포 설명을 처음 썼어요.");
+                .as("본문의 첫 구역")
+                .isEqualTo("깃줍 소개 기록");
+        assertThat(adminVersions("short/described")).containsExactly(VersionRow.first("11/20"));
 
         Page bare = open("/repos/short/bare");
         assertThat(bare.doc().select("main h1").text()).as("대조군: 레포 설명도 없음").isEqualTo("short/bare");
-        assertThat(bare.doc().select(".repo-body__about, ul.change-list")).isEmpty();
+        assertThat(bare.doc().select(".repo-body__about")).isEmpty();
+        assertThat(adminVersions("short/bare")).isEmpty();
     }
 
     @Test
-    void F013_레포_설명이_없는_레포는_분류_설명_변경_내역_설명_고친_날을_숨긴다() throws Exception {
+    void F013_레포_설명이_여러_판이어도_W10에는_변경_내역이_없고_A7에_모든_판이_있다() throws Exception {
+        String repo = "sec/versions";
+        publishDay(DAY_1, repo);
+        givenDescription(repo, Description.of("처음 쓴 한 문장", DescriptionCategory.DEV_TOOLS));
+        clock.set(DAY_1, LocalTime.of(8, 30));
+        assertThat(describeJob(DAY_1).run().orElseThrow().created()).isEqualTo(1);
+        long day2 = publishDay(DAY_2, repo).runId();
+        changeReadme(day2, repo, readme(repo).replace("README line 5 of " + repo, "Now has --fix"));
+        givenJudgement(repo, true);
+        givenDescription(
+                repo, Description.of("고쳐 쓴 한 문장", DescriptionCategory.DEV_TOOLS).withChangeNote("`--fix`가 **추가**됐어요"));
+        clock.set(DAY_2, LocalTime.of(8, 30));
+        assertThat(describeJob(DAY_1).run().orElseThrow().rewritten()).isEqualTo(1);
+        givenDescription(repo, Description.of("관리자가 다시 만든 한 문장", DescriptionCategory.DEV_TOOLS));
+        clock.set(DAY_2.plusDays(1), LocalTime.of(9, 0));
+        assertThat(describeJob(DAY_1).regenerate(repo)).isEqualTo(RepoDescriptionRegenerateResult.DONE);
+
+        Page page = open("/repos/" + repo);
+
+        assertThat(page.status()).isEqualTo(200);
+        assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
+                .as("현재 판")
+                .isEqualTo("관리자가 다시 만든 한 문장");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날");
+        assertThat(page.mainText()).doesNotContain("설명 변경 내역", "설명 고친 날", "처음 썼어요", "다시 썼어요", "추가", "11월 22일");
+        assertThat(adminVersions(repo))
+                .as("A7은 저장된 변경 한 줄을 그대로 보인다")
+                .containsExactly(
+                        new VersionRow("11/22", "관리자 다시 만들기", "", true),
+                        new VersionRow("11/21", "고쳐 쓰기", "`--fix`가 **추가**됐어요", false),
+                        new VersionRow("11/20", "새로 만들기", "", false));
+    }
+
+    @Test
+    void F013_레포_설명이_없는_레포는_분류를_숨긴다() throws Exception {
         publishDay(DAY_1, "bare/repo");
 
         Page page = open("/repos/bare/repo");
 
         assertThat(page.status()).isEqualTo(200);
-        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "깃줍 소개 기록");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보");
         assertThat(page.doc().select(".repo-head__tag")).as("분류 없음").isEmpty();
-        assertThat(page.doc().select("ul.change-list")).isEmpty();
-        assertThat(hasInfoRow(page, "설명 고친 날")).isFalse();
+        assertThat(adminVersions("bare/repo")).isEmpty();
         assertThat(hasInfoRow(page, "처음 소개")).isTrue();
         assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
                 .as("한 문장 설명은 최근 전체 소개의 한 줄 소개")

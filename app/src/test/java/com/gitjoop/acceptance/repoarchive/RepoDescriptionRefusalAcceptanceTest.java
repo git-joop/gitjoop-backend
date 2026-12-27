@@ -67,7 +67,7 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
     }
 
     @Test
-    @DisplayName("레포 설명이 거절된 뒤 다시 요청이 성공하면 W10에 레포 설명이 보이고 A7에 거절 행과 '(거절 뒤 다시 요청)' 행이 보인다")
+    @DisplayName("레포 설명이 거절된 뒤 다시 요청이 성공하면 W10에 한 문장 설명이, A7에 레포 설명과 거절 행과 '(거절 뒤 다시 요청)' 행이 보인다")
     void refusalThenFallbackCreatesDescription() throws Exception {
         String repo = "refused/once";
         publishDay(DAY, repo);
@@ -89,7 +89,7 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
         Page page = open("/repos/" + repo);
         assertThat(page.status()).isEqualTo(200);
         assertThat(summary(page)).isEqualTo("다시 요청으로 쓴 레포 설명");
-        assertThat(page.sectionTitles()).contains("설명 변경 내역");
+        assertThat(adminVersions(repo)).containsExactly(VersionRow.first("11/20"));
         assertThat(adminDescription(repo).get("주요 기능")).containsExactly("취약점 찾기", "보고서 만들기", "자동 고침");
 
         List<CallRow> calls = calls(repo);
@@ -127,7 +127,7 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
         assertThat(llm.requests())
                 .extracting(LlmRequest::model)
                 .containsExactly(LlmRequest.Model.MAIN, LlmRequest.Model.FALLBACK);
-        assertThat(open("/repos/" + repo).sectionTitles()).doesNotContain("설명 변경 내역");
+        assertThat(adminVersions(repo)).isEmpty();
 
         assertThat(calls(repo))
                 .extracting(CallRow::model, CallRow::refusal)
@@ -156,7 +156,7 @@ class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport 
 
         assertThat(summary.created()).isZero();
         assertThat(llm.requests()).as("다시 요청 없음").extracting(LlmRequest::model).containsExactly(LlmRequest.Model.MAIN);
-        assertThat(open("/repos/" + repo).sectionTitles()).doesNotContain("설명 변경 내역");
+        assertThat(adminVersions(repo)).isEmpty();
 
         List<CallRow> calls = calls(repo);
         assertThat(calls).extracting(CallRow::model).containsExactlyInAnyOrder(MAIN, FALLBACK + FALLBACK_SUFFIX);

@@ -7,5 +7,4 @@ public record RepoInfoView(
         @Nullable String starsAsOfLabel,
         @Nullable String language,
         @Nullable String licenseLabel,
-        String firstIntroLabel,
-        @Nullable String descriptionDateLabel) {}
+        String firstIntroLabel) {}

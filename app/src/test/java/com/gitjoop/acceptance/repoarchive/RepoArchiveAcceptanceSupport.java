@@ -337,6 +337,29 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
         return values;
     }
 
+    /** 관리 화면 A7 판 목록의 한 줄: 날짜({@code M/d}) · 종류 · 변경 한 줄(없으면 빈 글자) · 현재 판인지. */
+    record VersionRow(String date, String kind, String changeNote, boolean current) {
+
+        /** 처음 쓴 판이고 지금 판. */
+        static VersionRow first(String date) {
+            return new VersionRow(date, "새로 만들기", "", true);
+        }
+    }
+
+    /** 관리 화면 A7의 판 목록, 화면 순서대로(최신순). 레포 설명이 없으면 {@code 판이 없어요.}를 확인하고 빈 목록을 준다. */
+    List<VersionRow> adminVersions(String fullName) throws Exception {
+        Page page = Page.of(getOnAdminPort("/admin/repos/" + fullName));
+        assertThat(page.status()).isEqualTo(200);
+        List<VersionRow> rows = page.doc().select("table.versions tbody tr").stream()
+                .map(tr -> new VersionRow(
+                        tr.child(0).text(), tr.child(1).text(), tr.child(2).text(), tr.hasClass("is-current")))
+                .toList();
+        assertThat(page.mainText().contains("판이 없어요."))
+                .as("%s A7 판이 없다는 안내", fullName)
+                .isEqualTo(rows.isEmpty());
+        return rows;
+    }
+
     // ── 레포 정보 갱신 (F-050) ───────────────────────────────────
 
     /** 관리 포트 {@code POST /admin/repo-info/refresh}. 동기 실행기라 응답 뒤에 갱신이 끝나 있다. 이동 주소를 돌려준다. */

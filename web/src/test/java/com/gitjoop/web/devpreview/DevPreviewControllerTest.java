@@ -95,7 +95,6 @@ class DevPreviewControllerTest {
             "repo-no-description",
             "repo-no-image",
             "repo-short-only",
-            "repo-rewritten",
             "repo-many-days",
             "repo-many-days-dated"
         }) { // repo (BE-072)

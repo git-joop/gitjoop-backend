@@ -149,7 +149,6 @@ class EarthStarThemeTest {
                 ".policy-item + .policy-item|border-top",
                 ".repo-row + .repo-row|border-top",
                 ".info-list__row + .info-list__row|border-top",
-                ".change-list__row + .change-list__row|border-top",
                 ".intro-log__row + .intro-log__row|border-top",
                 ".similar-list li + li|border-top",
                 ".repo-image|border"

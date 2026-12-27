@@ -9,7 +9,6 @@ import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.view.CardKind;
-import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
@@ -32,7 +31,6 @@ public final class RepoPageSamples {
             "repo-no-description",
             "repo-no-image",
             "repo-short-only",
-            "repo-rewritten",
             "repo-many-days",
             "repo-many-days-dated");
 
@@ -51,7 +49,6 @@ public final class RepoPageSamples {
             DATE.minusDays(51),
             DATE.minusDays(64));
     private static final String EARLIER_REASON = "첫 정식 버전이 나오면서 처음 탑10에 들어왔어요.";
-    private static final String FIRST_WRITTEN = "깃줍이 이 레포 설명을 처음 썼어요.";
 
     private final String baseUrl;
     private final DigestSamples digests;
@@ -68,7 +65,6 @@ public final class RepoPageSamples {
             case "repo-no-description" -> noDescription();
             case "repo-no-image" -> noImage();
             case "repo-short-only" -> shortOnly();
-            case "repo-rewritten" -> rewritten();
             case "repo-many-days" -> manyDays();
             case "repo-many-days-dated" -> manyDaysDated();
             default -> throw unknown("repo", scenario);
@@ -93,30 +89,16 @@ public final class RepoPageSamples {
     }
 
     private RepoPageView described(IntroArticleView intro, List<IntroDayView> introDays, List<IntroLogView> log) {
-        return page(
-                image(),
-                "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
-                "개발 도구",
-                List.of(new DescriptionChangeView(log.getLast().dateLabel(), FIRST_WRITTEN)),
-                intro,
-                introDays,
-                log);
+        return page(image(), "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.", "개발 도구", intro, introDays, log);
     }
 
     public RepoPageView noDescription() {
         RepoCardView card = latestCard();
-        return page(image(), card.oneLiner(), null, List.of(), latest(), introDays(TWO_DAYS, DATE), fullLog());
+        return page(image(), card.oneLiner(), null, latest(), introDays(TWO_DAYS, DATE), fullLog());
     }
 
     public RepoPageView noImage() {
-        return page(
-                null,
-                "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
-                "개발 도구",
-                List.of(new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
-                latest(),
-                List.of(),
-                singleFullLog());
+        return page(null, "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.", "개발 도구", latest(), List.of(), singleFullLog());
     }
 
     public RepoPageView shortOnly() {
@@ -124,31 +106,15 @@ public final class RepoPageSamples {
                 null,
                 null,
                 null,
-                List.of(),
                 null,
                 List.of(),
                 List.of(shortDay(DATE, 6, MoleFace.RELIEVED), shortDay(DATE.minusDays(3), 9, MoleFace.SURPRISED)));
-    }
-
-    public RepoPageView rewritten() {
-        return page(
-                image(),
-                "저장할 때마다 코드의 실수를 바로 알려 주는 린터예요.",
-                "개발 도구",
-                List.of(
-                        new DescriptionChangeView("2026년 11월 25일", "v2.0에서 검사 속도가 10배 빨라진 내용을 더했어요."),
-                        new DescriptionChangeView("2026년 11월 22일", "설명을 다시 썼어요"),
-                        new DescriptionChangeView("2026년 11월 20일", FIRST_WRITTEN)),
-                latest(),
-                introDays(TWO_DAYS, DATE),
-                fullLog());
     }
 
     private RepoPageView page(
             @Nullable RepoImageView image,
             @Nullable String summary,
             @Nullable String categoryLabel,
-            List<DescriptionChangeView> changes,
             @Nullable IntroArticleView intro,
             List<IntroDayView> introDays,
             List<IntroLogView> log) {
@@ -166,14 +132,7 @@ public final class RepoPageSamples {
                 LanguageTone.of("TypeScript"),
                 categoryLabel,
                 List.of("linter", "javascript", "typescript"),
-                new RepoInfoView(
-                        "45,299",
-                        "2026년 11월 25일 기준",
-                        "TypeScript",
-                        "MIT",
-                        DisplayText.fullDateLabel(first),
-                        changes.isEmpty() ? null : DisplayText.fullDateLabel(first)),
-                changes,
+                new RepoInfoView("45,299", "2026년 11월 25일 기준", "TypeScript", "MIT", DisplayText.fullDateLabel(first)),
                 intro,
                 introDays,
                 log,

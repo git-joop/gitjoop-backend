@@ -98,7 +98,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
 
         assertThat(main).contains("쉽게 설명하면", REPO + " 쉬운 설명 " + DAY_3);
         // 왜 주목받나요·안내·자세한 분석은 가장 최근 전체 소개 구역에 있다(04 §7.7, 02 §6.7).
-        String latest = main.substring(main.indexOf("aria-label=\"소개 글\""), main.indexOf("레포 정보"));
+        String latest = main.substring(main.indexOf("aria-label=\"소개 글\""), main.indexOf("깃줍 소개 기록"));
         assertThat(latest)
                 .doesNotContain(REPO + " hook " + DAY_3, REPO + " 한 줄 소개 " + DAY_3, "<details", "펼치기", "접기")
                 .containsSubsequence(

@@ -24,11 +24,28 @@
     <div th:replace="~{fragments/scene :: strip}"></div>
     <div class="wrap">
         <div class="repo-body">
-            <div class="repo-body__about" th:if="${repo.hasAbout}">
-                <section th:replace="~{fragments/card :: intro-article(${repo.intro}, ${repo.hasIntroDays})}"></section>
+            <div class="repo-body__main">
+                <div class="repo-body__about" th:if="${repo.hasAbout}">
+                    <section th:replace="~{fragments/card :: intro-article(${repo.intro}, ${repo.hasIntroDays})}"></section>
+                </div>
+                <section class="section">
+                    <h2 class="section__title">깃줍 소개 기록</h2>
+                    <ul class="intro-log">
+                        <li class="intro-log__row" th:each="entry : ${repo.log}">
+                            <th:block th:if="${entry.lead}"><span th:replace="~{fragments/mascot :: lead-seat(${entry.face})}"></span></th:block>
+                            <th:block th:unless="${entry.lead}"><span th:replace="~{fragments/mascot :: seat(${entry.face.file}, ${entry.face.alt})}"></span></th:block>
+                            <div class="intro-log__body">
+                                <p class="intro-log__head"><a class="intro-log__date" th:if="${entry.introUrl != null}" th:href="${entry.introUrl}" th:text="${entry.dateLabel}">2026년 12월 9일</a><span class="intro-log__date" th:if="${entry.introUrl == null}" th:text="${entry.dateLabel}">2026년 12월 9일</span> <span class="intro-log__rank"><span th:replace="~{fragments/rank :: log-rank(${entry})}"></span></span></p>
+                                <p class="intro-log__line" th:unless="${entry.shortOnly}" th:text="${entry.line}">그날 한 줄</p>
+                                <p class="intro-log__line muted" th:if="${entry.shortOnly}">짧은 소개만 보낸 날</p>
+                                <a class="intro-log__day" th:href="${entry.dayUrl}">그날 소개 보기</a>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
             </div>
 
-            <div class="repo-body__info">
+            <div class="repo-body__side">
                 <section class="repo-card">
                     <h2 class="section__title">레포 정보</h2>
                     <dl class="info-list">
@@ -48,10 +65,6 @@
                             <dt>처음 소개</dt>
                             <dd class="tnum" th:text="${repo.info.firstIntroLabel}">2026년 11월 20일</dd>
                         </div>
-                        <div class="info-list__row" th:if="${repo.info.descriptionDateLabel != null}">
-                            <dt>설명 고친 날</dt>
-                            <dd class="tnum" th:text="${repo.info.descriptionDateLabel}">2026년 11월 20일</dd>
-                        </div>
                     </dl>
                 </section>
                 <section class="repo-card intro-days" id="intro-days" th:if="${repo.hasIntroDays}">
@@ -62,36 +75,13 @@
                         <ul th:replace="~{fragments/card :: intro-days(${repo.olderIntroDays})}"></ul>
                     </details>
                 </section>
-                <section class="repo-card" th:unless="${#lists.isEmpty(repo.changes)}">
-                    <h2 class="section__title">설명 변경 내역</h2>
-                    <ul class="change-list">
-                        <li class="change-list__row" th:each="change : ${repo.changes}"><span class="change-list__date" th:text="${change.dateLabel}">2026년 11월 20일</span> <span th:text="${change.text}">깃줍이 이 레포 설명을 처음 썼어요.</span></li>
+                <section class="repo-card" th:unless="${#lists.isEmpty(repo.similar)}">
+                    <h2 class="section__title">비슷한 레포</h2>
+                    <ul class="similar-list">
+                        <li th:each="similar : ${repo.similar}"><a class="similar-list__link" th:href="${similar.pageUrl}"><span class="tile tile--small" aria-hidden="true" th:text="${similar.tile.letter}">B</span><span class="similar-list__name"><span th:text="|${similar.owner}/|">biomejs/</span><b th:text="${similar.name}">biome</b></span></a></li>
                     </ul>
                 </section>
             </div>
-
-            <section class="section repo-body__log">
-                <h2 class="section__title">깃줍 소개 기록</h2>
-                <ul class="intro-log">
-                    <li class="intro-log__row" th:each="entry : ${repo.log}">
-                        <th:block th:if="${entry.lead}"><span th:replace="~{fragments/mascot :: lead-seat(${entry.face})}"></span></th:block>
-                        <th:block th:unless="${entry.lead}"><span th:replace="~{fragments/mascot :: seat(${entry.face.file}, ${entry.face.alt})}"></span></th:block>
-                        <div class="intro-log__body">
-                            <p class="intro-log__head"><a class="intro-log__date" th:if="${entry.introUrl != null}" th:href="${entry.introUrl}" th:text="${entry.dateLabel}">2026년 12월 9일</a><span class="intro-log__date" th:if="${entry.introUrl == null}" th:text="${entry.dateLabel}">2026년 12월 9일</span> <span class="intro-log__rank"><span th:replace="~{fragments/rank :: log-rank(${entry})}"></span></span></p>
-                            <p class="intro-log__line" th:unless="${entry.shortOnly}" th:text="${entry.line}">그날 한 줄</p>
-                            <p class="intro-log__line muted" th:if="${entry.shortOnly}">짧은 소개만 보낸 날</p>
-                            <a class="intro-log__day" th:href="${entry.dayUrl}">그날 소개 보기</a>
-                        </div>
-                    </li>
-                </ul>
-            </section>
-
-            <section class="repo-card repo-body__similar" th:unless="${#lists.isEmpty(repo.similar)}">
-                <h2 class="section__title">비슷한 레포</h2>
-                <ul class="similar-list">
-                    <li th:each="similar : ${repo.similar}"><a class="similar-list__link" th:href="${similar.pageUrl}"><span class="tile tile--small" aria-hidden="true" th:text="${similar.tile.letter}">B</span><span class="similar-list__name"><span th:text="|${similar.owner}/|">biomejs/</span><b th:text="${similar.name}">biome</b></span></a></li>
-                </ul>
-            </section>
         </div>
     </div>
 </main>

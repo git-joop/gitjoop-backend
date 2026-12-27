@@ -107,7 +107,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(about.children().stream().map(IntroArticleAcceptanceTest::titleOf))
                 .as("소개 글뿐이고 레포 설명은 없다")
                 .containsExactly("소개 글");
-        assertThat(page.sectionTitles()).as("레포 설명이 있는 레포").contains("설명 변경 내역");
+        assertThat(adminVersions(REPO)).as("레포 설명이 있는 레포").containsExactly(VersionRow.first("12/25"));
         Element article = articleOf(page);
         assertThat(article.children().eachAttr("class"))
                 .as("소개 글의 순서")

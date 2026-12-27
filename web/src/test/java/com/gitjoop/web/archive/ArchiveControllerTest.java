@@ -275,7 +275,6 @@ class ArchiveControllerTest {
                 null,
                 List.of(),
                 sample.info(),
-                List.of(),
                 null,
                 List.of(),
                 sample.log(),

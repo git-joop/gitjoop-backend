@@ -5,7 +5,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.core.sample.RepoPageSamples;
-import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
@@ -31,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-018·FE-036·FE-047·FE-051·FE-054 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
+/** FE-018·FE-036·FE-047·FE-051·FE-054·FE-055 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
 @WebSliceTest
 class RepoPageTest {
 
@@ -66,8 +65,7 @@ class RepoPageTest {
     void 레포_설명이_있으면_구역이_04_7_7_순서와_문구다() throws Exception {
         RepoPageView repo = samples.repoPage("repo");
         Element main = main("repo");
-        assertThat(sectionTitles(main))
-                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "소개한 날", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날", "비슷한 레포");
         Element head = main.selectFirst("section.repo-head > .wrap");
         assertThat(head.children())
                 .extracting(e -> e.classNames().iterator().next())
@@ -102,34 +100,34 @@ class RepoPageTest {
     void 어느_레포에도_레포_설명_구역이_없다(String scenario) throws Exception {
         Element main = main(scenario);
         assertThat(main.select("h1, h2, h3, h4").eachText()).doesNotContain("주요 기능", "어떤 레포인가요", "무엇을 하나요");
+        assertThat(main.text()).as("FE-055").doesNotContain("설명 변경 내역", "설명 고친 날", "처음 썼어요");
+        assertThat(main.select("[class*=change-list]")).isEmpty();
         assertThat(main.select(".repo-body__about > *")).allMatch(e -> e.is("section.repo-intro"));
     }
 
-    /** FE-054 (DESIGN.md §11.5 "W10 배치"): 소개 글이 없으면 레포 정보가 본문의 첫 요소다. */
+    /** FE-054 (DESIGN.md §11.5 "W10 배치"): 소개 글이 없으면 소개 기록이 본문의 첫 구역이다. */
     @Test
-    void 레포_설명만_있으면_설명_덩어리가_없고_레포_정보가_본문의_첫_요소다() throws Exception {
-        RepoPageView repo = samples.repoPage("repo");
+    void 레포_설명만_있으면_설명_덩어리가_없고_소개_기록이_본문의_첫_구역이다() throws Exception {
         Element main = main("description-only");
         assertThat(main.select(".repo-body__about")).isEmpty();
         Element first = main.selectFirst(".repo-body").child(0);
-        assertThat(first.className()).isEqualTo("repo-body__info");
-        assertThat(first.selectFirst("h2").text()).isEqualTo("레포 정보");
-        assertThat(main.select("dl.info-list dt").eachText()).contains("설명 고친 날");
-        assertThat(main.select("ul.change-list > li")).hasSameSizeAs(repo.changes());
+        assertThat(first.className()).isEqualTo("repo-body__main");
+        assertThat(first.children()).hasSize(1);
+        assertThat(first.child(0).selectFirst("h2").text()).isEqualTo("깃줍 소개 기록");
+        assertThat(main.select(".repo-head__tag").text()).as("레포 설명이 있는 레포").isEqualTo("개발 도구");
     }
 
     @Test
-    void 정보는_dl이고_설명이_있으면_설명_고친_날까지_보인다() throws Exception {
+    void 정보는_dl이고_별_언어_라이선스_처음_소개만_있다() throws Exception {
         RepoPageView repo = samples.repoPage("repo");
         Element dl = main("repo").selectFirst("dl.info-list");
-        assertThat(dl.select("dt").eachText()).containsExactly("별", "언어", "라이선스", "처음 소개", "설명 고친 날");
+        assertThat(dl.select("dt").eachText()).containsExactly("별", "언어", "라이선스", "처음 소개");
         assertThat(dl.select("dd").eachText())
                 .containsExactly(
                         repo.info().starsLabel() + " " + repo.info().starsAsOfLabel(),
                         repo.info().language(),
                         repo.info().licenseLabel(),
-                        repo.info().firstIntroLabel(),
-                        repo.info().descriptionDateLabel());
+                        repo.info().firstIntroLabel());
         assertThat(dl.selectFirst(".info-list__note").text())
                 .isEqualTo(repo.info().starsAsOfLabel());
     }
@@ -138,34 +136,17 @@ class RepoPageTest {
     @Test
     void 별_언어_라이선스를_모르면_정보에_그_줄이_없고_대시도_없다() throws Exception {
         Element main = main("no-meta");
-        assertThat(main.select("dl.info-list dt").eachText()).containsExactly("처음 소개", "설명 고친 날");
+        assertThat(main.select("dl.info-list dt").eachText()).containsExactly("처음 소개");
         assertThat(main.text()).doesNotContain("—");
     }
 
     @Test
-    void 설명_변경_내역은_최신순이고_맨_아래가_처음_쓴_줄이다() throws Exception {
-        RepoPageView repo = samples.repoPage("repo-rewritten");
-        Elements rows = main("repo-rewritten").select("ul.change-list > li");
-        assertThat(rows.eachText())
-                .containsExactlyElementsOf(repo.changes().stream()
-                        .map(c -> c.dateLabel() + " " + c.text())
-                        .toList());
-        assertThat(rows.select(".change-list__date").eachText())
-                .containsExactlyElementsOf(repo.changes().stream()
-                        .map(DescriptionChangeView::dateLabel)
-                        .toList());
-        assertThat(rows.last().text()).endsWith("깃줍이 이 레포 설명을 처음 썼어요.");
-        assertThat(main("repo").select("ul.change-list > li").eachText())
-                .containsExactly("2026년 11월 20일 깃줍이 이 레포 설명을 처음 썼어요.");
-    }
-
-    @Test
-    void 레포_설명이_없으면_변경_내역_분류_설명_고친_날이_없다() throws Exception {
+    void 레포_설명이_없으면_분류가_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-no-description");
         Element main = main("repo-no-description");
-        assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "레포 정보", "소개한 날", "깃줍 소개 기록", "비슷한 레포");
-        assertThat(main.text()).doesNotContain("설명 변경 내역", "설명 고친 날", "개발 도구");
-        assertThat(main.select(".repo-head__tag, ul.change-list")).isEmpty();
+        assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날", "비슷한 레포");
+        assertThat(main.text()).doesNotContain("개발 도구");
+        assertThat(main.select(".repo-head__tag")).isEmpty();
         assertThat(main.select("h1").text()).isEqualTo(repo.headline());
     }
 
@@ -173,7 +154,7 @@ class RepoPageTest {
     void 전체_소개도_레포_설명도_없으면_이름이_h1_하나이고_설명_구역과_소개_글이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-short-only");
         Element main = main("repo-short-only");
-        assertThat(sectionTitles(main)).containsExactly("레포 정보", "깃줍 소개 기록", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("깃줍 소개 기록", "레포 정보", "비슷한 레포");
         assertThat(main.text()).doesNotContain("가장 최근 자세한 분석", "펼치기", "접기");
         assertThat(main.select("details, .repo-head__name, .repo-intro, .repo-body__about"))
                 .isEmpty();
@@ -187,7 +168,7 @@ class RepoPageTest {
         Element main = main("description-only");
         assertThat(main.select("h1").eachText()).containsExactly(repo.summary());
         assertThat(main.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
-        assertThat(sectionTitles(main)).containsExactly("레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("깃줍 소개 기록", "레포 정보", "비슷한 레포");
     }
 
     /** 04 §7.7: 화면은 {@code intro.easyParagraphs}를 쓴다. version 2 글은 첫 문단뿐이고 그 전 글은 전부다. */
@@ -280,7 +261,9 @@ class RepoPageTest {
     @Test
     void 비슷한_레포가_0개면_그_카드만_없다() throws Exception {
         Element main = main("no-similar");
-        assertThat(main.select(".repo-body__similar, .similar-list")).isEmpty();
+        assertThat(main.select(".similar-list")).isEmpty();
+        assertThat(main.select(".repo-body__side > section.repo-card > h2").eachText())
+                .containsExactly("레포 정보", "소개한 날");
         assertThat(sectionTitles(main)).contains("레포 정보", "깃줍 소개 기록").doesNotContain("비슷한 레포");
     }
 
@@ -374,13 +357,10 @@ class RepoPageTest {
     /** FE-051 (F-013, DEC-50): 전체 소개가 2번 이상이면 레포 정보 바로 다음이 소개한 날 카드다. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("withIntroDays")
-    void 소개한_날_카드는_레포_정보_다음이고_설명_변경_내역_앞이다(String scenario) throws Exception {
-        RepoPageView repo = samples.repoPage(scenario);
+    void 소개한_날_카드는_레포_정보_다음이고_비슷한_레포_앞이다(String scenario) throws Exception {
         Element main = main(scenario);
-        Elements cards = main.select(".repo-body__info > section.repo-card");
-        assertThat(cards.select("> h2").eachText())
-                .containsExactlyElementsOf(
-                        repo.changes().isEmpty() ? List.of("레포 정보", "소개한 날") : List.of("레포 정보", "소개한 날", "설명 변경 내역"));
+        Elements cards = main.select(".repo-body__side > section.repo-card");
+        assertThat(cards.select("> h2").eachText()).containsExactly("레포 정보", "소개한 날", "비슷한 레포");
         assertThat(cards.get(1).id()).isEqualTo("intro-days");
         assertThat(cards.get(1).classNames()).containsExactly("repo-card", "intro-days");
         assertThat(main.select("section.intro-days")).hasSize(1);
@@ -434,7 +414,7 @@ class RepoPageTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"repo", "repo-dated", "repo-no-description", "repo-rewritten"})
+    @ValueSource(strings = {"repo", "repo-dated", "repo-no-description"})
     void 소개한_날이_5개_이하면_더_보기가_없다(String scenario) throws Exception {
         assertThat(samples.repoPage(scenario).introDays()).hasSizeBetween(2, 5);
         Element main = main(scenario);
@@ -688,10 +668,14 @@ class RepoPageTest {
                 .allSatisfy(text -> assertThat(text).doesNotContain("→", "←", "↗"));
         assertThat(doc.select(".repo-body > *"))
                 .extracting(e -> e.className().replaceAll(".*(repo-body__\\w+).*", "$1"))
+                .containsExactly("repo-body__main", "repo-body__side");
+        assertThat(doc.select(".repo-body__main > *"))
+                .extracting(Element::className)
                 .containsExactlyElementsOf(
                         samples.repoPage(scenario).hasAbout()
-                                ? List.of("repo-body__about", "repo-body__info", "repo-body__log", "repo-body__similar")
-                                : List.of("repo-body__info", "repo-body__log", "repo-body__similar"));
+                                ? List.of("repo-body__about", "section")
+                                : List.of("section"));
+        assertThat(doc.select(".repo-body__side > *")).allMatch(e -> e.is("section.repo-card"));
     }
 
     @Test
@@ -702,24 +686,63 @@ class RepoPageTest {
     }
 
     @Test
-    void 넓은_화면_두_칸은_60em부터이고_가운데_줄이_1fr이다() throws Exception {
+    void 넓은_화면_두_칸은_60em부터이고_두_덩어리가_각자_위에서부터_쌓인다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
         assertThat(RenderedCss.declaration(css, ".repo-body", "padding-bottom")).isEqualTo("var(--space-7)");
         assertThat(css)
                 .as("땅 띠 아래 간격은 공통 규칙(.burrow-head + .scene--strip)만 쓴다")
                 .doesNotContainPattern("\\.repo-body \\{[^}]*padding(-block|-top)?:");
-        String wide = css.substring(css.lastIndexOf("@media (min-width: 60em)"));
-        assertThat(wide)
-                .containsPattern("\\.repo-body \\{\\s*grid-template-columns: minmax\\(0, 1fr\\) 21\\.25rem;\\s*"
-                        + "grid-template-rows: auto 1fr auto;[^}]*gap: 2\\.5rem 72px;")
-                .containsPattern(
-                        "\\.repo-body__similar \\{\\s*grid-column: 2;\\s*grid-row: 2 / span 2;\\s*align-self: start;");
-        assertThat(wide)
-                .as("설명 덩어리가 없으면 소개 기록이 왼쪽 칸 맨 위")
-                .containsPattern("\\.repo-body__info:first-child ~ \\.repo-body__log \\{\\s*grid-row: 1 / span 3;");
+        for (String block : List.of(".repo-body,\n.repo-body__main", ".repo-body__side")) {
+            assertThat(RenderedCss.declaration(css, block, "display")).isEqualTo("grid");
+            assertThat(RenderedCss.declaration(css, block, "grid-template-columns"))
+                    .isEqualTo("minmax(0, 1fr)");
+        }
+        assertThat(RenderedCss.declaration(css, ".repo-body,\n.repo-body__main", "gap"))
+                .isEqualTo("var(--space-7)");
+        assertThat(RenderedCss.declaration(RenderedCss.minWidth(css, "40em"), ".repo-body,\n.repo-body__main", "gap"))
+                .isEqualTo("3.5rem");
+        assertThat(RenderedCss.declaration(css, ".repo-body__side", "gap")).isEqualTo("var(--space-5)");
+        assertThat(RenderedCss.declaration(css, ".repo-body__side", "align-content"))
+                .isEqualTo("start");
+        assertThat(RenderedCss.rule(RenderedCss.minWidth(css, "60em"), ".repo-body")
+                        .strip()
+                        .split("\\s*;\\s*"))
+                .containsExactly(
+                        "grid-template-columns: minmax(0, 1fr) 21.25rem", "column-gap: 72px", "align-items: start");
         assertThat(RenderedCss.declaration(css, ".info-list__row", "grid-template-columns"))
                 .isEqualTo("6rem minmax(0, 1fr)");
         assertThat(RenderedCss.rule(css, ".info-list dd")).doesNotContain("font-weight", "text-align");
-        assertThat(css).as("지운 레포 설명 구역의 CSS").doesNotContain(".repo-about", ".repo-features");
+        assertThat(css)
+                .as("지운 구역의 CSS")
+                .doesNotContain(
+                        ".repo-about",
+                        ".repo-features",
+                        ".change-list",
+                        ".repo-body__info",
+                        ".repo-body__log",
+                        ".repo-body__similar");
+    }
+
+    /** FE-055 (DESIGN.md §11.5 "W10 배치"): 보이는 순서가 문서 순서와 같도록 순서를 바꾸는 CSS가 없다. */
+    @Test
+    void 본문의_순서를_바꾸는_CSS가_없다() throws Exception {
+        String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
+        assertThat(reordering(css)).isEmpty();
+        assertThat(reordering(".repo-body__main { order: 1; }")).hasSize(1);
+        assertThat(reordering("@media (min-width: 60em) { .repo-body > .section { gap: 0; grid-row: 1 / span 2; } }"))
+                .hasSize(1);
+        assertThat(reordering(".repo-card { border: 0; } .home-board { order: 1; }"))
+                .isEmpty();
+    }
+
+    /** 본문의 덩어리·구역·카드 규칙 중 {@code order}·{@code grid-row}·{@code grid-column}·{@code grid-area}를 쓰는 것. */
+    private static List<String> reordering(String css) {
+        return Pattern.compile("([^{}]+)\\{([^{}]*)}")
+                .matcher(css)
+                .results()
+                .filter(r -> r.group(1).matches("(?s).*\\.(repo-body\\w*|repo-card|intro-days|section)(?![\\w-]).*"))
+                .filter(r -> r.group(2).matches("(?s)(.*[;\\s])?(order|grid-(row|column|area)[a-z-]*)\\s*:.*"))
+                .map(r -> r.group().strip())
+                .toList();
     }
 }

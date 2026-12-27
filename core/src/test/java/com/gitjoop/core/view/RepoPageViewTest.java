@@ -55,8 +55,7 @@ class RepoPageViewTest {
                 LanguageTone.of(language),
                 categoryLabel,
                 topics,
-                new RepoInfoView(starsLabel, null, language, null, s.info().firstIntroLabel(), null),
-                s.changes(),
+                new RepoInfoView(starsLabel, null, language, null, s.info().firstIntroLabel()),
                 s.intro(),
                 s.introDays(),
                 s.log(),
@@ -77,7 +76,7 @@ class RepoPageViewTest {
     void hasAbout은_소개_글이_없으면_레포_설명이_있어도_거짓이다() {
         RepoPageView v = about(null);
 
-        assertThat(v.changes()).as("레포 설명이 있는 레포").isNotEmpty();
+        assertThat(v.categoryLabel()).as("레포 설명이 있는 레포").isNotNull();
         assertThat(v.hasAbout()).isFalse();
     }
 
@@ -198,7 +197,6 @@ class RepoPageViewTest {
                 s.categoryLabel(),
                 s.topics(),
                 s.info(),
-                s.changes(),
                 intro,
                 introDays,
                 s.log(),
