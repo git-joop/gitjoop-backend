@@ -256,7 +256,7 @@ class AnalysisPromptContentTest {
                 "계획에만 있으면 안 되는 것이라고 써도 돼.",
                 "(\"required\", \"need\", \"only\") 그대로 잘라 말해.",
                 "\"기본 설정 예는 API 키를 써요\"처럼 적힌 만큼만 써.",
-                "조건을 쓰느라 길어지면 extras와 easyExplanation에 쓰지 않은 기능부터 빼.");
+                "조건을 쓰느라 길어지면 easyExplanation에 쓰지 않은 작은 기능부터 빼(extras에서 먼저).");
 
         for (String rule : rules) {
             assertThat(AnalysisPrompt.SYSTEM_PROMPT).containsOnlyOnce(rule);
