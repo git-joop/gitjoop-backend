@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.gitjoop.batch.detail.ReadmeTailSelector.Part;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
 import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -15,7 +19,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** BE-130: 02-architecture.md §2.5 "긴 README의 뒤쪽" ②·③의 표와 규칙을 확인한다. */
+/** BE-130, BE-132: 02-architecture.md §2.5 "긴 README의 뒤쪽" ②·③의 표와 규칙을 확인한다. */
 class ReadmeTailSelectorTest {
 
     private static final int HEAD = 20_000;
@@ -24,6 +28,14 @@ class ReadmeTailSelectorTest {
     static String longReadme(String front, String tail) {
         return front + "가".repeat(HEAD - front.length() - 1) + "\n" + tail;
     }
+
+    private static final Map<String, String> HEADING_OF_TOPIC = new TreeMap<>(Map.of(
+            "LICENSE", "License",
+            "COST", "Pricing",
+            "DATA", "Privacy",
+            "SECURITY", "Security",
+            "ENV", "Requirements",
+            "LIMIT", "Limitations"));
 
     static List<Part> tail(String tail) {
         return ReadmeTailSelector.select(longReadme("# Tool\n", tail), HEAD);
@@ -318,9 +330,50 @@ class ReadmeTailSelectorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Licenses", "Costly", "Unlimited", "Delimits", "Legally", "Planset", "Insecurity", "Data"})
+    @ValueSource(strings = {"Costly", "Unlimited", "Delimits", "Legally", "Planset", "Insecurity", "Data"})
     void 영어는_낱말_단위로_본다(String heading) {
         assertThat(tail("## " + heading + "\n글\n")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "Licenses,LICENSE",
+        "Licences,LICENSE",
+        "Licence,LICENSE",
+        "Licencing,LICENSE",
+        "Licenced,LICENSE",
+        "Third-party licenses,LICENSE",
+        "Trust boundaries,SECURITY",
+        "Trust models,SECURITY",
+        "Threat models,SECURITY",
+        "Pre-requisites,ENV",
+        "Pre requisites,ENV",
+        "Supported operating systems,ENV"
+    })
+    void 소제목의_복수와_영국식_표기도_그_주제로_고른다(String heading, String topic) {
+        assertThat(headings("## " + heading + "\n글\n")).containsExactly(heading);
+
+        String body = "\n" + "가".repeat(1_000) + "\n";
+        String everyTopic = HEADING_OF_TOPIC.values().stream()
+                .map(each -> "## " + each + body)
+                .collect(Collectors.joining());
+        List<String> picked = headings("## " + heading + body + everyTopic);
+        assertThat(picked).as("주제마다 한 곳씩 6,000자가 차므로 같은 주제의 둘째 곳만 빠진다").hasSize(6);
+        assertThat(HEADING_OF_TOPIC.values().stream().filter(each -> !picked.contains(each)))
+                .containsExactly(HEADING_OF_TOPIC.get(topic));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Rate limiting", "Rate-limiting", "Limit", "Unlimited", "Costly", "Free tiers"})
+    void 일부러_넣지_않은_소제목은_주제가_없다(String heading) {
+        assertThat(tail("## " + heading + "\n글\n")).isEmpty();
+        assertThat(headings("## " + heading + "\n글\n### 아래\n글\n")).isEmpty();
+    }
+
+    @Test
+    void 소제목_이름의_문자_참조를_바꾼_이름으로_비교하고_돌려준다() {
+        assertThat(headings("## Your&nbsp;data &amp; you\n글\n")).containsExactly("Your data & you");
+        assertThat(tail("## What&#39;s new\ntelemetry\n")).isEmpty();
     }
 
     @Test
@@ -603,6 +656,225 @@ class ReadmeTailSelectorTest {
         assertThat(tail("## Usage\nIt **never** leaves\n\nsends usage\ndata\n")).hasSize(2);
     }
 
+    // ── 관사, 줄임말, 복수, 영국식 ────────────────────────────────
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "requires a GPU",
+                "requires a Docker",
+                "requires the Linux",
+                "is an experimental",
+                "without a sandbox",
+                "needs an API key",
+                "requires **a** GPU",
+                "requires a\nGPU",
+                "isn't supported",
+                "aren't supported",
+                "isn’t supported",
+                "aren’t supported",
+                "isn't yet supported",
+                "isn't production-ready",
+                "isn't recommended for production",
+                "aren't covered under",
+                "isn't licensed under",
+                "doesn't support",
+                "doesn’t support",
+                "it's experimental",
+                "it’s experimental",
+                "they're experimental",
+                "they’re experimental",
+                "is currently experimental",
+                "are currently experimental",
+                "it's currently experimental",
+                "they're currently experimental",
+                "commercial licenses",
+                "enterprise licenses keys",
+                "license keys",
+                "free tiers",
+                "credit cards",
+                "opt-outs",
+                "opt outs",
+                "API keys required",
+                "API keys are required",
+                "API keys is required",
+                "needs API keys",
+                "requires API keys",
+                "your own API keys",
+                "commercial licence",
+                "commercial licences",
+                "licence key",
+                "licence keys",
+                "commercially licenced",
+                "not licenced under",
+                "noncommercial",
+                "needs Docker",
+                "need Node",
+                "Needs Node.js 20.19+",
+                "paid subscriptions"
+            })
+    void 관사_줄임말_복수_영국식_표기도_언급이다(String mention) {
+        assertThat(bodies("## Usage\n앞 문단\n\n글 " + mention + ".\n\n뒤 문단\n")).containsExactly("글 " + mention + ".");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "unsupported",
+                "do not support",
+                "don't support",
+                "don’t support",
+                "subscriptions",
+                "WMI subscriptions",
+                "opted out",
+                "e-mail address",
+                "optout",
+                "opt - out",
+                "OpenAI's experimental",
+                "OpenAI’s experimental",
+                "requires a the GPU",
+                "requires another GPU",
+                "requires aGPU",
+                "wasn't supported",
+                "isnt supported"
+            })
+    void 일부러_넣지_않은_표기는_언급이_아니다(String text) {
+        assertThat(tail("## Usage\n글 " + text + ".\n")).isEmpty();
+    }
+
+    // ── 링크, 주소, 태그, &nbsp; ─────────────────────────────────
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "commercial [license](x)",
+                "[commercial](https://a.b/c) license",
+                "commercial&nbsp;license",
+                "commercial <b>license</b>",
+                "[commercial](https://a.b/c_(d)) license",
+                "[commercial](x \"제목\") [license][l]",
+                "commercial https://a.b/c license",
+                "commercial <https://a.b/c> license",
+                "commercial<br/>license",
+                "commercial <a\nhref=\"x\">license</a>",
+                "[commercial\nlicense](x)",
+                "requires&nbsp;a&nbsp;[GPU](x)",
+                "[![그림](a.png) commercial](x) license",
+                "**[commercial](x)** license"
+            })
+    void 링크와_태그가_끼어도_언급이고_본문은_원문_그대로다(String mention) {
+        String paragraph = "글 " + mention + "&nbsp;끝 [문서](https://a.b/c).";
+
+        assertThat(tail("## Usage\n앞 문단\n\n" + paragraph + "\n\n뒤 문단\n"))
+                .containsExactly(new Part("Usage", paragraph, paragraph.length(), true));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "[문서](https://x.y/telemetry)",
+                "[문서](docs/telemetry.md)",
+                "[문서](a_(b)/telemetry)",
+                "[문서][telemetry]",
+                "[![그림](telemetry.png)](docs/telemetry.md)",
+                "[글 [0] 글](docs/telemetry.md)",
+                "https://x.y/telemetry",
+                "HTTP://x.y/a_(telemetry)",
+                "<https://x.y/telemetry>",
+                "<img alt=\"telemetry\"\nsrc=\"telemetry.png\">",
+                "commercial [license]",
+                "opt<out"
+            })
+    void 주소와_태그에만_있는_낱말은_언급이_아니다(String text) {
+        assertThat(tail("## Usage\n글 " + text + " 글\n")).isEmpty();
+    }
+
+    @Test
+    void 자르는_자리가_주소의_가운데여도_남은_주소는_언급이_아니다() {
+        String readme = "가".repeat(100) + " [문서](https://x.y/telemetry) 글\n";
+
+        assertThat(ReadmeTailSelector.select(readme, readme.indexOf("telemetry")))
+                .isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "[열림](telemetry",
+                "a <b telemetry",
+                "](telemetry)",
+                "<!-- telemetry > 글",
+                "Map<String, telemetry>",
+                "访问 https://a.b，telemetry",
+                "| https://a.b|telemetry |",
+                "(https://a.b)telemetry"
+            })
+    void 링크도_태그도_주소도_아닌_글의_낱말은_놓치지_않는다(String text) {
+        assertThat(bodies("## Usage\n글 " + text + "\n\n닫는 글) > ]\n")).containsExactly("글 " + text);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "![그림](a.png)",
+                "[![그림](a.png)](https://a.b/c)",
+                "<br>",
+                "<img src=\"a.png\">",
+                "&nbsp;",
+                "https://a.b/c",
+                "[](x)"
+            })
+    void 그림이나_태그뿐인_줄은_문단을_나누지_않는다(String only) {
+        String paragraph = "앞 글\n" + only + "\ntelemetry\n" + only + "\n뒤 글";
+
+        assertThat(bodies("## Usage\n글\n\n" + paragraph + "\n\n글\n")).containsExactly(paragraph);
+        assertThat(tail("## Usage\ncommercial\n\n" + only + "\n\nlicense\n")).isEmpty();
+    }
+
+    @Test
+    void 링크와_태그가_든_긴_줄도_원문의_자리로_낱말_둘레를_자른다() {
+        String unit = "[글](https://a.b/c)&nbsp;<b>글</b>![그림](a.png)";
+        String before = unit.repeat(40);
+        String line = before + "commercial&nbsp;[license](https://a.b/c)" + unit.repeat(40);
+
+        assertThat(only(line))
+                .isEqualTo(new Part(
+                        "Usage", line.substring(before.length() - 200, before.length() + 400), line.length(), false));
+    }
+
+    @Test
+    void 무작위_글에서_링크를_같은_길이의_글자로_바꿔도_고른_자리가_같다() {
+        List<String> noise =
+                List.of("![그림](a.png)", "[글](https://a.b/c)", "<br>", "&nbsp;", "(https://a.b/c)", "<b>글</b>");
+        List<String> plain = List.of("글 ", "\n", "\n\n", "| 칸 |", "telemetry ", " license key ", "가".repeat(150));
+        Random random = new Random(132);
+        for (int round = 0; round < 300; round++) {
+            StringBuilder linked = new StringBuilder("## Usage\n");
+            StringBuilder replaced = new StringBuilder(linked);
+            for (int i = random.nextInt(5, 120); i > 0; i--) {
+                boolean link = random.nextBoolean();
+                List<String> from = link ? noise : plain;
+                String piece = from.get(random.nextInt(from.size()));
+                String mark = link ? "#" + i : "";
+                linked.append(mark).append(piece);
+                replaced.append(mark).append(link ? "." + "나".repeat(piece.length() - 2) + "." : piece);
+            }
+            List<Part> expected = tail(replaced.toString());
+            List<Part> actual = tail(linked.toString());
+
+            assertThat(actual).as("%d번째 글", round).hasSameSizeAs(expected);
+            for (int i = 0; i < actual.size(); i++) {
+                int at = replaced.indexOf(expected.get(i).body());
+                assertThat(actual.get(i).fullLength()).isEqualTo(expected.get(i).fullLength());
+                assertThat(actual.get(i).fromStart()).isEqualTo(expected.get(i).fromStart());
+                assertThat(actual.get(i).body())
+                        .hasSameSizeAs(expected.get(i).body())
+                        .isEqualTo(
+                                linked.substring(at, at + expected.get(i).body().length()));
+            }
+        }
+    }
+
     // ── 공백과 붙임표 ──────────────────────────────────────────
 
     @ParameterizedTest
@@ -803,6 +1075,19 @@ class ReadmeTailSelectorTest {
                 hostile("붙임표로 이은 낱말", n -> "opt-".repeat(n / 4)),
                 hostile("한 줄 소제목의 기호", n -> "## " + "!".repeat(n)),
                 hostile("한 줄 소제목의 낱말", n -> "## " + "a ".repeat(n / 2)),
+                hostile("관사가 든 낱말", n -> "is an ".repeat(n / 6)),
+                hostile("줄임말", n -> "isn't a ".repeat(n / 8)),
+                hostile("닫히지 않은 링크 주소", n -> "[a](".repeat(n / 4)),
+                hostile("닫히지 않은 태그", n -> "<a ".repeat(n / 3)),
+                hostile("문자 참조", n -> "&nbsp;".repeat(n / 6)),
+                hostile("낱말 뒤의 문자 참조", n -> "not" + "&nbsp;".repeat(n / 6)),
+                hostile("붙어 있는 주소", n -> "https://a".repeat(n / 9)),
+                hostile("닫히지 않은 괄호가 든 주소", n -> "https://a(".repeat(n / 10)),
+                hostile("괄호가 든 주소 하나", n -> "[a](b" + "(c)".repeat(n / 3)),
+                hostile("여는 대괄호", n -> "[".repeat(n)),
+                hostile("대괄호 쌍", n -> "][".repeat(n / 2)),
+                hostile("겹친 대괄호", n -> "[".repeat(n / 5) + "](b)".repeat(n / 5)),
+                hostile("링크", n -> "[license](x) ".repeat(n / 13)),
                 hostile("이어진 이모지", n -> "## License\n" + "👨‍".repeat(n / 3)));
     }
 

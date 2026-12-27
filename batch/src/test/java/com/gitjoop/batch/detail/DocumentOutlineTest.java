@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** BE-129: 소제목 찾기. 02-architecture.md §2.5 "긴 README의 뒤쪽" ①의 표와 규칙을 확인한다. */
+/** BE-129, BE-132: 소제목 찾기. 02-architecture.md §2.5 "긴 README의 뒤쪽" ①의 표와 규칙을 확인한다. */
 class DocumentOutlineTest {
 
     /** 구역마다 {@code 단계 소제목}. 첫 소제목 앞 글은 {@code 0 }이다. */
@@ -176,6 +176,33 @@ class DocumentOutlineTest {
         assertThat(outline("## C#\n")).containsExactly("2 C#");
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "Community &amp; Support,Community & Support",
+        "A &amp;lt; B,A &lt; B",
+        "Privacy&nbsp;Policy,Privacy Policy",
+        "Privacy&#160;Policy,Privacy Policy",
+        "&nbsp;Privacy &nbsp; Policy&nbsp;,Privacy Policy",
+        "What&#39;s new,What's new",
+        "What&#x2019;s new,What’s new",
+        "A&#10;B,A B",
+        "&lt;b&gt; tag,<b> tag",
+        "A &#42;B&#42;,A *B*",
+        "Pay in &dollar;1,Pay in $1",
+        "**Q&amp;A** <b>[FAQ](x?a&amp;b)</b>,Q&A FAQ",
+        "R&D &unknown; a&copy=b &;,R&D &unknown; a&copy=b &;"
+    })
+    void 소제목_이름의_문자_참조는_한_번만_글자로_바꾼다(String heading, String title) {
+        assertThat(outline("## " + heading + "\n글\n")).containsExactly("2 " + title);
+        assertThat(outline("<h3>" + heading + "</h3>\n글\n")).containsExactly("3 " + title);
+        assertThat(outline(heading + "\n" + "=".repeat(60) + "\n글\n")).containsExactly("1 " + title);
+    }
+
+    @Test
+    void 본문의_문자_참조는_그대로_둔다() {
+        assertThat(bodies("## A &amp; B\nC &amp; D&nbsp;E\n")).containsExactly("C &amp; D&nbsp;E\n");
+    }
+
     @Test
     void 글이_남지_않는_소제목도_앞_구역을_끝낸다() {
         assertThat(outline("## License\n글\n## ![로고](x.png)\n글\n")).containsExactly("2 License", "2");
@@ -248,6 +275,9 @@ class DocumentOutlineTest {
                 hostile("제목 속 밑줄 문자", n -> "# a" + "_".repeat(n) + "b"),
                 hostile("제목 속 우물정", n -> "# a" + " #".repeat(n) + "b"),
                 hostile("제목 속 꺾쇠", n -> "# " + "<a ".repeat(n)),
+                hostile("제목 속 문자 참조", n -> "# " + "&nbsp;".repeat(n)),
+                hostile("제목 속 앰퍼샌드", n -> "# " + "&".repeat(n)),
+                hostile("제목 속 닫히지 않은 문자 참조", n -> "# " + "&amp".repeat(n)),
                 hostile("긴 가로줄", n -> "=".repeat(n) + "\n"),
                 hostile("빈 줄", n -> "\n".repeat(n)),
                 hostile("공백", n -> " ".repeat(n)));

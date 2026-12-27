@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.jsoup.parser.Parser;
 import org.jspecify.annotations.Nullable;
 
 record DocumentOutline(List<Section> sections, List<Span> hidden) {
@@ -61,6 +62,7 @@ record DocumentOutline(List<Section> sections, List<Span> hidden) {
         private static final int NONE = Integer.MAX_VALUE;
         private static final String COMMENT_START = "<!--";
         private static final String COMMENT_END = "-->";
+        private static final char NO_BREAK_SPACE = '\u00a0';
         private static final String UNDERLINES = "=-~^\"#*+";
 
         private static final Pattern LIST_MARKER = Pattern.compile("(?:[-*+]|\\d{1,9}[.)])[ \\t]+");
@@ -71,6 +73,8 @@ record DocumentOutline(List<Section> sections, List<Span> hidden) {
         private static final Pattern ANY_TAG = Pattern.compile("</?[a-zA-Z!][^<>]*+>");
         private static final Pattern DECORATION =
                 Pattern.compile("\\{#[^{}\\s]*+}|[*`~]++|(?<![\\p{L}\\p{N}_])_++|(?<!_)_++(?![\\p{L}\\p{N}])");
+        private static final Pattern CHARACTER_REFERENCE =
+                Pattern.compile("&(?:#(?:[0-9]{1,7}|[xX][0-9a-fA-F]{1,6})|[a-zA-Z][a-zA-Z0-9]{1,31});");
         private static final Pattern SPACES = Pattern.compile("\\s++");
 
         private final String text;
@@ -401,6 +405,10 @@ record DocumentOutline(List<Section> sections, List<Span> hidden) {
             plain = LINK.matcher(plain).replaceAll("$1");
             plain = ANY_TAG.matcher(plain).replaceAll(" ");
             plain = DECORATION.matcher(plain).replaceAll("");
+            plain = CHARACTER_REFERENCE
+                    .matcher(plain)
+                    .replaceAll(found -> Matcher.quoteReplacement(Parser.unescapeEntities(found.group(), true)))
+                    .replace(NO_BREAK_SPACE, ' ');
             return SPACES.matcher(plain).replaceAll(" ").strip();
         }
     }
