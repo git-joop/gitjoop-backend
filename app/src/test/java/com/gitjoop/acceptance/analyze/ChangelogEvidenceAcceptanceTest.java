@@ -208,7 +208,7 @@ class ChangelogEvidenceAcceptanceTest extends AcceptanceTest {
                 {"hook": "브라우저에서 바로 정리해요", "label": "문서 정리", "oneLiner": "웹 문서 정리 도구예요.",
                  "easyExplanation": "%s", "reason": "%s",
                  "detail": {"overview": ["%s"], "sections": [], "extras": [],
-                            "recentChanges": [{"version": "2.1.0", "date": "2026-12-11", "items": ["%s"]}], "notes": []}}
+                            "recentChanges": [{"version": "2.1.0", "date": "2026-12-11", "items": ["%s"]}], "who":[], "notes": []}}
                 """.formatted(EASY, reason, OVERVIEW, RECENT);
     }
 

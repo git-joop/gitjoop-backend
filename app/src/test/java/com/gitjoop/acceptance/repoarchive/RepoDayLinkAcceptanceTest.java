@@ -110,7 +110,7 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
         String json() {
             return """
                     {"hook":"%s","label":"이름","oneLiner":"한 줄 소개","easyExplanation":"%s","reason":"%s",
-                     "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}
+                     "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}
                     """.formatted(hook, easy, reason, detail);
         }
     }

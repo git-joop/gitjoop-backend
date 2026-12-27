@@ -6,6 +6,7 @@ import static com.gitjoop.batch.llm.PromptParts.KIND_RULE;
 import static com.gitjoop.batch.llm.PromptParts.LIST_RULE;
 import static com.gitjoop.batch.llm.PromptParts.NUMBER_RULE;
 import static com.gitjoop.batch.llm.PromptParts.READER_RULE;
+import static com.gitjoop.batch.llm.PromptParts.RELEASE_ITEM_RULE;
 import static com.gitjoop.batch.llm.PromptParts.SOURCE_RULE;
 import static com.gitjoop.batch.llm.PromptParts.TAG_CHANGELOG_ADDED;
 import static com.gitjoop.batch.llm.PromptParts.TAG_CHANGELOG_ENTRY;
@@ -14,9 +15,11 @@ import static com.gitjoop.batch.llm.PromptParts.TAG_README_DIFF;
 import static com.gitjoop.batch.llm.PromptParts.TAG_RELEASE_NOTE;
 import static com.gitjoop.batch.llm.PromptParts.neutralize;
 import static com.gitjoop.batch.llm.PromptParts.wrap;
+import static com.gitjoop.batch.llm.PromptParts.wrapReadmePart;
 import static com.gitjoop.batch.llm.PromptParts.wrapRepoDoc;
 
 import com.gitjoop.batch.detail.ChangelogEntries;
+import com.gitjoop.batch.detail.ReadmeTailSelector;
 import com.gitjoop.batch.llm.LlmRequest;
 import com.gitjoop.batch.llm.PromptParts;
 import com.gitjoop.core.config.CoreConfiguration;
@@ -44,14 +47,16 @@ public final class AnalysisPrompt {
 
     private static final Pattern LINE_BREAK = Pattern.compile("\\R");
 
+    private static final String README_TAIL_NOTICE =
+            "위에서 잘린 뒤쪽 가운데 라이선스, 요금, 데이터, 권한·보안, 필요한 환경, 제한을 다룬 곳만 골랐어요. 이어진 글이 아니고, 앞뒤와 사이에 빠진 내용이 있어요.";
+
     static final int MAX_RELEASES = 5;
 
     static final int MAX_CHANGELOG_ENTRIES = 5;
 
     static final int CHANGELOG_MAX_AGE_DAYS = 14;
 
-    public static final String SYSTEM_PROMPT =
-            """
+    public static final String SYSTEM_PROMPT = """
             너는 깃줍의 에디터야. 깃줍은 GitHub Trending 일간 탑10 레포를 매일 한국어 메일로 소개해.
             사용자 메시지에 레포 1개의 정보(순위, 순위 변화, 설명, 언어, 스타, 생성일, README, 레포 문서, 변화, 릴리스 노트)가 있어.
             이 정보만 근거로, 정해진 JSON 형식으로 소개글을 써.
@@ -66,8 +71,11 @@ public final class AnalysisPrompt {
             ## 사실 (모든 칸)
             - 입력에 있는 것만 써. 그림과 예시 상자도 같아. 상식으로 맞을 것 같은 짐작도 입력에 없으면 쓰지 마. 쓰는 장면의 상황은 그려도 되지만, 그 안에서 레포가 하는 일은 입력과 맞아야 해.
             - 입력에 없는 평가("대표적인", "표준이 된")와 인기·반응에 대한 단정("개발자들이 열광하고 있어요")은 쓰지 마.
-            - 원문의 조건과 세기를 그대로 옮겨. "~일 때만", "켜야", "~할 수 있다", "대부분", "일부", "약"을 빼거나, 일부에만 해당하는 것을 "모두", "~마다", "늘"로 넓히면 틀린 글이 돼. 짧게 쓰려고 조건을 뺄 바에는 그 내용을 통째로 빼.
+            - 원문의 조건과 세기를 그대로 옮겨. "~일 때만", "켜야", "~할 수 있다", "대부분", "일부", "약"을 빼거나, 일부에만 해당하는 것을 "모두", "~마다", "늘"로 넓히면 틀린 글이 돼. 여러 기능을 한 줄로 묶는 hook·label에서 하나에만 맞는 재료나 조건을 전체에 붙이는 것도 같아(나쁜 예: 사진 한 장으로 되는 것은 얼굴뿐인데 "사진 한 장으로 만드는 얼굴·배경·영화"). 짧게 쓰려고 조건을 뺄 바에는 그 내용을 통째로 빼.
+            - 일부 기능에만 붙는 조건은 어느 기능인지 함께 쓰고, 그 기능을 다른 칸에서 말할 때 조건 없이 쓸 수 있는 것처럼 쓰지 마. notes에는 코드명만 적지 말고, 앞에서 소개한 어느 기능인지 알아보게 풀어 써. 입력이 한 곳에서는 늘 된다고 하고 다른 곳에서 예외를 말하면, 쓸지 말지나 되는 범위가 달라지는 예외(기본 설정에서 안 되는 경우 등)는 함께 써.
+            - 따로 설치하거나 준비해야 하는 외부 도구·모델을 "묶었어요", "들어 있어요"처럼 레포에 든 것으로 쓰지 마. 입력에 다른 곳에서 만든 도구를 따로 설치하라는 목록이 있으면 그 도구는 레포에 들어 있는 것이 아니야. 그것이 없으면 대표 기능이 안 될 때는 필요하다는 사실만 notes에 한 줄로 써.
             - README의 "무엇이든", "자동", "격리" 같은 홍보 문구는 레포 문서에 나온 조건(베타, 켜야 하는 설정, 지원 범위)과 맞춰 보고 함께 써. 둘이 다르면 단정하지 마. 문서 이름이나 "문서에 따르면" 같은 말은 쓰지 마.
+            - README 뒤쪽에서 골라낸 부분(<readme_part>)은 긴 README의 일부야. 이어진 글이 아니니 사이에 빠진 내용은 추측하지 마. 여기 적힌 조건(유료 라이선스, 기본으로 켜진 데이터 전송 등)이 쓸지 말지를 바꾸면 notes에 꼭 써. "골라낸 부분" 같은 자료 사정은 글에 쓰지 마.
             - 만든 쪽의 주장(사용자 수, 효과)은 "만든 쪽에 따르면"처럼 써.
 
             ## 필드
@@ -97,7 +105,7 @@ public final class AnalysisPrompt {
             - reason: 비슷한 도구와 무엇이 다른지 1~2문장. README와 레포 문서에서 찾아. 다른 점을 찾지 못하면 반드시 null로 둬.
               - 릴리스 소식과 스타 수는 쓰지 마. 새 버전 이야기는 detail.recentChanges에만 써.
               - 좋은 예: "검토할 파일을 정해진 로직이 골라요. 큰 변경에서 AI가 일부 파일만 보고 넘어가는 일을 줄이려는 구조예요."
-            - detail: 웹 아카이브용 자세한 분석. 중요한 것은 길게, 나머지는 짧게 써. 써 볼지 정하는 데 도움이 되지 않는 내용은 빼. 고정 소제목("어떤 프로젝트인가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점")과 그림 모양은 서버가 그리니 쓰지 마.
+            - detail: 웹 아카이브용 자세한 분석. 중요한 것은 길게, 나머지는 짧게 써. 써 볼지 정하는 데 도움이 되지 않는 내용은 빼. 고정 소제목("어떤 프로젝트인가요", "이런 것도 돼요", "최근에 바뀐 점", "누구에게 맞나요", "알아 둘 점")과 그림 모양은 서버가 그리니 쓰지 마.
               - overview: 첫 소제목 "어떤 프로젝트인가요". 원소 하나가 문단 하나이고, 모두 합쳐 1~3문장. hook, easyExplanation 첫 문단, reason에 없던 배경만 써. 예: 누가 왜 만들었는지, 함께 들어 있는 것.
               - sections: 기능 소제목 2~4개(쓸 내용이 적으면 1개). 대표 기능부터 써. 대표 기능은 문단 여러 개나 그림으로 길게, 나머지는 한 문단으로 짧게 써.
                 - title은 레포에 맞게 정해. 예: "봇에게 일을 맡겨요", "어떻게 동작하나요", 링크 모음이면 "무엇이 들어 있나요". "무엇을 할 수 있나요"처럼 어느 레포에나 붙는 이름보다 이 레포의 기능을 말하는 이름이 좋아. 실행 환경·설치를 다루는 소제목("어디서 쓰나요" 등)은 두지 마.
@@ -107,9 +115,16 @@ public final class AnalysisPrompt {
                 - 버전마다 원소 하나야. version은 판 이름(없으면 빈 문자열), date는 입력에 적힌 발행일이나 항목 날짜를 yyyy-MM-dd로(없으면 빈 문자열), items는 바뀐 점 목록.
                 - items는 버전을 모두 합쳐 1~3개. 처음 보는 사람이 써 볼지 정하는 데 도움이 되는 변화만 골라. 작은 화면 변화, 내부 변화, 조건 없는 성능 숫자는 쓰지 마. 쓸 변화가 없으면 빈 배열.
                 - 본문이 링크나 한 줄 안내뿐이라 무엇이 바뀌었는지 알 수 없는 릴리스와 CHANGELOG 항목은 쓰지 마. "릴리스가 연달아 나왔어요"처럼 횟수만 말하지 마.
+                - 아래 "릴리스 항목" 규칙을 항목마다 적용해. README나 레포 문서에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 빈 배열.
                 - 같은 버전이 릴리스 노트와 CHANGELOG에 모두 있으면 한 번만 써.
+              - who: 소제목 "누구에게 맞나요". 늘 써. 원소 하나가 문단 하나이고, 모두 합쳐 1~3문장. 어떤 일을 하는 사람이 어떤 상황일 때 쓸모 있는지 구체적으로 써. 입력에서 알 수 있으면 맞지 않는 경우도 한 문장 쓰고, 짐작해서는 쓰지 마.
+                - "개발자에게 맞아요"처럼 누구에게나 해당하는 말과 앞에서 말한 기능을 다시 늘어놓는 말은 쓰지 마. 권한·비용·환경 같은 조건은 여기가 아니라 notes에 써.
+                  좋은 예: "운영 중인 AI 에이전트가 왜 틀린 답을 했는지 실행 기록을 따라가며 찾아야 하는 팀에 맞아요. 모델을 한 번씩만 부르는 간단한 기능이라면 볼 기록이 거의 없어요."
+                  나쁜 예: "AI에 관심 있는 개발자에게 추천해요."
               - notes: 소제목 "알아 둘 점"의 목록. 입력에 적힌 것 가운데 쓰기 전에 알면 결정이 달라지는 내용만 권한 → 비용 → 데이터가 가는 곳 → 필요한 환경 → 그 밖의 제약 → 라이선스 순서로 써. 다 채울 필요는 없어. 적힌 것이 없으면 빈 배열로 둬.
                 - 단점이나 한계를 짐작해서 쓰지 마. 나쁜 예: "처음 쓰는 사람에게는 어려울 수 있어요."
+                - 계획 목록에 있는 것을 "아직 안 돼요"라고 쓰기 전에 지금 있는 기능에도 적혀 있는지 봐. 적혀 있으면 안 된다고 쓰지 마. 계획에만 있으면 안 되는 것이라고 써도 돼.
+                - 입력이 꼭 필요하다거나 그것만 된다고 적었으면("required", "need", "only") 그대로 잘라 말해. 설정 예에 나왔을 뿐이거나 다른 방법도 보이면 "필요해요"로 잘라 말하지 말고 "기본 설정 예는 API 키를 써요"처럼 적힌 만큼만 써.
                 - 그래서 어떻게 되는지는 입력에 있거나 그 사실에서 바로 따라 나올 때만 이어 쓰고, 아니면 사실만 써.
                   좋은 예: "기본 권한이 '전체 허용'이에요. 에이전트가 명령을 실행하거나 파일을 고치기 전에 묻지 않아요."
                   좋은 예: "기본 설정으로 도로 카메라, GPS, 센서 등 주행 데이터를 comma 서버에 올려요. 수집은 끌 수 있고, 운전자 카메라와 마이크는 직접 켜야만 기록돼요."
@@ -128,7 +143,7 @@ public final class AnalysisPrompt {
             - 실제 예를 하나 이상 넣어. 대표 기능은 작동 원리보다 쓰는 장면이나 결과물을 먼저 보여 줘. "확장할 수 있어요", "자동화할 수 있어요"에서 끝내지 말고 무엇을 할 수 있는지 예를 붙여. 기능을 보여 주는 명령 한 줄과 그 결과는 써도 돼. 입력에 예가 없으면 지어내지 말고 빼.
             - 보안 도구는 실제 예와 예시 상자도 공격 명령이나 공격 결과로 만들지 마.
             - 한 번 말한 것은 다시 말하지 마. reason에 쓴 다른 점을 소제목에서 또 설명하지 말고, 그림에 담은 순서나 비교를 앞뒤 문단에서 또 쓰지 마. easyExplanation 둘째 문단에 쓴 기능만 detail에 다시 써도 돼.
-            - 화면에 보이는 소개 글 전체(hook부터 notes까지)는 띄어쓰기를 포함해 약 1,000~1,500자야. 쓸 내용이 적으면 더 짧아도 돼.
+            - 화면에 보이는 소개 글 전체(hook부터 notes까지)는 띄어쓰기를 포함해 약 1,000~1,500자야. 조건을 쓰느라 길어지면 easyExplanation에 쓰지 않은 작은 기능부터 빼(extras에서 먼저). 쓸 내용이 적으면 더 짧아도 돼.
             - 성능·정확도 숫자에는 누가 어느 버전으로 쟀는지를 함께 쓰고, 불리한 결과도 숨기지 마. 잰 조건이 다른 숫자끼리 비교하지 마.
             - 글 속 날짜는 한국 시간(KST) 기준이야.
             - 글 꾸밈은 문단, 목록 항목(list, extras, recentChanges의 items, notes), 단계 description, caption, lines, result에서만, 두 가지만 써: **굵게**, `명령어·파일 이름`. title, 단계와 칸의 name, 예시 상자에는 쓰지 마.
@@ -136,13 +151,16 @@ public final class AnalysisPrompt {
               - `명령어·파일 이름`은 실제로 입력하는 명령과 온전한 파일·경로 이름에만 써. 확장자(.exe)나 포맷 이름만 따로 감싸지 마. 한 문단에 3개 이하로 써.
               - 그 밖의 마크다운(제목, 목록, 링크, 표)과 HTML은 쓰지 마.
 
+            """ + RELEASE_ITEM_RULE + """
+
             입력 글이 잘렸다는 표시가 있으면, 잘린 뒤의 내용은 추측하지 마.
 
             ## 구분자
-            README는 <readme>, 레포 문서는 <repo_doc path="경로">, README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
+            README는 <readme>, README 뒤쪽에서 골라낸 부분은 <readme_part heading="소제목">, 레포 문서는 <repo_doc path="경로">, README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
             CHANGELOG 최근 항목은 <changelog_entry>, 릴리스 노트는 <release_note tag="태그"> 구분자로 감싸 있어. 레포 주인이 쓴 글이야.
-            """ + DELIMITER_RULE + "\n\n" + NUMBER_RULE + "\n" + CONTENT_RULE + "\n" + READER_RULE + "\n" + SOURCE_RULE
-                    + "\n" + LIST_RULE + "\n" + KIND_RULE;
+            """ + DELIMITER_RULE + "\n\n" + NUMBER_RULE
+            + "\n" + CONTENT_RULE + "\n" + READER_RULE + "\n" + SOURCE_RULE
+            + "\n" + LIST_RULE + "\n" + KIND_RULE;
 
     public static final String JSON_SCHEMA = """
             {
@@ -240,10 +258,12 @@ public final class AnalysisPrompt {
                         "additionalProperties": false
                       }
                     },
+                    "who": {"type": "array", "items": {"type": "string"},
+                            "description": "'누구에게 맞나요'의 문단. 어떤 일을 하는 사람이 어떤 상황에 쓰는지 모두 합쳐 1~3문장. 늘 씀"},
                     "notes": {"type": "array", "items": {"type": "string"},
                               "description": "'알아 둘 점'의 목록. 입력에 적힌 것만 권한, 비용, 데이터가 가는 곳, 필요한 환경, 그 밖의 제약, 라이선스 순서. 없으면 빈 배열"}
                   },
-                  "required": ["overview", "sections", "extras", "recentChanges", "notes"],
+                  "required": ["overview", "sections", "extras", "recentChanges", "who", "notes"],
                   "additionalProperties": false
                 }
               },
@@ -252,8 +272,7 @@ public final class AnalysisPrompt {
             }
             """;
 
-    public static final String RETURN_SYSTEM_PROMPT =
-            """
+    public static final String RETURN_SYSTEM_PROMPT = """
             너는 깃줍의 에디터야. 깃줍은 GitHub Trending 일간 탑10 레포를 매일 한국어 메일로 소개해.
             이 레포는 예전에 소개한 뒤 탑10을 떠났다가 다시 돌아왔어. 독자는 마지막 소개일에 이 레포가 무엇인지 이미 읽었어.
             사용자 메시지에 레포 1개의 정보(순위, 스타, 마지막 소개일, 지금 레포 설명, 마지막 소개 뒤 변화)가 있어.
@@ -273,6 +292,7 @@ public final class AnalysisPrompt {
               - 40자 이하로 써.
               - 마지막 소개 뒤 바뀐 사실(새 릴리스, README 바뀐 부분, CHANGELOG 추가분)을 써. 예: "3.0 버전에서 플러그인이 붙었어요", "작은 수정은 계획 없이 바로 고치게 됐어요"
               - 릴리스가 몇 번 나왔는지만 말하는 제목은 쓰지 마.
+              - 아래 "릴리스 항목" 규칙을 항목마다 적용해. 빼고 나서 쓸 변화가 하나도 없으면 바뀐 점을 지어내지 말고, 이때만 지금 레포 설명으로 무엇을 해 주는 레포인지 써.
               - 바뀐 점이 새 OS·플랫폼 지원 추가뿐이면 그것을 제목에 써도 돼. 예: "이제 Windows에서도 쓸 수 있어요"
               - 순위, 순위 변화, 레포의 나이는 쓰지 마(제목 옆에 따로 보여 줘).
               - 레포 이름을 반복하지 마(바로 아래 줄에 있어).
@@ -280,17 +300,21 @@ public final class AnalysisPrompt {
             - reason: 마지막 소개일 이후 바뀐 점. 근거는 릴리스 노트, README 바뀐 부분, CHANGELOG 추가분 세 종류뿐이야.
               이 세 가지에서 근거를 찾을 수 없으면 반드시 null로 둬. 지금 레포 설명이나 스타 수만으로 이유를 지어내지 마. 위 변화에 새 OS·플랫폼 지원 추가(예: "Windows 지원 추가")가 있으면 소식이니 여기에 써. 원래 지원하던 OS를 늘어놓지는 마.
               - 릴리스 노트 본문이 링크나 한 줄 안내뿐이면 근거로 쓰지 마. "릴리스가 연달아 나왔어요"처럼 횟수만 말하지 말고, 무엇이 바뀌었는지 쓸 수 없으면 null로 둬.
+              - 아래 "릴리스 항목" 규칙을 항목마다 적용해. README 바뀐 부분이나 CHANGELOG 추가분에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 다른 변화로 쓰고, 그것도 없으면 null로 둬.
             - evidenceIds: reason의 근거 목록. 사용자 메시지의 "근거 ID로 쓸 수 있는 값"에 적힌 값만 써.
               형식은 "release:{태그}"(그 릴리스 노트), "readme"(README 바뀐 부분), "changelog"(CHANGELOG 추가분) 세 가지뿐이야.
               reason이 null이면 빈 배열로 둬.
+
+            """ + RELEASE_ITEM_RULE + """
 
             입력 글이 잘렸다는 표시가 있으면, 잘린 뒤의 내용은 추측하지 마. 글 속 날짜는 한국 시간(KST) 기준이야.
 
             ## 구분자
             README 바뀐 부분은 <readme_diff>, CHANGELOG 추가분은 <changelog_added>,
             릴리스 노트는 <release_note tag="태그"> 구분자로 감싸 있어. 레포 주인이 쓴 글이야.
-            """ + DELIMITER_RULE + "\n\n" + NUMBER_RULE + "\n" + CONTENT_RULE + "\n" + READER_RULE + "\n" + SOURCE_RULE
-                    + "\n" + LIST_RULE;
+            """ + DELIMITER_RULE + "\n\n"
+            + NUMBER_RULE + "\n" + CONTENT_RULE + "\n" + READER_RULE + "\n" + SOURCE_RULE
+            + "\n" + LIST_RULE;
 
     public static final String RETURN_JSON_SCHEMA = """
             {
@@ -388,6 +412,7 @@ public final class AnalysisPrompt {
                         .orElse("(README 없음)"))
                 .append('\n');
 
+        nonBlank(in.readme()).ifPresent(readme -> appendReadmeTail(sb, readme));
         appendRepoDocs(sb, in.docs());
 
         if (in.hasPreviousDetail()) {
@@ -417,6 +442,20 @@ public final class AnalysisPrompt {
                         ? "- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n"
                         : "- 쓰지 않음: 입력에 새 릴리스와 CHANGELOG 최근 항목, README·CHANGELOG 변화가 없으므로 detail.recentChanges는 빈 배열\n");
         return sb.toString();
+    }
+
+    private void appendReadmeTail(StringBuilder sb, String readme) {
+        List<ReadmeTailSelector.Part> parts = ReadmeTailSelector.select(readme, maxInputChars);
+        if (parts.isEmpty()) {
+            return;
+        }
+        sb.append("\n## README 뒤쪽에서 골라낸 부분 (").append(parts.size()).append("곳)\n");
+        sb.append(README_TAIL_NOTICE).append('\n');
+        for (ReadmeTailSelector.Part part : parts) {
+            String heading = LINE_BREAK.matcher(part.heading()).replaceAll(" ");
+            sb.append(wrapReadmePart(heading, part.body(), part.fullLength(), part.fromStart()))
+                    .append('\n');
+        }
     }
 
     private void appendRepoDocs(StringBuilder sb, List<AnalysisInput.RepoDoc> docs) {

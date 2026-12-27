@@ -282,6 +282,18 @@ class ReturnAnalyzeStepTest {
     }
 
     @Test
+    void BE_131_긴_README여도_뒤쪽에서_고른_부분은_다시_돌아온_소개의_입력에_없다() {
+        String readme = AnalysisPromptReadmeTailTest.HEAD + "## Telemetry\n\nWe collect usage data.\n";
+        returnedWithHistory("octo/cat", 2, readme, CHANGELOG_C);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+
+        runF();
+
+        LlmRequest request = llm.requestFor("octo/cat");
+        assertThat(request.systemPrompt() + request.userPrompt()).doesNotContain("readme_part", "골라낸 부분");
+    }
+
+    @Test
     void 비교_기준은_마지막_소개일의_상세_수집이고_그사이_계속_있던_날의_수집이_아니다() {
         Introduction returned = returnedWithHistory("octo/cat", 2, README_C, CHANGELOG_C);
         release("octo/cat", "v1.0.0", at(A, 3)); // A 수집 전

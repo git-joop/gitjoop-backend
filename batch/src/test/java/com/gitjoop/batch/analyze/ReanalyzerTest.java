@@ -160,7 +160,7 @@ class ReanalyzerTest {
 
     static LlmResponse response(String hook, LlmResponse.StopReason stop, long in, long out) {
         String text = stop == LlmResponse.StopReason.END_TURN ? """
-                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"detail":{"overview":["새 자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(hook) : REFUSED;
+                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"detail":{"overview":["새 자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook) : REFUSED;
         return new LlmResponse(text, stop, in, out);
     }
 
@@ -334,7 +334,7 @@ class ReanalyzerTest {
                    "recentChanges":[{"version":"v2","date":"2026-07-06","items":["가"]},
                                     {"version":"v1","date":"2026-06-30","items":["나"]},
                                     {"version":"v3","date":"2026-08-08","items":["다"]}],
-                   "notes":[]}}"""));
+                   "who":[],"notes":[]}}"""));
 
         assertThat(reanalyzer.reanalyze(target.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
 
@@ -473,6 +473,38 @@ class ReanalyzerTest {
         assertThat(reanalyzer.request(noDetail.getId())).isEmpty();
         assertThat(reanalyzer.request(-1)).isEmpty();
         assertThatThrownBy(() -> reanalyzer.reanalyze(noDetail.getId())).isInstanceOf(IllegalStateException.class);
+    }
+
+    /** 관리 페이지 A4는 {@link Reanalyzer#request}를 그대로 보여 준다. */
+    @Test
+    void BE_131_긴_README의_뒤쪽은_분석과_A4와_다시_분석의_입력에_똑같이_있다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        String readme = AnalysisPromptReadmeTailTest.HEAD + "## Telemetry\n\nWe collect usage data.\n";
+        jdbc.update("update repo_detail_snapshot set readme = ?", readme);
+
+        step.run(run.getId());
+        LlmRequest sent = llm.requestFor("octo/cat");
+        llm.requests.clear();
+
+        assertThat(sent.userPrompt())
+                .contains(
+                        "## README 뒤쪽에서 골라낸 부분 (1곳)\n",
+                        "\n<readme_part heading=\"Telemetry\">\nWe collect usage data.\n</readme_part>\n");
+        assertThat(reanalyzer.request(intro.getId())).as("A4").contains(sent);
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE);
+        assertThat(llm.requests).as("다시 분석").containsExactly(sent);
+    }
+
+    @Test
+    void BE_131_다시_분석도_who에_남은_글이_없으면_경고_한_줄을_남기고_저장한다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(LlmAnalyzeStepTest.withWho("[]")));
+
+        List<String> warnings = LlmAnalyzeStepTest.lengthWarnings(
+                () -> assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.DONE));
+
+        assertThat(LlmAnalyzeStepTest.titles(reload(intro))).contains("알아 둘 점").doesNotContain("누구에게 맞나요");
+        assertThat(warnings).containsExactly("AI 글 빠짐 (octo/cat): detail.who");
     }
 
     @Test

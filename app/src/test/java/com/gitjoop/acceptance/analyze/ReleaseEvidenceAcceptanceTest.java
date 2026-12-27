@@ -204,7 +204,7 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 {"hook": "%s", "label": "%s", "oneLiner": "%s", "easyExplanation": "쉬운 설명이에요.",
                  "reason": "%s",
                  "detail": {"overview": ["%s"], "sections": [], "extras": [],
-                            "recentChanges": [{"version": "v1", "date": "2026-11-09", "items": ["%s"]}], "notes": []}}
+                            "recentChanges": [{"version": "v1", "date": "2026-11-09", "items": ["%s"]}], "who":[], "notes": []}}
                 """.formatted(hook, label, oneLiner, REASON, OVERVIEW, recentChanges);
     }
 

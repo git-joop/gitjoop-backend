@@ -316,7 +316,7 @@ class AnalysisPromptTest {
                 JSON.readTree(AnalysisPrompt.JSON_SCHEMA).get("properties").get("detail");
 
         assertThat(detail.get("properties").propertyNames())
-                .containsExactly("overview", "sections", "extras", "recentChanges", "notes");
+                .containsExactly("overview", "sections", "extras", "recentChanges", "who", "notes");
         JsonNode properties = detail.get("properties");
         JsonNode section = properties.get("sections").get("items").get("properties");
         assertThat(section.propertyNames()).containsExactly("title", "blocks");

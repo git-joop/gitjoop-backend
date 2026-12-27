@@ -25,7 +25,11 @@ class AnalysisOutputTest {
 
     static String detail(String overview, String sections, String extras, String recent, String notes) {
         return """
-                {"overview":%s,"sections":%s,"extras":%s,"recentChanges":%s,"notes":%s}""".formatted(overview, sections, extras, recent, notes);
+                {"overview":%s,"sections":%s,"extras":%s,"recentChanges":%s,"who":[],"notes":%s}""".formatted(overview, sections, extras, recent, notes);
+    }
+
+    static String withWho(String detail, String who) {
+        return detail.replace("\"who\":[]", "\"who\":" + who);
     }
 
     static final String OVERVIEW = "[\"소개\"]";
@@ -94,6 +98,32 @@ class AnalysisOutputTest {
                 .containsExactlyElementsOf(changed.sections().stream()
                         .filter(s -> !s.title().equals("최근에 바뀐 점"))
                         .toList());
+    }
+
+    // ── 누구에게 맞나요 (BE-131, 02-architecture.md §6.6) ──
+
+    @Test
+    void BE_131_누구에게_맞나요는_최근에_바뀐_점과_알아_둘_점_사이이고_문단으로_저장된다() {
+        DetailDoc doc = doc(withWho(FULL, "[\" 운영하는\\n팀에 맞아요 \",\"\",\"둘째\\n\\n셋째\"]"), CHANGED);
+
+        assertThat(doc.version()).isEqualTo(2);
+        assertThat(titles(doc))
+                .containsExactly("어떤 프로젝트인가요", "봇에게 맡겨요", "둘째", "이런 것도 돼요", "최근에 바뀐 점", "누구에게 맞나요", "알아 둘 점");
+        assertThat(doc.sections().get(5).blocks())
+                .containsExactly(
+                        new DetailDoc.Paragraph("운영하는 팀에 맞아요"),
+                        new DetailDoc.Paragraph("둘째"),
+                        new DetailDoc.Paragraph("셋째"));
+        assertThat(DetailDocJson.read(DetailDocJson.write(doc))).contains(doc);
+    }
+
+    @Test
+    void BE_131_알아_둘_점이_비면_누구에게_맞나요가_맨_끝이고_변화가_없어도_남는다() {
+        String noNotes = withWho(detail(OVERVIEW, "[]", "[]", "[]", "[]"), "[\"팀에 맞아요\"]");
+
+        assertThat(titles(doc(noNotes, CHANGED))).containsExactly("어떤 프로젝트인가요", "누구에게 맞나요");
+        assertThat(titles(doc(withWho(FULL, "[\"팀에 맞아요\"]"), UNCHANGED)))
+                .containsExactly("어떤 프로젝트인가요", "봇에게 맡겨요", "둘째", "이런 것도 돼요", "누구에게 맞나요", "알아 둘 점");
     }
 
     @Test
@@ -405,8 +435,12 @@ class AnalysisOutputTest {
             {"overview":["가"],"sections":[],"extras":[],"recentChanges":[{"date":"","items":[]}],"notes":[]} | detail.recentChanges[0].version
             {"overview":["가"],"sections":[],"extras":[],"recentChanges":[{"version":"","items":[]}],"notes":[]} | detail.recentChanges[0].date
             {"overview":["가"],"sections":[],"extras":[],"recentChanges":[{"version":"","date":""}],"notes":[]} | detail.recentChanges[0].items
-            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"notes":"x"}                 | detail.notes
-            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[]}                             | detail.notes
+            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}                  | detail.who
+            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"who":null,"notes":[]}       | detail.who
+            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"who":"글","notes":[]}       | detail.who
+            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"who":[1],"notes":[]}        | detail.who
+            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":"x"}        | detail.notes
+            {"overview":["가"],"sections":[],"extras":[],"recentChanges":[],"who":[]}                    | detail.notes
             """)
     void detail_형식이_틀리면_처음_걸린_칸_경로로_실패한다(String detail, String path) {
         assertThat(failure(detail)).isEqualTo("detail 형식이 아님 (" + path + ")");

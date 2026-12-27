@@ -2,6 +2,7 @@ package com.gitjoop.batch.describe;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.batch.detail.ReadmeTailSelector;
 import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.describe.DescriptionHow;
 import com.gitjoop.core.describe.RepoDescriptionContent;
@@ -36,6 +37,21 @@ class DescribePromptClipTest {
         assertThat(user)
                 .contains("<readme>\n" + "가".repeat(9) + "\n</readme>\n(글이 길어 앞 10자만 넣었어요. 전체 11자)", CLIPPED_DIFF);
         assertThat(StandardCharsets.UTF_8.newEncoder().canEncode(user)).isTrue();
+    }
+
+    /** BE-131: 긴 README의 뒤쪽에서 고른 부분은 전체 소개에만 넣는다 (01-backend-setup.md §5.1 "README 뒤쪽 절"). */
+    @Test
+    void BE_131_레포_설명_요청에는_긴_README의_뒤쪽에서_고른_부분이_없다() {
+        String readme = "가".repeat(998) + "\n\n## License\n\nMIT\n";
+
+        String user = new DescribePrompt(1_000)
+                .describe(new DescribeInput("octo/cat", null, List.of(), null, null, null, readme, null, null))
+                .userPrompt();
+
+        assertThat(ReadmeTailSelector.select(readme, 1_000)).as("전체 소개라면 고를 부분").hasSize(1);
+        assertThat(user)
+                .contains("\n</readme>\n(글이 길어 앞 1000자만 넣었어요. 전체 " + readme.length() + "자)")
+                .doesNotContain("readme_part", "골라낸 부분", "MIT");
     }
 
     @Test
