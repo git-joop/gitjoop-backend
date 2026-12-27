@@ -14,7 +14,7 @@
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
-    <property name="EMAIL_REGEX" value="[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+"/>
+    <property name="EMAIL_REGEX" value="[A-Za-z0-9.!#$%&amp;\x27*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+"/>
     <property name="MASKED_CONSOLE_LOG_PATTERN" value="%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}){} %clr(${PID:-}){magenta} %clr(--- %esb(){APPLICATION_NAME}%esb{APPLICATION_GROUP}[%15.15t] ${LOG_CORRELATION_PATTERN:-}){faint}%clr(%-40.40logger{39}){cyan} %clr(:){faint} %replace(%m){'${EMAIL_REGEX}', '&lt;email&gt;'}%n%replace(${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}){'${EMAIL_REGEX}', '&lt;email&gt;'}"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
