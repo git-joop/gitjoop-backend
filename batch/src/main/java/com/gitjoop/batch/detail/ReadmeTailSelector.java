@@ -32,62 +32,81 @@ public final class ReadmeTailSelector {
 
     private enum Topic {
         LICENSE(
-                "licen[sc]e|licensing|licensed|enterprise(?: edition)?|commercial(?: use)?",
+                "licenses?|licensing|licensed|enterprise(?: edition)?|commercial(?: use)?",
                 "许可|协议|授权|授權|許可|ライセンス|라이선스|라이센스",
-                "(?:commercial|enterprise|paid|proprietary|separate) license(?: key)?|license key|non-commercial"
-                        + "|commercially licensed|commercial use|not (?:covered|licensed) under"),
+                "(?:commercial|enterprise|paid|proprietary|separate) licenses?(?: keys?)?|license keys?|non-commercial"
+                        + "|noncommercial|commercially licensed|commercial use|not (?:covered|licensed) under"),
         COST(
                 "pricing|prices?|billing|costs?|paid|subscriptions?|quotas?|usage limits?|rate limits?|spend(?:ing)?"
                         + "|free tier|plans",
                 "价格|價格|定价|收费|费用|費用|料金|요금|비용|가격",
                 "(?:enterprise|paid|pro|team) (?:plan|tier)s?|paid (?:version|feature|account|subscription)s?"
-                        + "|subscription(?: quota)?|free tier|per month|costs? money|usage-based|billed|credit card"),
+                        + "|subscription(?: quota)?|free tiers?|per month|costs? money|usage-based|billed|credit cards?"),
         DATA(
                 "privacy|telemetry|gdpr|(?:your|user|usage|personal) data"
                         + "|data (?:collection|usage|handling|retention|sharing|privacy|processing)|usage statistics",
                 "隐私|隱私|遥测|数据收集|プライバシー|テレメトリ|개인정보|텔레메트리|데이터 수집",
-                "telemetry|usage data|usage statistics|opt out|personal data|email address(?:es)?|data collection"
+                "telemetry|usage data|usage statistics|opt outs?|personal data|email address(?:es)?|data collection"
                         + "|leaves? your (?:machine|device|computer|network)|never leaves?|third-party servers?"),
         SECURITY(
-                "security|permissions?|sandbox(?:ing)?|safety|trust (?:model|boundary)|threat model|api keys?"
-                        + "|authentication",
+                "security|permissions?|sandbox(?:ing)?|safety|trust (?:models?|boundary|boundaries)|threat models?"
+                        + "|api keys?|authentication",
                 "安全|权限|權限|セキュリティ|権限|보안|권한",
-                "root access|full access|sandbox disabled|without (?:a )?sandbox|arbitrary (?:code|command)s?"
-                        + "|runs? as root|(?:needs?|requires?) (?:an )?api key|your own api key|api key (?:is )?required"),
+                "root access|full access|sandbox disabled|without sandbox|arbitrary (?:code|command)s?"
+                        + "|runs? as root|(?:needs?|requires?) api keys?|your own api keys?"
+                        + "|api keys? (?:(?:is|are) )?required"),
         ENV(
-                "requirements?|prerequisites?|hardware|supported (?:platforms|systems|devices|os)",
+                "requirements?|prerequisites?|pre-requisites?|hardware"
+                        + "|supported (?:platforms|systems|operating systems|devices|os)",
                 "环境要求|系统要求|前置|依赖|必要|動作環境|요구 사항|필요한 환경|사전 준비",
                 "(?:linux|macos|windows)-only|only (?:works|runs|available) on"
-                        + "|requires? (?:an )?(?:nvidia|gpu|cuda|docker|python|node|macos|windows|linux|android|ios)"),
+                        + "|(?:needs?|requires?) (?:nvidia|gpu|cuda|docker|python|node|macos|windows|linux|android|ios)"),
         LIMIT(
                 "limitations?|limits|caveats?|known issues?|disclaimers?|legal|ethical|responsible use|warnings?"
                         + "|not supported|important notes?",
                 "限制|免责|免責|局限|已知问题|制限|注意事項|제한|한계|주의",
                 "not (?:yet )?supported|not production-ready|not recommended for production|no supported way"
-                        + "|does not support|known limitations?|(?:is|are|remains|still) experimental"
-                        + "|experimental (?:feature|support)s?");
+                        + "|does(?: not|n['’]t) support|known limitations?"
+                        + "|(?:is|are|it['’]s|they['’]re)(?: currently)? experimental"
+                        + "|(?:remains|still) experimental|experimental (?:feature|support)s?");
 
-        private static final String MENTION_GAP = "(?:[*_`]*+\\s[\\s*_`]*+|[*_`]*+[-\\u2010\\u2011][*_`]*+)";
+        private static final String HEADING_GAP = "[ \\-\\u2010\\u2011]";
+        private static final String WORD_GAP = "(?:[*_`]*+\\s[\\s*_`]*+|[*_`]*+[-\\u2010\\u2011][*_`]*+)";
+        private static final String MENTION_GAP = WORD_GAP + "(?:(?:an?|the)" + WORD_GAP + ")?+";
+        private static final String LEADING_NOT = "(?<![^|])not(?= )";
+        private static final String NOT = "(?:not|(?:is|are)n['’]t)";
 
         private final Pattern heading;
         private final Pattern mention;
 
         Topic(String headingWords, String otherHeadingWords, String mentions) {
-            this.heading = Pattern.compile(words(headingWords) + "|" + otherHeadingWords, Pattern.CASE_INSENSITIVE);
+            this.heading = Pattern.compile(
+                    words(headingWords, HEADING_GAP) + "|" + otherHeadingWords, Pattern.CASE_INSENSITIVE);
             this.mention = Pattern.compile(
-                    words(mentions.replaceAll("[ -]", Matcher.quoteReplacement(MENTION_GAP))),
-                    Pattern.CASE_INSENSITIVE);
+                    words(mentions.replaceAll(LEADING_NOT, NOT), MENTION_GAP), Pattern.CASE_INSENSITIVE);
         }
     }
 
     private static final Pattern SKIPPED_HEADING = Pattern.compile(
-            words("contribut[a-z]*+|contributors?|developing|development|developers?|sponsors?|supported by|backers"
-                            + "|supporters|acknowledge?ments?|credits?|star history|changelog|release notes"
-                            + "|what['’]s new|new in|roadmap|citations?|cite")
+            words(
+                            "contribut\\p{Alpha}*+|contributors?|developing|development|developers?|sponsors?|supported by|backers"
+                                    + "|supporters|acknowledge?ments?|credits?|star history|changelog|release notes"
+                                    + "|what['’]s new|new in|roadmap|citations?|cite",
+                            Topic.HEADING_GAP)
                     + "|贡献|贊助|赞助|致谢|更新日志|스폰서|기여|貢献|謝辞|スポンサー",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern SECURITY_FEATURE_HEADING = Pattern.compile(
-            words("tools?|testing|skills?|web|cloud|applications?|passwords?|api security|ai security"),
+            words(
+                    "tools?|testing|skills?|web|cloud|applications?|passwords?|api security|ai security",
+                    Topic.HEADING_GAP),
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern TAG = Pattern.compile("</?[a-zA-Z][a-zA-Z0-9-]*+(?:\\s[^<>]*+|/)?+>");
+    private static final Pattern BRACKET =
+            Pattern.compile("\\[|](?:\\((?:[^()]++|\\([^()]*+\\))*+\\)|\\[[^\\[\\]]*+])?+");
+    private static final Pattern NOT_WORDS = Pattern.compile(
+            "&nbsp;|<https?://[^\\s<>]*+>"
+                    + "|https?://(?:[^\\s<>()\\[\\]\"`|\\u3000-\\u303f\\uff00-\\uffef]++|\\([^\\s<>()\\[\\]\"`|]*+\\))*+",
             Pattern.CASE_INSENSITIVE);
 
     private record Scope(@Nullable Topic topic, boolean skipped) {}
@@ -121,6 +140,7 @@ public final class ReadmeTailSelector {
         List<Candidate> inherited = new ArrayList<>();
         List<Candidate> mentions = new ArrayList<>();
         String visible = visible(outline.hidden());
+        String searchable = searchable(visible);
         for (Place place : places(outline.sections())) {
             Topic topic = place.scope().topic();
             if (place.own() != null) {
@@ -128,7 +148,9 @@ public final class ReadmeTailSelector {
             } else if (topic != null) {
                 addSection(inherited, topic, place);
             } else if (!place.scope().skipped()) {
-                place.bodies().forEach(body -> addMentions(mentions, place.title(), body, visible));
+                place.bodies()
+                        .forEach(body -> paragraphs(visible, body.start(), body.end())
+                                .forEach(paragraph -> addMention(mentions, place.title(), paragraph, searchable)));
             }
         }
         pick(own, MAX_SECTION_CHARS, room);
@@ -211,33 +233,38 @@ public final class ReadmeTailSelector {
         }
     }
 
-    private void addMentions(List<Candidate> candidates, String title, DocumentOutline.Span body, String visible) {
-        int paragraph = -1;
-        int paragraphEnd = -1;
-        int line = body.start();
-        while (line < body.end()) {
-            int next = nextLine(line, body.end());
+    private List<DocumentOutline.Span> paragraphs(String visible, int from, int to) {
+        List<DocumentOutline.Span> paragraphs = new ArrayList<>();
+        int start = -1;
+        int end = -1;
+        int line = from;
+        while (line < to) {
+            int next = nextLine(line, to);
             if (!visible.substring(line, next).isBlank()) {
-                paragraph = paragraph < 0 ? line : paragraph;
-                paragraphEnd = next;
-            } else if (paragraph >= 0) {
-                addMention(candidates, title, paragraph, paragraphEnd, visible);
-                paragraph = -1;
+                start = start < 0 ? line : start;
+                end = next;
+            } else if (start >= 0) {
+                paragraphs.add(new DocumentOutline.Span(start, end));
+                start = -1;
             }
             line = next;
         }
-        if (paragraph >= 0) {
-            addMention(candidates, title, paragraph, paragraphEnd, visible);
+        if (start >= 0) {
+            paragraphs.add(new DocumentOutline.Span(start, end));
         }
+        return paragraphs;
     }
 
-    private void addMention(List<Candidate> candidates, String title, int start, int end, String visible) {
+    private void addMention(
+            List<Candidate> candidates, String title, DocumentOutline.Span paragraph, String searchable) {
+        int start = paragraph.start();
+        int end = paragraph.end();
         if (readme.substring(start, end).strip().length() > MAX_MENTION_CHARS) {
-            addMentioningLines(candidates, title, start, end, visible);
+            addMentioningLines(candidates, title, start, end, searchable);
             return;
         }
         for (Topic topic : Topic.values()) {
-            Matcher mention = topic.mention.matcher(visible).region(start, end);
+            Matcher mention = topic.mention.matcher(searchable).region(start, end);
             if (mention.find()) {
                 candidates.add(mention(topic, title, start, end, mention.start()));
                 return;
@@ -245,11 +272,11 @@ public final class ReadmeTailSelector {
         }
     }
 
-    private void addMentioningLines(List<Candidate> candidates, String title, int start, int end, String visible) {
+    private void addMentioningLines(List<Candidate> candidates, String title, int start, int end, String searchable) {
         Map<Topic, Deque<DocumentOutline.Span>> mentions = new EnumMap<>(Topic.class);
         for (Topic topic : Topic.values()) {
             Deque<DocumentOutline.Span> found = new ArrayDeque<>();
-            Matcher mention = topic.mention.matcher(visible).region(start, end);
+            Matcher mention = topic.mention.matcher(searchable).region(start, end);
             while (mention.find()) {
                 found.add(new DocumentOutline.Span(mention.start(), mention.end()));
             }
@@ -292,13 +319,50 @@ public final class ReadmeTailSelector {
     private String visible(List<DocumentOutline.Span> hidden) {
         StringBuilder visible = new StringBuilder(readme);
         for (DocumentOutline.Span span : hidden) {
-            for (int i = span.start(); i < span.end(); i++) {
-                if (visible.charAt(i) != '\n') {
-                    visible.setCharAt(i, ' ');
+            blank(visible, span.start(), span.end());
+        }
+        return visible.toString();
+    }
+
+    private String searchable(String visible) {
+        StringBuilder searchable = new StringBuilder(visible);
+        for (DocumentOutline.Span paragraph : paragraphs(visible, 0, visible.length())) {
+            blankAll(searchable, TAG, paragraph);
+            blankLinks(searchable, paragraph);
+            blankAll(searchable, NOT_WORDS, paragraph);
+        }
+        return searchable.toString();
+    }
+
+    private static void blankLinks(StringBuilder text, DocumentOutline.Span paragraph) {
+        Deque<Integer> opened = new ArrayDeque<>();
+        Matcher bracket = BRACKET.matcher(text).region(paragraph.start(), paragraph.end());
+        while (bracket.find()) {
+            if (text.charAt(bracket.start()) == '[') {
+                opened.push(bracket.start());
+            } else if (!opened.isEmpty()) {
+                int open = opened.pop();
+                if (bracket.end() - bracket.start() > 1) {
+                    blank(text, open, open + 1);
+                    blank(text, bracket.start(), bracket.end());
                 }
             }
         }
-        return visible.toString();
+    }
+
+    private static void blankAll(StringBuilder text, Pattern pattern, DocumentOutline.Span paragraph) {
+        Matcher matcher = pattern.matcher(text).region(paragraph.start(), paragraph.end());
+        while (matcher.find()) {
+            blank(text, matcher.start(), matcher.end());
+        }
+    }
+
+    private static void blank(StringBuilder text, int start, int end) {
+        for (int i = start; i < end; i++) {
+            if (text.charAt(i) != '\n') {
+                text.setCharAt(i, ' ');
+            }
+        }
     }
 
     private void pick(List<Candidate> candidates, int maxChars, int maxAllChars) {
@@ -371,7 +435,8 @@ public final class ReadmeTailSelector {
         return end > 0 && Character.isSurrogatePair(text.charAt(end - 1), text.charAt(end)) ? end - 1 : end;
     }
 
-    private static String words(String alternatives) {
-        return "(?<![a-z0-9])(?:" + alternatives.replace(" ", "[ \\-\\u2010\\u2011]") + ")(?![a-z0-9])";
+    private static String words(String alternatives, String gap) {
+        String anySpelling = alternatives.replace("licens", "licen[sc]");
+        return "(?<![a-z0-9])(?:" + anySpelling.replaceAll("[ -]", Matcher.quoteReplacement(gap)) + ")(?![a-z0-9])";
     }
 }
