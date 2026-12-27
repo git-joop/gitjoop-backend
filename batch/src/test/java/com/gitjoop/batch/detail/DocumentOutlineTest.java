@@ -198,6 +198,23 @@ class DocumentOutlineTest {
         assertThat(outline(heading + "\n" + "=".repeat(60) + "\n글\n")).containsExactly("1 " + title);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "&#xD800;A,\uFFFDA",
+        "A&#xDFFF;,A\uFFFD",
+        "A&#55357;B,A\uFFFDB",
+        "&#xD83D;&#xDE00;,\uFFFD\uFFFD",
+        "A&#0;B,A\uFFFDB",
+        "A&#x0;B,A\uFFFDB",
+        "A&#x110000;B,A\uFFFDB",
+        "&#x1F600; A,😀 A",
+        "&#128512; 😀 &amp; 👨‍👩‍👧‍👦,😀 😀 & 👨‍👩‍👧‍👦",
+        "&#xD7FF;&#xE000;,\uD7FF\uE000"
+    })
+    void 글자가_될_수_없는_문자_참조는_대체_문자가_된다(String heading, String title) {
+        assertThat(outline("## " + heading + "\n글\n")).containsExactly("2 " + title);
+    }
+
     @Test
     void 본문의_문자_참조는_그대로_둔다() {
         assertThat(bodies("## A &amp; B\nC &amp; D&nbsp;E\n")).containsExactly("C &amp; D&nbsp;E\n");

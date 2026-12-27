@@ -62,6 +62,7 @@ record DocumentOutline(List<Section> sections, List<Span> hidden) {
         private static final int NONE = Integer.MAX_VALUE;
         private static final String COMMENT_START = "<!--";
         private static final String COMMENT_END = "-->";
+        private static final String REPLACEMENT_CHARACTER = "\ufffd";
         private static final char NO_BREAK_SPACE = '\u00a0';
         private static final String UNDERLINES = "=-~^\"#*+";
 
@@ -407,9 +408,16 @@ record DocumentOutline(List<Section> sections, List<Span> hidden) {
             plain = DECORATION.matcher(plain).replaceAll("");
             plain = CHARACTER_REFERENCE
                     .matcher(plain)
-                    .replaceAll(found -> Matcher.quoteReplacement(Parser.unescapeEntities(found.group(), true)))
+                    .replaceAll(found -> Matcher.quoteReplacement(character(found.group())))
                     .replace(NO_BREAK_SPACE, ' ');
             return SPACES.matcher(plain).replaceAll(" ").strip();
+        }
+
+        private static String character(String reference) {
+            String character = Parser.unescapeEntities(reference, true);
+            int first = character.codePointAt(0);
+            boolean invalid = first == 0 || Character.getType(first) == Character.SURROGATE;
+            return invalid ? REPLACEMENT_CHARACTER : character;
         }
     }
 }
