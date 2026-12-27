@@ -10,10 +10,13 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -27,6 +30,9 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 class EmailMaskingLogConfigTest {
 
     static final String EMAIL = "someone@example.com";
+
+    /** 구독 폼이 {@code @} 앞에 받는 특수 문자 19개 (점은 빼고). */
+    static final String SPECIAL_CHARACTERS = "!#$%&'*+-/=?^_`{|}~";
 
     LoggerContext context;
     Logger log;
@@ -120,5 +126,54 @@ class EmailMaskingLogConfigTest {
         log.info("객체 java.lang.Object@1a2b3c, 레포 @owner/name");
 
         assertThat(output.getAll()).contains("java.lang.Object@1a2b3c").contains("@owner/name");
+    }
+
+    // ── BE-128: 구독 폼이 받는 주소 전체 ─────────────────────────────────
+
+    static Stream<String> 특수_문자가_앞_가운데_뒤에_든_주소() {
+        return SPECIAL_CHARACTERS
+                .chars()
+                .mapToObj(c -> String.valueOf((char) c))
+                .flatMap(c -> Stream.of(c + "john", "jo" + c + "hn", "john" + c))
+                .map(local -> local + "@example.test");
+    }
+
+    @ParameterizedTest
+    @MethodSource("특수_문자가_앞_가운데_뒤에_든_주소")
+    void 특수_문자가_든_주소도_로그_메시지와_원인_예외에서_전체를_가린다(String email, CapturedOutput output) {
+        logDuplicateKey(email);
+
+        assertDuplicateKeyMasked(output);
+    }
+
+    @Test
+    void 골뱅이_앞이_64자이고_특수_문자가_든_주소도_전체를_가린다(CapturedOutput output) {
+        String local = SPECIAL_CHARACTERS + "a".repeat(64 - 2 * SPECIAL_CHARACTERS.length()) + SPECIAL_CHARACTERS;
+        assertThat(local).hasSize(64);
+
+        logDuplicateKey(local + "@example.test");
+
+        assertDuplicateKeyMasked(output);
+    }
+
+    @Test
+    void 주소만_가리고_붙어_있는_한글과_이메일이_아닌_골뱅이는_그대로_둔다(CapturedOutput output) {
+        log.info("구독자someone@example.com에게 보냄, 객체 java.lang.Object@1a2b3c, 레포 @owner/name");
+
+        assertThat(output.getAll()).contains(": 구독자<email>에게 보냄, 객체 java.lang.Object@1a2b3c, 레포 @owner/name");
+    }
+
+    private void logDuplicateKey(String email) {
+        log.error(
+                "Key (email)=({}) already exists.",
+                email,
+                new IllegalStateException("wrap", new RuntimeException("Key (email)=(" + email + ") already exists.")));
+    }
+
+    private static void assertDuplicateKeyMasked(CapturedOutput output) {
+        assertThat(output.getAll())
+                .contains(" : Key (email)=(<email>) already exists.")
+                .contains("Caused by: java.lang.RuntimeException: Key (email)=(<email>) already exists.")
+                .doesNotContain("@example.test");
     }
 }
