@@ -29,7 +29,6 @@ import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.trending.TrendingEntry;
 import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
-import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
@@ -66,10 +65,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * BE-072 수용 기준 (02-architecture.md §6.7 W10 모델).
  * <ul>
  *   <li>이미지는 숨김이면 null, 라이선스 {@code NOASSERTION}은 "기타 라이선스"·없으면 null, 별 기준일은 {@code info_date}(없으면 마지막 공개 수집일).</li>
- *   <li>변경 내역은 최신순, 맨 아래 NEW 문구, ADMIN 판의 빈 {@code change_note}는 "설명을 다시 썼어요".</li>
+ *   <li>레포 설명은 현재 판의 한 문장과 분류만 쓴다(FE-055). 판 목록은 관리 화면 A7이 보인다.</li>
  *   <li>소개 기록의 짧은 소개 날은 {@code shortOnly}이고 한 줄이 없다.</li>
  *   <li>비슷한 레포: 같은 분류·겹치는 토픽 → 토픽 → 언어 순으로 최대 3개, 자기 자신 없음.</li>
- *   <li>레포 설명이 없으면 {@code description} null·{@code changes} 빈 목록.</li>
+ *   <li>레포 설명이 없으면 분류가 없고 한 문장은 최근 전체 소개의 한 줄 소개다.</li>
  *   <li>조회 수가 소개 기록 수와 상관없이 일정하다(Hibernate 통계).</li>
  * </ul>
  */
@@ -266,12 +265,11 @@ class RepoPageQueryTest {
         assertThat(page.info().language()).isEqualTo("TypeScript");
         assertThat(page.info().licenseLabel()).isEqualTo("MIT");
         assertThat(page.info().firstIntroLabel()).isEqualTo("2026년 12월 4일");
-        assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 6일");
     }
 
-    /** FE-054 (F-013, DEC-52): 설명 덩어리는 소개 글만 보고, 레포 설명은 제목·분류·변경 내역·고친 날에만 쓴다. */
+    /** FE-054 (F-013, DEC-52): 설명 덩어리는 소개 글만 보고, 레포 설명은 제목·분류에만 쓴다. */
     @Test
-    void 레포_설명만_있으면_설명_덩어리가_없고_제목_분류_변경_내역_고친_날은_있다() {
+    void 레포_설명만_있으면_설명_덩어리가_없고_제목과_분류는_있다() {
         intro("acme/lint", day(1), 2, IntroVolume.SHORT);
         describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
         flush();
@@ -281,9 +279,6 @@ class RepoPageQueryTest {
         assertThat(page.hasAbout()).isFalse();
         assertThat(page.headline()).isEqualTo("acme/lint 설명 " + day(1));
         assertThat(page.categoryLabel()).isEqualTo("개발 도구");
-        assertThat(page.changes())
-                .containsExactly(new DescriptionChangeView("2026년 12월 8일", RepoPageQuery.FIRST_WRITTEN));
-        assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 8일");
     }
 
     @Test
@@ -345,16 +340,14 @@ class RepoPageQueryTest {
     // ── 레포 설명 없음 ────────────────────────────────────────
 
     @Test
-    void 레포_설명이_없으면_changes가_비고_분류와_고친_날이_없으며_한_문장은_최근_전체_소개_oneLiner다() {
+    void 레포_설명이_없으면_분류가_없고_한_문장은_최근_전체_소개_oneLiner다() {
         intro("o/plain", day(3), 1, IntroVolume.FULL);
         intro("o/plain", day(1), 2, IntroVolume.SHORT);
         flush();
 
         RepoPageView page = page("o/plain");
 
-        assertThat(page.changes()).isEmpty();
         assertThat(page.categoryLabel()).isNull();
-        assertThat(page.info().descriptionDateLabel()).isNull();
         assertThat(page.summary()).isEqualTo("o/plain 한 줄 " + day(3));
     }
 
@@ -369,35 +362,27 @@ class RepoPageQueryTest {
         assertThat(page.intro()).isNull();
     }
 
-    // ── 변경 내역 ─────────────────────────────────────────────
+    // ── 현재 판 ───────────────────────────────────────────────
 
+    /** FE-055 (DEC-52, 02 §6.7): 판이 여러 개여도 현재 판 하나만 읽는다. */
     @Test
-    void 변경_내역은_최신순이고_맨_아래가_처음_쓴_판이며_ADMIN의_빈_change_note는_다시_썼어요() {
+    void 판이_여러_개면_현재_판만_읽어_한_문장과_분류를_쓴다() {
         intro("acme/lint", day(1), 2, IntroVolume.FULL);
-        describe("acme/lint", DescriptionKind.NEW, day(8), DescriptionCategory.DEV_TOOLS, null);
-        describe("acme/lint", DescriptionKind.ADMIN, day(5), DescriptionCategory.DEV_TOOLS, " ");
+        describe("acme/lint", DescriptionKind.NEW, day(8), DescriptionCategory.OTHER, null);
+        describe("acme/lint", DescriptionKind.ADMIN, day(5), DescriptionCategory.DOCS, " ");
         describe("acme/lint", DescriptionKind.REWRITE, day(2), DescriptionCategory.DEV_TOOLS, "v2 내용을 더했어요");
         flush();
+        Statistics stats =
+                em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
 
         RepoPageView page = page("acme/lint");
 
-        assertThat(page.changes())
-                .containsExactly(
-                        new DescriptionChangeView("2026년 12월 7일", "v2 내용을 더했어요"),
-                        new DescriptionChangeView("2026년 12월 4일", "설명을 다시 썼어요"),
-                        new DescriptionChangeView("2026년 12월 1일", "깃줍이 이 레포 설명을 처음 썼어요."));
         assertThat(page.summary()).as("현재 판").isEqualTo("acme/lint 설명 " + day(2));
-        assertThat(page.info().descriptionDateLabel()).isEqualTo("2026년 12월 7일");
-    }
-
-    @Test
-    void 판이_하나면_처음_쓴_한_줄만_있다() {
-        intro("acme/lint", day(1), 2, IntroVolume.FULL);
-        describe("acme/lint", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
-        flush();
-
-        assertThat(page("acme/lint").changes())
-                .containsExactly(new DescriptionChangeView("2026년 12월 8일", "깃줍이 이 레포 설명을 처음 썼어요."));
+        assertThat(page.categoryLabel()).isEqualTo("개발 도구");
+        assertThat(stats.getEntityStatistics(RepoDescription.class.getName()).getLoadCount())
+                .as("읽은 판 수")
+                .isEqualTo(1);
     }
 
     // ── 가장 최근 자세한 분석·소개 기록 ─────────────────────────
@@ -927,7 +912,9 @@ class RepoPageQueryTest {
         long many = statements("o/many");
 
         assertThat(page("o/many").log()).hasSize(30);
-        assertThat(page("o/many").changes()).hasSize(9);
+        assertThat(jdbc.queryForObject(
+                        "select count(*) from repo_description where repo_id = ?", Integer.class, id("o/many")))
+                .isEqualTo(9);
         assertThat(many).as("소개 30번·판 9개(%d) = 소개 3번·판 2개(%d)", many, few).isEqualTo(few);
     }
 
@@ -940,7 +927,7 @@ class RepoPageQueryTest {
     }
 
     @Test
-    void 한_문장_설명과_변경_내역에는_꾸밈_기호가_없다() {
+    void 한_문장_설명에는_꾸밈_기호가_없다() {
         intro("acme/lint", day(5), 2, IntroVolume.FULL);
         describeMarked(DescriptionKind.NEW, day(5), "**옛** 설명", null);
         describeMarked(DescriptionKind.REWRITE, day(3), "**옛** 설명", "`--fix`가 **추가**됐어요");
@@ -949,9 +936,6 @@ class RepoPageQueryTest {
         RepoPageView page = page("acme/lint");
 
         assertThat(page.summary()).isEqualTo("린트 도구 lint예요");
-        assertThat(page.changes())
-                .extracting(DescriptionChangeView::text)
-                .containsExactly(RepoPageQuery.REWRITTEN, "--fix가 추가됐어요", RepoPageQuery.FIRST_WRITTEN);
     }
 
     @Test

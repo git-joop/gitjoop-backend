@@ -1,7 +1,6 @@
 package com.gitjoop.core.archive;
 
 import com.gitjoop.core.archive.RepoPageRepository.LastEntry;
-import com.gitjoop.core.describe.DescriptionKind;
 import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
 import com.gitjoop.core.digest.DetailViews;
@@ -17,7 +16,6 @@ import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.repoimage.RepoImageQuery;
-import com.gitjoop.core.view.DescriptionChangeView;
 import com.gitjoop.core.view.IntroArticleView;
 import com.gitjoop.core.view.IntroDayView;
 import com.gitjoop.core.view.IntroLogView;
@@ -36,9 +34,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RepoPageQuery {
-
-    static final String FIRST_WRITTEN = "깃줍이 이 레포 설명을 처음 썼어요.";
-    static final String REWRITTEN = "설명을 다시 썼어요";
 
     private final RepoRepository repos;
     private final IntroductionRepository introductions;
@@ -79,9 +74,7 @@ public class RepoPageQuery {
         long repoId = Objects.requireNonNull(repo.getId());
         String anchorId = DisplayText.anchorId(repo.getOwner(), repo.getName());
 
-        List<RepoDescription> versions = descriptions.findByRepoIdOrderByIdDesc(repoId);
-        RepoDescription current =
-                versions.stream().filter(RepoDescription::isCurrent).findFirst().orElse(null);
+        RepoDescription current = descriptions.findCurrent(repoId).orElse(null);
         LastEntry lastEntry = pages.findLastPublicEntry(repoId).orElse(null);
         List<Introduction> fulls = intros.stream()
                 .filter(i -> i.effectiveVolume() == IntroVolume.FULL)
@@ -117,8 +110,7 @@ public class RepoPageQuery {
                 LanguageTone.of(language),
                 current == null ? null : DisplayText.categoryLabel(current.getCategory()),
                 repo.getTopics(),
-                info(repo, lastEntry, language, intros.getLast(), current),
-                current == null ? List.of() : changes(versions),
+                info(repo, lastEntry, language, intros.getLast()),
                 article,
                 shown == null ? List.of() : introDays(fulls, shown.getRun().getRunDate(), repo),
                 intros.stream().map(i -> log(i, repo, anchorId)).toList(),
@@ -126,11 +118,7 @@ public class RepoPageQuery {
     }
 
     private static RepoInfoView info(
-            Repo repo,
-            @Nullable LastEntry lastEntry,
-            @Nullable String language,
-            Introduction first,
-            @Nullable RepoDescription current) {
+            Repo repo, @Nullable LastEntry lastEntry, @Nullable String language, Introduction first) {
         Integer stars = repo.getStars();
         LocalDate asOf = repo.getInfoDate();
         if (stars == null || asOf == null) {
@@ -142,22 +130,7 @@ public class RepoPageQuery {
                 asOf == null ? null : DisplayText.asOfLabel(asOf),
                 language,
                 DisplayText.licenseLabel(repo.getLicenseSpdx()),
-                DisplayText.fullDateLabel(first.getRun().getRunDate()),
-                current == null ? null : DisplayText.fullDateLabel(current.getDescriptionDate()));
-    }
-
-    private static List<DescriptionChangeView> changes(List<RepoDescription> versions) {
-        return versions.stream()
-                .map(v -> new DescriptionChangeView(DisplayText.fullDateLabel(v.getDescriptionDate()), changeText(v)))
-                .toList();
-    }
-
-    private static String changeText(RepoDescription version) {
-        if (version.getKind() == DescriptionKind.NEW) {
-            return FIRST_WRITTEN;
-        }
-        String note = InlineMarks.strip(version.getChangeNote());
-        return note == null ? REWRITTEN : note;
+                DisplayText.fullDateLabel(first.getRun().getRunDate()));
     }
 
     private @Nullable IntroArticleView article(Introduction intro, Repo repo, String anchorId) {

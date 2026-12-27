@@ -16,7 +16,6 @@ public record RepoPageView(
         @Nullable String categoryLabel,
         List<String> topics,
         RepoInfoView info,
-        List<DescriptionChangeView> changes,
         @Nullable IntroArticleView intro,
         List<IntroDayView> introDays,
         List<IntroLogView> log,

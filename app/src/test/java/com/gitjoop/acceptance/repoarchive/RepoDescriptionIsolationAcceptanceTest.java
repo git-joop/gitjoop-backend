@@ -87,11 +87,10 @@ class RepoDescriptionIsolationAcceptanceTest extends RepoArchiveAcceptanceSuppor
         return broken;
     }
 
-    /** 레포 설명이 있는지. W10에 설명 변경 내역 구역이 있으면 있다. */
+    /** 레포 설명이 있는지. A7 판 목록에 현재 판이 있으면 있다. W10은 레포 설명이 있든 없든 열린다. */
     private boolean hasDescription(String repo) throws Exception {
-        Page page = open("/repos/" + repo);
-        assertThat(page.status()).isEqualTo(200);
-        return page.sectionTitles().contains("설명 변경 내역");
+        assertThat(open("/repos/" + repo).status()).isEqualTo(200);
+        return adminVersions(repo).stream().anyMatch(VersionRow::current);
     }
 
     private Document adminPage(String path) throws Exception {

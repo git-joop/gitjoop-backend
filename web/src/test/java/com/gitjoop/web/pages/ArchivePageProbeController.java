@@ -271,7 +271,6 @@ class ArchivePageProbeController {
                 categoryLabel,
                 topics,
                 info,
-                r.changes(),
                 r.intro(),
                 r.introDays(),
                 r.log(),
@@ -280,7 +279,7 @@ class ArchivePageProbeController {
 
     /** BE-103: 별 수·언어·라이선스를 모르는 레포의 정보. */
     private static RepoInfoView withoutInfo(RepoInfoView i) {
-        return new RepoInfoView(null, null, null, null, i.firstIntroLabel(), i.descriptionDateLabel());
+        return new RepoInfoView(null, null, null, null, i.firstIntroLabel());
     }
 
     /** FE-036: 비슷한 레포가 0개인 W10. */
@@ -298,7 +297,6 @@ class ArchivePageProbeController {
                 r.categoryLabel(),
                 r.topics(),
                 r.info(),
-                r.changes(),
                 r.intro(),
                 r.introDays(),
                 r.log(),
@@ -320,7 +318,6 @@ class ArchivePageProbeController {
                 r.categoryLabel(),
                 r.topics(),
                 r.info(),
-                r.changes(),
                 null,
                 List.of(),
                 r.log(),
@@ -341,7 +338,6 @@ class ArchivePageProbeController {
                 r.categoryLabel(),
                 r.topics(),
                 r.info(),
-                r.changes(),
                 intro,
                 r.introDays(),
                 r.log(),

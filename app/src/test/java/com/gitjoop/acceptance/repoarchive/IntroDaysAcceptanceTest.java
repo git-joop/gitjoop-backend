@@ -116,7 +116,7 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    @DisplayName("F-013, DEC-50: 날을 바꿔도 레포 정보, 설명 변경 내역, 깃줍 소개 기록, 비슷한 레포는 글자까지 같다")
+    @DisplayName("F-013, DEC-50: 날을 바꿔도 레포 정보, 깃줍 소개 기록, 비슷한 레포는 글자까지 같다")
     void otherSectionsStayTheSame() throws Exception {
         publishFullIntros(7, PEER);
         describe();
@@ -124,8 +124,8 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page latest = openLatest();
 
         Map<String, String> expected = unchangingSections(latest);
-        assertThat(expected.get("레포 정보")).contains("처음 소개 2025년 12월 21일", "설명 고친 날 2026년 12월 18일");
-        assertThat(expected.get("설명 변경 내역")).contains("2026년 12월 18일 깃줍이 이 레포 설명을 처음 썼어요.");
+        assertThat(expected.get("레포 정보")).contains("처음 소개 2025년 12월 21일");
+        assertThat(adminVersions(REPO)).as("레포 설명이 있는 레포").containsExactly(VersionRow.first("12/18"));
         assertThat(expected.get("깃줍 소개 기록"))
                 .containsSubsequence(DAYS.stream()
                         .flatMap(day -> Stream.of(label(day), REPO + " 주목받는 이유 " + day))
@@ -159,11 +159,12 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
     void otherDaysLinkPointsToTheCard() throws Exception {
         publishFullIntros(7, PEER);
         describe();
+        assertThat(adminVersions(REPO)).as("레포 설명이 있는 레포").containsExactly(VersionRow.first("12/18"));
 
         for (LocalDate day : List.of(LATEST, SIXTH)) {
             Page page = open(address(day));
             assertShows(page, day);
-            assertThat(page.sectionTitles()).as("모든 구역이 그려진 화면").contains("설명 변경 내역", "비슷한 레포");
+            assertThat(page.sectionTitles()).as("모든 구역이 그려진 화면").contains("깃줍 소개 기록", "레포 정보", "비슷한 레포");
             List<Element> links = otherDaysLinks(page);
             assertThat(links).hasSize(1);
             String href = links.getFirst().attr("href");
@@ -297,7 +298,7 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     private static Map<String, String> unchangingSections(Page page) {
         Map<String, String> texts = new LinkedHashMap<>();
-        for (String title : List.of("레포 정보", "설명 변경 내역", "깃줍 소개 기록", "비슷한 레포")) {
+        for (String title : List.of("레포 정보", "깃줍 소개 기록", "비슷한 레포")) {
             texts.put(title, section(page, title).text());
         }
         return texts;

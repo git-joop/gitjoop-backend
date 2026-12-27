@@ -127,7 +127,7 @@ class ViewContractTest {
                         "String fullName, String owner, String name, String githubUrl, "
                                 + "RepoImageView image, String headline, String summary, String language, String languageTone, String categoryLabel, "
                                 + "List<String> topics, RepoInfoView info, "
-                                + "List<DescriptionChangeView> changes, IntroArticleView intro, List<IntroDayView> introDays, "
+                                + "IntroArticleView intro, List<IntroDayView> introDays, "
                                 + "List<IntroLogView> log, List<SimilarRepoView> similar"),
                 Arguments.of(
                         HomePreviewView.class,
@@ -143,8 +143,7 @@ class ViewContractTest {
                 Arguments.of(
                         RepoInfoView.class,
                         "String starsLabel, String starsAsOfLabel, String language, String licenseLabel, "
-                                + "String firstIntroLabel, String descriptionDateLabel"),
-                Arguments.of(DescriptionChangeView.class, "String dateLabel, String text"),
+                                + "String firstIntroLabel"),
                 Arguments.of(
                         IntroArticleView.class,
                         "RepoCardView card, List<String> easyParagraphs, String dayNote, String dayUrl"),
