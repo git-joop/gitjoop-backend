@@ -67,12 +67,16 @@ public final class ReadmeTailSelector {
                         + "|does not support|known limitations?|(?:is|are|remains|still) experimental"
                         + "|experimental (?:feature|support)s?");
 
+        private static final String MENTION_GAP = "(?:[*_`]*+\\s[\\s*_`]*+|[*_`]*+[-\\u2010\\u2011][*_`]*+)";
+
         private final Pattern heading;
         private final Pattern mention;
 
         Topic(String headingWords, String otherHeadingWords, String mentions) {
             this.heading = Pattern.compile(words(headingWords) + "|" + otherHeadingWords, Pattern.CASE_INSENSITIVE);
-            this.mention = Pattern.compile(words(mentions.replace(" ", "[\\s*_`]++")), Pattern.CASE_INSENSITIVE);
+            this.mention = Pattern.compile(
+                    words(mentions.replaceAll("[ -]", Matcher.quoteReplacement(MENTION_GAP))),
+                    Pattern.CASE_INSENSITIVE);
         }
     }
 
@@ -368,6 +372,6 @@ public final class ReadmeTailSelector {
     }
 
     private static String words(String alternatives) {
-        return "(?<![a-z0-9])(?:" + alternatives + ")(?![a-z0-9])";
+        return "(?<![a-z0-9])(?:" + alternatives.replace(" ", "[ \\-\\u2010\\u2011]") + ")(?![a-z0-9])";
     }
 }

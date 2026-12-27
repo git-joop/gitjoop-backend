@@ -603,6 +603,77 @@ class ReadmeTailSelectorTest {
         assertThat(tail("## Usage\nIt **never** leaves\n\nsends usage\ndata\n")).hasSize(2);
     }
 
+    // ── 공백과 붙임표 ──────────────────────────────────────────
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "opt out",
+                "opt-out",
+                "opt‐out",
+                "opt‑out",
+                "opt\nout",
+                "opt-**out**",
+                "**opt** out",
+                "third party server",
+                "third-party-server",
+                "third‑party servers",
+                "non commercial",
+                "usage based",
+                "not production ready",
+                "macOS only",
+                "enterprise plan",
+                "enterprise-plan",
+                "leaves-your-machine",
+                "your-own-API-key"
+            })
+    void 언급의_낱말_사이는_공백이든_붙임표_하나든_같다(String mention) {
+        assertThat(bodies("## Usage\nYou can " + mention + " at any time\n"))
+                .containsExactly("You can " + mention + " at any time");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"optout", "opt**out**", "opt - out", "opt -out", "opt- out", "opt--out", "opt – out", "opt–out"})
+    void 붙여_쓴_것과_띄운_줄표는_언급이_아니다(String text) {
+        assertThat(tail("## Usage\nYou can " + text + " at any time\n")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Threat‑model", "Trust‐boundary", "API-keys", "Your-data", "Known-issues", "Free-tier"})
+    void 소제목의_낱말_사이도_붙임표와_공백이_같다(String heading) {
+        assertThat(headings("## " + heading + "\n글\n")).containsExactly(heading);
+        assertThat(tail("## " + heading.replaceAll("[-‐‑]", " - ") + "\n글\n")).isEmpty();
+        assertThat(tail("## " + heading.replaceAll("[-‐‑]", "") + "\n글\n")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Star-History", "Release-notes", "What's-new", "New-in 2.0", "Supported‑by"})
+    void 빼는_소제목의_낱말_사이도_붙임표와_공백이_같다(String heading) {
+        assertThat(tail("## " + heading + "\ntelemetry\n### Privacy\n글\n")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"API-security", "AI‑security"})
+    void 보안에서_빼는_이름의_낱말_사이도_붙임표와_공백이_같다(String heading) {
+        assertThat(tail("## " + heading + "\n글\n")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Rate limits", "Rate-limits", "Usage‑limits"})
+    void 붙임표로_이은_사용_한도는_제한이_아니라_요금이다(String heading) {
+        String body = "\n" + "가".repeat(2_000) + "\n";
+
+        assertThat(headings("## " + heading + body + "## License" + body + "## Privacy" + body + "## Security" + body))
+                .containsExactly(heading, "License", "Privacy");
+    }
+
+    @Test
+    void 여덟_낱말은_공백으로만_센다() {
+        assertThat(headings("## one two three four five opt-out pricing\n글\n")).hasSize(1);
+        assertThat(headings("## one two three four five opt out pricing\n글\n")).isEmpty();
+    }
+
     // ── 울타리와 주석 ─────────────────────────────────────────
 
     @ParameterizedTest
@@ -728,6 +799,8 @@ class ReadmeTailSelectorTest {
                 hostile("겹친 details", n -> "<summary>a</summary>".repeat(n / 31) + "</details>b".repeat(n / 31)),
                 hostile("짝 없는 낱말", n -> "not ".repeat(n / 4)),
                 hostile("낱말 뒤의 공백", n -> "not" + " ".repeat(n)),
+                hostile("낱말 뒤의 꾸밈 기호", n -> "not" + "*".repeat(n)),
+                hostile("붙임표로 이은 낱말", n -> "opt-".repeat(n / 4)),
                 hostile("한 줄 소제목의 기호", n -> "## " + "!".repeat(n)),
                 hostile("한 줄 소제목의 낱말", n -> "## " + "a ".repeat(n / 2)),
                 hostile("이어진 이모지", n -> "## License\n" + "👨‍".repeat(n / 3)));
