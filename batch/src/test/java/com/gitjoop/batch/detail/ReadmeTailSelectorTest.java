@@ -1,0 +1,752 @@
+package com.gitjoop.batch.detail;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.gitjoop.batch.detail.ReadmeTailSelector.Part;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.IntFunction;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** BE-130: 02-architecture.md §2.5 "긴 README의 뒤쪽" ②·③의 표와 규칙을 확인한다. */
+class ReadmeTailSelectorTest {
+
+    private static final int HEAD = 20_000;
+
+    /** 앞부분을 {@code front}로 시작해 정확히 HEAD자로 채우고 바로 뒤에 {@code tail}을 잇는다. */
+    static String longReadme(String front, String tail) {
+        return front + "가".repeat(HEAD - front.length() - 1) + "\n" + tail;
+    }
+
+    static List<Part> tail(String tail) {
+        return ReadmeTailSelector.select(longReadme("# Tool\n", tail), HEAD);
+    }
+
+    static List<String> headings(String tail) {
+        return tail(tail).stream().map(Part::heading).toList();
+    }
+
+    static List<String> bodies(String tail) {
+        return tail(tail).stream().map(Part::body).toList();
+    }
+
+    static int chars(List<Part> parts) {
+        return parts.stream().mapToInt(part -> part.body().length()).sum();
+    }
+
+    // ── 고를 것이 없을 때 ─────────────────────────────────────
+
+    @Test
+    void 한도와_같거나_짧으면_빈_목록이고_한_글자라도_넘으면_뒤쪽을_본다() {
+        String readme = "## License\nMIT";
+
+        assertThat(ReadmeTailSelector.select(readme, readme.length() + 1)).isEmpty();
+        assertThat(ReadmeTailSelector.select(readme, readme.length())).isEmpty();
+        assertThat(ReadmeTailSelector.select(readme, readme.length() - 1))
+                .containsExactly(new Part("License", "T", 1, true));
+    }
+
+    @Test
+    void 뒤쪽에_맞는_곳이_없거나_본문이_비었으면_빈_목록이다() {
+        assertThat(tail("## Usage\n글\n\n## Install\n글\n")).isEmpty();
+        assertThat(tail("## License\n\n## Usage\n글\n")).isEmpty();
+    }
+
+    // ── 소제목 ──────────────────────────────────────────────
+
+    @Test
+    void future_agi_모양이면_유료_라이선스와_이메일_주소_전송이_모두_있다() {
+        String license = "The core is Apache 2.0. Code in directories named `ee/` is under the Enterprise License.";
+        String telemetry = "Self-hosted installs send **email addresses** by default.";
+
+        assertThat(tail("## Open source and your data\n\n" + license + "\n\n## Roadmap\n글\n\n## Telemetry\n\n"
+                        + telemetry + "\n"))
+                .containsExactly(
+                        new Part("Open source and your data", license, license.length(), true),
+                        new Part("Telemetry", telemetry, telemetry.length(), true));
+    }
+
+    @Test
+    void 앞부분에만_있는_소제목은_고르지_않는다() {
+        assertThat(ReadmeTailSelector.select(longReadme("## License\nMIT\n## Usage\n", "## Install\n글\n"), HEAD))
+                .isEmpty();
+    }
+
+    @Test
+    void 맞는_소제목의_가운데서_잘리면_남은_뒤쪽만_그_이름으로_고른다() {
+        assertThat(ReadmeTailSelector.select(longReadme("## License\n", "남은 글\n\n## Usage\n글\n"), HEAD))
+                .containsExactly(new Part("License", "남은 글", 4, true));
+    }
+
+    @Test
+    void 위_단계_소제목의_주제는_앞부분에_있어도_물려받고_1단계는_물려주지_않는다() {
+        assertThat(headings("## Privacy\n글\n### What we send\n글\n#### Fields\n글\n## Usage\n글\n"))
+                .containsExactly("Privacy", "What we send", "Fields");
+        assertThat(ReadmeTailSelector.select(longReadme("## Privacy\n", "### What we send\n글\n"), HEAD))
+                .containsExactly(new Part("What we send", "글", 1, true));
+        assertThat(headings("# Privacy Tool\n글\n## Usage\n글\n")).containsExactly("Privacy Tool");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "Contributing",
+                "How to contribute",
+                "Contributors",
+                "Developing",
+                "Development",
+                "Developers",
+                "Sponsors",
+                "Supported by",
+                "Backers",
+                "Supporters",
+                "Acknowledgments",
+                "Acknowledgement",
+                "Credits",
+                "Star History",
+                "Changelog",
+                "Release notes",
+                "What's new",
+                "What’s new",
+                "New in 2.0",
+                "Roadmap",
+                "Citation",
+                "Cite",
+                "贡献",
+                "贊助",
+                "赞助",
+                "致谢",
+                "更新日志",
+                "스폰서",
+                "기여하기",
+                "貢献",
+                "謝辞",
+                "スポンサー"
+            })
+    void 빼는_소제목과_그_아래에서는_라이선스_소제목만_고른다(String skipped) {
+        assertThat(headings("## " + skipped
+                        + "\ntelemetry\n### Security\n글\n### 그 밖\n| telemetry |\n### License\nMIT\n## Usage\n글\n"))
+                .containsExactly("License");
+    }
+
+    @Test
+    void 문서_제목이_빼는_소제목이면_자기_본문만_빠지고_아래는_고른다() {
+        assertThat(ReadmeTailSelector.select(
+                        longReadme("# Developer Toolkit\n", "telemetry\n\n## Telemetry\n글\n## Pricing\n값\n"), HEAD))
+                .containsExactly(new Part("Telemetry", "글", 1, true), new Part("Pricing", "값", 1, true));
+    }
+
+    @Test
+    void 빼는_소제목의_낱말이_주제_낱말과_함께_있으면_라이선스만_먼저다() {
+        assertThat(headings("## License and credits\n글\n## Security credits\n글\n## Roadmap and pricing\n글\n"))
+                .containsExactly("License and credits");
+    }
+
+    @Test
+    void 여덟_낱말부터는_문장으로_보아_주제가_없지만_빼는_소제목은_된다() {
+        assertThat(headings("## one two three four five six pricing\n글\n")).hasSize(1);
+        assertThat(headings("## one two three four five six seven pricing\n글\n"))
+                .isEmpty();
+        assertThat(headings("## one two — & three four five six pricing\n글\n")).hasSize(1);
+        assertThat(headings("## New in v1.0: Antigravity CLI, as an image route and agent\ntelemetry\n"))
+                .isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "Web Application Security Testing",
+                "Security Tools",
+                "Security skills",
+                "Cloud security",
+                "Password safety",
+                "API security",
+                "AI security",
+                "Tool permissions"
+            })
+    void 보안_도구의_기능_목록은_고르지_않는다(String heading) {
+        assertThat(tail("## " + heading + "\n글\n")).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "License",
+                "LICENCE",
+                "Licensing",
+                "Licensed",
+                "Enterprise",
+                "Enterprise Edition",
+                "Commercial use",
+                "许可证",
+                "开源协议",
+                "授权",
+                "授權",
+                "許可",
+                "ライセンス",
+                "라이선스",
+                "라이센스",
+                "Pricing",
+                "Price",
+                "Prices",
+                "Billing",
+                "Cost",
+                "Costs",
+                "Paid",
+                "Subscription",
+                "Subscriptions",
+                "Quota",
+                "Quotas",
+                "Usage limit",
+                "Usage limits",
+                "Rate limit",
+                "Rate limits",
+                "Spend",
+                "Spending",
+                "Free tier",
+                "Plans",
+                "价格",
+                "價格",
+                "定价",
+                "收费",
+                "费用",
+                "費用",
+                "料金",
+                "요금",
+                "비용",
+                "가격",
+                "Privacy",
+                "Telemetry",
+                "GDPR",
+                "Your data",
+                "User data",
+                "Usage data",
+                "Personal data",
+                "Data collection",
+                "Data usage",
+                "Data handling",
+                "Data retention",
+                "Data sharing",
+                "Data privacy",
+                "Data processing",
+                "Usage statistics",
+                "隐私",
+                "隱私",
+                "遥测",
+                "数据收集",
+                "プライバシー",
+                "テレメトリ",
+                "개인정보 처리",
+                "텔레메트리",
+                "데이터 수집",
+                "Security",
+                "Permission",
+                "Permissions",
+                "Sandbox",
+                "Sandboxing",
+                "Safety",
+                "Trust model",
+                "Trust boundary",
+                "Threat model",
+                "API key",
+                "API keys",
+                "Authentication",
+                "安全",
+                "权限",
+                "權限",
+                "セキュリティ",
+                "権限",
+                "보안",
+                "권한",
+                "Requirement",
+                "Requirements",
+                "Prerequisite",
+                "Prerequisites",
+                "Hardware",
+                "Supported platforms",
+                "Supported systems",
+                "Supported devices",
+                "Supported OS",
+                "环境要求",
+                "系统要求",
+                "前置",
+                "依赖",
+                "必要",
+                "動作環境",
+                "요구 사항",
+                "필요한 환경",
+                "사전 준비",
+                "Limitation",
+                "Limitations",
+                "Limits",
+                "Caveat",
+                "Caveats",
+                "Known issue",
+                "Known issues",
+                "Disclaimer",
+                "Disclaimers",
+                "Legal",
+                "Ethical",
+                "Responsible use",
+                "Warning",
+                "Warnings",
+                "Not supported",
+                "Important note",
+                "Important notes",
+                "限制",
+                "免责",
+                "免責",
+                "局限",
+                "已知问题",
+                "制限",
+                "注意事項",
+                "제한",
+                "한계",
+                "주의"
+            })
+    void 표의_소제목_낱말을_모두_고른다(String heading) {
+        assertThat(tail("## 🔐 **" + heading + "**\n글\n"))
+                .singleElement()
+                .satisfies(part -> assertThat(part.body()).isEqualTo("글"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Licenses", "Costly", "Unlimited", "Delimits", "Legally", "Planset", "Insecurity", "Data"})
+    void 영어는_낱말_단위로_본다(String heading) {
+        assertThat(tail("## " + heading + "\n글\n")).isEmpty();
+    }
+
+    @Test
+    void details가_닫힌_뒤에_이어지는_글은_앞부분과_한_곳이고_한도도_한_번만_센다() {
+        String before = "가".repeat(1_500);
+        String after = "나".repeat(1_500);
+
+        List<Part> parts = tail("## License\n" + before + "\n<details><summary>Full text</summary>\n안\n</details>\n"
+                + after + "\n## Usage\n글\n");
+
+        assertThat(parts).extracting(Part::heading).containsExactly("License", "Full text");
+        assertThat(parts.getFirst().fullLength()).isEqualTo((before + "\n<details>\n\n" + after).length());
+        assertThat(parts.getFirst().body()).hasSize(2_000).startsWith(before).endsWith("나");
+        assertThat(parts.getLast().body()).isEqualTo("안\n</details>");
+    }
+
+    @Test
+    void 자르는_자리가_details_안이면_그_뒤에_이어지는_글도_앞_소제목의_이름으로_고른다() {
+        assertThat(ReadmeTailSelector.select(
+                        longReadme("## License\n글\n<details><summary>더</summary>\n", "안\n</details>\n밖\n"), HEAD))
+                .containsExactly(new Part("더", "안\n</details>", 12, true), new Part("License", "밖", 1, true));
+    }
+
+    @Test
+    void 소제목_글은_100자까지다() {
+        assertThat(headings("## License " + "가".repeat(200) + "\n글\n")).containsExactly("License " + "가".repeat(92));
+    }
+
+    // ── 언급 ────────────────────────────────────────────────
+
+    @Test
+    void 소제목_밖의_문단에_낱말이_있으면_그_문단만_고른다() {
+        assertThat(tail("## Usage\n앞 문단\n\nIt sends telemetry\nevery day.\n\n뒤 문단\n"))
+                .containsExactly(new Part("Usage", "It sends telemetry\nevery day.", 29, true));
+        assertThat(ReadmeTailSelector.select(longReadme("", "telemetry\n"), HEAD))
+                .containsExactly(new Part("", "telemetry", 9, true));
+    }
+
+    @Test
+    void 문단이_600자를_넘으면_낱말이_든_줄만_고른다() {
+        String row = "| " + "가".repeat(100) + " |\n";
+        String table = row.repeat(3) + "| telemetry 하나 |\n" + row.repeat(3) + "| telemetry 둘, telemetry 셋 |\n";
+
+        assertThat(bodies("## Usage\n" + table)).containsExactly("| telemetry 하나 |", "| telemetry 둘, telemetry 셋 |");
+        assertThat(bodies("## Usage\n" + "가".repeat(590) + "\ntelemetry"))
+                .containsExactly("가".repeat(590) + "\ntelemetry");
+        assertThat(bodies("## Usage\n" + "가".repeat(591) + "\ntelemetry")).containsExactly("telemetry");
+        assertThat(bodies("## Usage\n" + "가".repeat(600) + "\n- usage\ndata\n글\n"))
+                .containsExactly("- usage\ndata");
+    }
+
+    @Test
+    void 긴_문단은_줄마다_주제를_따로_정한다() {
+        String row = "| " + "가".repeat(300) + " |\n";
+        String cost = "| billed " + "나".repeat(591) + " |\n";
+        String data = "| telemetry " + "다".repeat(588) + " |\n";
+
+        List<String> bodies = bodies("## Usage\n" + row + row + cost.repeat(3) + data);
+
+        assertThat(bodies).hasSize(3);
+        assertThat(bodies.subList(0, 2)).allMatch(body -> body.startsWith("| billed"));
+        assertThat(bodies.getLast()).startsWith("| telemetry");
+    }
+
+    @Test
+    void 줄바꿈에_걸친_낱말은_걸친_줄이_한_곳이고_넣은_줄은_다시_넣지_않는다() {
+        String filler = "가".repeat(600) + "\n";
+
+        assertThat(bodies("## Usage\n" + filler + "a usage\ndata b usage\ndata c\ntelemetry d\n"))
+                .containsExactly("a usage\ndata b usage\ndata c", "telemetry d");
+        assertThat(bodies("## Usage\n" + filler + "a free\ntier, telemetry\n글\n"))
+                .containsExactly("a free\ntier, telemetry");
+    }
+
+    // ── 긴 줄 자르기 ──────────────────────────────────────────
+
+    static Part only(String line) {
+        List<Part> parts = tail("## Usage\n" + line + "\n");
+        assertThat(parts).hasSize(1);
+        assertThat(parts.getFirst().fullLength()).isEqualTo(line.strip().length());
+        return parts.getFirst();
+    }
+
+    @Test
+    void 낱말이_앞_200자_안에서_시작하면_앞_600자다() {
+        String line = "가".repeat(199) + " telemetry " + "나".repeat(900);
+
+        assertThat(only("  " + line)).isEqualTo(new Part("Usage", line.substring(0, 600), line.length(), true));
+        assertThat(only("가" + line).fromStart()).isFalse();
+    }
+
+    @Test
+    void 낱말이_뒤에_있으면_처음_나온_낱말의_200자_앞부터_600자다() {
+        String line = "가".repeat(899) + " telemetry " + "나".repeat(900) + " telemetry " + "다".repeat(900);
+
+        assertThat(only(line)).isEqualTo(new Part("Usage", line.substring(700, 1_300), line.length(), false));
+    }
+
+    @Test
+    void 낱말이_줄_끝에_있으면_줄의_마지막_600자다() {
+        String line = "가".repeat(990) + " telemetry";
+
+        assertThat(only(line)).isEqualTo(new Part("Usage", line.substring(400), 1_000, false));
+        String words = "abcdefg ".repeat(120) + "telemetry";
+        assertThat(only(words).body())
+                .startsWith("abcdefg ")
+                .endsWith("telemetry")
+                .hasSizeLessThanOrEqualTo(600);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0,700", "1,702", "39,740", "40,700"})
+    void 시작은_40자_안의_첫_공백_다음으로_옮긴다(int space, int start) {
+        StringBuilder line = new StringBuilder("a".repeat(899) + " telemetry " + "b".repeat(900));
+        line.setCharAt(space == 0 ? 699 : 700 + space, ' ');
+
+        assertThat(only(line.toString()))
+                .isEqualTo(new Part("Usage", line.substring(start, start + 600), line.length(), false));
+    }
+
+    @Test
+    void 공백이_없는_중국어_줄에서는_시작을_옮기지_않는다() {
+        String line = "数".repeat(900) + "telemetry" + "据".repeat(900);
+
+        assertThat(only(line).body()).isEqualTo(line.substring(700, 1_300));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"😀", "👨‍👩‍👧‍👦", "👍🏽", "🇰🇷", "❤️"})
+    void 둘레의_앞도_뒤도_이모지의_한가운데서_자르지_않는다(String emoji) {
+        for (int shift = 0; shift < emoji.length(); shift++) {
+            String line =
+                    "数".repeat(shift) + emoji.repeat(1_000) + "telemetry" + "数".repeat(shift) + emoji.repeat(1_000);
+            String body = only(line).body();
+            String[] sides = body.split("telemetry", -1);
+
+            assertThat(sides).hasSize(2);
+            assertThat(sides[0].replace(emoji, "")).isEmpty();
+            assertThat(sides[0].length()).isBetween(201 - emoji.length(), 200);
+            assertThat(sides[1].replace(emoji, "")).isEqualTo("数".repeat(shift));
+            assertThat(body.length()).isBetween(601 - emoji.length(), 600);
+        }
+    }
+
+    @Test
+    void 남은_자리가_600자보다_적으면_그_길이로_낱말_둘레를_넣는다() {
+        String line = "가".repeat(899) + " telemetry " + "나".repeat(900);
+        String first = "## Usage\n" + ("telemetry " + "다".repeat(490) + "\n\n").repeat(3);
+
+        Part last = tail(first + line + "\n").getLast();
+
+        assertThat(last).isEqualTo(new Part("Usage", line.substring(800, 1_100), line.length(), false));
+        String license = ("## License\n" + "라".repeat(1_900) + "\n").repeat(3);
+        assertThat(tail(license + "## Usage\n" + line + "\n").getLast())
+                .isEqualTo(new Part("Usage", line.substring(800, 1_100), line.length(), false));
+        String paragraph = "마".repeat(400) + " telemetry";
+        assertThat(tail(license + "## Usage\n" + paragraph + "\n").getLast())
+                .isEqualTo(new Part("Usage", paragraph.substring(110), 410, false));
+    }
+
+    @Test
+    void 언급은_한_곳_600자_모두_1800자를_넘지_않는다() {
+        List<Part> parts = tail("## Usage\n" + ("telemetry " + "가".repeat(690) + "\n\n").repeat(5));
+
+        assertThat(parts).hasSize(3).allSatisfy(part -> {
+            assertThat(part.body()).hasSize(600);
+            assertThat(part.fullLength()).isEqualTo(700);
+        });
+        assertThat(chars(tail("## Usage\n" + ("telemetry " + "가".repeat(490) + "\n\n").repeat(5))))
+                .isEqualTo(1_800);
+    }
+
+    @Test
+    void 주제가_있는_소제목과_소제목_줄은_언급으로_또_고르지_않는다() {
+        assertThat(tail("## Security\ntelemetry\n\nlicense key\n")).hasSize(1);
+        assertThat(tail("## Web security and telemetry of all eight whole words\n글\n"))
+                .isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "commercial license",
+                "enterprise license key",
+                "paid license",
+                "proprietary license",
+                "separate license",
+                "license key",
+                "non-commercial",
+                "commercially licensed",
+                "commercial use",
+                "not covered under",
+                "not licensed under",
+                "enterprise plan",
+                "paid plans",
+                "pro tier",
+                "team tiers",
+                "paid version",
+                "paid features",
+                "paid account",
+                "paid subscriptions",
+                "subscription",
+                "subscription quota",
+                "free tier",
+                "per month",
+                "cost money",
+                "costs money",
+                "usage-based",
+                "billed",
+                "credit card",
+                "telemetry",
+                "usage data",
+                "usage statistics",
+                "opt out",
+                "personal data",
+                "email address",
+                "email addresses",
+                "data collection",
+                "leaves your machine",
+                "leave your device",
+                "leaves your computer",
+                "leave your network",
+                "never leave",
+                "never leaves",
+                "third-party server",
+                "third-party servers",
+                "root access",
+                "full access",
+                "sandbox disabled",
+                "without sandbox",
+                "without a sandbox",
+                "arbitrary code",
+                "arbitrary commands",
+                "run as root",
+                "runs as root",
+                "need an API key",
+                "requires API key",
+                "your own API key",
+                "API key required",
+                "API key is required",
+                "linux-only",
+                "macOS-only",
+                "Windows-only",
+                "only works on",
+                "only runs on",
+                "only available on",
+                "requires NVIDIA",
+                "require GPU",
+                "requires cuda",
+                "requires Docker",
+                "requires python",
+                "requires node",
+                "requires macos",
+                "requires windows",
+                "requires linux",
+                "requires an android",
+                "requires ios",
+                "not supported",
+                "not yet supported",
+                "not production-ready",
+                "not recommended for production",
+                "no supported way",
+                "does not support",
+                "known limitation",
+                "known limitations",
+                "is experimental",
+                "are experimental",
+                "remains experimental",
+                "still experimental",
+                "experimental feature",
+                "experimental supports"
+            })
+    void 표의_언급_낱말을_모두_찾는다(String mention) {
+        assertThat(bodies("## Usage\n글 " + mention + ".\n")).containsExactly("글 " + mention + ".");
+        assertThat(bodies("## Usage\n글 x" + mention + "x.\n")).isEmpty();
+    }
+
+    @Test
+    void 언급의_낱말_사이에_줄바꿈이나_꾸밈_기호가_있어도_찾는다() {
+        assertThat(tail("## Usage\nIt **never** leaves\n\nsends usage\ndata\n")).hasSize(2);
+    }
+
+    // ── 울타리와 주석 ─────────────────────────────────────────
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "```bash\n# License\n\ntelemetry\n```\n",
+                "<!--\n# License\n\ntelemetry\n-->\n",
+                "~~~\n# License\n~~~\n"
+            })
+    void 울타리와_주석_안에서는_소제목도_언급도_고르지_않는다(String block) {
+        assertThat(tail("## Usage\n글\n" + block + "글\n")).isEmpty();
+        assertThat(bodies("## Usage\n" + block + "telemetry\n")).containsExactly("telemetry");
+    }
+
+    @Test
+    void 닫히지_않은_울타리와_주석_뒤는_놓치지_않는다() {
+        assertThat(headings("## Usage\n```\n글\n<!-- 글\n## License\nMIT\n")).containsExactly("License");
+    }
+
+    // ── 한도와 차례 ───────────────────────────────────────────
+
+    @Test
+    void 한_곳은_2000자_모두_6000자를_넘지_않고_다른_주제의_첫_부분이_먼저다() {
+        String tail =
+                ("## License\n" + "가".repeat(3_000) + "\n").repeat(5) + "## Limitations\n" + "나".repeat(3_000) + "\n";
+
+        List<Part> parts = tail(tail);
+
+        assertThat(parts).extracting(Part::heading).containsExactly("License", "License", "Limitations");
+        assertThat(parts).allSatisfy(part -> {
+            assertThat(part.body()).hasSize(2_000);
+            assertThat(part.fullLength()).isEqualTo(3_000);
+        });
+    }
+
+    @Test
+    void 주제의_차례대로_자리를_주고_결과는_README에_나온_순서다() {
+        String body = "\n" + "가".repeat(2_000) + "\n";
+
+        assertThat(headings("## Limits" + body + "## Requirements" + body + "## Security" + body + "## Privacy" + body
+                        + "## Pricing" + body + "## License" + body))
+                .containsExactly("Privacy", "Pricing", "License");
+        assertThat(headings("## Limits" + body + "## Requirements" + body + "## Security" + body))
+                .containsExactly("Limits", "Requirements", "Security");
+    }
+
+    @Test
+    void 자기_소제목이_물려받은_곳보다_먼저이고_언급은_마지막이다() {
+        String body = "\n" + "가".repeat(2_000) + "\n";
+
+        assertThat(headings("## Usage\ntelemetry\n## License" + body + "### Terms" + body + "## Limits" + body
+                        + "## Warnings" + body))
+                .containsExactly("License", "Limits", "Warnings");
+        assertThat(headings("## Usage\ntelemetry\n## License" + body + "### Terms" + body))
+                .containsExactly("Usage", "License", "Terms");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1800,200", "1801,0"})
+    void 남은_자리가_200자보다_짧으면_잘릴_곳은_건너뛰고_들어가는_다음_곳을_본다(int used, int cut) {
+        String tail = ("## License\n" + "가".repeat(2_000) + "\n").repeat(2) + "## License\n" + "가".repeat(used)
+                + "\n## License\n" + "나".repeat(500) + "\n## License\n" + "다".repeat(150) + "\n";
+
+        List<Part> parts = tail(tail);
+
+        assertThat(parts).hasSize(4);
+        assertThat(parts.getLast().body()).isEqualTo(cut == 0 ? "다".repeat(150) : "나".repeat(200));
+    }
+
+    @Test
+    void 전체_한도는_앞부분_길이의_10분의_3이다() {
+        String readme = "가".repeat(9_999) + "\n" + ("## License\n" + "가".repeat(3_000) + "\n").repeat(4);
+
+        assertThat(chars(ReadmeTailSelector.select(readme, 10_000))).isEqualTo(3_000);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"😀", "👨‍👩‍👧‍👦", "👍🏽", "🇰🇷", "❤️"})
+    void 이모지의_한가운데서_자르지_않는다(String emoji) {
+        for (int before = 2_000 - emoji.length(); before <= 2_000; before++) {
+            String body = tail("## License\n" + "가".repeat(before) + emoji + "나".repeat(100) + "\n")
+                    .getFirst()
+                    .body();
+            boolean fits = before + emoji.length() <= 2_000;
+            assertThat(body).isEqualTo("가".repeat(before) + (fits ? emoji : ""));
+        }
+    }
+
+    @Test
+    void 앞부분에서_빠진_이모지는_뒤쪽에_온전히_들어간다() {
+        String readme = "## License\n" + "가".repeat(100) + "😀나";
+
+        assertThat(ReadmeTailSelector.select(readme, readme.indexOf("나") - 1))
+                .containsExactly(new Part("License", "😀나", 3, true));
+    }
+
+    @Test
+    void 한_글자로_이어진_이모지가_한도보다_길어도_서로게이트_짝은_지킨다() {
+        assertThat(bodies("## License\n" + "👨‍".repeat(1_500) + "\n"))
+                .singleElement()
+                .satisfies(body -> {
+                    assertThat(body.length()).isBetween(1_999, 2_000);
+                    assertThat(Character.isHighSurrogate(body.charAt(body.length() - 1)))
+                            .isFalse();
+                });
+    }
+
+    // ── 처리 시간 ────────────────────────────────────────────
+
+    static Stream<Arguments> hostileReadmes() {
+        return Stream.of(
+                hostile("닫히지 않은 울타리", n -> "```js\ntelemetry\n".repeat(n / 16)),
+                hostile("닫히지 않은 주석", n -> "<!-- telemetry\n".repeat(n / 15)),
+                hostile("닫힌 주석", n -> "<!-- a -->\n".repeat(n / 11)),
+                hostile("소제목", n -> "## License\na\n".repeat(n / 13)),
+                hostile("깊어지는 소제목", n -> "## Privacy\n### a\n#### b\n".repeat(n / 24)),
+                hostile("표 한 개의 줄", n -> "| telemetry | a |\n".repeat(n / 18)),
+                hostile("한 줄에 가득한 언급", n -> "telemetry ".repeat(n / 10)),
+                hostile("표 한 개의 줄바꿈에 걸친 언급", n -> "data a usage\n".repeat(n / 13)),
+                hostile("긴 줄 끝의 언급", n -> "👨‍".repeat(n / 3) + "telemetry"),
+                hostile("언급 문단", n -> "telemetry\n\n".repeat(n / 11)),
+                hostile("한 줄의 details", n -> "<summary>a</summary></details>".repeat(n / 30)),
+                hostile("겹친 details", n -> "<summary>a</summary>".repeat(n / 31) + "</details>b".repeat(n / 31)),
+                hostile("짝 없는 낱말", n -> "not ".repeat(n / 4)),
+                hostile("낱말 뒤의 공백", n -> "not" + " ".repeat(n)),
+                hostile("한 줄 소제목의 기호", n -> "## " + "!".repeat(n)),
+                hostile("한 줄 소제목의 낱말", n -> "## " + "a ".repeat(n / 2)),
+                hostile("이어진 이모지", n -> "## License\n" + "👨‍".repeat(n / 3)));
+    }
+
+    static Arguments hostile(String name, IntFunction<String> text) {
+        return Arguments.of(name, text);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("hostileReadmes")
+    @Timeout(60)
+    void 아주_긴_README도_몇_초_안에_끝난다(String name, IntFunction<String> hostile) {
+        String readme = longReadme("## Usage\n", hostile.apply(500_000));
+        long started = System.nanoTime();
+        List<Part> parts = ReadmeTailSelector.select(readme, HEAD);
+        Duration took = Duration.ofNanos(System.nanoTime() - started);
+
+        assertThat(took).as(name).isLessThan(Duration.ofSeconds(5));
+        assertThat(chars(parts)).isLessThanOrEqualTo(6_000);
+    }
+}
