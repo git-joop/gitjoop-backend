@@ -493,7 +493,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
             String hook, String labelJson, String oneLiner, String easy, String reason, String detail) {
         return """
                 {"hook":"%s","label":%s,"oneLiner":"%s","easyExplanation":"%s","reason":"%s",\
-                "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(hook, labelJson, oneLiner, easy, reason, detail);
+                "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook, labelJson, oneLiner, easy, reason, detail);
     }
 
     // ── 화면 ───────────────────────────────────────────────────

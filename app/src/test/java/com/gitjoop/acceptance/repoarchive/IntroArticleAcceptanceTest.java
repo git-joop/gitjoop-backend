@@ -64,7 +64,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 {"type":"paragraph","text":"연결 그림 뒤 문단이에요."}]}],
               "extras":["작은 기능이에요"],
               "recentChanges":[{"version":"v2.0.0","date":"2026-12-23","items":["설정이 줄었어요"]}],
-              "notes":["API 키가 필요해요"]}}
+              "who":[],"notes":["API 키가 필요해요"]}}
             """.formatted(EASY_1, EASY_2, REASON);
 
     // ── DEC-51 전에 저장된 글 ─────────────────────────────────────

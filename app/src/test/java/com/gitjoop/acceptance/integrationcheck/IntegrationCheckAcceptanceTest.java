@@ -96,7 +96,7 @@ abstract class IntegrationCheckAcceptanceTest extends AcceptanceTest {
         items.stream().filter(i -> i.rank() <= 10).forEach(i -> github.givenRepo(i.fullName()));
         llm.defaultBehavior(Behavior.success("""
                 {"hook":"hook","oneLiner":"한 줄 소개","easyExplanation":"쉬운 설명","reason":"지금 뜨는 이유",\
-                "detail":{"overview":["자세한 설명"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}"""));
+                "detail":{"overview":["자세한 설명"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}"""));
     }
 
     String status(LocalDate date) {

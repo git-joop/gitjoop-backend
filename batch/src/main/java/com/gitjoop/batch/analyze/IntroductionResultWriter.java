@@ -64,6 +64,7 @@ class IntroductionResultWriter {
                     DetailDocJson.write(output.detailWithin(job.hasChanges())),
                     clock.instant());
             warnTooLong(job, output);
+            warnMissing(job, output);
         });
     }
 
@@ -90,6 +91,12 @@ class IntroductionResultWriter {
         warnTooLong(job, "hook", output.hook(), HOOK_MAX_CHARS);
         warnTooLong(job, "label", output.label(), LABEL_MAX_CHARS);
         warnTooLong(job, "oneLiner", output.oneLiner(), ONE_LINER_MAX_CHARS);
+    }
+
+    private static void warnMissing(AnalysisJob job, AnalysisOutput output) {
+        if (output.detail().who().blocks().isEmpty()) {
+            log.warn("AI 글 빠짐 ({}): detail.who", job.fullName());
+        }
     }
 
     private static void warnTooLong(AnalysisJob job, String field, @Nullable String value, int maxChars) {
@@ -153,6 +160,7 @@ class IntroductionResultWriter {
                     DetailDocJson.write(output.detailWithin(job.hasChanges())),
                     clock.instant());
             warnTooLong(job, output);
+            warnMissing(job, output);
             addUsage(intro, usage);
         });
     }

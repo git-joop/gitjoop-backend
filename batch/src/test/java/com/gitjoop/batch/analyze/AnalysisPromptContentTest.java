@@ -194,6 +194,54 @@ class AnalysisPromptContentTest {
                 .isLessThan(AnalysisPrompt.SYSTEM_PROMPT.indexOf("## 필드\n"));
     }
 
+    /** BE-131(DEC-53): 릴리스 규칙은 새 소개와 다시 돌아온 소개에만 있다 (04-ui-design.md §8.5 "릴리스 항목"). */
+    @Test
+    void BE_131_두_소개_프롬프트에_항목마다_적용하는_릴리스_규칙과_두_예가_있다() {
+        assertThat(PromptParts.RELEASE_ITEM_RULE)
+                .contains(
+                        "릴리스 노트와 CHANGELOG 안의 항목 하나하나에 적용해.",
+                        "그 제목만으로 달라지는 점이 분명할 때만 써.",
+                        "나쁜 예: \"Add an approvals policy\"만 보고 쓴 \"승인 정책이 추가됐어요.\"",
+                        "써도 되는 예: \"Support Python 3.14\" → \"Python 3.14에서도 쓸 수 있어요.\"");
+        for (String prompt : List.of(AnalysisPrompt.SYSTEM_PROMPT, AnalysisPrompt.RETURN_SYSTEM_PROMPT)) {
+            assertThat(prompt).containsOnlyOnce(PromptParts.RELEASE_ITEM_RULE);
+        }
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .containsOnlyOnce(
+                        "- 아래 \"릴리스 항목\" 규칙을 항목마다 적용해. README나 레포 문서에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 빈 배열.\n");
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
+                .contains(
+                        "- 아래 \"릴리스 항목\" 규칙을 항목마다 적용해. 빼고 나서 쓸 변화가 하나도 없으면 바뀐 점을 지어내지 말고, 이때만 지금 레포 설명으로 무엇을 해 주는 레포인지 써.\n",
+                        "README 바뀐 부분이나 CHANGELOG 추가분에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 다른 변화로 쓰고, 그것도 없으면 null로 둬.\n");
+        assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT + DescribePrompt.JUDGE_SYSTEM_PROMPT)
+                .doesNotContain("릴리스 항목", "approvals policy");
+    }
+
+    /** BE-131(DEC-52·53): 누구에게 맞나요와 README 뒤쪽 지침은 새 소개에만 있다. */
+    @Test
+    void BE_131_새_소개_프롬프트에만_누구에게_맞나요와_README_뒤쪽_지침이_있다() {
+        List<String> rules = List.of(
+                "\"최근에 바뀐 점\", \"누구에게 맞나요\", \"알아 둘 점\")과 그림 모양은 서버가 그리니 쓰지 마.",
+                "- who: 소제목 \"누구에게 맞나요\". 늘 써. 원소 하나가 문단 하나이고, 모두 합쳐 1~3문장.",
+                "입력에서 알 수 있으면 맞지 않는 경우도 한 문장 쓰고, 짐작해서는 쓰지 마.",
+                "권한·비용·환경 같은 조건은 여기가 아니라 notes에 써.",
+                "좋은 예: \"운영 중인 AI 에이전트가 왜 틀린 답을 했는지",
+                "나쁜 예: \"AI에 관심 있는 개발자에게 추천해요.\"",
+                "README 뒤쪽에서 골라낸 부분은 <readme_part heading=\"소제목\">",
+                "이어진 글이 아니니 사이에 빠진 내용은 추측하지 마.",
+                "쓸지 말지를 바꾸면 notes에 꼭 써.",
+                "일부 기능에만 붙는 조건은 어느 기능인지 함께 쓰고",
+                "\"골라낸 부분\" 같은 자료 사정은 글에 쓰지 마.");
+        for (String rule : rules) {
+            assertThat(AnalysisPrompt.SYSTEM_PROMPT).containsOnlyOnce(rule);
+        }
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT
+                        + DescribePrompt.DESCRIBE_SYSTEM_PROMPT
+                        + DescribePrompt.JUDGE_SYSTEM_PROMPT)
+                .doesNotContain(rules)
+                .doesNotContain("readme_part", "골라낸 부분");
+    }
+
     @Test
     void 돌아온_소개_프롬프트에는_종류별_규칙과_14일_기준이_없다() {
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)

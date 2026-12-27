@@ -423,7 +423,7 @@ class LlmAnalyzeStepTest {
         llm.on("octo/cat", r -> new LlmResponse("""
                 {"hook":"h","oneLiner":"o","easyExplanation":"e","reason":"r",
                  "evidenceIds":["release:v1.2.0","release:v1.7.0","release:v1.3.0","release:v1.1.0"],
-                 "detail":{"overview":["d"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""", LlmResponse.StopReason.END_TURN, 10, 10));
+                 "detail":{"overview":["d"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""", LlmResponse.StopReason.END_TURN, 10, 10));
 
         step.run(day2.getId());
 
@@ -447,7 +447,7 @@ class LlmAnalyzeStepTest {
         String body = """
                 {"hook":"v2.0 하나로 2계단 올랐어요","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"v2.0에서 새 기능이 생겼어요.",
                  "evidenceIds":["release:v2.0.0","readme","changelog","release:v1.0.0","release:v9.9.9","issue:1","readme"],
-                 "detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""";
+                 "detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""";
         llm.on("octo/cat", r -> new LlmResponse(body, LlmResponse.StopReason.END_TURN, 2_000, 1_000));
 
         step.run(day2.getId());
@@ -512,7 +512,7 @@ class LlmAnalyzeStepTest {
 
     static String labeled(String labelField, String easyExplanation) {
         return """
-                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""".formatted(labelField, easyExplanation);
+                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(labelField, easyExplanation);
     }
 
     @Test
@@ -856,6 +856,47 @@ class LlmAnalyzeStepTest {
         assertThat(lengthWarnings(() -> step.run(run.getId()))).isEmpty();
     }
 
+    /** BE-131: 비용은 실패가 아닌 응답과 같이 토큰 수로 남는다 (02-architecture.md §6.6 ③). */
+    @ParameterizedTest
+    @ValueSource(strings = {"[]", "[\" \"]", "[\"\",\"\\n \\n\"]"})
+    void BE_131_who에_남은_글이_없으면_그_소제목_없이_전체_소개로_저장하고_경고_한_줄을_남긴다(String who) {
+        Introduction intro = changedIntro("octo/cat");
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(withWho(who)));
+
+        List<String> warnings = lengthWarnings(() -> step.run(intro.getRun().getId()));
+
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(titles(saved))
+                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점");
+        assertThat(saved.getCostUsd()).isEqualByComparingTo("0.014"); // 1000 × $4/M + 500 × $20/M
+        assertThat(warnings).containsExactly("AI 글 빠짐 (octo/cat): detail.who");
+    }
+
+    @Test
+    void BE_131_who_칸이_없거나_배열이_아니면_AI_FAILED_짧은_소개이고_경고는_없다() {
+        DailyRun run = run(DAY1);
+        Introduction missing = pending(run, "fail/missing", 1);
+        Introduction text = pending(run, "fail/text", 2);
+        llm.on("fail/missing", r -> ScriptedLlmClient.ok(FULL_DETAIL.replace("\"who\":", "\"whom\":")));
+        llm.on("fail/text", r -> ScriptedLlmClient.ok(withWho("\"글\"")));
+
+        assertThat(lengthWarnings(() -> step.run(run.getId()))).isEmpty();
+
+        assertThat(List.of(reload(missing), reload(text))).allSatisfy(saved -> {
+            assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+            assertThat(saved.getAiFailureReason()).isEqualTo("응답을 읽을 수 없음: detail 형식이 아님 (detail.who)");
+        });
+    }
+
+    static String withWho(String who) {
+        String changed = FULL_DETAIL.replace("[\"에이전트를 운영하는 팀에 맞아요\"]", who);
+        assertThat(changed).isNotEqualTo(FULL_DETAIL);
+        return changed;
+    }
+
     // ── 자세한 분석 소제목 형식 (BE-043, 02-architecture.md §6.6) ──
 
     static final String FULL_DETAIL = """
@@ -872,6 +913,7 @@ class LlmAnalyzeStepTest {
                   {"type":"columns","style":"compare","caption":"","columns":[{"name":"전","lines":["느림"]}],"result":""}]}],
                "extras":["자막도 만들어요"],
                "recentChanges":[{"version":"v2","date":"2026-11-24","items":["새 릴리스가 나왔어요"]}],
+               "who":["에이전트를 운영하는 팀에 맞아요"],
                "notes":["아직 베타예요"]}}""";
 
     Introduction changedIntro(String fullName) {
@@ -896,7 +938,7 @@ class LlmAnalyzeStepTest {
         DetailDoc doc = DetailDocJson.read(saved.getDetailDoc()).orElseThrow();
         assertThat(doc.sections())
                 .extracting(DetailDoc.Section::title)
-                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점");
+                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "최근에 바뀐 점", "누구에게 맞나요", "알아 둘 점");
         assertThat(doc.sections().get(0).blocks())
                 .containsExactly(new DetailDoc.Paragraph("**v2** <script>x</script> `a`"));
         assertThat(doc.sections().get(1).blocks())
@@ -927,7 +969,7 @@ class LlmAnalyzeStepTest {
         DetailDoc doc = DetailDocJson.read(reload(intro).getDetailDoc()).orElseThrow();
         assertThat(doc.sections())
                 .extracting(DetailDoc.Section::title)
-                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "알아 둘 점");
+                .containsExactly("어떤 프로젝트인가요", "봇에게 일을 맡겨요", "무엇이 다른가요", "이런 것도 돼요", "누구에게 맞나요", "알아 둘 점");
         assertThat(reload(intro).getDetailDoc()).doesNotContain("release", "새 릴리스가 나왔어요");
     }
 
@@ -941,7 +983,7 @@ class LlmAnalyzeStepTest {
         String textBody = """
                 {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":"줄글"}""";
         String emptyOverviewBody = """
-                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":[],"sections":[],"extras":[],"recentChanges":[],"notes":[]}}""";
+                {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":[],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""";
         llm.on("fail/text", r -> ScriptedLlmClient.ok(textBody));
         llm.on("fail/overview", r -> ScriptedLlmClient.ok(emptyOverviewBody));
         llm.on("fail/type", r -> ScriptedLlmClient.ok(FULL_DETAIL.replace("\"type\":\"code\"", "\"type\":\"table\"")));
@@ -1396,7 +1438,13 @@ class LlmAnalyzeStepTest {
                 .hasValueSatisfying(doc -> assertThat(doc.sections())
                         .extracting(DetailDoc.Section::title)
                         .containsExactly(
-                                "어떤 프로젝트인가요", "어떻게 동작하나요", "실제 AI와 무엇이 다른가요", "이런 것도 돼요", "최근에 바뀐 점", "알아 둘 점"));
+                                "어떤 프로젝트인가요",
+                                "어떻게 동작하나요",
+                                "실제 AI와 무엇이 다른가요",
+                                "이런 것도 돼요",
+                                "최근에 바뀐 점",
+                                "누구에게 맞나요",
+                                "알아 둘 점"));
     }
 
     // ── 동시 호출 ───────────────────────────────────────────

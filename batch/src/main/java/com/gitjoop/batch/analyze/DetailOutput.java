@@ -18,11 +18,13 @@ public record DetailOutput(
         List<DetailDoc.Section> sections,
         DetailDoc.Section extras,
         DetailDoc.Section recentChanges,
+        DetailDoc.Section who,
         DetailDoc.Section notes) {
 
     static final String OVERVIEW_TITLE = "어떤 프로젝트인가요";
     static final String EXTRAS_TITLE = "이런 것도 돼요";
     static final String RECENT_CHANGES_TITLE = "최근에 바뀐 점";
+    static final String WHO_TITLE = "누구에게 맞나요";
     static final String NOTES_TITLE = "알아 둘 점";
     static final String UNTITLED_SECTION = "더 알아보기";
 
@@ -44,6 +46,7 @@ public record DetailOutput(
         if (hasChanges) {
             all.add(recentChanges);
         }
+        all.add(who);
         all.add(notes);
         return new DetailDoc(
                 DetailDoc.BLOCKS,
@@ -64,6 +67,7 @@ public record DetailOutput(
                 new DetailDoc.Section(EXTRAS_TITLE, items(strings(detail, path, "extras"))),
                 new DetailDoc.Section(
                         RECENT_CHANGES_TITLE, newestFirst(list(detail, path, "recentChanges", DetailOutput::release))),
+                new DetailDoc.Section(WHO_TITLE, paragraphs(strings(detail, path, "who"))),
                 new DetailDoc.Section(NOTES_TITLE, items(strings(detail, path, "notes"))));
     }
 

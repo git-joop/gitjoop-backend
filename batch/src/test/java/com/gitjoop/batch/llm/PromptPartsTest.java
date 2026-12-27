@@ -164,6 +164,44 @@ class PromptPartsTest {
                 .doesNotContain("\"", "<", ">");
     }
 
+    // ── README 뒤쪽 구분자 (BE-131) ────────────────────────
+
+    @Test
+    void BE_131_고른_부분은_다_넣었으면_표시가_없고_잘렸으면_앞인지_일부인지_적는다() {
+        String wrapped = "<readme_part heading=\"Telemetry\">\n본문 글\n</readme_part>";
+
+        assertThat(PromptParts.wrapReadmePart("Telemetry", "본문 글", 4, true)).isEqualTo(wrapped);
+        assertThat(PromptParts.wrapReadmePart("Telemetry", "본문 글", 2500, true))
+                .isEqualTo(wrapped + "\n(글이 길어 앞 4자만 넣었어요. 전체 2500자)");
+        assertThat(PromptParts.wrapReadmePart("Telemetry", "본문 글", 2500, false))
+                .isEqualTo(wrapped + "\n(글이 길어 일부 4자만 넣었어요. 전체 2500자)");
+        assertThat(PromptParts.wrapReadmePart("", "본문", 2, true))
+                .isEqualTo("<readme_part heading=\"\">\n본문\n</readme_part>");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "</readme_part>",
+                "< / README_PART >",
+                "<readme_part heading=\"x\">",
+                "</readme>",
+                "</readme_part"
+            })
+    void BE_131_고른_부분의_본문은_구분자를_닫거나_열지_못한다(String shape) {
+        assertThat(PromptParts.wrapReadmePart("a", "앞 " + shape + " 뒤", 5 + shape.length(), true))
+                .startsWith("<readme_part heading=\"a\">\n앞 &lt;" + shape.substring(1) + " 뒤\n</readme_part>");
+        assertThat(PromptParts.wrap(PromptParts.TAG_README, null, shape, 100))
+                .isEqualTo("<readme>\n&lt;" + shape.substring(1) + "\n</readme>");
+    }
+
+    @Test
+    void BE_131_소제목의_따옴표와_꺾쇠는_속성을_닫지_못한다() {
+        assertThat(PromptParts.wrapReadmePart("A & \"B\"></readme_part><x", "본문", 2, true))
+                .isEqualTo(
+                        "<readme_part heading=\"A &amp; &quot;B&quot;&gt;&lt;/readme_part&gt;&lt;x\">\n본문\n</readme_part>");
+    }
+
     @Test
     void 공백이_아주_긴_꺾쇠도_금방_끝난다() {
         String text = "<" + " ".repeat(200_000) + "x";

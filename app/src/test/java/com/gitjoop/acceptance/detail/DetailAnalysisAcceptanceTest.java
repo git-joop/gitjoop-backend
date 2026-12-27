@@ -25,6 +25,7 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
     private static final List<String> RULE_PHRASES = List.of(
             "어떤 프로젝트인가요",
             "최근에 바뀐 점",
+            "누구에게 맞나요",
             "알아 둘 점",
             "이런 것도 돼요",
             "2~4개",
@@ -37,7 +38,7 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "F-040 요청: 분석 단계가 보낸 모든 요청의 시스템 프롬프트에 §4.6 규칙 문구가 있고, 스키마의 detail은 overview·sections·extras·recentChanges·notes 객체다")
+            "F-040 요청: 분석 단계가 보낸 모든 요청의 시스템 프롬프트에 §4.6 규칙 문구가 있고, 스키마의 detail은 overview·sections·extras·recentChanges·who·notes 객체다")
     void requestCarriesDetailRulesAndObjectSchema() {
         givenDefaultRepos();
         llm.defaultBehavior(Behavior.success(RICH_RESPONSE));
@@ -57,10 +58,10 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
             assertThat(detail.get("type").asString()).as("스키마의 detail 타입").isEqualTo("object");
             assertThat(names(detail.get("properties").propertyNames()))
                     .as("스키마의 detail 칸")
-                    .containsExactly("overview", "sections", "extras", "recentChanges", "notes");
+                    .containsExactly("overview", "sections", "extras", "recentChanges", "who", "notes");
             assertThat(names(detail.get("required").values()))
                     .as("스키마의 detail 필수 칸")
-                    .containsExactlyInAnyOrder("overview", "sections", "extras", "recentChanges", "notes");
+                    .containsExactlyInAnyOrder("overview", "sections", "extras", "recentChanges", "who", "notes");
         }
     }
 
@@ -92,10 +93,11 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
                 .contains("- 쓸 수 있음");
         assertThat(savedHeadings(d2, 2))
                 .as("직전 기록이 있고 변화가 없는 레포(%s): recentChanges가 응답에 있어도 저장하지 않는다", repo(2))
-                .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, NOTES_HEADING);
+                .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, WHO_HEADING, NOTES_HEADING);
         assertThat(savedHeadings(d2, 1))
                 .as("새 릴리스가 있는 레포(%s): \"최근에 바뀐 점\"을 저장한다", repo(1))
-                .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, NOTES_HEADING);
+                .containsExactly(
+                        FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, WHO_HEADING, NOTES_HEADING);
         assertThat(introColumn(d2, 1, "detail"))
                 .as("새 행의 이전 줄글 칸 detail은 비어 있다")
                 .isNull();

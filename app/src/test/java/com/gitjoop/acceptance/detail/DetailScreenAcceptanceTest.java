@@ -29,7 +29,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     private static final String RICH_PAGE = "/repos/" + repo(RICH);
 
     private static final List<String> RICH_HEADINGS =
-            List.of(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, NOTES_HEADING);
+            List.of(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, WHO_HEADING, NOTES_HEADING);
 
     private static final String OLD_DETAIL = "이전 줄글 자세한 분석 표식";
 
@@ -158,7 +158,7 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         Element after = detailBody(page(targetPage));
         assertThat(after.select("section.detail-section > h3").eachText())
                 .as("다시 분석 뒤: 소제목이 저장된 순서대로 있다(새 릴리스가 없는 레포라 최근에 바뀐 점은 없음)")
-                .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, NOTES_HEADING);
+                .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, WHO_HEADING, NOTES_HEADING);
         assertThat(after.text()).as("다시 분석 뒤: 화면에 이전 줄글이 없다").doesNotContain(OLD_DETAIL);
         assertThat(jdbc.queryForObject("select detail from introduction" + rowFilter, String.class, D2, repo(target)))
                 .as("DB의 이전 줄글 detail은 그대로")
@@ -184,10 +184,12 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
                 MIDDLE_WITH_FLOW,
                 MIDDLE_PLAIN,
                 RECENT_HEADING,
+                WHO_HEADING,
                 NOTES_HEADING,
                 OVERVIEW_TEXT,
                 MIDDLE_TEXT,
                 RECENT_TEXT,
+                WHO_TEXT,
                 NOTES_TEXT,
                 CODE);
         assertThat(mail.html()).as("대조군: 메일 HTML에 hook은 있다").contains("새 형식 hook");

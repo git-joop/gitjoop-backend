@@ -13,6 +13,7 @@ public final class PromptParts {
     public static final int MAX_TOKENS = 16_000;
 
     public static final String TAG_README = "readme";
+    public static final String TAG_README_PART = "readme_part";
     public static final String TAG_README_DIFF = "readme_diff";
     public static final String TAG_CHANGELOG_ADDED = "changelog_added";
     public static final String TAG_RELEASE_NOTE = "release_note";
@@ -23,6 +24,7 @@ public final class PromptParts {
                     + String.join(
                             "|",
                             TAG_README,
+                            TAG_README_PART,
                             TAG_README_DIFF,
                             TAG_CHANGELOG_ADDED,
                             TAG_RELEASE_NOTE,
@@ -77,6 +79,14 @@ public final class PromptParts {
             - 보안 도구(침투 테스트, 취약점 점검, 레드팀): README가 밝힌 용도와 어떤 종류의 점검을 돕는지만 써. 공격 절차, 명령, 대상, 우회 방법은 쓰지 마.
             """;
 
+    public static final String RELEASE_ITEM_RULE = """
+            ## 릴리스 항목
+            - 쓰는 사람에게 무엇이 달라지는지 알 수 없는 변화는 쓰지 마. 릴리스 전체뿐 아니라 릴리스 노트와 CHANGELOG 안의 항목 하나하나에 적용해.
+            - PR 제목만 있는 항목은 그 제목만으로 달라지는 점이 분명할 때만 써. 제품의 기능인지 그 레포를 만드는 쪽의 일(PR 승인 규칙, CI, 테스트, 의존성 올리기)인지 알 수 없으면 빼. 이름을 우리말로 옮기거나 뜻을 짐작해 풀지 마.
+              나쁜 예: "Add an approvals policy"만 보고 쓴 "승인 정책이 추가됐어요." (실제로는 그 레포의 PR 승인 규칙이었어)
+              써도 되는 예: "Support Python 3.14" → "Python 3.14에서도 쓸 수 있어요."
+            """;
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private PromptParts() {}
@@ -101,8 +111,8 @@ public final class PromptParts {
         return neutralize(JSON.writerWithDefaultPrettyPrinter().writeValueAsString(root));
     }
 
-    private static String clipNote(int max, int total) {
-        return "\n(글이 길어 앞 " + max + "자만 넣었어요. 전체 " + total + "자)";
+    private static String clipNote(String place, int max, int total) {
+        return "\n(글이 길어 " + place + " " + max + "자만 넣었어요. 전체 " + total + "자)";
     }
 
     private static int clipEnd(String text, int max) {
@@ -117,11 +127,21 @@ public final class PromptParts {
         return wrapWith(TAG_REPO_DOC, " path=\"" + attribute(path) + "\"", text, max);
     }
 
+    public static String wrapReadmePart(String heading, String body, int fullLength, boolean fromStart) {
+        String wrapped = enclose(TAG_README_PART, " heading=\"" + attribute(heading) + "\"", body);
+        return body.length() < fullLength
+                ? wrapped + clipNote(fromStart ? "앞" : "일부", body.length(), fullLength)
+                : wrapped;
+    }
+
     private static String wrapWith(String tag, String attributes, String text, int max) {
-        boolean clipped = text.length() > max;
-        String body = clipped ? text.substring(0, clipEnd(text, max)) : text;
-        String wrapped = "<" + tag + attributes + ">\n" + neutralize(body) + "\n</" + tag + ">";
-        return clipped ? wrapped + clipNote(max, text.length()) : wrapped;
+        return text.length() > max
+                ? enclose(tag, attributes, text.substring(0, clipEnd(text, max))) + clipNote("앞", max, text.length())
+                : enclose(tag, attributes, text);
+    }
+
+    private static String enclose(String tag, String attributes, String body) {
+        return "<" + tag + attributes + ">\n" + neutralize(body) + "\n</" + tag + ">";
     }
 
     public static String neutralize(String text) {

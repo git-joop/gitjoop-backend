@@ -57,6 +57,7 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
     static final String MIDDLE_WITH_FLOW = "봇에게 일을 맡겨요";
     static final String MIDDLE_PLAIN = "실행 기록을 남겨요";
     static final String RECENT_HEADING = "최근에 바뀐 점";
+    static final String WHO_HEADING = "누구에게 맞나요";
     static final String NOTES_HEADING = "알아 둘 점";
 
     /** 문단 글의 표식. 메일 어디에도 나오면 안 된다 (DEC-2). */
@@ -64,6 +65,7 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
 
     static final String MIDDLE_TEXT = "가운데문단표식";
     static final String RECENT_TEXT = "최근변화문단표식";
+    static final String WHO_TEXT = "누구에게문단표식";
     static final String NOTES_TEXT = "알아둘점문단표식";
 
     /** 꾸밈이 든 문단: 굵게, 명령어, HTML 태그 글자. */
@@ -75,7 +77,7 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
     /** 흐름 단계 이름 (가운데 첫 소제목에 3단계). */
     static final List<String> FLOW_STEPS = List.of("설치", "설정", "실행");
 
-    /** 새 형식 AI 응답. 가운데 2개(첫 번째에 흐름), 최근에 바뀐 점·알아 둘 점이 모두 있다. */
+    /** 새 형식 AI 응답. 가운데 2개(첫 번째에 흐름), 최근에 바뀐 점·누구에게 맞나요·알아 둘 점이 모두 있다. */
     static final String RICH_RESPONSE = """
             {"hook":"새 형식 hook","oneLiner":"한 줄 소개","easyExplanation":"쉬운 설명","reason":null,"detail":{
               "overview":["%s **%s**는 `%s`로 설치해요.","%s 문단 속 %s 글자"],
@@ -87,6 +89,7 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
                {"title":"%s","blocks":[{"type":"paragraph","text":"%s 둘째"}]}],
               "extras":[],
               "recentChanges":[{"version":"v2.0.0","date":"2026-11-24","items":["%s"]}],
+              "who":["%s"],
               "notes":["%s"]}}
             """.formatted(
                     OVERVIEW_TEXT,
@@ -103,6 +106,7 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
                     MIDDLE_PLAIN,
                     MIDDLE_TEXT,
                     RECENT_TEXT,
+                    WHO_TEXT,
                     NOTES_TEXT);
 
     @Autowired
