@@ -23,7 +23,7 @@ import com.gitjoop.core.view.SubscribeError;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 05-tickets.md §3.1 가짜 데이터 시나리오가 표의 조건을 지키는지. */
+/** 05-tickets.md 가짜 데이터 시나리오가 표의 조건을 지키는지. */
 class SampleViewsTest {
 
     private final DigestSamples samples = new DigestSamples("https://gitjoop.test");

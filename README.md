@@ -60,6 +60,8 @@
 | `GITJOOP_OPERATOR_ADDRESS` | `gitjoop.mail.operator-address` | 필수, 1개 |
 | `GITJOOP_FROM_ADDRESS` | `gitjoop.mail.from-address` | 필수 |
 | `GITJOOP_PREVIEW_MODE` | `gitjoop.mail.preview-mode` | 기본 `true` |
+| `GITJOOP_SITE_CONTACT` | `gitjoop.site.contact` | 선택. 처리방침 문의처. 비면 처리방침에 주소 대신 안내 문장이 나옴 |
+| `GITJOOP_DESCRIBE_SINCE` | `gitjoop.describe.since` | 선택. KST 날짜 `YYYY-MM-DD`. 이 날짜부터 공개된 소개가 있는 레포의 레포 설명을 만듦. 비면 레포 설명을 만들지 않음 |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `spring.datasource.*` | `local`은 Docker Compose가 넘김 |
 | `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` | `gitjoop.secrets.*` | 비밀값. 레포에 넣지 않음 |
 | `DISCORD_WEBHOOK_URL` | `gitjoop.secrets.discord-webhook-url` | 비밀값. 레포에 넣지 않음. `local`이 아니면 필수, `https://`로 시작 (운영자 알림) |
@@ -139,7 +141,10 @@ ssh -L 19090:127.0.0.1:9090 -L 19091:127.0.0.1:9091 {서버}
 ## 하루 배치 (스케줄러)
 
 - 앱이 뜨면 `batch`의 스케줄러가 10초마다 tick을 돌며 `daily_run` 상태와 현재 시각(KST)을 보고 다음 단계를 부릅니다(05:00~05:04 수집 시작, 08:00~08:04 발송). 규칙은 gitjoop-docs `design/02-architecture.md` §2.
-- `gitjoop.schedule.enabled=false`이면 `@Scheduled` 작업(하루 배치 tick, 미인증 신청 정리)이 등록되지 않습니다(기본 `true`, `local` 프로필은 `false`). 앱 전체를 띄우는 테스트도 모두 끕니다.
+- 하루 배치와 따로 도는 작업이 두 개 있습니다. 규칙은 같은 문서 §2.7.
+  - 레포 정보 갱신: 매일 03:30 KST (`gitjoop.schedule.repo-info-cron`, 기본 `0 30 3 * * *`)
+  - 레포 설명 만들기: 매일 08:30 KST (`gitjoop.schedule.repo-description-cron`, 기본 `0 30 8 * * *`). `gitjoop.describe.since`가 비어 있으면 아무것도 하지 않습니다.
+- `gitjoop.schedule.enabled=false`이면 `@Scheduled` 작업(하루 배치 tick, 미인증 신청 정리, 레포 정보 갱신, 레포 설명 만들기)이 등록되지 않습니다(기본 `true`, `local` 프로필은 `false`). 앱 전체를 띄우는 테스트도 모두 끕니다.
 - 간격: `gitjoop.schedule.tick-interval`(기본 `10s`), `gitjoop.schedule.pending-cleanup-interval`(기본 `1h`).
 
 ### 관리용 명령: 하루 배치를 한 번에 돌리기 (`local` 전용)
@@ -154,16 +159,13 @@ ssh -L 19090:127.0.0.1:9090 -L 19091:127.0.0.1:9091 {서버}
 ```
 
 - 그 날짜의 `daily_run`이 없으면 만들어서 끝까지 돌고, 중간 상태면 이어서 돌고, 이미 끝난 날(`SENT`, `MISSED` 등)은 건너뜁니다. 다시 돌리려면 DB에서 그날 행을 지웁니다.
-- `local` 프로필은 스케줄러가 꺼져 있어(`application-local.yml`의 `gitjoop.schedule.enabled: false`) 하루 배치는 이 명령으로만 돕니다.
+- `local` 프로필은 스케줄러가 꺼져 있어(`application-local.yml`의 `gitjoop.schedule.enabled: false`) 하루 배치가 저절로 돌지 않습니다. 이 명령이나 관리 페이지(`http://localhost:9090/admin`)로 돌립니다.
 - 끝나도 앱은 계속 떠 있으니 `/archive`에서 결과를 보고, 메일(미리보기 1통)은 `var/mail`에서 봅니다.
 
 ## 템플릿 미리 보기 (프론트엔드용)
 
-`local` 프로필에서 가짜 데이터(`core`의 `SampleViews`)로 템플릿을 볼 수 있습니다.
+`local` 프로필에서 가짜 데이터(`core`의 `sample` 패키지)로 템플릿을 볼 수 있습니다.
 
-- 목록: `GET /_dev/preview`
+- 목록: `GET /_dev/preview` (볼 수 있는 템플릿과 시나리오 이름은 모두 여기서 봅니다)
 - 형식: `GET /_dev/preview/{템플릿 경로}?scenario={이름}` (시나리오를 빼면 첫 번째 시나리오)
   - 예: `/_dev/preview/pages/archive-detail?scenario=full`, `/_dev/preview/mail/daily.txt?scenario=preview`
-- 시나리오: digest `full`·`preview`·`small`, W1 `latest`·`none`, archive `list`·`empty`, repo `with-intro`·`no-intro`,
-  form `blank`·`invalid-email`·`consent-required`, alert `collect-failed`·`collect-missed`·`send-missed`·`send-interrupted`·`ai-cost-limit`,
-  W4 `preview-mode`·`live`, 그 밖의 화면 `default`

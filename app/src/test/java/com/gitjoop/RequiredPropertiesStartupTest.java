@@ -22,7 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * 수용 기준: 필수 설정값(public-base-url, 운영자 주소, 보내는 주소)이 빠지면 앱이 시작되지 않는다.
- * local이 아닌 프로필이라 실제 외부 연동 빈이 만들어지므로 가짜 비밀값({@code SECRETS})도 넘긴다 (05-tickets.md §3.2).
+ * local이 아닌 프로필이라 실제 외부 연동 빈이 만들어지므로 가짜 비밀값({@code SECRETS})도 넘긴다 (05-tickets.md).
  * 비밀값이 비면 그 값을 쓰는 실제 구현 빈이 만들어질 때 시작이 실패한다 (01-backend-setup.md §6.2).
  * DB는 살아 있게 두고(실패 원인이 DB가 아니도록) 실제 실행 클래스를 띄워 본다.
  */
@@ -43,7 +43,7 @@ class RequiredPropertiesStartupTest {
     }
 
     /**
-     * 필수 값 + 가짜 비밀값(키→값). 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 함께 넣는다 (05-tickets.md §3.2).
+     * 필수 값 + 가짜 비밀값(키→값). 기본 프로필은 실제 구현 빈이 비밀값을 검증하므로 함께 넣는다 (05-tickets.md).
      * {@code SECRETS} 배열을 통째로 쓰므로 비밀값이 더해져도 이 테스트는 고치지 않는다 (TE-011).
      * 같은 키를 두 번 넘기면 값이 합쳐지므로, 값 하나를 바꾸는 테스트는 이 표에서 그 키의 값을 바꿔 넣는다({@link #with}).
      */

@@ -34,7 +34,7 @@ public final class TestGitjoopProperties {
     private static final String[] REQUIRED = {PUBLIC_BASE_URL, OPERATOR_ADDRESS, FROM_ADDRESS};
 
     /**
-     * 가짜 비밀값 (05-tickets.md §3.2). local이 아닌 프로필로 앱 전체를 띄우는 테스트는 {@link #required()}와 함께 넘긴다.
+     * 가짜 비밀값 (05-tickets.md). local이 아닌 프로필로 앱 전체를 띄우는 테스트는 {@link #required()}와 함께 넘긴다.
      * 비밀값을 검증하는 구현 티켓(BE-004·005·008·009·031)은 자기 키를 여기에 더한다. 앱 전체를 띄우는 테스트
      * ({@code GitjoopApplicationTest}·{@code RequiredPropertiesStartupTest}·인수 테스트 기본 클래스)는 {@link #secrets()}
      * 배열을 통째로 넘기므로, 배열에 더하기만 하면 그 테스트들은 고치지 않아도 새 값을 받는다 (TE-011).

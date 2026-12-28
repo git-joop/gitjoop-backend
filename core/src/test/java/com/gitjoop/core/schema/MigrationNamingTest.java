@@ -14,7 +14,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
- * Flyway 버전 규칙 (05-tickets.md §3.2): 티켓 번호 버전(V1, V15_1, V16_1) 뒤로 더하는 파일은
+ * Flyway 버전 규칙 (05-tickets.md): 티켓 번호 버전(V1, V15_1, V16_1) 뒤로 더하는 파일은
  * V{yyyy}_{MM}_{dd}_{HHmm}__{설명}.sql 형식이고, out-of-order는 켜지 않는다(application*.yml에 넣지 않음).
  */
 class MigrationNamingTest {
