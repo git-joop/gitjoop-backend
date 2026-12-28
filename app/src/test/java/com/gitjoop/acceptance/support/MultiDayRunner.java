@@ -131,7 +131,7 @@ public final class MultiDayRunner {
     public static String analysis(String fullName) {
         return """
                 {"hook":"%s","oneLiner":"%s","easyExplanation":"쉬운 설명","reason":"지금 뜨는 이유",\
-                "detail":{"overview":["자세한 설명"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hookOf(fullName), oneLinerOf(fullName));
+                "detail":{"overview":["자세한 설명"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hookOf(fullName), oneLinerOf(fullName));
     }
 
     /** 다시 돌아온 소개 형식의 AI 응답. */

@@ -67,6 +67,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -423,7 +424,7 @@ class LlmAnalyzeStepTest {
         llm.on("octo/cat", r -> new LlmResponse("""
                 {"hook":"h","oneLiner":"o","easyExplanation":"e","reason":"r",
                  "evidenceIds":["release:v1.2.0","release:v1.7.0","release:v1.3.0","release:v1.1.0"],
-                 "detail":{"overview":["d"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""", LlmResponse.StopReason.END_TURN, 10, 10));
+                 "detail":{"overview":["d"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""", LlmResponse.StopReason.END_TURN, 10, 10));
 
         step.run(day2.getId());
 
@@ -447,7 +448,7 @@ class LlmAnalyzeStepTest {
         String body = """
                 {"hook":"v2.0 하나로 2계단 올랐어요","oneLiner":"한 줄","easyExplanation":"쉽게","reason":"v2.0에서 새 기능이 생겼어요.",
                  "evidenceIds":["release:v2.0.0","readme","changelog","release:v1.0.0","release:v9.9.9","issue:1","readme"],
-                 "detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""";
+                 "detail":{"overview":["자세히"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""";
         llm.on("octo/cat", r -> new LlmResponse(body, LlmResponse.StopReason.END_TURN, 2_000, 1_000));
 
         step.run(day2.getId());
@@ -463,7 +464,10 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getDetail()).isNull();
         assertThat(DetailDocJson.read(saved.getDetailDoc()))
                 .contains(new DetailDoc(
-                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세히"), null))));
+                        DetailDoc.BLOCKS,
+                        List.of(
+                                DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세히"), null),
+                                DetailDoc.Section.of("이렇게 써요", List.of("명령 하나로 시작해요"), null))));
         assertThat(saved.getEvidenceIds()).isEqualTo("[]");
         assertThat(saved.getEvidenceText()).isNull();
         assertThat(saved.getInputTokens()).isEqualTo(2_000);
@@ -512,7 +516,7 @@ class LlmAnalyzeStepTest {
 
     static String labeled(String labelField, String easyExplanation) {
         return """
-                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(labelField, easyExplanation);
+                {"hook":"제목",%s"oneLiner":"한 줄","easyExplanation":"%s","reason":null,"detail":{"overview":["자세히"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(labelField, easyExplanation);
     }
 
     @Test
@@ -1069,6 +1073,110 @@ class LlmAnalyzeStepTest {
         // 재실행: 짧은 소개로 바뀐 레포는 다시 부르지 않는다 (02-architecture.md §2.4)
         step.run(run.getId());
         assertThat(llm.requests).hasSize(7);
+    }
+
+    // ── 기능 설명이 없는 글 (BE-133, DEC-54, 02-architecture.md §6.6 ③) ──
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("com.gitjoop.batch.analyze.AnalysisVerdictTest#기능_설명이_없는_글")
+    void BE_133_기능_설명이_없으면_다시_부르지_않고_AI_FAILED_짧은_소개이며_토큰_비용_본문이_남고_빠짐_로그는_없다(String name, String body) {
+        Introduction intro = changedIntro("octo/cat");
+        long runId = intro.getRun().getId();
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(body));
+
+        assertThat(lengthWarnings(() -> step.run(runId))).as("AI 글 빠짐 로그").isEmpty();
+
+        assertThat(llm.requests).extracting(LlmRequest::model).containsExactly(LlmRequest.Model.MAIN);
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(saved.getAiFailureReason()).isEqualTo("기능 설명이 없음 (detail.sections)");
+        assertThat(saved.getHook()).isNull();
+        assertThat(saved.getDetailDoc()).isNull();
+        assertThat(saved.getAiRawOutput()).isEqualTo(body);
+        assertThat(saved.getInputTokens()).isEqualTo(1_000);
+        assertThat(saved.getOutputTokens()).isEqualTo(500);
+        assertThat(saved.getCostUsd()).isEqualByComparingTo("0.014"); // 1000 × $4/M + 500 × $20/M
+        assertThat(costs.spentInDb(runId)).as("그날 누적").isEqualByComparingTo("0.014");
+
+        step.run(runId);
+        assertThat(llm.requests).as("재실행해도 다시 부르지 않음").hasSize(1);
+    }
+
+    @Test
+    void BE_133_기능_설명이_없는_응답의_비용도_그날_누적에_들어가_한도를_넘기면_다음_레포를_부르지_않는다() {
+        DailyRun run = run(DAY1);
+        Introduction empty = pending(run, "octo/empty", 1);
+        Introduction next = pending(run, "octo/next", 2);
+        String body = AnalysisVerdictTest.body("[]", AnalysisVerdictTest.OTHERS);
+        // 130만 토큰 × $4/M = $5.2 > $5
+        llm.on("octo/empty", r -> new LlmResponse(body, LlmResponse.StopReason.END_TURN, 1_300_000, 0));
+
+        step.run(run.getId());
+
+        assertThat(llm.requests).hasSize(1);
+        assertThat(reload(empty).getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(reload(empty).getCostUsd()).isEqualByComparingTo("5.2");
+        assertThat(reload(next).getShortReason()).isEqualTo(ShortReason.COST_LIMIT);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("com.gitjoop.batch.analyze.AnalysisVerdictTest#기능_설명이_있는_글")
+    void BE_133_내용_있는_기능_소제목이_1개라도_있으면_그것만_남겨_전체_소개로_저장한다(String name, String body, List<String> features) {
+        Introduction intro = changedIntro("octo/cat");
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(body));
+
+        assertThat(lengthWarnings(() -> step.run(intro.getRun().getId()))).isEmpty();
+
+        List<String> expected = new ArrayList<>(List.of("어떤 프로젝트인가요"));
+        expected.addAll(features);
+        expected.addAll(List.of("이런 것도 돼요", "최근에 바뀐 점", "누구에게 맞나요", "알아 둘 점"));
+        assertSavedAsFull(reload(intro), expected);
+    }
+
+    @Test
+    void BE_133_기능_설명이_있으면_who나_notes가_비어도_전체_소개이고_who가_비었을_때만_경고_한_줄이다() {
+        String others = AnalysisVerdictTest.OTHERS;
+        String noWho = others.replace("[\"회의가 많은 팀에 맞아요\"]", "[]");
+        String noNotes = others.replace("[\"아직 베타예요\"]", "[]");
+        String neither = noWho.replace("[\"아직 베타예요\"]", "[]");
+        DailyRun run = run(DAY1);
+        Introduction who = pending(run, "octo/who", 1);
+        Introduction notes = pending(run, "octo/notes", 2);
+        Introduction both = pending(run, "octo/both", 3);
+        String sections = "[" + AnalysisVerdictTest.FEATURE + "]";
+        llm.on("octo/who", r -> ScriptedLlmClient.ok(AnalysisVerdictTest.body(sections, noWho)));
+        llm.on("octo/notes", r -> ScriptedLlmClient.ok(AnalysisVerdictTest.body(sections, noNotes)));
+        llm.on("octo/both", r -> ScriptedLlmClient.ok(AnalysisVerdictTest.body(sections, neither)));
+
+        List<String> warnings = lengthWarnings(() -> step.run(run.getId()));
+
+        assertSavedAsFull(reload(who), List.of("어떤 프로젝트인가요", "회의를 정리해요", "이런 것도 돼요", "알아 둘 점"));
+        assertSavedAsFull(reload(notes), List.of("어떤 프로젝트인가요", "회의를 정리해요", "이런 것도 돼요", "누구에게 맞나요"));
+        assertSavedAsFull(reload(both), List.of("어떤 프로젝트인가요", "회의를 정리해요", "이런 것도 돼요"));
+        assertThat(warnings).containsExactly("AI 글 빠짐 (octo/who): detail.who", "AI 글 빠짐 (octo/both): detail.who");
+    }
+
+    static void assertSavedAsFull(Introduction saved, List<String> titles) {
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getShortReason()).isNull();
+        assertThat(saved.getAiFailureReason()).isNull();
+        assertThat(titles(saved)).isEqualTo(titles);
+    }
+
+    @Test
+    void BE_133_기능_설명이_없고_who_형식도_틀리면_지금처럼_형식_오류가_실패_이유다() {
+        DailyRun run = run(DAY1);
+        Introduction intro = pending(run, "octo/cat", 1);
+        String body = AnalysisVerdictTest.body("[]", AnalysisVerdictTest.OTHERS).replace("\"who\":", "\"whom\":");
+        llm.on("octo/cat", r -> ScriptedLlmClient.ok(body));
+
+        step.run(run.getId());
+
+        assertThat(reload(intro).getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(reload(intro).getAiFailureReason()).isEqualTo("응답을 읽을 수 없음: detail 형식이 아님 (detail.who)");
     }
 
     // ── 처리 중 오류로 남은 행의 단계 끝 정리 (gitjoop-docs#105) ──

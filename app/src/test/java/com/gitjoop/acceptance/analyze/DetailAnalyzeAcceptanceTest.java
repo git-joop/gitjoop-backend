@@ -112,7 +112,7 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
                  "oneLiner": "회의록을 AI가 대신 정리해 주는 도구예요.",
                  "easyExplanation": "회의를 녹음해 두면 할 일을 뽑아 줘요.",
                  "reason": %s,
-                 "detail": {"overview":["자세한 분석이에요."],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}
+                 "detail": {"overview":["자세한 분석이에요."],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}
                 """.formatted(reason == null ? "null" : "\"" + reason + "\"");
     }
 

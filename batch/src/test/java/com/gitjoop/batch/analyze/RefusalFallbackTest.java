@@ -514,4 +514,68 @@ class RefusalFallbackTest {
         assertThat(after.getAiRawOutput()).isEqualTo(before.getAiRawOutput());
         assertThat(after.getAnalyzedAt()).isEqualTo(before.getAnalyzedAt());
     }
+
+    // ── 기능 설명이 없는 글 (BE-133, DEC-54) ─────────────
+
+    static final String NO_FEATURES_AFTER_REFUSAL =
+            "claude-opus-5-5 거절(cyber) 뒤 claude-opus-4-8: 기능 설명이 없음 (detail.sections)";
+
+    static LlmResponse withoutFeatures() {
+        return ScriptedLlmClient.ok(AnalysisVerdictTest.body("[]", AnalysisVerdictTest.OTHERS));
+    }
+
+    @Test
+    void BE_133_다시_요청_모델의_글에_기능_설명이_없으면_짧은_소개이고_두_호출의_비용과_거절_칸이_남는다() {
+        Introduction intro = pending("octo/cat", 1);
+        // 출력이 있는 거절은 청구된다
+        llm.on("octo/cat", byModel(refusal("cyber", 2_000, 30), withoutFeatures()));
+
+        step.run(run.getId());
+
+        assertThat(llm.requests)
+                .extracting(LlmRequest::model)
+                .containsExactly(LlmRequest.Model.MAIN, LlmRequest.Model.FALLBACK);
+        Introduction saved = reload(intro);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+        assertThat(saved.getAiFailureReason()).isEqualTo(NO_FEATURES_AFTER_REFUSAL);
+        assertThat(saved.getAiRawOutput()).isEqualTo(withoutFeatures().text());
+        assertThat(saved.getAiModel()).isEqualTo(FALLBACK);
+        assertThat(saved.getRefusalModel()).isEqualTo(MAIN);
+        assertThat(saved.getRefusalCategory()).isEqualTo("cyber");
+        assertThat(saved.getRefusalExplanation()).isEqualTo(EXPLANATION);
+        assertThat(saved.getInputTokens()).isEqualTo(3_000);
+        assertThat(saved.getOutputTokens()).isEqualTo(530);
+        BigDecimal both = price(2_000, 30, 4, 20).add(price(1_000, 500, 5, 25));
+        assertThat(saved.getCostUsd()).isEqualByComparingTo(both);
+        assertThat(costs.spentInDb(run.getId())).as("그날 누적").isEqualByComparingTo(both);
+    }
+
+    @Test
+    void BE_133_다시_분석에서_다시_요청_모델의_글에_기능_설명이_없으면_AI_FAILED이고_있던_글은_그대로다() {
+        Introduction intro = pending("octo/cat", 1);
+        llm.on("octo/cat", r -> ok("처음 훅"));
+        step.run(run.getId());
+        Introduction before = reload(intro);
+        llm.on("octo/cat", byModel(refusal("cyber", 2_000, 30), withoutFeatures()));
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        assertThat(llm.requestsFor("octo/cat")).as("분석 1번, 다시 분석 2번").isEqualTo(3);
+        Introduction after = reload(intro);
+        assertThat(after.getHook()).isEqualTo("처음 훅");
+        assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
+        ReanalyzerTest.assertSameArticle(after, before);
+        assertThat(after.getAiFailureReason()).isEqualTo(NO_FEATURES_AFTER_REFUSAL);
+        assertThat(after.getAiRawOutput()).isEqualTo(withoutFeatures().text());
+        assertThat(after.getAiModel()).isEqualTo(FALLBACK);
+        assertThat(after.getRefusalModel()).isEqualTo(MAIN);
+        assertThat(after.getRefusalCategory()).isEqualTo("cyber");
+        assertThat(after.getInputTokens()).isEqualTo(4_000);
+        assertThat(after.getOutputTokens()).isEqualTo(1_030);
+        assertThat(after.getCostUsd())
+                .isEqualByComparingTo(
+                        before.getCostUsd().add(price(2_000, 30, 4, 20)).add(price(1_000, 500, 5, 25)));
+    }
 }

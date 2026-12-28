@@ -21,6 +21,9 @@ sealed interface AnalysisVerdict {
         if (read.output() == null) {
             return new Failed("응답을 읽을 수 없음: " + read.failure());
         }
+        if (!read.output().detail().describesFeatures()) {
+            return new Failed(NO_FEATURES);
+        }
         return new Full(read.output());
     }
 
@@ -40,6 +43,8 @@ sealed interface AnalysisVerdict {
         String failure = LlmFallback.stopFailure(response);
         return failure == null ? null : new Failed(failure);
     }
+
+    static final String NO_FEATURES = "기능 설명이 없음 (detail.sections)";
 
     static final String PROCESSING_ERROR = "처리 중 오류로 결과를 저장하지 못함";
 

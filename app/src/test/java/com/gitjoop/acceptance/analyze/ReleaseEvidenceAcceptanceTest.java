@@ -203,7 +203,7 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         return """
                 {"hook": "%s", "label": "%s", "oneLiner": "%s", "easyExplanation": "쉬운 설명이에요.",
                  "reason": "%s",
-                 "detail": {"overview": ["%s"], "sections": [], "extras": [],
+                 "detail": {"overview": ["%s"], "sections": [{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}], "extras": [],
                             "recentChanges": [{"version": "v1", "date": "2026-11-09", "items": ["%s"]}], "who":[], "notes": []}}
                 """.formatted(hook, label, oneLiner, REASON, OVERVIEW, recentChanges);
     }
@@ -278,11 +278,12 @@ class ReleaseEvidenceAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         Element onlyOld = repoDetail(ONLY_OLD_RELEASE);
         Element noChange = repoDetail(NO_CHANGE);
         SoftAssertions soft = new SoftAssertions();
-        soft.assertThat(sectionTitles(onlyOld)).as("오래된 릴리스만").containsExactly("어떤 프로젝트인가요", RECENT_HEADING);
-        soft.assertThat(onlyOld.select(".detail-section p").eachText()).containsExactly(OVERVIEW, RECENT_LABEL);
+        soft.assertThat(sectionTitles(onlyOld)).as("오래된 릴리스만").containsExactly("어떤 프로젝트인가요", "이렇게 써요", RECENT_HEADING);
+        soft.assertThat(onlyOld.select(".detail-section p").eachText())
+                .containsExactly(OVERVIEW, "명령 하나로 시작해요", RECENT_LABEL);
         soft.assertThat(onlyOld.select(".detail-section li").eachText()).containsExactly(recentChanges);
-        soft.assertThat(sectionTitles(noChange)).as("변화 없음").containsExactly("어떤 프로젝트인가요");
-        soft.assertThat(noChange.select(".detail-section p").eachText()).containsExactly(OVERVIEW);
+        soft.assertThat(sectionTitles(noChange)).as("변화 없음").containsExactly("어떤 프로젝트인가요", "이렇게 써요");
+        soft.assertThat(noChange.select(".detail-section p").eachText()).containsExactly(OVERVIEW, "명령 하나로 시작해요");
         soft.assertThat(noChange.select(".detail-section li")).isEmpty();
         soft.assertThat(noChange.text()).doesNotContain(RECENT_HEADING, recentChanges);
         soft.assertAll();

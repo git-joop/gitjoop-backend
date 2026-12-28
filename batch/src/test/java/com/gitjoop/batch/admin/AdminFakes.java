@@ -135,7 +135,7 @@ final class AdminFakes {
 
         static LlmResponse ok(String hook) {
             return new LlmResponse("""
-                    {"hook":"%s","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook), LlmResponse.StopReason.END_TURN, 1_000, 500);
+                    {"hook":"%s","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":["자세히"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook), LlmResponse.StopReason.END_TURN, 1_000, 500);
         }
 
         static LlmResponse refusal() {

@@ -154,7 +154,7 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
     static String analysis(String hook) {
         return """
                 {"hook":"%s","oneLiner":"한 줄 소개","easyExplanation":"쉬운 설명","reason":"지금 뜨는 이유",\
-                "detail":{"overview":["자세한 설명"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook);
+                "detail":{"overview":["자세한 설명"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook);
     }
 
     // ── 실행 ─────────────────────────────────────────────────

@@ -18,7 +18,7 @@ import java.util.function.Function;
 public class ScriptedLlmClient implements LlmClient {
 
     public static final String VALID = """
-            {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":["자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""";
+            {"hook":"제목","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{"overview":["자세히"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""";
 
     final List<LlmRequest> requests = new CopyOnWriteArrayList<>();
     final Set<Thread> callers = ConcurrentHashMap.newKeySet();

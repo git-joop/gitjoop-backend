@@ -396,7 +396,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
         return """
                 {"hook":"%s","oneLiner":"한 줄 소개","easyExplanation":"%s\\n\\n%s","reason":"%s",\
                 "detail":{"overview":["자세한 설명"],\
-                "sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hookOf(FRESH_PICK), EASY_1, EASY_2, REASON);
+                "sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hookOf(FRESH_PICK), EASY_1, EASY_2, REASON);
     }
 
     private static TrendingItem row(

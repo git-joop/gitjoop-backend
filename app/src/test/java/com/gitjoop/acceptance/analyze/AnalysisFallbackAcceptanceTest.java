@@ -89,6 +89,27 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
     }
 
     @Test
+    void F024_기능_설명이_하나도_없는_전체_소개는_다시_요청하지_않고_짧은_소개로_저장된다() {
+        long runId = detailDone();
+        respondWithValidJson();
+        llm.forPrompt(promptKey(2), Behavior.success("""
+                {"hook": "제목", "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null, "detail": {"overview":["자세히"],"sections":[],"extras":["덤"],"recentChanges":[],"who":["누구나"],"notes":["베타"]}}
+                """));
+
+        analyzeStep.run(runId);
+
+        assertThat(requestsFor(2)).hasSize(1);
+        assertShortWithoutRetry(runId, 2, "AI_FAILED");
+        assertThat(jdbc.queryForObject(
+                        "select ai_failure_reason from introduction where run_id = ? and rank = 2",
+                        String.class,
+                        runId))
+                .isEqualTo("기능 설명이 없음 (detail.sections)");
+        assertThat(introduction(runId, 2).get("cost_usd")).isNotNull();
+        assertThat(introduction(runId, 1)).containsEntry("volume", "FULL");
+    }
+
+    @Test
     void F024_가짜_LlmClient의_기본_응답_빈_객체는_짧은_소개가_된다() {
         long runId = detailDone(); // 가짜 LLM 기본 응답 "{}"
 

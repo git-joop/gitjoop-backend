@@ -49,8 +49,15 @@ public record DetailOutput(
         all.add(who);
         all.add(notes);
         return new DetailDoc(
-                DetailDoc.BLOCKS,
-                all.stream().filter(section -> !section.blocks().isEmpty()).toList());
+                DetailDoc.BLOCKS, all.stream().filter(DetailOutput::hasContent).toList());
+    }
+
+    boolean describesFeatures() {
+        return sections.stream().anyMatch(DetailOutput::hasContent);
+    }
+
+    private static boolean hasContent(DetailDoc.Section section) {
+        return !section.blocks().isEmpty();
     }
 
     static DetailOutput read(@Nullable JsonNode node) {
