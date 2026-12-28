@@ -15,12 +15,28 @@ import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.HomeSamples;
+import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
+import com.gitjoop.core.view.DetailBlockView;
+import com.gitjoop.core.view.DetailColumnView;
+import com.gitjoop.core.view.DetailColumnsView;
+import com.gitjoop.core.view.DetailSectionView;
+import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.HomePreviewView;
 import com.gitjoop.core.view.HomeRepoView;
 import com.gitjoop.core.view.HomeSampleView;
+import com.gitjoop.core.view.InlineKind;
+import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.IntroArticleView;
+import com.gitjoop.core.view.IntroLogView;
+import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.RepoImageView;
+import com.gitjoop.core.view.RepoInfoView;
+import com.gitjoop.core.view.RepoPageView;
+import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
@@ -54,8 +70,8 @@ import org.thymeleaf.templateresolver.StringTemplateResolver;
 
 /**
  * R-10 이스케이프 시나리오 (06-code-rules.md §4 R-10). 바깥 글자 자리에 표지 글자를 넣은 모델을 이 테스트 안에서 만들어(공용 샘플은 그대로) 실제
- * 컨트롤러로 그리고(A2·A4·A5·A7·W9·W1), 그 자리의 보이는 글자에 표지 글자가 그대로 있으며 결과 전체에 src 없는 script·on… 속성이 없음을 본다. W10은 BE-072·FE-018 작업
- * 중이라 뺀다(모든 렌더링 결과 검사는 {@link RenderedPagesTest}).
+ * 컨트롤러로 그리고(A2·A4·A5·A7·W9·W1·W10), 그 자리의 보이는 글자에 표지 글자가 그대로 있으며 결과 전체에 src 없는 script·on… 속성이 없음을 본다(모든 렌더링 결과 검사는
+ * {@link RenderedPagesTest}).
  */
 @WebSliceTest
 class EscapedTextTest {
@@ -83,8 +99,21 @@ class EscapedTextTest {
 
     AdminSamples admins;
 
-    /** 표지 글자를 넣은 자리: 이름과 그 자리의 요소를 고르는 선택자. */
-    record Place(String name, String selector) {}
+    /** 표지 글자를 넣은 자리: 이름, 그 자리의 요소를 고르는 선택자, 볼 속성(비어 있으면 보이는 글자), 그 자리에 있어야 할 글자 전체. */
+    record Place(String name, String selector, String attribute, String expected) {
+
+        Place(String name, String selector) {
+            this(name, selector, "", MARKER);
+        }
+
+        Place(String name, String selector, String expected) {
+            this(name, selector, "", expected);
+        }
+
+        String shown(Element element) {
+            return attribute.isEmpty() ? element.text() : element.attr(attribute);
+        }
+    }
 
     @BeforeEach
     void fakeData() {
@@ -105,7 +134,7 @@ class EscapedTextTest {
         List<String> out = new ArrayList<>(RenderedChecks.escaped(name, html));
         for (Place place : places) {
             boolean shown =
-                    doc.select(place.selector()).stream().map(Element::text).anyMatch(MARKER::equals);
+                    doc.select(place.selector()).stream().map(place::shown).anyMatch(place.expected()::equals);
             if (!shown) {
                 out.add(RenderedChecks.message(
                         "R-10", name, place.name() + "에 바깥 글자가 글자 그대로 보이지 않습니다", "th:text로 내세요"));
@@ -476,6 +505,226 @@ class EscapedTextTest {
                 c.detailView());
     }
 
+    /** 자리마다 다른 표지 글자. 한 자리가 빠지거나 다른 자리의 글자가 대신 나오면 그 자리 이름으로 드러난다. */
+    static String mark(String place) {
+        return place + MARKER;
+    }
+
+    /** 레포 이름은 title에도 나온다. title 안에서는 태그가 요소가 되지 않으므로, 이스케이프가 빠지면 title이 닫히게 한다. */
+    static final String FULL_NAME = "레포 이름</title>" + MARKER;
+
+    /** 속성 자리는 이스케이프가 빠지면 속성이 닫히게 따옴표를 앞에 둔다. */
+    static final String SUMMARY = "한 문장 설명\">" + MARKER;
+
+    static final String IMAGE_ALT = "이미지\">" + MARKER + " 레포 이미지";
+
+    /** 비슷한 레포의 owner는 첫 빗금 앞까지라 빗금이 없는 표지를 쓴다. */
+    static final String SIMILAR_OWNER = "비슷한 레포 owner<img src=x onerror=gitjoopR10()>";
+
+    List<Place> repoPlaces() {
+        return List.of(
+                new Place("큰 제목", "h1.repo-head__title", mark("큰 제목")),
+                new Place("쉽게 설명하면", ".repo-intro > .intro-easy > p", mark("쉽게 설명하면")),
+                new Place("왜 주목받나요", ".repo-intro > .intro-reason > p.pre-line", mark("왜 주목받나요")),
+                new Place("근거 줄", ".repo-intro > .intro-reason > p.muted", "근거: " + mark("근거 줄")),
+                new Place("소제목", ".detail-section > h3", mark("소제목")),
+                new Place("문단의 보통 글자", ".detail-section > p", mark("문단의 보통 글자")),
+                new Place("문단의 굵게", ".detail-section > p > strong", mark("문단의 굵게")),
+                new Place("문단의 명령어 조각", ".detail-section > p > code", mark("문단의 명령어 조각")),
+                new Place("버전 줄", ".detail-section > p.detail-release", mark("버전 줄")),
+                new Place("목록 항목", "ul.detail-list > li", mark("목록 항목")),
+                new Place("흐름 단계의 이름", ".detail-flow__name", mark("흐름 단계의 이름")),
+                new Place("흐름 단계의 설명", ".detail-flow__desc", mark("흐름 단계의 설명")),
+                new Place("나란히 놓는 그림의 설명", ".detail-columns > figcaption", mark("나란히 놓는 그림의 설명")),
+                new Place("나란히 놓는 그림의 칸 이름", ".detail-columns__name", mark("나란히 놓는 그림의 칸 이름")),
+                new Place("나란히 놓는 그림의 줄", ".detail-columns__line", mark("나란히 놓는 그림의 줄")),
+                new Place("나란히 놓는 그림의 결과", ".detail-columns__result", mark("나란히 놓는 그림의 결과")),
+                new Place("예시 상자", "pre.detail-code > code", mark("예시 상자")),
+                new Place("큰 제목 위 owner", ".repo-head__name > span", mark("큰 제목 위 owner") + "/"),
+                new Place("큰 제목 위 name", ".repo-head__name > b", mark("큰 제목 위 name")),
+                new Place("머리의 언어", ".repo-head__meta .lang-dot + span", mark("머리의 언어")),
+                new Place("토픽", ".repo-head__topic", "#" + mark("토픽")),
+                new Place("레포 정보의 언어", ".info-list__row:has(dt:containsOwn(언어)) > dd", mark("레포 정보의 언어")),
+                new Place("라이선스", ".info-list__row:has(dt:containsOwn(라이선스)) > dd", mark("라이선스")),
+                new Place("비슷한 레포의 owner", ".similar-list__name > span", SIMILAR_OWNER + "/"),
+                new Place("비슷한 레포의 name", ".similar-list__name > b", mark("비슷한 레포의 name")),
+                new Place("소개 기록의 그날 한 줄", ".intro-log__line", mark("소개 기록의 그날 한 줄")),
+                new Place("레포 이미지의 alt", "img.repo-image", "alt", IMAGE_ALT),
+                new Place("title", "head > title", FULL_NAME + " · " + site.name()),
+                new Place("meta description", "head > meta[name=description]", "content", SUMMARY));
+    }
+
+    static ParagraphView paragraph(InlineKind kind, String text) {
+        return new ParagraphView(List.of(new InlineSpan(kind, text)));
+    }
+
+    static ParagraphView plain(String place) {
+        return paragraph(InlineKind.TEXT, mark(place));
+    }
+
+    static DetailBlockView textBlock(InlineKind kind, String place) {
+        return new DetailBlockView(paragraph(kind, mark(place)), null, List.of(), List.of(), null, null);
+    }
+
+    static DetailView markedDetail() {
+        return new DetailView(
+                2,
+                List.of(new DetailSectionView(
+                        mark("소제목"),
+                        List.of(
+                                textBlock(InlineKind.TEXT, "문단의 보통 글자"),
+                                textBlock(InlineKind.BOLD, "문단의 굵게"),
+                                textBlock(InlineKind.CODE, "문단의 명령어 조각"),
+                                new DetailBlockView(null, mark("버전 줄"), List.of(plain("목록 항목")), List.of(), null, null),
+                                new DetailBlockView(
+                                        null,
+                                        null,
+                                        List.of(),
+                                        List.of(new FlowStepView(
+                                                "1",
+                                                mark("흐름 단계의 이름"),
+                                                plain("흐름 단계의 설명").spans())),
+                                        null,
+                                        null),
+                                new DetailBlockView(
+                                        null,
+                                        null,
+                                        List.of(),
+                                        List.of(),
+                                        new DetailColumnsView(
+                                                false,
+                                                plain("나란히 놓는 그림의 설명"),
+                                                List.of(new DetailColumnView(
+                                                        mark("나란히 놓는 그림의 칸 이름"), List.of(plain("나란히 놓는 그림의 줄")))),
+                                                plain("나란히 놓는 그림의 결과")),
+                                        null),
+                                new DetailBlockView(null, null, List.of(), List.of(), null, mark("예시 상자"))))));
+    }
+
+    static RepoCardView markedArticleCard(RepoCardView c) {
+        return new RepoCardView(
+                c.kind(),
+                c.fullName(),
+                c.githubUrl(),
+                c.anchorId(),
+                c.detailUrl(),
+                c.repoLink(),
+                c.rank(),
+                c.rankLabel(),
+                c.rankChange(),
+                c.trend(),
+                c.face(),
+                c.entryTag(),
+                c.todayStars(),
+                c.totalStars(),
+                c.ageLabel(),
+                c.hook(),
+                c.label(),
+                c.oneLiner(),
+                c.returnNote(),
+                c.easyExplanation(),
+                mark("왜 주목받나요"),
+                mark("근거 줄"),
+                c.detail(),
+                markedDetail());
+    }
+
+    static RepoPageView markedRepo(RepoPageView r) {
+        IntroArticleView intro = Objects.requireNonNull(r.intro());
+        RepoImageView image = Objects.requireNonNull(r.image());
+        IntroLogView log = r.log().getFirst();
+        return new RepoPageView(
+                FULL_NAME,
+                mark("큰 제목 위 owner"),
+                mark("큰 제목 위 name"),
+                r.githubUrl(),
+                new RepoImageView(image.url(), image.width(), image.height(), IMAGE_ALT),
+                mark("큰 제목"),
+                SUMMARY,
+                mark("머리의 언어"),
+                "other",
+                r.categoryLabel(),
+                List.of(mark("토픽")),
+                new RepoInfoView(
+                        r.info().starsLabel(),
+                        r.info().starsAsOfLabel(),
+                        mark("레포 정보의 언어"),
+                        mark("라이선스"),
+                        r.info().firstIntroLabel()),
+                new IntroArticleView(
+                        markedArticleCard(intro.card()), List.of(mark("쉽게 설명하면")), intro.dayNote(), intro.dayUrl()),
+                r.introDays(),
+                List.of(new IntroLogView(
+                        log.dateLabel(),
+                        log.rankLabel(),
+                        log.face(),
+                        mark("소개 기록의 그날 한 줄"),
+                        false,
+                        log.dayUrl(),
+                        log.introUrl())),
+                List.of(new SimilarRepoView(
+                        SIMILAR_OWNER + "/" + mark("비슷한 레포의 name"),
+                        "/repos/biomejs/biome",
+                        r.similar().getFirst().tile())));
+    }
+
+    /** 소개 글도 한 문장 설명도 없어 큰 제목이 owner/name인 레포. */
+    static RepoPageView untitledRepo(RepoPageView r) {
+        return new RepoPageView(
+                FULL_NAME,
+                r.owner(),
+                r.name(),
+                r.githubUrl(),
+                r.image(),
+                null,
+                null,
+                r.language(),
+                r.languageTone(),
+                r.categoryLabel(),
+                r.topics(),
+                r.info(),
+                null,
+                r.introDays(),
+                r.log(),
+                r.similar());
+    }
+
+    String renderRepo(RepoPageView repo) throws Exception {
+        given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repo));
+        return render(get("/repos/acme/turbo-lint"));
+    }
+
+    @Test
+    void W10_레포_상세의_소개_글과_자세한_분석과_릴리스와_GitHub_값과_소개_기록과_속성() throws Exception {
+        String html = renderRepo(markedRepo(new RepoPageSamples(site.baseUrl()).repo()));
+
+        assertThat(violations("W10 레포 상세", html, repoPlaces())).isEmpty();
+    }
+
+    @Test
+    void W10_소개_글과_한_문장_설명이_없는_레포의_큰_제목() throws Exception {
+        String html = renderRepo(untitledRepo(new RepoPageSamples(site.baseUrl()).shortOnly()));
+
+        assertThat(violations(
+                        "W10 레포 상세",
+                        html,
+                        List.of(
+                                new Place("owner/name 큰 제목", "h1.repo-head__title", FULL_NAME),
+                                new Place("title", "head > title", FULL_NAME + " · " + site.name()))))
+                .isEmpty();
+    }
+
+    @Test
+    void W10_표지_글자가_없는_화면에서는_모든_자리가_이름으로_드러난다() throws Exception {
+        String html = renderRepo(new RepoPageSamples(site.baseUrl()).shortOnly());
+
+        assertThat(violations("W10 레포 상세", html, repoPlaces()))
+                .containsExactlyElementsOf(repoPlaces().stream()
+                        .map(place -> RenderedChecks.message(
+                                "R-10", "W10 레포 상세", place.name() + "에 바깥 글자가 글자 그대로 보이지 않습니다", "th:text로 내세요"))
+                        .toList());
+    }
+
     /** 이 시나리오 검사의 어긴 예시가 R-10 메시지로 실패한다 (06 §6-3). */
     @Nested
     class 어긴_예시 {
@@ -516,6 +765,37 @@ class EscapedTextTest {
             assertThat(violations("pages/example", fragment("<p class=\"line\">다른 글자</p>"), List.of(PLACE)))
                     .singleElement()
                     .satisfies(v -> assertThat(v).startsWith("[R-10] pages/example: 한 줄 소개에"));
+        }
+
+        @Test
+        void 자리의_요소가_없으면_실패한다() {
+            assertThat(violations("pages/example", fragment("<p th:text=\"${x}\">x</p>"), List.of(PLACE)))
+                    .singleElement()
+                    .satisfies(v -> assertThat(v).startsWith("[R-10] pages/example: 한 줄 소개에"));
+        }
+
+        @Test
+        void 다른_자리의_표지_글자가_나오면_실패한다() {
+            Place other = new Place("한 줄 소개", "p.line", mark("한 줄 소개"));
+
+            assertThat(violations(
+                            "pages/example", fragment("<p class=\"line\" th:text=\"${x}\">x</p>"), List.of(other)))
+                    .singleElement()
+                    .satisfies(v -> assertThat(v).startsWith("[R-10] pages/example: 한 줄 소개에"));
+        }
+
+        @Test
+        void 이스케이프하지_않은_title과_속성은_실패한다() {
+            String name = "pages/example";
+            Place title = new Place("title", "head > title", FULL_NAME);
+            Place alt = new Place("alt", "img", "alt", IMAGE_ALT);
+
+            assertThat(violations(name, "<head><title>" + FULL_NAME + "</title></head>", List.of(title)))
+                    .anySatisfy(v -> assertThat(v).contains("title에 바깥 글자가"))
+                    .anySatisfy(v -> assertThat(v).contains("<script>가 생겼습니다"));
+            assertThat(violations(name, "<body><img alt=\"" + IMAGE_ALT + "\"></body>", List.of(alt)))
+                    .anySatisfy(v -> assertThat(v).contains("alt에 바깥 글자가"))
+                    .anySatisfy(v -> assertThat(v).contains("<script>가 생겼습니다"));
         }
     }
 }
