@@ -48,6 +48,11 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("one_liner", null);
     }
 
+    private String failureReason(long runId, int rank) {
+        return jdbc.queryForObject(
+                "select ai_failure_reason from introduction where run_id = ? and rank = ?", String.class, runId, rank);
+    }
+
     // ── F-024 ────────────────────────────────────────────────
 
     @Test
@@ -85,6 +90,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
             assertThat(requestsFor(rank)).hasSize(1);
             assertShortWithoutRetry(runId, rank, "AI_FAILED");
         }
+        assertThat(failureReason(runId, 4)).isEqualTo("응답을 읽을 수 없음: 문자열 필드가 없음 (hook)");
         assertThat(introduction(runId, 5)).containsEntry("volume", "FULL").containsEntry("analysis_status", "DONE");
     }
 
@@ -100,11 +106,7 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
 
         assertThat(requestsFor(2)).hasSize(1);
         assertShortWithoutRetry(runId, 2, "AI_FAILED");
-        assertThat(jdbc.queryForObject(
-                        "select ai_failure_reason from introduction where run_id = ? and rank = 2",
-                        String.class,
-                        runId))
-                .isEqualTo("기능 설명이 없음 (detail.sections)");
+        assertThat(failureReason(runId, 2)).isEqualTo("기능 설명이 없음 (detail.sections)");
         assertThat(introduction(runId, 2).get("cost_usd")).isNotNull();
         assertThat(introduction(runId, 1)).containsEntry("volume", "FULL");
     }
