@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * TE-036: 전체 소개의 AI 입력에 드는 레포 문서(F-057, F-022, F-038, DEC-51, 02-architecture.md §2.5 "3단계 레포 문서").
+ * TE-036·TE-038: 전체 소개의 AI 입력에 드는 레포 문서(F-057, F-022, F-038, DEC-51, DEC-53, 02-architecture.md §2.5 "3단계 레포 문서").
  *
  * <p>하루는 {@link MultiDayRunner}가 실제 하루 배치로 돌린다. 문서를 요청했는지는 가짜 GitHub의 요청 기록으로 본다. 어떤 문서를 고르는지는
  * BE-121의 단위 테스트가, 문서 글의 자르기·구분자와 A4 화면은 {@code admin/AdminRunsAcceptanceTest}가 본다.
@@ -138,6 +138,40 @@ class RepoDocumentAcceptanceTest extends AcceptanceTest {
         assertThat(github.documentCallsFor(TARGET)).as("다시 돌아온 레포의 문서 요청").isEmpty();
         assertThat(messageFor(TARGET)).contains("+브라우저 확장 지원").doesNotContain("repo_doc", "레포 문서");
         assertThat(github.documentCallsFor(newOnReturnDay)).as("대조군: 같은 날 새 레포").hasSize(4);
+    }
+
+    @Test
+    @DisplayName(
+            "F-057, DEC-53: 저작자 표시 photo-credits는 넘기지 않고 pricing-credits는 넘기며, 맨 위 SECURITY.md가 신고 안내뿐이면 버리고 신고 절이 든 docs/security.md를 넘긴다")
+    void creditsAndReportingGuidesAreLeftOut() {
+        String photoCredits = "docs/photo-credits.txt";
+        String pricingCredits = "docs/pricing-credits.mdx";
+        String reporting = "SECURITY.md";
+        String reportingGuide = "# Security Policy\n\n## Reporting a Vulnerability\n\n"
+                + "Please report privately and wait for our reply.\n".repeat(110);
+        String securityWithReporting = "# Security\n\n## 권한\n\n" + "작업 폴더 안의 파일만 읽고 써요.\n".repeat(30)
+                + "\n## Reporting a Vulnerability\n\nPlease report privately.";
+        assertThat(reportingGuide).hasSizeGreaterThan(5_000);
+        days.prepare(list(top("first", TARGET)));
+        github.givenDocument(TARGET, photoCredits, bodyOf(photoCredits));
+        github.givenDocument(TARGET, pricingCredits, bodyOf(pricingCredits));
+        github.givenDocument(TARGET, reporting, reportingGuide);
+        github.givenDocument(TARGET, SECURITY, securityWithReporting);
+
+        days.run(FIRST_DAY);
+
+        assertThat(github.documentCallsFor(TARGET))
+                .as("신고 안내는 받아 본 뒤 버리고 같은 종류의 다음 문서를 받는다")
+                .containsExactly(
+                        new Call("fetchFiles", TARGET, ""),
+                        new Call("fetchDocument", TARGET, reporting),
+                        new Call("fetchDocument", TARGET, SECURITY),
+                        new Call("fetchDocument", TARGET, pricingCredits));
+        String message = messageFor(TARGET);
+        assertThat(documentsIn(message))
+                .containsExactly(
+                        SECURITY + " → " + securityWithReporting, pricingCredits + " → " + bodyOf(pricingCredits));
+        assertThat(message).doesNotContain(photoCredits, "wait for our reply");
     }
 
     // ── 문서를 받지 못한 레포 ──────────────────────────────────────

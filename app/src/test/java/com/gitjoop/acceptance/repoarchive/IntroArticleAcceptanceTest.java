@@ -26,7 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * TE-036: DEC-51 구성의 소개 글이 레포 상세(W10)에 보이는 순서와, DEC-51 전에 저장된 글(F-013, F-040, F-041, F-012, F-038,
+ * TE-036·TE-038: DEC-51 구성의 소개 글이 레포 상세(W10)에 보이는 순서와, DEC-51 전에 저장된 글(F-013, F-040, F-041, F-012, F-038,
  * 02-architecture.md §6.6 ④, 04-ui-design.md §7.6·§7.7).
  *
  * <p>새 글은 {@link MultiDayRunner}가 실제 하루 배치로, 예전 글은 저장돼 있던 모양 그대로 DB에 만든다.
@@ -66,6 +66,19 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
               "recentChanges":[{"version":"v2.0.0","date":"2026-12-23","items":["설정이 줄었어요"]}],
               "who":[],"notes":["API 키가 필요해요"]}}
             """.formatted(EASY_1, EASY_2, REASON);
+
+    private static final String WHO = "혼자 일하는 개발자가 올리기 전에 볼 때 맞아요.";
+
+    /** {@code who}가 있는 응답. {@code notes}는 JSON 배열의 안쪽 글자. */
+    private static String withWho(String notes) {
+        return """
+                {"hook":"코드를 대신 검사해 줘요","label":"코드 검사 도구","oneLiner":"코드를 검사하는 도구예요.",
+                 "easyExplanation":"%s","reason":"%s",
+                 "detail":{"overview":["개요 문단이에요."],
+                  "sections":[{"title":"바뀐 줄만 봐요","blocks":[{"type":"paragraph","text":"기능 문단이에요."}]}],
+                  "extras":[],"recentChanges":[],"who":["%s"],"notes":[%s]}}
+                """.formatted(EASY_1, REASON, WHO, notes);
+    }
 
     // ── DEC-51 전에 저장된 글 ─────────────────────────────────────
 
@@ -156,6 +169,59 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
+    @DisplayName("F-040, DEC-52: who는 W10에서 '누구에게 맞나요' 소제목으로 '알아 둘 점' 바로 앞에 한 번만 보이고, notes만 비어도 '알아 둘 점' 없이 전체 소개다")
+    void whoIsShownOnceRightBeforeNotes() throws Exception {
+        String withoutNotes = "article/plain";
+        days.prepare(list(top(REPO, withoutNotes)));
+        llm.forPrompt(promptKey(REPO), Behavior.success(withWho("\"API 키가 필요해요\"")));
+        llm.forPrompt(promptKey(withoutNotes), Behavior.success(withWho("")));
+        days.run(DAY);
+
+        Page page = open("/repos/" + REPO);
+        assertThat(blocksOf(articleOf(page)))
+                .containsExactly(
+                        "h3 어떤 프로젝트인가요",
+                        "p 개요 문단이에요.",
+                        "h3 바뀐 줄만 봐요",
+                        "p 기능 문단이에요.",
+                        "h3 누구에게 맞나요",
+                        "p " + WHO,
+                        "h3 알아 둘 점",
+                        "ul.detail-list API 키가 필요해요");
+        assertThat(page.doc().select("main :containsOwn(누구에게 맞나요)")).as("소제목").hasSize(1);
+        assertThat(page.doc().select("main :containsOwn(" + WHO + ")")).as("글").hasSize(1);
+
+        assertThat(days.introduction(DAY, withoutNotes))
+                .containsEntry("volume", "FULL")
+                .containsEntry("short_reason", null);
+        Page plain = open("/repos/" + withoutNotes);
+        assertThat(blocksOf(articleOf(plain))).endsWith("p 기능 문단이에요.", "h3 누구에게 맞나요", "p " + WHO);
+        assertThat(plain.mainText()).doesNotContain("알아 둘 점");
+    }
+
+    @Test
+    @DisplayName("F-040, DEC-52: '누구에게 맞나요'가 생기기 전에 version 2로 저장된 글은 레포 설명이 있어도 W10에 그 소제목 없이 저장된 그대로 열린다")
+    void storedVersion2OpensWithoutWho() throws Exception {
+        long runId = publishDay(OLD_DAY_2, SECTIONS).runId();
+        assertThat(jdbc.update("update introduction set detail = null, detail_doc = ? where run_id = ?", """
+                        {"version":2,"sections":[
+                          {"title":"어떤 프로젝트인가요","blocks":[{"type":"paragraph","text":"예전 개요"}]},
+                          {"title":"예전 기능","blocks":[{"type":"paragraph","text":"예전 기능 문단"}]},
+                          {"title":"알아 둘 점","blocks":[{"type":"list","items":["예전 제약"]}]}]}""", runId))
+                .isEqualTo(1);
+        givenDescription(SECTIONS, Description.of("예전 레포예요.", DescriptionCategory.DEV_TOOLS));
+        clock.set(OLD_DAY_2, LocalTime.of(8, 30));
+        assertThat(describeJob(OLD_DAY_2).run().orElseThrow().created()).isEqualTo(1);
+
+        Page page = open("/repos/" + SECTIONS);
+
+        assertThat(blocksOf(articleOf(page)))
+                .containsExactly(
+                        "h3 어떤 프로젝트인가요", "p 예전 개요", "h3 예전 기능", "p 예전 기능 문단", "h3 알아 둘 점", "ul.detail-list 예전 제약");
+        assertThat(page.mainText()).doesNotContain("누구에게 맞나요", "누구에게 맞는지 적은 문단");
+    }
+
+    @Test
     @DisplayName("F-041, DEC-51: 전에 저장된 소제목 형식과 줄글은 W10에 접히지 않고 전체 글과 근거 줄이 보이며, W9에도 근거 줄이 있다")
     void storedArticlesAreShownWhole() throws Exception {
         storeOldDays();
@@ -224,11 +290,16 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     // ── 준비 ───────────────────────────────────────────────────
 
+    /** {@code repos}가 1위부터이고 나머지는 채움 레포인 탑10. */
+    private static List<String> top(String... repos) {
+        List<String> top = new ArrayList<>(List.of(repos));
+        top.addAll(names("fill", "f", 10 - repos.length));
+        return top;
+    }
+
     /** {@link #REPO}가 이틀 전 릴리스와 함께 1위로 처음 들어온 날을 실제 하루 배치로 돌린다. */
     private void runNewDay() {
-        List<String> top = new ArrayList<>(List.of(REPO));
-        top.addAll(names("fill", "f", 9));
-        days.prepare(list(top));
+        days.prepare(list(top(REPO)));
         github.givenRepo(
                 REPO,
                 RepoResponse.of(REPO)
