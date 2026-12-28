@@ -153,9 +153,7 @@ class ViewContractTest {
                         "String dateLabel, String rankLabel, MoleFace face, String line, boolean shortOnly, "
                                 + "String dayUrl, String introUrl"),
                 Arguments.of(SimilarRepoView.class, "String fullName, String pageUrl, TileView tile"),
-                Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"),
-                Arguments.of(
-                        OperatorAlertView.class, "AlertType type, String typeLabel, LocalDate date, String message"));
+                Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"));
     }
 
     @ParameterizedTest(name = "{0}")

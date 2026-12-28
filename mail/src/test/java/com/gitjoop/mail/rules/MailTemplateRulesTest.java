@@ -32,7 +32,6 @@ class MailTemplateRulesTest {
                         "mail/daily.txt",
                         "mail/verify.html",
                         "mail/verify.txt",
-                        "mail/operator-alert.txt",
                         "mail/fragments/cards.html",
                         "mail/fragments/card.txt");
     }
