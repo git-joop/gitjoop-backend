@@ -248,7 +248,7 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
 
         String section = """
 
-                ## 레포 문서 (3개)
+                ## 저장소 문서 (3개)
 
                 ### SECURITY.md
                 <repo_doc path="SECURITY.md">
