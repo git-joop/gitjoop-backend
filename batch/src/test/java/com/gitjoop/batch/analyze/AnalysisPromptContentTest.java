@@ -292,4 +292,42 @@ class AnalysisPromptContentTest {
                 .contains(SHARED_RULES)
                 .doesNotContain(PromptParts.KIND_RULE, "## 레포 종류별", "14일");
     }
+
+    static final List<String> FOREIGN_LETTER_LINES = List.of(
+            "- 한자·가나·키릴 문자처럼 한글도 영문도 아닌 외국어 글자는 모든 칸에 쓰지 마.",
+            "  - 서비스·회사 이름은 널리 쓰는 한글 이름이나 입력에 있는 영문 이름으로 써. 이때만 입력에 없는 한글 이름을 써도 돼. 원문을 괄호로 붙이지 마. 예: \"B站\" → \"빌리빌리\", \"雪球\" → \"쉐추\"",
+            "  - 메뉴 이름이나 문구는 뜻을 한국어로 옮겨.",
+            "  - 한글 이름도 영문 이름도 모르면 지어내지 말고 원문 글자를 그대로 둬.",
+            "  - 실제로 입력하는 명령, 파일 이름, 릴리스 태그, 코드는 그대로 둬.");
+
+    /** BE-138(DEC-55): 실제로 보내는 두 소개 요청에 외국어 글자 규칙 다섯 줄이 "독자와 용어" 끝에 한 번씩 있다 (04-ui-design.md §8.5). */
+    @Test
+    void BE_138_두_소개_요청에_외국어_글자_규칙_다섯_줄이_한_번씩_있다() {
+        for (String system : introSystemPrompts()) {
+            for (String line : FOREIGN_LETTER_LINES) {
+                assertThat(system).containsOnlyOnce("\n" + line + "\n");
+            }
+            assertThat(system)
+                    .containsOnlyOnce("확인할 수 있게 됐어요.\"\n" + String.join("\n", FOREIGN_LETTER_LINES) + "\n\n## 자료 사정\n");
+        }
+    }
+
+    /** BE-138(DEC-55): "우리말로 옮기지 마" 바로 뒤에 외국어 글자 표기만 예외로 이어진다. */
+    @Test
+    void BE_138_릴리스_항목의_이름을_옮기지_말라는_문장_바로_뒤에_외국어_글자_예외가_있다() {
+        String rule = "이름을 우리말로 옮기거나 뜻을 짐작해 풀지 마."
+                + " 예외는 \"독자와 용어\"에 적은 외국어 글자의 표기뿐이야(예: \"B站\" → \"빌리빌리\"). 표기만 바꾸고, 그것이 무엇인지 짐작해 덧붙이지 마.";
+
+        assertThat(PromptParts.RELEASE_ITEM_RULE).containsOnlyOnce(rule + "\n  나쁜 예: \"Add an approvals policy\"");
+        for (String system : introSystemPrompts()) {
+            assertThat(system).containsOnlyOnce(rule);
+        }
+    }
+
+    private static List<String> introSystemPrompts() {
+        AnalysisPrompt prompt = new AnalysisPrompt(20_000);
+        return List.of(
+                prompt.request(AnalysisPromptNumberTest.input(1, 2)).systemPrompt(),
+                prompt.request(AnalysisPromptNumberTest.returnInput(1, 2)).systemPrompt());
+    }
 }
