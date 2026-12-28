@@ -261,7 +261,7 @@ class TemplateRulesTest {
         }
 
         @Test
-        void FS_3_머리_호출은_여섯_글자만_받는다() {
+        void FS_3_머리_호출은_세_글자만_받는다() {
             String rest = "<head th:replace=\"~{fragments/head :: head}\"></head>"
                     + "<footer th:replace=\"~{fragments/footer :: footer}\"></footer>";
             failsWith(TemplateRules.fs3("pages/x.html", rest), TemplateRules.FS3);
@@ -276,27 +276,32 @@ class TemplateRulesTest {
                         TemplateRules.FS3);
             }
             for (String call : TemplateRules.HEADER_CALLS) {
-                String body = call.contains("burrow=true") ? "<body class=\"burrow burrow--x\">" : "<body>";
                 assertThat(TemplateRules.fs3(
-                                "pages/x.html", body + rest + "<header th:replace=\"" + call + "\"></header>"))
+                                "pages/x.html",
+                                "<body class=\"burrow burrow--x\">" + rest + "<header th:replace=\"" + call
+                                        + "\"></header>"))
                         .as(call)
                         .isEmpty();
             }
         }
 
         @Test
-        void FS_3_머리_인자_burrow와_body_클래스는_함께만_쓴다() {
-            String rest = "<footer th:replace=\"~{fragments/footer :: footer}\"></footer>";
+        void FS_3_머리_인자_burrow는_body_클래스와_상관없이_막는다() {
             String head = "<head th:replace=\"~{fragments/head :: head}\"></head>";
-            String burrow = "<header th:replace=\"~{fragments/header :: header(burrow=true)}\"></header>";
-            String plain = "<header th:replace=\"~{fragments/header :: header}\"></header>";
-            failsWith(TemplateRules.fs3("pages/x.html", head + "<body>" + burrow + rest), TemplateRules.FS3);
-            failsWith(
-                    TemplateRules.fs3("pages/x.html", head + "<body class=\"burrow--home\">" + burrow + rest),
-                    TemplateRules.FS3);
-            failsWith(
-                    TemplateRules.fs3("pages/x.html", head + "<body class=\"burrow\">" + plain + rest),
-                    TemplateRules.FS3);
+            String rest = "<footer th:replace=\"~{fragments/footer :: footer}\"></footer>";
+            for (String call : List.of(
+                    "~{fragments/header :: header(burrow=true)}",
+                    "~{fragments/header :: header(reposCurrent=true, burrow=true)}",
+                    "~{fragments/header :: header(datesCurrent=true, burrow=true)}")) {
+                for (String body : List.of("<body>", "<body class=\"burrow burrow--home\">")) {
+                    String page = head + body + "<header th:replace=\"" + call + "\"></header>" + rest;
+                    assertThat(TemplateRules.fs3("pages/x.html", page))
+                            .as(body + call)
+                            .singleElement()
+                            .asString()
+                            .contains(TemplateRules.FS3, call);
+                }
+            }
         }
 
         @Test
@@ -317,12 +322,6 @@ class TemplateRulesTest {
                             "pages/archive-list.html",
                             "<span class=\"rank-chip rank-chip--lead\"><span class=\"rank-chip__num num\">1</span>"
                                     + "<span class=\"rank-chip__unit\">위</span></span>"),
-                    TemplateRules.FS4);
-            failsWith(
-                    TemplateRules.fs4(
-                            "pages/archive-list.html",
-                            "<span class=\"mascot\"><img class=\"mascot__img\" src=\"/brand/svg/mole-face-basic.svg\""
-                                    + " alt=\"\" width=\"88\" height=\"88\"></span>"),
                     TemplateRules.FS4);
             failsWith(
                     TemplateRules.fs4("pages/repo.html", "<form data-th-class=\"'subscribe-form'\"></form>"),
@@ -491,7 +490,7 @@ class TemplateRulesTest {
             failsWith(TemplateRules.w5("pages/x.html", "<img th:src=\"${'/brand/' + x}\" alt=\"\">"), TemplateRules.W5);
             assertThat(TemplateRules.w5(
                             "pages/home.html",
-                            "<span th:replace=\"~{fragments/mascot :: face('mole-02-excited')}\"></span>"))
+                            "<span th:replace=\"~{fragments/mascot :: seat-large('mole-02-excited')}\"></span>"))
                     .isEmpty();
             assertThat(TemplateRules.w5(
                             "fragments/mascot.html", "<img th:src=\"@{|/brand/svg/${file}.svg|}\" alt=\"\">"))

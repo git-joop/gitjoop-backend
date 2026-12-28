@@ -42,7 +42,6 @@ class EarthStarThemeTest {
         assertThat(RenderedCss.rootVariables(css))
                 .containsEntry("--radius-sm", "4px")
                 .containsEntry("--radius-md", "12px")
-                .containsEntry("--radius-lg", "18px")
                 .containsEntry("--radius-pill", "999px")
                 .containsEntry("--radius-mark", "2px")
                 .containsEntry("--border-thick", "2px")

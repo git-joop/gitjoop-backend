@@ -88,7 +88,6 @@ class MailTemplatesTest {
             "on-accent",
             "star",
             "on-star",
-            "star-text",
             "link",
             "up",
             "down",

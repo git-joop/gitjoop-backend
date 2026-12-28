@@ -281,8 +281,7 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
     // ── 시나리오 6 ─────────────────────────────────────────────
 
     @Test
-    @DisplayName(
-            "TE-024 시나리오6 (DEC-31, DESIGN.md §5.3): 공개 CSS에서 --mascot-bg는 prefers-color-scheme: dark 안에서만 쓰이고, 메일 두더지에는 판 배경이 없다")
+    @DisplayName("TE-024 시나리오6 (DEC-31, DESIGN.md §5.3): 공개 CSS에 두더지 판 색 --mascot-bg가 없고, 메일 두더지에도 판 배경이 없다")
     void scenario6DarkPlate() throws Exception {
         data.activeSubscriber(SUBSCRIBER);
         runDay(DAY, normalDay());
@@ -300,16 +299,8 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
         }
 
         SoftAssertions soft = new SoftAssertions();
-        int uses = 0;
-        for (Map.Entry<String, String> sheet : sheets.entrySet()) {
-            for (List<String> blocks : mascotBgUses(sheet.getValue())) {
-                uses++;
-                soft.assertThat(blocks)
-                        .as("%s의 var(--mascot-bg)를 감싼 블록", sheet.getKey())
-                        .anyMatch(h -> h.replaceAll("\\s+", "").startsWith("@media(prefers-color-scheme:dark)"));
-            }
-        }
-        soft.assertThat(uses).as("공개 CSS의 var(--mascot-bg) 쓰임 수").isPositive();
+        assertThat(sheets).as("W1이 부르는 CSS와 <style>").hasSizeGreaterThan(1);
+        sheets.forEach((name, css) -> soft.assertThat(css).as("%s", name).doesNotContain("--mascot-bg"));
 
         mails().forEach((name, doc) -> {
             for (Element img : doc.select("img[src*=/brand/png/mole-]")) {
@@ -325,19 +316,6 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
             }
         });
         soft.assertAll();
-    }
-
-    @Test
-    void 시나리오6_mascot_bg_검사는_dark_밖에서_쓴_것을_잡는다() {
-        List<List<String>> uses = mascotBgUses("""
-                .a { background: var(--mascot-bg); }
-                @media (min-width: 40em) { .b { background: var(--mascot-bg); } }
-                @media (prefers-color-scheme: dark) { .c { background: var(--mascot-bg); } }
-                """);
-        assertThat(uses).hasSize(3);
-        assertThat(uses.get(0)).containsExactly(".a");
-        assertThat(uses.get(1)).containsExactly("@media (min-width: 40em)", ".b");
-        assertThat(uses.get(2)).containsExactly("@media (prefers-color-scheme: dark)", ".c");
     }
 
     // ── 시나리오 7 ─────────────────────────────────────────────
@@ -437,31 +415,6 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** CSS에서 {@code var(--mascot-bg)}가 쓰인 자리마다, 그 자리를 감싼 블록 머리(바깥부터)들. 주석은 뺀다. */
-    static List<List<String>> mascotBgUses(String css) {
-        String text = css.replaceAll("(?s)/\\*.*?\\*/", "");
-        List<List<String>> uses = new ArrayList<>();
-        List<String> stack = new ArrayList<>();
-        int headStart = 0;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c == '{') {
-                stack.add(text.substring(headStart, i).replaceAll(".*[;}]", "").trim());
-                headStart = i + 1;
-            } else if (c == '}') {
-                if (!stack.isEmpty()) {
-                    stack.removeLast();
-                }
-                headStart = i + 1;
-            } else if (c == ';') {
-                headStart = i + 1;
-            } else if (text.startsWith("var(--mascot-bg", i)) {
-                uses.add(List.copyOf(stack));
-            }
-        }
-        return uses;
     }
 
     /** 웹 공통 {@code <head>}의 어두운 {@code :root} 변수({@code @media (prefers-color-scheme: dark)} 안). */

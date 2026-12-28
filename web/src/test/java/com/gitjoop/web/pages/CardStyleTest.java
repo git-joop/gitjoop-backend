@@ -82,28 +82,19 @@ class CardStyleTest {
     }
 
     @Test
-    void 순위_세로줄은_없고_순위_표시는_알약이며_두더지_판은_어두운_화면에만_있다() throws Exception {
+    void 순위_세로줄은_없고_순위_표시는_알약이다() throws Exception {
         assertThat(css()).doesNotContainPattern("\\.rank-item[^{,]*::before");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "background")).isEqualTo("var(--ink)");
         assertThat(RenderedCss.declaration(css(), ".rank-chip", "border-radius"))
                 .isEqualTo("var(--radius-pill)");
-        assertThat(RenderedCss.rule(css(), ".mascot")).doesNotContain("background", "border-radius", "overflow");
-        String dark = darkBlock(css()).replaceAll("(?m)^    ", "");
-        assertThat(RenderedCss.declaration(dark, ".mascot", "background")).isEqualTo("var(--mascot-bg)");
-        assertThat(RenderedCss.declaration(dark, ".mascot", "border-radius")).isEqualTo("var(--radius-lg)");
-        assertThat(RenderedCss.declaration(dark, ".logo-plate", "background")).isEqualTo("var(--mascot-bg)");
-        assertThat(RenderedCss.declaration(dark, ".logo-plate", "border-radius"))
-                .isEqualTo("var(--radius-pill)");
-        assertThat(RenderedCss.declaration(dark, ".logo-plate", "padding")).isEqualTo("var(--space-1) var(--space-3)");
     }
 
-    /** FE-029: --mascot-bg는 어두운 화면 블록 안에서만 쓰고, 동그라미(50%)·그림 자르기가 없다(DESIGN.md §5.3). */
+    /** FE-056: 두더지 판·로고 판 규칙이 어두운 화면에도 없고, 동그라미(50%)로 자르지 않는다. */
     @Test
-    void 두더지_판_배경은_어두운_화면에서만_있고_자르지_않는다() throws Exception {
+    void 두더지_판과_로고_판은_어두운_화면에도_없고_자르지_않는다() throws Exception {
         String css = css();
-        String dark = darkBlock(css);
-        assertThat(dark).contains("var(--mascot-bg)");
-        assertThat(css.replace(dark, "")).doesNotContain("--mascot-bg");
+        assertThat(darkBlock(css)).doesNotContain("--mascot-bg", ".mascot", ".logo-plate");
+        assertThat(css).doesNotContain("--mascot-bg", ".mascot", ".logo-plate");
         assertThat(css).doesNotContainPattern("border-radius\\s*:\\s*50%\\s*;");
     }
 

@@ -35,10 +35,6 @@
     align-items: center;
 }
 
-.logo-plate {
-    display: inline-flex;
-}
-
 .logo__img {
     display: block;
     width: auto;
@@ -144,19 +140,6 @@
     border: var(--border-thick) solid var(--border);
     background: var(--paper);
     color: var(--text);
-}
-
-.mascot {
-    display: block;
-    width: fit-content;
-    margin: 0 0 var(--space-4);
-}
-
-.mascot__img {
-    display: block;
-    max-width: none;
-    width: 5.5rem;
-    height: 5.5rem;
 }
 
 .rank-list {
@@ -1263,7 +1246,6 @@ a.intro-log__date::after {
     --surface: var(--story);
     --text: var(--ink);
     --text-muted: var(--text-soft);
-    --star-text: var(--ink);
     --link: var(--ink-link);
     --border: var(--card-line);
     --divider: var(--card-line);
@@ -2636,18 +2618,6 @@ a.intro-log__date::after {
 }
 
 @media (prefers-color-scheme: dark) {
-    .mascot {
-        padding: 0.44rem;
-        border-radius: var(--radius-lg);
-        background: var(--mascot-bg);
-    }
-
-    .logo-plate {
-        padding: var(--space-1) var(--space-3);
-        border-radius: var(--radius-pill);
-        background: var(--mascot-bg);
-    }
-
     .burrow .subscribe-form .button,
     .burrow .empty-state .button,
     .home-board {
