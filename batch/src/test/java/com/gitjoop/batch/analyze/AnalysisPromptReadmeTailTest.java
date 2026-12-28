@@ -43,7 +43,7 @@ class AnalysisPromptReadmeTailTest {
     /** 이 티켓 전의 코드가 만든 사용자 메시지. README 자리만 비워 두었다. */
     static String before(String readmeSection) {
         return """
-                ## 레포 기본 정보
+                ## 저장소 기본 정보
                 - 이름: octo/cat
                 - 오늘 순위: 2위
                 - 직전 순위: 4위 (순위 변화: ▲2)
@@ -56,7 +56,7 @@ class AnalysisPromptReadmeTailTest {
                 ## README
                 {readme}
 
-                ## 레포 문서 (1개)
+                ## 저장소 문서 (1개)
 
                 ### docs/a.md
                 <repo_doc path="docs/a.md">
@@ -141,10 +141,10 @@ class AnalysisPromptReadmeTailTest {
 
         assertThat(user(HEAD + "## License\n\n" + section + "\n"))
                 .contains("<readme_part heading=\"License\">\n" + "라".repeat(2_000)
-                        + "\n</readme_part>\n(글이 길어 앞 2000자만 넣었어요. 전체 2500자)\n\n## 레포 문서");
+                        + "\n</readme_part>\n(글이 길어 앞 2000자만 넣었어요. 전체 2500자)\n\n## 저장소 문서");
         assertThat(user(HEAD + "## 그림\n\n" + mention + "\n"))
                 .contains("## README 뒤쪽에서 골라낸 부분 (1곳)\n")
-                .contains("\n</readme_part>\n(글이 길어 일부 600자만 넣었어요. 전체 " + mention.length() + "자)\n\n## 레포 문서");
+                .contains("\n</readme_part>\n(글이 길어 일부 600자만 넣었어요. 전체 " + mention.length() + "자)\n\n## 저장소 문서");
     }
 
     @Test

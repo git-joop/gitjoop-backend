@@ -48,12 +48,12 @@ public final class DescribePrompt {
         StringBuilder sb = new StringBuilder();
         sb.append("## 할 일\n");
         if (in.current() == null) {
-            sb.append("레포 설명을 처음 써. changeNote는 null로 둬.\n");
+            sb.append("저장소 설명을 처음 써. changeNote는 null로 둬.\n");
         } else {
-            sb.append("지금 레포 설명을 README에 맞게 고쳐 써. 칸을 모두 다시 쓰고, changeNote에 바뀐 점을 한 줄로 써.\n");
+            sb.append("지금 저장소 설명을 README에 맞게 고쳐 써. 칸을 모두 다시 쓰고, changeNote에 바뀐 점을 한 줄로 써.\n");
         }
 
-        sb.append("\n## 레포 기본 정보\n");
+        sb.append("\n## 저장소 기본 정보\n");
         sb.append("- 이름: ").append(line(in.fullName())).append('\n');
         sb.append("- GitHub 설명: ").append(line(orNone(in.githubDescription()))).append('\n');
         sb.append("- 토픽: ")
@@ -73,19 +73,19 @@ public final class DescribePrompt {
 
         RepoDescriptionContent current = in.current();
         if (current != null) {
-            sb.append("\n## 지금 레포 설명 (JSON)\n");
+            sb.append("\n## 지금 저장소 설명 (JSON)\n");
             sb.append(PromptParts.descriptionJson(current)).append('\n');
-            sb.append("\n## README 바뀐 부분 (지금 레포 설명의 바탕 README와 비교, unified diff)\n");
+            sb.append("\n## README 바뀐 부분 (지금 저장소 설명의 바탕 README와 비교, unified diff)\n");
             sb.append(diff(in.readmeDiff())).append('\n');
         }
         return sb.toString();
     }
 
     String judgeUserPrompt(String fullName, String readmeDiff, RepoDescriptionContent current) {
-        return "## 레포\n- 이름: " + fullName + "\n"
-                + "\n## README 바뀐 부분 (지금 레포 설명의 바탕 README와 비교, unified diff)\n"
+        return "## 저장소\n- 이름: " + fullName + "\n"
+                + "\n## README 바뀐 부분 (지금 저장소 설명의 바탕 README와 비교, unified diff)\n"
                 + diff(readmeDiff) + "\n"
-                + "\n## 지금 레포 설명 (JSON)\n"
+                + "\n## 지금 저장소 설명 (JSON)\n"
                 + PromptParts.descriptionJson(current) + "\n";
     }
 

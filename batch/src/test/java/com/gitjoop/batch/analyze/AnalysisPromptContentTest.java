@@ -3,6 +3,7 @@ package com.gitjoop.batch.analyze;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.batch.describe.DescribePrompt;
+import com.gitjoop.batch.describe.RepoWordPromptTest;
 import com.gitjoop.batch.llm.PromptParts;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -61,15 +62,15 @@ class AnalysisPromptContentTest {
         String osTitle = "바뀐 점이 새 OS·플랫폼 지원 추가뿐이면 그것을 제목에 써도 돼.";
 
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
-                .contains("- hook: 무엇을 해 주는 레포인지 말하는 한 줄 제목.")
+                .contains("- hook: 이 프로젝트가 무엇을 해 주는지 말하는 한 줄 제목.")
                 .doesNotContain("순위·순위 변화, 생성일로 본 나이", "그날 달라진 사실", "맥락을 먼저 보여 줘", osTitle);
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT).contains("- hook: 그동안 바뀐 점을 말하는 한 줄 제목.", osTitle);
         for (String prompt : List.of(AnalysisPrompt.SYSTEM_PROMPT, AnalysisPrompt.RETURN_SYSTEM_PROMPT)) {
             assertThat(prompt)
-                    .containsOnlyOnce("순위, 순위 변화, 레포의 나이는 쓰지 마")
+                    .containsOnlyOnce("순위, 순위 변화, 저장소의 나이는 쓰지 마")
                     .doesNotContain("신인", "년 차", "생긴 지", "계단", "1위로", "3위로", "탑10에 돌아왔어요");
         }
-        assertThat(AnalysisPrompt.JSON_SCHEMA).contains("\"무엇을 해 주는 레포인지 말하는 한 줄 제목. 순위·나이는 쓰지 않음. 40자 이하\"");
+        assertThat(AnalysisPrompt.JSON_SCHEMA).contains("\"이 프로젝트가 무엇을 해 주는지 말하는 한 줄 제목. 순위·나이는 쓰지 않음. 40자 이하\"");
         assertThat(AnalysisPrompt.RETURN_JSON_SCHEMA).contains("\"그동안 바뀐 점을 말하는 한 줄 제목. 순위·나이는 쓰지 않음. 40자 이하\"");
     }
 
@@ -79,7 +80,7 @@ class AnalysisPromptContentTest {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .contains(
                         "- label: 웹 목차에 쓰는 짧은 이름. 명사로 끝나고, 띄어쓰기를 포함해 25자 이하.",
-                        "  - 문장으로 쓰지 마. 레포 이름, 순위, 나이도 쓰지 마.\n",
+                        "  - 문장으로 쓰지 마. 저장소 이름, 순위, 나이도 쓰지 마.\n",
                         "- easyExplanation: 일상적인 사용 장면으로 풀어 쓴 설명. 빈 줄 하나로 나눈 두 문단으로 써.\n",
                         "  - 나누되 줄이지 마. 두 문단에 맞추려고 기능이나 예시를 빼지 마.\n")
                 .doesNotContain("2~4문장");
@@ -111,13 +112,13 @@ class AnalysisPromptContentTest {
                         "  hook은 무엇을 해 주는지, oneLiner는 무엇인지(종류와 만든 곳), easyExplanation은 쓰는 장면, reason은 비슷한 도구와 다른 점, detail.overview는 배경을 맡아.\n",
                         "  - 40자 이하로 써. \"~해 줘요\"처럼 하는 일로 끝내.",
                         "25자 이하. 다 쓴 뒤 글자 수를 세어 봐.",
-                        "\"묻고 계획하는 개발 스킬 모음\"\n  - 목차에는 그날의 다른 레포 9개가 함께 있어.",
-                        "- oneLiner: 이 레포가 무엇인지 한 문장, 50자 이하.",
+                        "\"묻고 계획하는 개발 스킬 모음\"\n  - 목차에는 그날의 다른 저장소 9개가 함께 있어.",
+                        "- oneLiner: 이 저장소가 무엇인지 한 문장, 50자 이하.",
                         "\"~할 때 써요\", \"~할 때 쓰는 ○○이에요\", \"~하고 싶을 때 써요\"로 끝내지 마",
                         "    좋은 예: \"지원되는 차에 기기를 연결하면,",
                         "    좋은 예: \"화상 회의를 기록하고 싶지만",
                         "    좋은 예: \"AI에게 코드를 맡기면",
-                        "- reason: 비슷한 도구와 무엇이 다른지 1~2문장. README와 레포 문서에서 찾아. 다른 점을 찾지 못하면 반드시 null로 둬.\n",
+                        "- reason: 비슷한 도구와 무엇이 다른지 1~2문장. README와 저장소 문서에서 찾아. 다른 점을 찾지 못하면 반드시 null로 둬.\n",
                         "  - 릴리스 소식과 스타 수는 쓰지 마.",
                         "좋은 예: \"검토할 파일을 정해진 로직이 골라요.",
                         "본문이 링크나 한 줄 안내뿐이라 무엇이 바뀌었는지 알 수 없는 릴리스와 CHANGELOG 항목은 쓰지 마.",
@@ -131,7 +132,7 @@ class AnalysisPromptContentTest {
                 .readTree(AnalysisPrompt.JSON_SCHEMA)
                 .get("properties");
         assertThat(properties.get("oneLiner").get("description").asString())
-                .isEqualTo("이 레포가 무엇인지 한 문장. 종류와 만든 곳, 50자 이하");
+                .isEqualTo("이 저장소가 무엇인지 한 문장. 종류와 만든 곳, 50자 이하");
         assertThat(AnalysisPrompt.JSON_SCHEMA).doesNotContain("maxLength");
     }
 
@@ -150,7 +151,7 @@ class AnalysisPromptContentTest {
     /** BE-123: 새 소개에만 있는 규칙은 세 프롬프트가 함께 쓰는 상수에 넣지 않는다. */
     @Test
     void 레포_문서와_블록_규칙은_새_소개_프롬프트에만_있다() {
-        assertThat(AnalysisPrompt.SYSTEM_PROMPT).contains("## 블록", "레포 문서는 <repo_doc", "예시 상자", "나란히 놓는 그림");
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT).contains("## 블록", "저장소 문서는 <repo_doc", "예시 상자", "나란히 놓는 그림");
         for (String other : List.of(
                 AnalysisPrompt.RETURN_SYSTEM_PROMPT,
                 AnalysisPrompt.RETURN_JSON_SCHEMA,
@@ -158,7 +159,7 @@ class AnalysisPromptContentTest {
                 DescribePrompt.JUDGE_SYSTEM_PROMPT,
                 PromptParts.CONTENT_RULE,
                 PromptParts.DELIMITER_RULE)) {
-            assertThat(other).doesNotContain("## 블록", "repo_doc", "레포 문서", "예시 상자", "나란히 놓는 그림");
+            assertThat(other).doesNotContain("## 블록", "repo_doc", "저장소 문서", "예시 상자", "나란히 놓는 그림");
         }
     }
 
@@ -186,7 +187,7 @@ class AnalysisPromptContentTest {
             assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT).doesNotContain(rule);
         }
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
-                .containsOnlyOnce("같은 홍보 문구는 레포 문서에 나온 조건")
+                .containsOnlyOnce("같은 홍보 문구는 저장소 문서에 나온 조건")
                 .containsOnlyOnce("\"만든 쪽에 따르면\"처럼 써.")
                 .doesNotContain("사실만 적지 말고");
         assertThat(AnalysisPrompt.SYSTEM_PROMPT.indexOf(facts))
@@ -208,10 +209,10 @@ class AnalysisPromptContentTest {
         }
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
                 .containsOnlyOnce(
-                        "- 아래 \"릴리스 항목\" 규칙을 항목마다 적용해. README나 레포 문서에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 빈 배열.\n");
+                        "- 아래 \"릴리스 항목\" 규칙을 항목마다 적용해. README나 저장소 문서에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 빈 배열.\n");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
                 .contains(
-                        "- 아래 \"릴리스 항목\" 규칙을 항목마다 적용해. 빼고 나서 쓸 변화가 하나도 없으면 바뀐 점을 지어내지 말고, 이때만 지금 레포 설명으로 무엇을 해 주는 레포인지 써.\n",
+                        "- 아래 \"릴리스 항목\" 규칙을 항목마다 적용해. 빼고 나서 쓸 변화가 하나도 없으면 바뀐 점을 지어내지 말고, 이때만 지금 저장소 설명으로 이 프로젝트가 무엇을 해 주는지 써.\n",
                         "README 바뀐 부분이나 CHANGELOG 추가분에 그 변화의 설명이 있으면 그것으로 써. 남는 항목이 없으면 다른 변화로 쓰고, 그것도 없으면 null로 둬.\n");
         assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT + DescribePrompt.JUDGE_SYSTEM_PROMPT)
                 .doesNotContain("릴리스 항목", "approvals policy");
@@ -251,7 +252,7 @@ class AnalysisPromptContentTest {
                 "하나에만 맞는 재료나 조건을 전체에 붙이는 것도 같아",
                 "notes에는 코드명만 적지 말고, 앞에서 소개한 어느 기능인지 알아보게 풀어 써.",
                 "쓸지 말지나 되는 범위가 달라지는 예외(기본 설정에서 안 되는 경우 등)는 함께 써.",
-                "다른 곳에서 만든 도구를 따로 설치하라는 목록이 있으면 그 도구는 레포에 들어 있는 것이 아니야.",
+                "다른 곳에서 만든 도구를 따로 설치하라는 목록이 있으면 그 도구는 저장소에 들어 있는 것이 아니야.",
                 "\"아직 안 돼요\"라고 쓰기 전에 지금 있는 기능에도 적혀 있는지 봐. 적혀 있으면 안 된다고 쓰지 마.",
                 "계획에만 있으면 안 되는 것이라고 써도 돼.",
                 "(\"required\", \"need\", \"only\") 그대로 잘라 말해.",
@@ -290,7 +291,7 @@ class AnalysisPromptContentTest {
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
                 .contains("  - 40자 이하로 써.\n", "  - 릴리스가 몇 번 나왔는지만 말하는 제목은 쓰지 마.\n", THIN_RELEASE)
                 .contains(SHARED_RULES)
-                .doesNotContain(PromptParts.KIND_RULE, "## 레포 종류별", "14일");
+                .doesNotContain(PromptParts.KIND_RULE, "## 저장소 종류별", "14일");
     }
 
     static final List<String> FOREIGN_LETTER_LINES = List.of(
@@ -308,7 +309,8 @@ class AnalysisPromptContentTest {
                 assertThat(system).containsOnlyOnce("\n" + line + "\n");
             }
             assertThat(system)
-                    .containsOnlyOnce("확인할 수 있게 됐어요.\"\n" + String.join("\n", FOREIGN_LETTER_LINES) + "\n\n## 자료 사정\n");
+                    .containsOnlyOnce("확인할 수 있게 됐어요.\"\n" + String.join("\n", FOREIGN_LETTER_LINES) + "\n"
+                            + String.join("\n", RepoWordPromptTest.STORAGE_WORD_LINES) + "\n\n## 자료 사정\n");
         }
     }
 

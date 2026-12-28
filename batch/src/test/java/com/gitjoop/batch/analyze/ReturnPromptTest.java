@@ -44,7 +44,7 @@ class ReturnPromptTest {
                         "## CHANGELOG 추가분 (마지막 소개일의 상세 수집 이후)\n(추가분 없음)",
                         "## 릴리스 노트 (마지막 소개일의 상세 수집 이후 나온 정식 릴리스)\n(없음)",
                         "## 근거 ID로 쓸 수 있는 값\n- readme\n")
-                .doesNotContain("지금 레포 설명", "직전 순위", "## README\n");
+                .doesNotContain("지금 저장소 설명", "직전 순위", "## README\n");
         assertThat(without).contains("## 한 문장 설명\n(없음)\n");
     }
 

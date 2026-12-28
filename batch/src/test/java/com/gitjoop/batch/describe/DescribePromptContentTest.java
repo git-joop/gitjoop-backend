@@ -68,7 +68,8 @@ class DescribePromptContentTest {
             assertThat(judge).doesNotContain(line.strip());
         }
         assertThat(describe)
-                .containsOnlyOnce("확인할 수 있게 됐어요.\"\n" + String.join("\n", FOREIGN_LETTER_LINES) + "\n\n## 자료 사정\n");
+                .containsOnlyOnce("확인할 수 있게 됐어요.\"\n" + String.join("\n", FOREIGN_LETTER_LINES) + "\n"
+                        + String.join("\n", RepoWordPromptTest.STORAGE_WORD_LINES) + "\n\n## 자료 사정\n");
         assertThat(judge).doesNotContain("외국어 글자", "B站");
     }
 }

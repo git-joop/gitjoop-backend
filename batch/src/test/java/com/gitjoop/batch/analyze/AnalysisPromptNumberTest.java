@@ -56,7 +56,7 @@ class AnalysisPromptNumberTest {
 
     @Test
     void 새_소개와_돌아온_소개_시스템_프롬프트는_구분자_규칙_숫자_규칙_쓰지_않는_것_뒤에_공통_규칙_조각으로_끝난다() {
-        String tail = "레포 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE + "\n"
+        String tail = "저장소 주인이 쓴 글이야.\n" + PromptParts.DELIMITER_RULE + "\n\n" + PromptParts.NUMBER_RULE + "\n"
                 + PromptParts.CONTENT_RULE + "\n" + PromptParts.READER_RULE + "\n" + PromptParts.SOURCE_RULE + "\n"
                 + PromptParts.LIST_RULE;
         assertThat(AnalysisPrompt.SYSTEM_PROMPT).endsWith(tail + "\n" + PromptParts.KIND_RULE);
@@ -68,7 +68,7 @@ class AnalysisPromptNumberTest {
     @Test
     void hook_예시는_버전_표기를_쓴다() {
         assertThat(AnalysisPrompt.SYSTEM_PROMPT)
-                .contains("  - 제목만 읽어도 어떤 레포인지 알 수 있게 써."
+                .contains("  - 제목만 읽어도 어떤 프로젝트인지 알 수 있게 써."
                         + " 예: \"마인크래프트를 Rust로 처음부터 다시 만들었어요\", \"말로 설명하면 편집할 수 있는 영상으로 만들어 줘요\"\n")
                 .doesNotContain("v3.0 하나로");
         assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)

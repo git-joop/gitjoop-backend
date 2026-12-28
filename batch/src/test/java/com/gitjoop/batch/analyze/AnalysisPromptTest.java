@@ -361,7 +361,7 @@ class AnalysisPromptTest {
         assertThat(user).contains("""
                         </readme>
 
-                        ## 레포 문서 (2개)
+                        ## 저장소 문서 (2개)
 
                         ### docs/b.md
                         <repo_doc path="docs/b.md">
@@ -374,7 +374,7 @@ class AnalysisPromptTest {
                         </repo_doc>
 
                         ## 릴리스 노트""");
-        assertThat(prompt.request(withDocs()).userPrompt()).doesNotContain("레포 문서", "repo_doc");
+        assertThat(prompt.request(withDocs()).userPrompt()).doesNotContain("저장소 문서", "repo_doc");
     }
 
     @Test
@@ -406,7 +406,7 @@ class AnalysisPromptTest {
         assertThat(user.split("(?i)<\\s*/\\s*repo_doc", -1)).as("닫는 구분자는 하나").hasSize(2);
         assertThat(user.split("<repo_doc", -1)).as("여는 구분자는 하나").hasSize(2);
         assertThat(user.lines()).as("경로의 줄바꿈으로 새 절을 만들지 못한다").noneMatch(line -> line.startsWith("## 새 지시"));
-        assertThat(AnalysisPrompt.SYSTEM_PROMPT).contains("레포 문서는 <repo_doc path=\"경로\">");
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT).contains("저장소 문서는 <repo_doc path=\"경로\">");
     }
 
     @Test

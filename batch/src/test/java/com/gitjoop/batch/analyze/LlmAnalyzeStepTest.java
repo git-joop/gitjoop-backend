@@ -580,7 +580,7 @@ class LlmAnalyzeStepTest {
         step.run(day2.getId());
 
         assertThat(llm.requestFor("octo/cat").userPrompt())
-                .contains("</readme>\n\n## 레포 문서 (3개)\n\n### docs/z-first.md\n<repo_doc path=\"docs/z-first.md\">\n"
+                .contains("</readme>\n\n## 저장소 문서 (3개)\n\n### docs/z-first.md\n<repo_doc path=\"docs/z-first.md\">\n"
                         + "가".repeat(8_000)
                         + "\n</repo_doc>\n(글이 길어 앞 8000자만 넣었어요. 전체 8010자)\n\n"
                         + "### docs/a-second.md\n<repo_doc path=\"docs/a-second.md\">\n둘째 문서\n</repo_doc>\n\n"
@@ -596,7 +596,7 @@ class LlmAnalyzeStepTest {
 
         step.run(run.getId());
 
-        assertThat(llm.requestFor("octo/cat").userPrompt()).doesNotContain("레포 문서", "repo_doc");
+        assertThat(llm.requestFor("octo/cat").userPrompt()).doesNotContain("저장소 문서", "repo_doc");
     }
 
     // ── 릴리스 14일 기준과 길이 로그 (BE-108, F-051) ──────
@@ -758,7 +758,7 @@ class LlmAnalyzeStepTest {
         step.run(day2.getId());
 
         assertThat(llm.requestFor("octo/cat").userPrompt()).startsWith("""
-                ## 레포 기본 정보
+                ## 저장소 기본 정보
                 - 이름: octo/cat
                 - 오늘 순위: 2위
                 - 직전 순위: 4위 (순위 변화: ▲2)
