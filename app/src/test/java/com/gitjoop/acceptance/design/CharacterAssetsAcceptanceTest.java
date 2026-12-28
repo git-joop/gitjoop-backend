@@ -31,7 +31,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * DESIGN.md §2.2·§5.1·§5.2·§5.3·§8.1, 04-ui-design.md §4.7·§7.4·§7.5·§7.9·§8.3, 06-code-rules.md W-5).
  *
  * <p>화면은 {@code MockMvc}로 앱 전체에 요청해 렌더링된 HTML을 본다. 메일은 실제 하루 배치(정기 메일)와 실제 구독 흐름(인증·환영 메일)으로 받은 것이다.
- * 노트북에 GitHub 로고가 보이지 않는지는 사람이 보는 확인(W12 스크린샷·메일 로고)이고, 여기서는 그림 파일의 {@code <path>}가 기획 원본과 같은지를 본다.
+ * 노트북에 GitHub 로고가 보이지 않는지는 사람이 보는 확인(W12 스크린샷·메일 로고)이고, 여기서는 그림 파일의 {@code <path>}·{@code <ellipse>}가 기획 원본과
+ * 같은지를 본다.
  */
 class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
 
@@ -42,15 +43,16 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
     private static final String WEB_MOLE = "/brand/svg/mole-";
 
     /**
-     * gitjoop-docs {@code planning/brand/mole/11_404_confused.svg}·{@code 01_basic_laptop.svg}(GitHub 로고를 뺀 원본)의 {@code <path …>} 태그를
-     * 문서 순서대로 줄바꿈으로 이은 글의 SHA-256 (2026-12-16 gitjoop-docs main {@code f15d1b7}에서 잼). 개수는 38·32.
+     * gitjoop-docs {@code planning/brand/mole/11_404_confused.svg}·{@code 01_basic_laptop.svg}의 {@code <path …>}·{@code <ellipse …>} 태그를 문서
+     * 순서대로 줄바꿈으로 이은 글의 SHA-256 (gitjoop-docs {@code 64ad468}에서 잼). 개수는 둘 다 18({@code <path>} 16, 코 {@code <ellipse>} 2).
      */
-    private static final String CONFUSED_PATHS_SHA256 =
-            "50601b1677e3f4c59e3589ef22d858f009c5a517dc5b38a0bc5e39a78c219095";
+    private static final String CONFUSED_SHAPES_SHA256 =
+            "8e6fb612d66f4f00b9dbeecad93e61ff6b6591c1aedb11e51fcb58d0edb3afc9";
 
-    private static final String BASIC_PATHS_SHA256 = "39571f6b18efcf1a6b8c3cd9d46e5eaeda5ee2c3b30fe636192c5f2b0a886549";
+    private static final String BASIC_SHAPES_SHA256 =
+            "10639dd17052f61199d7c2eeb1b7b900fdca363c4fb0a248702e42cf2ff43027";
 
-    private static final Pattern PATH_TAG = Pattern.compile("<path[^>]*>");
+    private static final Pattern SHAPE_TAG = Pattern.compile("<(?:path|ellipse)[^>]*>");
     private static final Pattern VIEW_BOX = Pattern.compile("<svg\\b[^>]*\\bviewBox=\"([^\"]+)\"");
 
     /** 쓰지 않는 05·06·07 자리 (DESIGN.md §5.2). */
@@ -239,7 +241,7 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
 
     @Test
     @DisplayName(
-            "TE-024 시나리오5 (DEC-33): 갸우뚱·기본 두더지 SVG의 <path>가 GitHub 로고를 뺀 기획 원본과 같고, 로고 안 두더지는 기본 두더지이며, 05·06·07 자리는 404")
+            "TE-024 시나리오5 (DEC-33): 갸우뚱·기본 두더지 SVG의 <path>·<ellipse>가 기획 원본과 같고, 로고 안 두더지는 기본 두더지이며, 05·06·07 자리는 404")
     void scenario5OriginalDrawings() throws Exception {
         String confused = svg("/brand/svg/mole-11-confused.svg");
         String basic = svg("/brand/svg/mole-01-basic.svg");
@@ -247,24 +249,28 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
         String logo = svg("/brand/svg/logo-horizontal.svg");
 
         SoftAssertions soft = new SoftAssertions();
-        soft.assertThat(paths(confused)).as("mole-11-confused.svg <path> 수").hasSize(38);
-        soft.assertThat(sha256(String.join("\n", paths(confused))))
-                .as("mole-11-confused.svg <path> = planning/brand/mole/11_404_confused.svg")
-                .isEqualTo(CONFUSED_PATHS_SHA256);
-        soft.assertThat(paths(basic)).as("mole-01-basic.svg <path> 수").hasSize(32);
-        soft.assertThat(sha256(String.join("\n", paths(basic))))
-                .as("mole-01-basic.svg <path> = planning/brand/mole/01_basic_laptop.svg")
-                .isEqualTo(BASIC_PATHS_SHA256);
+        soft.assertThat(shapes(confused))
+                .as("mole-11-confused.svg <path>·<ellipse> 수")
+                .hasSize(18);
+        soft.assertThat(sha256(String.join("\n", shapes(confused))))
+                .as("mole-11-confused.svg <path>·<ellipse> = planning/brand/mole/11_404_confused.svg")
+                .isEqualTo(CONFUSED_SHAPES_SHA256);
+        soft.assertThat(shapes(basic))
+                .as("mole-01-basic.svg <path>·<ellipse> 수")
+                .hasSize(18);
+        soft.assertThat(sha256(String.join("\n", shapes(basic))))
+                .as("mole-01-basic.svg <path>·<ellipse> = planning/brand/mole/01_basic_laptop.svg")
+                .isEqualTo(BASIC_SHAPES_SHA256);
         soft.assertThat(confused)
                 .as("mole-11-confused.svg 바이트 ≠ mole-02-excited.svg")
                 .isNotEqualTo(excited);
         soft.assertThat(basic).as("mole-01-basic.svg 바이트 ≠ mole-02-excited.svg").isNotEqualTo(excited);
-        soft.assertThat(paths(logo))
-                .as("웹 로고 logo-horizontal.svg 안의 두더지 <path> = mole-01-basic.svg <path>")
-                .containsSubsequence(paths(basic));
-        soft.assertThat(paths(logo))
-                .as("웹 로고 안에 mole-02-excited <path>가 없다")
-                .doesNotContainAnyElementsOf(paths(excited));
+        soft.assertThat(shapes(logo))
+                .as("웹 로고 logo-horizontal.svg 안의 두더지 <path>·<ellipse> = mole-01-basic.svg <path>·<ellipse>")
+                .containsSubsequence(shapes(basic));
+        soft.assertThat(shapes(logo))
+                .as("웹 로고 안에 mole-02-excited <path>·<ellipse>가 없다")
+                .doesNotContainAnyElementsOf(shapes(excited));
 
         for (String file : UNUSED) {
             for (String path : List.of(
@@ -387,9 +393,9 @@ class CharacterAssetsAcceptanceTest extends DesignAcceptanceSupport {
         return result.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 
-    private static List<String> paths(String svg) {
+    private static List<String> shapes(String svg) {
         List<String> found = new ArrayList<>();
-        Matcher m = PATH_TAG.matcher(svg);
+        Matcher m = SHAPE_TAG.matcher(svg);
         while (m.find()) {
             found.add(m.group());
         }
