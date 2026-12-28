@@ -277,7 +277,8 @@ class ReturnAnalyzeStepTest {
         runF();
 
         LlmRequest request = llm.requestFor("octo/cat");
-        assertThat(request.systemPrompt() + request.userPrompt()).doesNotContain("repo_doc", "레포 문서", "docs/start.md");
+        assertThat(request.systemPrompt() + request.userPrompt())
+                .doesNotContain("repo_doc", "저장소 문서", "레포 문서", "docs/start.md");
         assertThat(reload(returned).getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
     }
 
@@ -476,7 +477,7 @@ class ReturnAnalyzeStepTest {
 
         assertThat(llm.requests).hasSize(1);
         assertThat(llm.requestFor("octo/cat").userPrompt())
-                .contains("## 지금 레포 설명 (JSON)", "\"summary\" : \"회의록을 정리해 주는 도구예요.\"");
+                .contains("## 지금 저장소 설명 (JSON)", "\"summary\" : \"회의록을 정리해 주는 도구예요.\"");
         Introduction saved = reload(returned);
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(saved.getVolume()).isEqualTo(IntroVolume.RETURN);
@@ -778,7 +779,7 @@ class ReturnAnalyzeStepTest {
         runF();
 
         assertThat(llm.requestFor("octo/cat").userPrompt()).isEqualTo("""
-                ## 레포 기본 정보
+                ## 저장소 기본 정보
                 - 이름: octo/cat
                 - 오늘 순위: 2위
                 - 오늘 받은 스타: 302

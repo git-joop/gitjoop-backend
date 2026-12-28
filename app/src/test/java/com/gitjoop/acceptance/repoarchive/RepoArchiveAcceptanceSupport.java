@@ -249,12 +249,12 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
 
     /** 레포 설명 쓰기(새로 쓰기·고쳐 쓰기·다시 만들기) 요청에만 있는 글자: {@code ## 레포 기본 정보} 아래 이름 줄. */
     static String describePromptOf(String fullName) {
-        return "## 레포 기본 정보\n- 이름: " + fullName + "\n";
+        return "## 저장소 기본 정보\n- 이름: " + fullName + "\n";
     }
 
     /** README 변화 판단 요청에만 있는 글자: 맨 앞 {@code ## 레포} 아래 이름 줄. */
     static String judgePromptOf(String fullName) {
-        return "## 레포\n- 이름: " + fullName + "\n";
+        return "## 저장소\n- 이름: " + fullName + "\n";
     }
 
     /** 이 레포의 레포 설명 쓰기 AI 응답(새로 쓰기·고쳐 쓰기 모두). 다시 정하면 응답만 바뀐다. */

@@ -84,7 +84,7 @@ class RepoDocumentAcceptanceTest extends AcceptanceTest {
                         new Call("fetchDocument", TARGET, FAQ));
         String message = messageFor(TARGET);
         assertThat(documentsIn(message)).containsExactlyElementsOf(expected(CHOSEN));
-        assertThat(message).contains("## 레포 문서 (3개)").doesNotContain(NOT_CHOSEN, bodyOf(NOT_CHOSEN));
+        assertThat(message).contains("## 저장소 문서 (3개)").doesNotContain(NOT_CHOSEN, bodyOf(NOT_CHOSEN));
 
         github.reset();
         llm.reset();
@@ -136,7 +136,7 @@ class RepoDocumentAcceptanceTest extends AcceptanceTest {
                 .containsEntry("analysis_status", "DONE");
         assertThat(callMethods(TARGET)).as("다시 돌아온 레포도 상세 수집은 한다").contains("fetchReadme");
         assertThat(github.documentCallsFor(TARGET)).as("다시 돌아온 레포의 문서 요청").isEmpty();
-        assertThat(messageFor(TARGET)).contains("+브라우저 확장 지원").doesNotContain("repo_doc", "레포 문서");
+        assertThat(messageFor(TARGET)).contains("+브라우저 확장 지원").doesNotContain("repo_doc", "저장소 문서");
         assertThat(github.documentCallsFor(newOnReturnDay)).as("대조군: 같은 날 새 레포").hasSize(4);
     }
 
@@ -230,7 +230,7 @@ class RepoDocumentAcceptanceTest extends AcceptanceTest {
         assertThat(message).contains("<readme>", RepoResponse.of(TARGET).readme());
         assertThat(documentsIn(message)).containsExactlyElementsOf(expected(paths));
         if (paths.isEmpty()) {
-            assertThat(message).doesNotContain("repo_doc", "## 레포 문서");
+            assertThat(message).doesNotContain("repo_doc", "## 저장소 문서");
         }
         OutgoingMail mail = days.mailOn(FIRST_DAY);
         assertThat(newCard(mail.text(), TARGET)).as("메일 텍스트의 전체 소개").contains(hookOf(TARGET));

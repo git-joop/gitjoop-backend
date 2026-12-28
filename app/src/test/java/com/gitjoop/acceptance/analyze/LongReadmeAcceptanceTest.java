@@ -84,7 +84,7 @@ class LongReadmeAcceptanceTest extends AcceptanceTest {
         assertThat(message.indexOf("## README 뒤쪽에서 골라낸 부분 (2곳)"))
                 .as("README 뒤, 레포 문서 앞")
                 .isGreaterThan(message.indexOf("</readme>"))
-                .isLessThan(message.indexOf("## 레포 문서 (1개)"));
+                .isLessThan(message.indexOf("## 저장소 문서 (1개)"));
         String shown = inputView(TARGET);
         assertThat(partsIn(shown)).as("A4").containsExactlyElementsOf(BOTH_PARTS);
         assertThat(shown).as("A4").doesNotContain("Architecture", UNRELATED);

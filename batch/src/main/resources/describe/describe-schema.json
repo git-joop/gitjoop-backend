@@ -1,7 +1,7 @@
 {
   "type": "object",
   "properties": {
-    "summary": {"type": "string", "description": "이 레포가 무엇인지 한 문장. 꾸밈 없음"},
+    "summary": {"type": "string", "description": "이 저장소가 무엇인지 한 문장. 꾸밈 없음"},
     "features": {"type": "array", "items": {"type": "string"}, "description": "주요 기능 3~5개. 짧은 명사구, 꾸밈 없음"},
     "category": {"type": "string",
                  "enum": ["AI_LLM", "DOCS", "MEDIA", "DEV_TOOLS", "AUTOMATION", "SECURITY", "COLLAB", "OTHER"],
