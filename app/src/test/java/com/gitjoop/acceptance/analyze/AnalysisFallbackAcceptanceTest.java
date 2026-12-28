@@ -256,7 +256,14 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(costLimitAlerts()).isEqualTo(1);
         assertThat(operatorAlerts.ofType(AlertType.AI_COST_LIMIT))
                 .singleElement()
-                .satisfies(a -> assertThat(a.firstLine()).startsWith("[깃줍 운영] " + COST_LIMIT_LABEL));
+                .satisfies(a -> {
+                    assertThat(a.firstLine()).startsWith("[깃줍 운영] " + COST_LIMIT_LABEL);
+                    assertThat(a.firstLine()).as("TE-040: 알림 종류").isEqualTo("[깃줍 운영] AI 비용 한도 도달 11/24");
+                    assertThat(a.message())
+                            .as("TE-040: 알림 본문")
+                            .startsWith("오늘 누적 AI 비용이 $")
+                            .endsWith("를 넘었어요. 남은 저장소는 AI를 부르지 않고 짧은 소개로 넣어요.");
+                });
         assertThat(mailSender.sent())
                 .as("운영자 알림은 메일로 보내지 않는다 (DEC-26)")
                 .noneMatch(m -> m.mail().subject().contains(COST_LIMIT_LABEL));
