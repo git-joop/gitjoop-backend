@@ -364,6 +364,9 @@ class RepoArchivePageTest {
         assertThat(render(chosen()).select("form[data-archive-form] > :not([type=hidden])").stream()
                         .map(e -> e.tagName() + e.attr("name")))
                 .containsExactly("inputq", "selectlang", "selectsort", "button");
+        Element input = render(chosen()).selectFirst(".archive-search__input");
+        assertThat(input.attr("placeholder")).isEqualTo("이름이나 하는 일로 찾기 (예: PDF, 사진 백업)");
+        assertThat(input.attr("aria-label")).isEqualTo("저장소 찾기");
         String css = RenderedCss.publicPage(mvc);
         assertThat(RenderedCss.declaration(css, ".archive-search", "grid-template-columns"))
                 .isEqualTo("calc(50% - var(--space-1)) minmax(0, 1fr) 4rem");

@@ -1601,6 +1601,43 @@ a.intro-log__date::after {
     color: var(--ink);
 }
 
+.month-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+    margin-top: var(--space-7);
+    padding-top: var(--space-5);
+    border-top: var(--border-thin) solid var(--card-line);
+}
+
+.month-nav__link {
+    display: flex;
+    flex-direction: column;
+    min-height: 2.75rem;
+}
+
+.month-nav__link:hover {
+    text-decoration: none;
+}
+
+.month-nav__link--newer {
+    grid-column: 2;
+    text-align: right;
+}
+
+.month-nav__way {
+    color: var(--text-soft);
+    font-size: 0.875rem;
+}
+
+.month-nav__month {
+    color: var(--ink-link);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
 .policy-item {
     padding: 1.125rem 0;
 }
@@ -1697,6 +1734,10 @@ a.intro-log__date::after {
 
 .burrow .archive-results + .archive-box {
     margin-top: 1.75rem;
+}
+
+.burrow .month-nav + .archive-box {
+    margin-top: var(--space-6);
 }
 
 .digest__body {

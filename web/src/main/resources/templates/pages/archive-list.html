@@ -32,6 +32,11 @@
                 <a class="button" th:href="@{/subscribe}">구독하기</a>
             </section>
 
+            <nav class="month-nav" aria-label="달 이동" th:if="${archive.hasMonthNav}">
+                <a class="month-nav__link" th:if="${archive.olderMonth != null}" th:href="@{${archive.olderMonth.url}}"><span class="month-nav__way">이전 달</span> <span class="month-nav__month" th:text="${archive.olderMonth.label}">2026년 11월</span></a>
+                <a class="month-nav__link month-nav__link--newer" th:if="${archive.newerMonth != null}" th:href="@{${archive.newerMonth.url}}"><span class="month-nav__way">다음 달</span> <span class="month-nav__month" th:text="${archive.newerMonth.label}">2027년 1월</span></a>
+            </nav>
+
             <p class="archive-box">이름이나 하는 일로 찾고 싶다면 <a class="archive-box__link" th:href="${archive.repoArchiveUrl}">저장소 아카이브</a></p>
         </div>
     </div>
