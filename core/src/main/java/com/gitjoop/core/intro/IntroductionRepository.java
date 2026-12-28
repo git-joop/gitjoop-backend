@@ -123,8 +123,8 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             @Param("status") DailyRunStatus status,
             @Param("volumes") Collection<IntroVolume> volumes);
 
-    default List<PublicDaySummary> findPublicDaySummaries() {
-        return findDaySummariesByStatus(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS);
+    default List<PublicDaySummary> findPublicDaySummaries(LocalDate from, LocalDate to) {
+        return findDaySummariesByStatus(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS, from, to);
     }
 
     @Query("""
@@ -141,11 +141,14 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
                         and i1.rank = (select min(i2.rank) from Introduction i2
                             where i2.run = r and i2.entryKind in :kinds))
                 left join f.repo fr
-            where r.status = :status
+            where r.status = :status and r.runDate between :from and :to
             order by r.runDate desc
             """)
     List<PublicDaySummary> findDaySummariesByStatus(
-            @Param("status") DailyRunStatus status, @Param("kinds") Collection<EntryKind> kinds);
+            @Param("status") DailyRunStatus status,
+            @Param("kinds") Collection<EntryKind> kinds,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to);
 
     default Optional<DailyRun> findLatestPublicRunWithNewEntries() {
         return findLatestRunsWithKinds(DailyRunRepository.PUBLIC_STATUS, NEW_ENTRY_KINDS, Limit.of(1)).stream()

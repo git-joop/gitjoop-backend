@@ -165,7 +165,7 @@ class ArchiveControllerTest {
     @Test
     void 아카이브_목록은_archive와_아카이브_제목을_넘긴다() throws Exception {
         ArchiveListView list = archives.archiveList();
-        given(archive.archive()).willReturn(list);
+        given(archive.archive(null)).willReturn(list);
 
         mvc.perform(get("/archive/dates"))
                 .andExpect(status().isOk())
@@ -177,11 +177,64 @@ class ArchiveControllerTest {
 
     @Test
     void 공개된_날이_없어도_아카이브_목록은_200이다() throws Exception {
-        given(archive.archive()).willReturn(archives.archiveEmpty());
+        given(archive.archive(null)).willReturn(archives.archiveEmpty());
 
         mvc.perform(get("/archive/dates"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("archive", archives.archiveEmpty()));
+    }
+
+    /** BE-142 */
+    @Test
+    void 달을_고른_목록은_제목에_달이_있고_noindex가_아니다() throws Exception {
+        ArchiveListView list = archives.archive("month");
+        given(archive.archive("2026-10")).willReturn(list);
+
+        mvc.perform(get("/archive/dates").param("month", "2026-10"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("pages/archive-list"))
+                .andExpect(model().attribute("archive", list))
+                .andExpect(
+                        model().attribute("meta", new PageMeta("2026년 10월 날짜별 소개 · 깃줍", DEFAULT_DESCRIPTION, false)));
+    }
+
+    /** BE-142 */
+    @ParameterizedTest
+    @ValueSource(strings = {"2026-08", "2026-13", "2026-1", "abc", " "})
+    void 틀리거나_메일이_없는_달은_처음_화면_제목이고_noindex다(String month) throws Exception {
+        ArchiveListView list = archives.archive("many-months");
+        given(archive.archive(month)).willReturn(list);
+
+        mvc.perform(get("/archive/dates").param("month", month))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("archive", list))
+                .andExpect(model().attribute("meta", new PageMeta("날짜별 소개 · 깃줍", DEFAULT_DESCRIPTION, true)));
+    }
+
+    /** BE-142 */
+    @Test
+    void 빈_month는_처음_화면이고_noindex가_아니다() throws Exception {
+        ArchiveListView list = archives.archive("many-months");
+        given(archive.archive("")).willReturn(list);
+
+        mvc.perform(get("/archive/dates?month="))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("archive", list))
+                .andExpect(model().attribute("meta", new PageMeta("날짜별 소개 · 깃줍", DEFAULT_DESCRIPTION, false)));
+    }
+
+    /** BE-142: 02-architecture.md §6.3 "여러 번 오면 첫 값만 봅니다". */
+    @Test
+    void month가_여러_번_오면_첫_값만_보고_쉼표로_나누지_않는다() throws Exception {
+        given(archive.archive("2026-10")).willReturn(archives.archive("month"));
+        given(archive.archive("2026-10,2026-11")).willReturn(archives.archive("many-months"));
+
+        mvc.perform(get("/archive/dates?month=2026-10&month=abc"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("archive", archives.archive("month")));
+        mvc.perform(get("/archive/dates?month=2026-10,2026-11"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("archive", archives.archive("many-months")));
     }
 
     // ── GET /archive/{yyyy-MM-dd} (W9) ───────────────────────────────

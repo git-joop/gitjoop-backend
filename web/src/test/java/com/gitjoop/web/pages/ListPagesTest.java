@@ -46,7 +46,7 @@ class ListPagesTest {
     }
 
     Document dates(ArchiveListView list) throws Exception {
-        given(archive.archive()).willReturn(list);
+        given(archive.archive(null)).willReturn(list);
         return open("/archive/dates");
     }
 
@@ -115,8 +115,8 @@ class ListPagesTest {
         LocalDate date = LocalDate.of(2026, 12, 1);
         ArchiveItemView item =
                 new ArchiveItemView(date, "12월 1일 (화)", "/archive/" + date, "1", "화", true, null, "새 저장소 없음", false);
-        Document doc =
-                dates(new ArchiveListView(List.of(new ArchiveMonthView("2026년 12월", List.of(item))), "/archive"));
+        Document doc = dates(new ArchiveListView(
+                List.of(new ArchiveMonthView("2026년 12월", List.of(item))), null, null, null, "/archive"));
 
         assertThat(doc.select(".day-row")).hasSize(1);
         assertThat(doc.select(".day-row__line")).isEmpty();

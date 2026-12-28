@@ -69,7 +69,7 @@ class ErrorPageServerTest {
 
     @Test
     void 처리되지_않은_예외는_500과_error_500_HTML이다() throws Exception {
-        given(archive.archive()).willThrow(new IllegalStateException("DB down"));
+        given(archive.archive(null)).willThrow(new IllegalStateException("DB down"));
 
         HttpResponse<String> response = get("/archive", "text/html");
 

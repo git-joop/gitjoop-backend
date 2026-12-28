@@ -171,7 +171,7 @@ class DailyOnlyQueryTest {
 
     @Test
     void findPublicDaySummaries() {
-        assertThat(introductions.findPublicDaySummaries())
+        assertThat(introductions.findPublicDaySummaries(DAY, LATER))
                 .extracting(PublicDaySummary::runDate, PublicDaySummary::trendingFirstFullName)
                 .containsExactly(tuple(LATER, null), tuple(DAY, "acme/alpha"));
     }

@@ -29,6 +29,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Queue;
@@ -226,7 +227,7 @@ class ArchiveQueryCostTest {
 
         List<ArchiveItemView> expected = legacyArchive();
         em.clear();
-        List<ArchiveItemView> actual = days(service.archive());
+        List<ArchiveItemView> actual = days(service.archive(null));
 
         assertThat(expected).hasSize(30);
         assertThat(actual).containsExactlyElementsOf(expected);
@@ -245,13 +246,13 @@ class ArchiveQueryCostTest {
     void 목록_1번의_SQL_문_수는_공개된_날_수와_상관없이_3개_이하다() {
         publicDays(3);
         Statistics stats = statistics();
-        assertThat(days(service.archive())).hasSize(3);
+        assertThat(days(service.archive(null))).hasSize(3);
         long fewDays = stats.getPrepareStatementCount();
 
         publicDays(30);
         em.clear();
         stats = statistics();
-        assertThat(days(service.archive())).hasSize(33);
+        assertThat(days(service.archive(null))).hasSize(33);
         long manyDays = stats.getPrepareStatementCount();
 
         assertThat(fewDays).isLessThanOrEqualTo(3);
@@ -259,13 +260,35 @@ class ArchiveQueryCostTest {
     }
 
     @Test
-    void 달로_묶은_목록도_집계_조회_1개로_만든다() {
+    void 달로_묶은_목록은_날짜_조회_1개와_집계_조회_1개로_만든다() {
         publicDays(40);
         Statistics stats = statistics();
 
-        assertThat(service.archive().months()).hasSize(2);
+        assertThat(service.archive(null).months()).hasSize(2);
 
-        assertThat(stats.getPrepareStatementCount()).isEqualTo(1);
+        assertThat(stats.getPrepareStatementCount()).isEqualTo(2);
+    }
+
+    /** BE-142 */
+    @Test
+    void 공개된_날이_100개여도_어느_달이든_조회는_2개고_집계는_1개다() {
+        publicDays(100);
+
+        for (String month : Arrays.asList(null, "2026-10", "2026-12", "2027-01", "2026-09", "abc")) {
+            em.clear();
+            Statistics stats = statistics();
+            SqlRecorder.SQL.clear();
+
+            assertThat(days(service.archive(month))).as("month=%s", month).isNotEmpty();
+
+            assertThat(stats.getPrepareStatementCount()).as("month=%s", month).isEqualTo(2);
+            assertThat(SqlRecorder.SQL)
+                    .as("month=%s", month)
+                    .hasSize(2)
+                    .filteredOn(sql -> sql.contains("introduction"))
+                    .singleElement()
+                    .satisfies(sql -> assertThat(sql).contains("between"));
+        }
     }
 
     @Test

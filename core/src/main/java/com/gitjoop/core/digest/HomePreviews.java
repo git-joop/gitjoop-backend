@@ -50,10 +50,15 @@ public final class HomePreviews {
                 repos.stream().filter(repo -> repo.rank() <= BOARD_LAST_RANK).toList(),
                 repos.stream().filter(repo -> repo.rank() > BOARD_LAST_RANK).toList(),
                 cards.stream()
-                        .filter(card -> !card.easyParagraphs().isEmpty())
+                        .filter(RepoCardView::full)
                         .findFirst()
-                        .map(card -> new HomeSampleView(repo(card, facts(factsByFullName, card.fullName())), card))
+                        .map(card -> new HomeSampleView(
+                                repo(card, facts(factsByFullName, card.fullName())), card, pickedNote(digest.date())))
                         .orElse(null));
+    }
+
+    private static String pickedNote(LocalDate date) {
+        return DisplayText.monthDayLabel(date) + " 아침에 주운 저장소예요.";
     }
 
     private static RepoFacts facts(Map<String, RepoFacts> factsByFullName, String fullName) {

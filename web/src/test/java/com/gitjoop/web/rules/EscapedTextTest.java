@@ -442,7 +442,7 @@ class EscapedTextTest {
                         latest.pageUrl(),
                         List.of(marked(latest.board().getFirst())),
                         List.of(marked(latest.more().getFirst())),
-                        new HomeSampleView(marked(sample.repo()), markedSample(sample.card())))));
+                        new HomeSampleView(marked(sample.repo()), markedSample(sample.card()), sample.pickedNote()))));
 
         String html = render(get("/"));
 

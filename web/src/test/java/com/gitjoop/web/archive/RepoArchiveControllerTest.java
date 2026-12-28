@@ -100,7 +100,7 @@ class RepoArchiveControllerTest {
 
     @Test
     void 날짜별_소개는_archive_dates에서_기존_W8_모델을_낸다() throws Exception {
-        given(archive.archive()).willReturn(archives.archiveList());
+        given(archive.archive(null)).willReturn(archives.archiveList());
 
         mvc.perform(get("/archive/dates"))
                 .andExpect(status().isOk())

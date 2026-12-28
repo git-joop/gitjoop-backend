@@ -9,6 +9,7 @@ import static com.gitjoop.web.archive.ArchivePages.REPO_ARCHIVE;
 
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
+import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeForm;
@@ -18,6 +19,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -60,10 +62,12 @@ class ArchiveController {
     }
 
     @GetMapping("/archive/dates")
-    ModelAndView archiveList() {
+    ModelAndView archiveList(@RequestParam MultiValueMap<String, String> params) {
+        String month = params.getFirst("month");
+        ArchiveListView view = archive.archive(month);
         return new ModelAndView(ARCHIVE_LIST)
-                .addObject("archive", archive.archive())
-                .addObject("meta", pages.archiveList());
+                .addObject("archive", view)
+                .addObject("meta", pages.archiveList(view, month));
     }
 
     @GetMapping("/archive/{date}")

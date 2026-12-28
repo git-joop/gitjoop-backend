@@ -224,7 +224,7 @@ class RepoArchivePageTest {
 
     @Test
     void W8에는_제목_설명과_레포_아카이브_상자가_있고_날짜별_소개가_지금_갈래다() throws Exception {
-        given(archive.archive()).willReturn(new ArchiveSamples("https://gitjoop.test").archiveList());
+        given(archive.archive(null)).willReturn(new ArchiveSamples("https://gitjoop.test").archiveList());
         Document doc = open("/archive/dates");
 
         assertThat(doc.select("main h1").text()).isEqualTo("날짜별 소개");

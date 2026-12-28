@@ -1,5 +1,6 @@
 package com.gitjoop.web.archive;
 
+import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.RepoArchiveView;
@@ -41,8 +42,13 @@ class ArchivePages {
                 !view.query().isEmpty());
     }
 
-    PageMeta archiveList() {
-        return titled("날짜별 소개");
+    PageMeta archiveList(ArchiveListView view, @Nullable String month) {
+        String selected = view.selectedMonth();
+        boolean unknownMonth = month != null && !month.isEmpty() && selected == null;
+        return new PageMeta(
+                (selected == null ? "" : selected + " ") + "날짜별 소개 · " + site.name(),
+                defaults.description(),
+                unknownMonth);
     }
 
     PageMeta archiveDetail(DigestView digest) {

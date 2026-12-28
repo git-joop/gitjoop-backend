@@ -8,6 +8,7 @@ import com.gitjoop.core.intro.PublicDaySummary;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
+import com.gitjoop.core.view.ArchiveMonthLinkView;
 import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.HomePreviewView;
@@ -25,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ArchiveQueryService {
+
+    private static final int FIRST_SCREEN_MONTHS = 2;
 
     private final DigestService digests;
     private final DailyRunRepository runs;
@@ -55,12 +58,35 @@ public class ArchiveQueryService {
     }
 
     @Transactional(readOnly = true)
-    public ArchiveListView archive() {
-        List<PublicDaySummary> days = introductions.findPublicDaySummaries();
-        LocalDate latest = days.isEmpty() ? null : days.getFirst().runDate();
-        List<ArchiveItemView> items =
-                days.stream().map(s -> item(s, s.runDate().equals(latest))).toList();
-        return new ArchiveListView(months(items), RepoArchiveQuery.ARCHIVE_URL);
+    public ArchiveListView archive(@Nullable String month) {
+        List<LocalDate> dates = runs.findPublicDatesNewestFirst();
+        if (dates.isEmpty()) {
+            return new ArchiveListView(List.of(), null, null, null, RepoArchiveQuery.ARCHIVE_URL);
+        }
+        List<YearMonth> publicMonths =
+                dates.stream().map(YearMonth::from).distinct().toList();
+        Optional<YearMonth> selected =
+                publicMonths.stream().filter(m -> m.toString().equals(month)).findFirst();
+        int first = selected.map(publicMonths::indexOf).orElse(0);
+        int end = selected.isPresent() ? first + 1 : Math.min(FIRST_SCREEN_MONTHS, publicMonths.size());
+        LocalDate latest = dates.getFirst();
+        List<ArchiveItemView> items = introductions
+                .findPublicDaySummaries(
+                        publicMonths.get(end - 1).atDay(1),
+                        publicMonths.get(first).atEndOfMonth())
+                .stream()
+                .map(s -> item(s, s.runDate().equals(latest)))
+                .toList();
+        return new ArchiveListView(
+                months(items),
+                selected.map(DisplayText::monthLabel).orElse(null),
+                end < publicMonths.size() ? monthLink(publicMonths.get(end)) : null,
+                first > 0 ? monthLink(publicMonths.get(first - 1)) : null,
+                RepoArchiveQuery.ARCHIVE_URL);
+    }
+
+    private static ArchiveMonthLinkView monthLink(YearMonth month) {
+        return new ArchiveMonthLinkView(DisplayText.monthLabel(month), RepoArchiveQuery.DATES_URL + "?month=" + month);
     }
 
     private static ArchiveItemView item(PublicDaySummary s, boolean latest) {

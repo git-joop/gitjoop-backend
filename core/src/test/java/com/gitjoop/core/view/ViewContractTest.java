@@ -99,7 +99,11 @@ class ViewContractTest {
                 Arguments.of(ParagraphView.class, "List<InlineSpan> spans"),
                 Arguments.of(FlowStepView.class, "String number, String name, List<InlineSpan> description"),
                 Arguments.of(InlineSpan.class, "InlineKind kind, String text"),
-                Arguments.of(ArchiveListView.class, "List<ArchiveMonthView> months, String repoArchiveUrl"),
+                Arguments.of(
+                        ArchiveListView.class,
+                        "List<ArchiveMonthView> months, String selectedMonth, ArchiveMonthLinkView olderMonth, "
+                                + "ArchiveMonthLinkView newerMonth, String repoArchiveUrl"),
+                Arguments.of(ArchiveMonthLinkView.class, "String label, String url"),
                 Arguments.of(ArchiveMonthView.class, "String label, List<ArchiveItemView> items"),
                 Arguments.of(
                         RepoArchiveView.class,
@@ -138,7 +142,7 @@ class ViewContractTest {
                         "int rank, boolean lead, String rankLabel, String mole, String moleAlt, String title, "
                                 + "String detailUrl, String owner, String name, String githubUrl, String language, "
                                 + "String languageTone, String totalStars, String todayStars"),
-                Arguments.of(HomeSampleView.class, "HomeRepoView repo, RepoCardView card"),
+                Arguments.of(HomeSampleView.class, "HomeRepoView repo, RepoCardView card, String pickedNote"),
                 Arguments.of(RepoImageView.class, "String url, int width, int height, String alt"),
                 Arguments.of(
                         RepoInfoView.class,

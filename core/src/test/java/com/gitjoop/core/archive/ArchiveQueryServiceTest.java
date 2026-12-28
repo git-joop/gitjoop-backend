@@ -22,6 +22,7 @@ import com.gitjoop.core.trending.TrendingPeriod;
 import com.gitjoop.core.trending.TrendingSnapshot;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
+import com.gitjoop.core.view.ArchiveMonthLinkView;
 import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.CardKind;
 import com.gitjoop.core.view.DigestView;
@@ -40,8 +41,12 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -206,7 +211,7 @@ class ArchiveQueryServiceTest {
 
     @Test
     void 아카이브_목록은_공개된_날만_최신순() {
-        ArchiveListView archive = service.archive();
+        ArchiveListView archive = service.archive(null);
 
         assertThat(days(archive)).extracting(ArchiveItemView::date).containsExactly(nov(25), nov(24), nov(20));
         ArchiveItemView item24 = days(archive).get(1);
@@ -457,7 +462,7 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        List<ArchiveItemView> items = days(service.archive());
+        List<ArchiveItemView> items = days(service.archive(null));
 
         assertThat(items.get(0).date()).isEqualTo(nov(28));
         assertThat(items.get(0).countLabel()).isEqualTo("새 저장소 2개");
@@ -496,28 +501,22 @@ class ArchiveQueryServiceTest {
         em.flush();
         em.clear();
 
-        ArchiveListView archive = service.archive();
+        ArchiveListView archive = service.archive(null);
 
-        assertThat(archive.months())
-                .extracting(ArchiveMonthView::label)
-                .containsExactly("2027년 1월", "2026년 12월", "2026년 11월", "2025년 12월");
+        assertThat(archive.months()).extracting(ArchiveMonthView::label).containsExactly("2027년 1월", "2026년 12월");
         assertThat(archive.months().get(1).items())
                 .extracting(ArchiveItemView::date, ArchiveItemView::dayLabel, ArchiveItemView::weekdayLabel)
                 .containsExactly(
                         tuple(LocalDate.of(2026, 12, 17), "17", "목"), tuple(LocalDate.of(2026, 12, 8), "8", "화"));
-        assertThat(archive.months().get(2).items())
-                .extracting(ArchiveItemView::date)
-                .containsExactly(nov(25), nov(24), nov(20));
+        ArchiveListView november = service.archive("2026-11");
+        assertThat(november.months()).extracting(ArchiveMonthView::label).containsExactly("2026년 11월");
+        assertThat(days(november)).extracting(ArchiveItemView::date).containsExactly(nov(25), nov(24), nov(20));
+        ArchiveListView lastYear = service.archive("2025-12");
+        assertThat(lastYear.months()).extracting(ArchiveMonthView::label).containsExactly("2025년 12월");
+        assertThat(days(lastYear)).extracting(ArchiveItemView::date).containsExactly(LocalDate.of(2025, 12, 31));
         assertThat(days(archive))
                 .extracting(ArchiveItemView::date)
-                .containsExactly(
-                        LocalDate.of(2027, 1, 1),
-                        LocalDate.of(2026, 12, 17),
-                        LocalDate.of(2026, 12, 8),
-                        nov(25),
-                        nov(24),
-                        nov(20),
-                        LocalDate.of(2025, 12, 31));
+                .containsExactly(LocalDate.of(2027, 1, 1), LocalDate.of(2026, 12, 17), LocalDate.of(2026, 12, 8));
         assertThat(days(archive))
                 .filteredOn(ArchiveItemView::latest)
                 .extracting(ArchiveItemView::date)
@@ -532,7 +531,7 @@ class ArchiveQueryServiceTest {
     void 공개된_날이_없으면_달이_없다() {
         new DatabaseCleaner(jdbc).clean();
 
-        assertThat(service.archive().months()).isEmpty();
+        assertThat(service.archive(null).months()).isEmpty();
     }
 
     @Test
@@ -567,7 +566,7 @@ class ArchiveQueryServiceTest {
         assertThat(List.of(card.hook(), card.oneLiner(), card.easyExplanation(), card.reason()))
                 .containsExactly("Codex hook plugins", "Codex 한 줄 plugins", "Codex 쉽게 plugins", "Codex 이유 plugins");
         assertThat(digest.preheader()).isEqualTo("Codex hook plugins");
-        assertThat(days(service.archive()).getFirst().headline()).isEqualTo("Codex hook plugins");
+        assertThat(days(service.archive(null)).getFirst().headline()).isEqualTo("Codex hook plugins");
 
         em.flush();
         assertThat(jdbc.queryForMap(
@@ -577,5 +576,200 @@ class ArchiveQueryServiceTest {
                 .containsEntry("one_liner", "**Codex** 한 줄 `plugins`")
                 .containsEntry("easy_explanation", "**Codex** 쉽게 `plugins`")
                 .containsEntry("reason", "**Codex** 이유 `plugins`");
+    }
+
+    // ── 한 달씩 (BE-142, F-011, DEC-58) ───────────────────────────────
+
+    private static ArchiveMonthLinkView link(int year, int month) {
+        return new ArchiveMonthLinkView(
+                year + "년 " + month + "월", "/archive/dates?month=%d-%02d".formatted(year, month));
+    }
+
+    private static List<String> labels(ArchiveListView archive) {
+        return archive.months().stream().map(ArchiveMonthView::label).toList();
+    }
+
+    /** 공개된 날이 이것뿐인 상태로 만든다. */
+    private void onlyPublicDays(LocalDate... dates) {
+        new DatabaseCleaner(jdbc).clean();
+        em.clear();
+        snapshots.clear();
+        a = repo("a", null);
+        for (LocalDate date : dates) {
+            publicDay(date, EntryKind.FIRST);
+        }
+        em.flush();
+        em.clear();
+    }
+
+    /** 메일이 있는 달: 12월(1일·31일), 11월(1일·30일), 9월(30일). */
+    private void decemberNovemberSeptember() {
+        onlyPublicDays(
+                LocalDate.of(2026, 9, 30), nov(1), nov(30), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+    }
+
+    @Test
+    void 처음_화면은_최근_2개_달이고_메일이_없는_달을_건너뛴_이전_달만_있다() {
+        decemberNovemberSeptember();
+
+        ArchiveListView first = service.archive(null);
+
+        assertThat(labels(first)).containsExactly("2026년 12월", "2026년 11월");
+        assertThat(days(first))
+                .extracting(ArchiveItemView::date)
+                .containsExactly(LocalDate.of(2026, 12, 31), LocalDate.of(2026, 12, 1), nov(30), nov(1));
+        assertThat(first.selectedMonth()).isNull();
+        assertThat(first.olderMonth()).isEqualTo(link(2026, 9));
+        assertThat(first.newerMonth()).isNull();
+        assertThat(first.repoArchiveUrl()).isEqualTo("/archive");
+    }
+
+    @Test
+    void 처음_화면의_2개_달은_메일이_없는_달을_사이에_둘_수_있다() {
+        onlyPublicDays(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 9, 30), LocalDate.of(2026, 12, 1));
+
+        ArchiveListView first = service.archive(null);
+
+        assertThat(labels(first)).containsExactly("2026년 12월", "2026년 9월");
+        assertThat(first.olderMonth()).isEqualTo(link(2026, 7));
+    }
+
+    @Test
+    void 달을_고르면_그_달만_있고_이전_달과_다음_달은_메일이_있는_가장_가까운_달이다() {
+        decemberNovemberSeptember();
+
+        ArchiveListView november = service.archive("2026-11");
+        assertThat(labels(november)).containsExactly("2026년 11월");
+        assertThat(days(november)).extracting(ArchiveItemView::date).containsExactly(nov(30), nov(1));
+        assertThat(november.selectedMonth()).isEqualTo("2026년 11월");
+        assertThat(november.olderMonth()).isEqualTo(link(2026, 9));
+        assertThat(november.newerMonth()).isEqualTo(link(2026, 12));
+
+        ArchiveListView september = service.archive("2026-09");
+        assertThat(labels(september)).containsExactly("2026년 9월");
+        assertThat(september.selectedMonth()).isEqualTo("2026년 9월");
+        assertThat(september.olderMonth()).isNull();
+        assertThat(september.newerMonth()).isEqualTo(link(2026, 11));
+
+        ArchiveListView december = service.archive("2026-12");
+        assertThat(labels(december)).containsExactly("2026년 12월");
+        assertThat(december.selectedMonth()).isEqualTo("2026년 12월");
+        assertThat(december.olderMonth()).isEqualTo(link(2026, 11));
+        assertThat(december.newerMonth()).isNull();
+    }
+
+    @Test
+    void 해가_바뀌어도_이전_달과_다음_달이_이어진다() {
+        onlyPublicDays(nov(30), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), LocalDate.of(2027, 1, 1));
+
+        ArchiveListView first = service.archive(null);
+        assertThat(labels(first)).containsExactly("2027년 1월", "2026년 12월");
+        assertThat(first.olderMonth()).isEqualTo(link(2026, 11));
+
+        ArchiveListView december = service.archive("2026-12");
+        assertThat(days(december))
+                .extracting(ArchiveItemView::date)
+                .containsExactly(LocalDate.of(2026, 12, 31), LocalDate.of(2026, 12, 1));
+        assertThat(december.newerMonth()).isEqualTo(link(2027, 1));
+
+        ArchiveListView january = service.archive("2027-01");
+        assertThat(days(january)).extracting(ArchiveItemView::date).containsExactly(LocalDate.of(2027, 1, 1));
+        assertThat(january.olderMonth()).isEqualTo(link(2026, 12));
+        assertThat(january.newerMonth()).isNull();
+    }
+
+    @Test
+    void 메일이_있는_달이_1개면_두_링크가_모두_없다() {
+        for (String month : Arrays.asList(null, "2026-11")) {
+            ArchiveListView archive = service.archive(month);
+            assertThat(labels(archive)).containsExactly("2026년 11월");
+            assertThat(archive.olderMonth()).isNull();
+            assertThat(archive.newerMonth()).isNull();
+        }
+    }
+
+    @Test
+    void 메일이_하나도_없으면_달을_골라도_빈_목록이고_링크가_없다() {
+        onlyPublicDays();
+
+        for (String month : Arrays.asList(null, "2026-11", "abc")) {
+            assertThat(service.archive(month)).isEqualTo(new ArchiveListView(List.of(), null, null, null, "/archive"));
+        }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(
+            strings = {
+                "",
+                " ",
+                "2026-10",
+                "2026-13",
+                "2026-00",
+                "2026-1",
+                "2026-9",
+                "abc",
+                "2027-01",
+                "9999-12",
+                "202611",
+                "2026-11-01",
+                " 2026-11",
+                "2026-11 ",
+                "+2026-11",
+                "-2026-11",
+                "+12026-11",
+                "2026/11",
+                "２０２６-11",
+                "2026-11,2026-12",
+                "99999999999999999999-11",
+                "\0"
+            })
+    void 형식이_틀리거나_메일이_없는_달은_처음_화면과_같다(@Nullable String month) {
+        decemberNovemberSeptember();
+
+        assertThat(service.archive(month)).isEqualTo(service.archive(null));
+        assertThat(service.archive(month).selectedMonth()).isNull();
+    }
+
+    @Test
+    void 가장_최근_날_표시는_그날이_든_화면에만_있다() {
+        decemberNovemberSeptember();
+        LocalDate latest = LocalDate.of(2026, 12, 31);
+
+        for (String month : Arrays.asList(null, "2026-12", "abc")) {
+            assertThat(days(service.archive(month)))
+                    .filteredOn(ArchiveItemView::latest)
+                    .extracting(ArchiveItemView::date)
+                    .containsExactly(latest);
+        }
+        for (String month : List.of("2026-11", "2026-09")) {
+            assertThat(days(service.archive(month))).noneMatch(ArchiveItemView::latest);
+        }
+    }
+
+    @Test
+    void 공개되지_않은_날은_목록에도_달_링크에도_나오지_않는다() {
+        onlyPublicDays(nov(20), LocalDate.of(2026, 9, 30));
+        em.persist(new DailyRun(LocalDate.of(2026, 8, 31), DailyRunStatus.SEND_MISSED, NOW));
+        em.persist(new DailyRun(LocalDate.of(2026, 10, 15), DailyRunStatus.COLLECT_FAILED, NOW));
+        em.persist(new DailyRun(nov(21), DailyRunStatus.ANALYZING, NOW));
+        em.persist(new DailyRun(LocalDate.of(2026, 12, 1), DailyRunStatus.READY, NOW));
+        em.flush();
+        em.clear();
+
+        ArchiveListView first = service.archive(null);
+        assertThat(days(first)).extracting(ArchiveItemView::date).containsExactly(nov(20), LocalDate.of(2026, 9, 30));
+        assertThat(days(first).getFirst().latest()).isTrue();
+        assertThat(first.olderMonth()).isNull();
+
+        ArchiveListView november = service.archive("2026-11");
+        assertThat(days(november)).extracting(ArchiveItemView::date).containsExactly(nov(20));
+        assertThat(november.olderMonth()).isEqualTo(link(2026, 9));
+        assertThat(november.newerMonth()).isNull();
+        assertThat(service.archive("2026-09").olderMonth()).isNull();
+
+        for (String hidden : List.of("2026-12", "2026-10", "2026-08")) {
+            assertThat(service.archive(hidden)).as(hidden).isEqualTo(first);
+        }
     }
 }

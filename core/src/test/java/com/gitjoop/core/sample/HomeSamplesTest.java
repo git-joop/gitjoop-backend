@@ -90,4 +90,14 @@ class HomeSamplesTest {
         assertThat(homes.home("none")).isNull();
         assertThatThrownBy(() -> homes.home("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
+
+    /** BE-142 */
+    @Test
+    void sample이_있는_시나리오에는_주운_날_문구가_있다() {
+        for (String scenario : List.of("latest", "older")) {
+            assertThat(Objects.requireNonNull(home(scenario).sample()).pickedNote())
+                    .as(scenario)
+                    .isEqualTo("11월 25일 아침에 주운 저장소예요.");
+        }
+    }
 }

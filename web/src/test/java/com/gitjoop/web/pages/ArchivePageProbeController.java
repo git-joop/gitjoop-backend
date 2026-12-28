@@ -133,7 +133,8 @@ class ArchivePageProbeController {
                 base.pageUrl(),
                 base.board(),
                 more,
-                new HomeSampleView(repo, withEasyAndReason(card, "첫 문단이에요.\n\n둘째 문단이에요.", reason)));
+                new HomeSampleView(
+                        repo, withEasyAndReason(card, "첫 문단이에요.\n\n둘째 문단이에요.", reason), "11월 25일 아침에 주운 저장소예요."));
     }
 
     private static HomeRepoView withValues(
