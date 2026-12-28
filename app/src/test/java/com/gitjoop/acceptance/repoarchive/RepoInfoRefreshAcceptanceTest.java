@@ -116,6 +116,35 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(repoImages.calls()).as("이미지 주소가 같으면 다시 받지 않는다").hasSize(1);
     }
 
+    /** TE-040 (F-013, DEC-58): 이미지는 큰 제목 바로 다음이고 GitHub 버튼은 그다음이다. 이미지가 없으면 두 자리만 있다. */
+    @Test
+    void F013_이미지는_큰_제목과_GitHub에서_보기_사이에_있고_이미지가_없는_레포도_열린다() throws Exception {
+        publishDay(LocalDate.of(2026, 11, 20), REPO, "plain/repo", "unknown/repo");
+        repoInfo.givenRepo(REPO, FakeRepoInfoClient.Response.of(REPO).withImage(IMAGE_URL));
+        repoInfo.givenRepo("plain/repo");
+        repoImages.givenImage(IMAGE_URL, 1280, 640);
+        refreshOn(LocalDate.of(2026, 11, 25));
+
+        Page withImage = open("/repos/" + REPO);
+        assertThat(headOrder(withImage))
+                .containsExactly("h1 " + REPO + " hook 2026-11-20", "img " + REPO + " 저장소 이미지", "a GitHub에서 보기");
+        assertThat(withImage.doc().select("main h1 + img.repo-image"))
+                .as("큰 제목 바로 다음 요소")
+                .hasSize(1);
+        for (String repo : List.of("plain/repo", "unknown/repo")) {
+            Page page = open("/repos/" + repo);
+            assertThat(page.status()).as(repo).isEqualTo(200);
+            assertThat(headOrder(page)).as(repo).containsExactly("h1 " + repo + " hook 2026-11-20", "a GitHub에서 보기");
+        }
+    }
+
+    /** 큰 제목, 그림, 버튼을 문서에 나온 순서대로. */
+    private static List<String> headOrder(Page page) {
+        return page.doc().select("main h1, main .repo-head img, main a.button").stream()
+                .map(e -> e.tagName() + " " + (e.tagName().equals("img") ? e.attr("alt") : e.text()))
+                .toList();
+    }
+
     @Test
     void F050_관리에서_이미지를_숨기면_공개_이미지_주소는_404이고_W10_머리에_그림도_글자_타일도_없다() throws Exception {
         publishDay(LocalDate.of(2026, 11, 20), REPO);
@@ -170,6 +199,12 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .hasSize(1);
         assertThat(operatorAlerts.ofType(AlertType.REPO_INFO_FAILED).getFirst().date())
                 .isEqualTo(LocalDate.of(2026, 11, 26));
+        assertThat(operatorAlerts.ofType(AlertType.REPO_INFO_FAILED).getFirst().firstLine())
+                .as("TE-040: 알림 종류")
+                .isEqualTo("[깃줍 운영] 저장소 정보 갱신 실패 11/26");
+        assertThat(operatorAlerts.ofType(AlertType.REPO_INFO_FAILED).getFirst().message())
+                .as("TE-040: 알림 본문")
+                .startsWith("저장소 정보를 하나도 받지 못했습니다. 대상 2개. 첫 실패 이유: ");
         assertThat(failedDayCalls)
                 .as("묶음 실패는 같은 묶음을 1번만 다시 보낸다: 묶음마다 처음 1번 + 다시 1번 (2번보다 적으면 다시 보내지 않음, 많으면 2번 이상 다시 보냄)")
                 .containsExactlyInAnyOrder(
