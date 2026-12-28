@@ -58,22 +58,17 @@ final class TemplateRules {
     static final Set<String> FOLDERS = Set.of("pages", "fragments", "error", "admin");
     static final String ADMIN_FRAGMENTS = "admin/fragments.html";
     static final String HEAD = "fragments/head.html";
-    /** 화면 템플릿이 머리를 부르는 여섯 글자(04 §7.0, 06 FS-3, gitjoop-docs#202, FE-038의 burrow). 인자는 글자 true만. */
+    /** 화면 템플릿이 머리를 부르는 세 글자(04 §7.0, 06 FS-3, gitjoop-docs#202). 인자는 글자 true만. */
     static final List<String> HEADER_CALLS = List.of(
             "~{fragments/header :: header}",
             "~{fragments/header :: header(reposCurrent=true)}",
-            "~{fragments/header :: header(datesCurrent=true)}",
-            "~{fragments/header :: header(burrow=true)}",
-            "~{fragments/header :: header(reposCurrent=true, burrow=true)}",
-            "~{fragments/header :: header(datesCurrent=true, burrow=true)}");
+            "~{fragments/header :: header(datesCurrent=true)}");
 
     static final Pattern HEADER_CALL = Pattern.compile("~\\{\\s*fragments/header\\s*::[^}]*}");
     static final String TOKEN_FILE = "admin/admin-tokens.css";
     static final Map<String, String> PART_FILES = Map.of(
             "card", "fragments/card.html",
             "rank-chip", "fragments/rank.html",
-            "mascot", "fragments/mascot.html",
-            "logo-plate", "fragments/logo.html",
             "subscribe-form", "fragments/subscribe-form.html");
 
     static final Pattern CLASS_ATTRIBUTE = Pattern.compile("(?:data-)?th[:-]class(?:append)?");
@@ -186,14 +181,10 @@ final class TemplateRules {
             }
             Matcher header = HEADER_CALL.matcher(html);
             boolean hasHeader = false;
-            boolean burrowBody = Jsoup.parse(html).body().hasClass("burrow");
             while (header.find()) {
                 hasHeader = true;
                 if (!HEADER_CALLS.contains(header.group())) {
-                    out.add(at(FS3, path + " (" + header.group() + "는 머리 호출 여섯 가지가 아님: " + HEADER_CALLS + ")"));
-                }
-                if (header.group().contains("burrow=true") != burrowBody) {
-                    out.add(at(FS3, path + " (머리 인자 burrow=true와 body의 burrow 클래스는 함께만)"));
+                    out.add(at(FS3, path + " (" + header.group() + "는 머리 호출 세 가지가 아님: " + HEADER_CALLS + ")"));
                 }
             }
             if (!hasHeader) {

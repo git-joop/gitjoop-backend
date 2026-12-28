@@ -20,7 +20,7 @@ import org.jsoup.select.Elements;
  * TE-014 기준 5 공용: {@code theme.yml}의 라이트 색 하나만 바꾼 파일을 만들고, 웹·메일에서 그 토큰을 쓰는 자리를 본다
  * (03-frontend-stack.md §3 수용 기준, DESIGN.md §2.1·§8).
  *
- * <p>토큰끼리 값이 같을 수 있으므로(라이트 {@code link} = {@code star-text}) "원래 값이 없다"는 그 토큰을 쓰는 자리에서만 본다(gitjoop-docs#147).
+ * <p>토큰끼리 값이 같을 수 있으므로(라이트 {@code link} = {@code accent}) "원래 값이 없다"는 그 토큰을 쓰는 자리에서만 본다(gitjoop-docs#147).
  */
 final class ThemeChangeAssertions {
 

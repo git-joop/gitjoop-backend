@@ -27,7 +27,7 @@ class BurrowMailTest {
 
     private static final ThemeView ROLES = MailDesignTest.ROLES;
     private static final List<String> OLD_TOKENS =
-            List.of("bg", "paper", "surface", "border", "divider", "text", "text-muted", "star-text", "link");
+            List.of("bg", "paper", "surface", "border", "divider", "text", "text-muted", "link");
 
     /** DESIGN.md §11.6·§2.2의 글자/바탕 쌍 가운데 메일이 쓰는 것. {@code card}/{@code ink}는 순위 표시({@code page}/{@code ink}와 같은 값). */
     private static final Set<String> PAIRS = Set.of(

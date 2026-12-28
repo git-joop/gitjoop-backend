@@ -94,9 +94,10 @@ class CommonFragmentsTest {
     void 머리에_로고_아카이브_구독하기가_있다() throws Exception {
         String header = block(page(""), "header", "site-header");
         assertThat(header)
-                .contains("<a class=\"logo\" href=\"/\"><span class=\"logo-plate\">"
+                .contains("<a class=\"logo\" href=\"/\"><picture>"
+                        + "<source media=\"(prefers-color-scheme: dark)\" srcset=\"/brand/svg/logo-horizontal-dark.svg\" width=\"95\" height=\"40\">"
                         + "<img class=\"logo__img\" src=\"/brand/svg/logo-horizontal.svg\" alt=\"깃줍\" width=\"105\" height=\"40\">"
-                        + "</span></a>");
+                        + "</picture></a>");
         assertThat(header).doesNotContain("logo__dot", "logo__text");
         assertThat(Jsoup.parse(header).select("nav a"))
                 .extracting(a -> a.text() + " " + a.attr("href"))

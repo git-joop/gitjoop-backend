@@ -66,15 +66,17 @@ class AccentChangeTest {
         }
 
         @Test
-        void 로고는_밝은_어두운_화면_같은_그림이다() throws Exception {
+        void 로고는_어두운_화면에서만_어두운_그림이다() throws Exception {
             String html = mvc.perform(get(FragmentProbeController.PATH))
                     .andReturn()
                     .getResponse()
                     .getContentAsString();
             var logo = Jsoup.parse(html).select("header.site-header a.logo img");
             assertThat(logo).hasSize(1);
-            assertThat(Jsoup.parse(html).select("header.site-header picture, header.site-header source"))
-                    .isEmpty();
+            var dark = Jsoup.parse(html).select("header.site-header a.logo picture > source");
+            assertThat(dark).hasSize(1);
+            assertThat(dark.attr("media")).isEqualTo("(prefers-color-scheme: dark)");
+            assertThat(dark.attr("srcset")).isEqualTo("/brand/svg/logo-horizontal-dark.svg");
             assertThat(logo.attr("src")).isEqualTo("/brand/svg/logo-horizontal.svg");
             assertThat(html).doesNotContain("logo__dot");
         }
