@@ -928,7 +928,7 @@
     max-width: 640px;
     height: auto;
     aspect-ratio: 2 / 1;
-    margin: 0 0 var(--space-4);
+    margin: 0 0 var(--space-5);
     border: var(--border-thin) solid var(--divider);
     border-radius: var(--radius-card);
     background: var(--surface);
@@ -993,10 +993,15 @@
     margin: 0;
 }
 
+.repo-body__about + .section {
+    padding-top: var(--space-7);
+    border-top: var(--border-thin) solid var(--card-line);
+}
+
 .repo-body__side {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
+    gap: 2.5rem;
     align-content: start;
 }
 

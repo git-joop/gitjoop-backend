@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-018·FE-036·FE-047·FE-051·FE-054·FE-055 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
+/** FE-018·FE-036·FE-047·FE-051·FE-054·FE-055·FE-059 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
 @WebSliceTest
 class RepoPageTest {
 
@@ -71,7 +71,7 @@ class RepoPageTest {
         assertThat(head.children())
                 .extracting(e -> e.classNames().iterator().next())
                 .containsExactly(
-                        "repo-head__back", "repo-image", "repo-head__name", "repo-head__title", "repo-head__actions");
+                        "repo-head__back", "repo-head__name", "repo-head__title", "repo-image", "repo-head__actions");
         assertThat(head.child(0).text()).isEqualTo("저장소 아카이브로");
         assertThat(head.selectFirst("a").attr("href")).isEqualTo("/archive");
         assertThat(head.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
@@ -309,6 +309,64 @@ class RepoPageTest {
     void 이미지가_없으면_머리에_아무_그림도_타일도_없다() throws Exception {
         assertThat(main("repo-no-image").select("section.repo-head img, section.repo-head .tile"))
                 .isEmpty();
+    }
+
+    /** FE-059 (F-013, DEC-58): 이미지가 없으면 큰 제목 바로 다음이 버튼 줄이고 빈 요소가 없다. */
+    @Test
+    void 이미지가_없으면_큰_제목_바로_다음이_버튼_줄이다() throws Exception {
+        Element head = main("repo-no-image").selectFirst("section.repo-head > .wrap");
+        assertThat(head.children())
+                .extracting(e -> e.classNames().iterator().next())
+                .containsExactly("repo-head__back", "repo-head__name", "repo-head__title", "repo-head__actions");
+        assertThat(head.children()).allMatch(Element::hasText);
+    }
+
+    /** FE-059 (DESIGN.md §11.5 "W10 머리"): 이미지 아래 간격은 24px이다. */
+    @Test
+    void 이미지_아래_간격은_24px이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String margin = RenderedCss.declaration(css, ".repo-image", "margin");
+        assertThat(RenderedCss.resolve(margin, RenderedCss.rootVariables(css))).isEqualTo("0 0 24px");
+    }
+
+    /** FE-059 (DESIGN.md §11.5 "W10 배치"): 선은 소개 글 바로 다음 구역에만 걸리고, 소개 글이 없으면 걸리는 구역이 없다. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scenariosWithOldAndMissingArticles")
+    void 소개_글이_있을_때만_소개_기록_위에_구분선이_하나_있다(String scenario) throws Exception {
+        Elements ruled = main(scenario).select(".repo-body__about + .section");
+        if (hasArticle(scenario)) {
+            assertThat(ruled).hasSize(1);
+            assertThat(ruled.select("> h2").text()).isEqualTo("깃줍 소개 기록");
+        } else {
+            assertThat(ruled).isEmpty();
+        }
+    }
+
+    private boolean hasArticle(String scenario) {
+        return switch (scenario) {
+            case "description-only" -> false;
+            case "prose-detail", "no-body" -> true;
+            default -> samples.repoPage(scenario).hasAbout();
+        };
+    }
+
+    @Test
+    void 소개_기록_위_구분선은_1px이고_선_아래_간격은_48px이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        String target = ".repo-body__about + .section";
+        assertThat(RenderedCss.declaration(css, target, "border-top"))
+                .isEqualTo("var(--border-thin) solid var(--card-line)");
+        String padding = RenderedCss.declaration(css, target, "padding-top");
+        assertThat(RenderedCss.resolve(padding, RenderedCss.rootVariables(css))).isEqualTo("48px");
+        assertThat(RenderedCss.rule(css, ".repo-body .section")).doesNotContain("border", "padding");
+    }
+
+    /** FE-059 (DEC-58): 카드 사이는 폭과 상관없이 40px이라 미디어 쿼리에서 다시 정하지 않는다. */
+    @Test
+    void 카드_사이는_미디어_쿼리에서_바뀌지_않는다() throws Exception {
+        String css = RenderedCss.withoutComments(RenderedCss.publicPage(mvc));
+        assertThat(Pattern.compile("\\.repo-body__side(?![\\w-])").matcher(css).results())
+                .hasSize(1);
     }
 
     @Test
@@ -703,7 +761,7 @@ class RepoPageTest {
                 .isEqualTo("var(--space-7)");
         assertThat(RenderedCss.declaration(RenderedCss.minWidth(css, "40em"), ".repo-body,\n.repo-body__main", "gap"))
                 .isEqualTo("3.5rem");
-        assertThat(RenderedCss.declaration(css, ".repo-body__side", "gap")).isEqualTo("var(--space-5)");
+        assertThat(RenderedCss.declaration(css, ".repo-body__side", "gap")).isEqualTo("2.5rem");
         assertThat(RenderedCss.declaration(css, ".repo-body__side", "align-content"))
                 .isEqualTo("start");
         assertThat(RenderedCss.rule(RenderedCss.minWidth(css, "60em"), ".repo-body")

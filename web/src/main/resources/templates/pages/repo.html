@@ -7,9 +7,9 @@
     <section class="burrow-head repo-head">
         <div class="wrap">
             <p class="repo-head__back small"><a th:href="@{/archive}">저장소 아카이브로</a></p>
-            <img class="repo-image" th:if="${repo.image != null}" th:src="@{${repo.image.url}}" th:width="${repo.image.width}" th:height="${repo.image.height}" th:alt="${repo.image.alt}" alt="owner/name 저장소 이미지">
             <p class="repo-head__name" th:if="${repo.headline != null}"><span th:text="|${repo.owner}/|">owner/</span><b th:text="${repo.name}">name</b></p>
             <h1 class="repo-head__title pre-line" th:text="${repo.headline ?: repo.fullName}">말로 설명하면 편집할 수 있는 영상으로 만들어 줘요</h1>
+            <img class="repo-image" th:if="${repo.image != null}" th:src="@{${repo.image.url}}" th:width="${repo.image.width}" th:height="${repo.image.height}" th:alt="${repo.image.alt}" alt="owner/name 저장소 이미지">
             <div class="repo-head__actions">
                 <a class="button" th:href="${repo.githubUrl}">GitHub에서 보기</a>
                 <p class="repo-meta repo-head__meta tnum" th:if="${repo.hasMeta}">
