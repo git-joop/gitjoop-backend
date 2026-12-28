@@ -1,10 +1,8 @@
 package com.gitjoop.mail.render;
 
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.ThemeView;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -19,9 +17,6 @@ public class MailContentRenderer {
     static final String VERIFY_TEXT = "mail/verify.txt";
     static final String WELCOME_HTML = "mail/welcome.html";
     static final String WELCOME_TEXT = "mail/welcome.txt";
-    static final String OPERATOR_ALERT_TEXT = "mail/operator-alert.txt";
-
-    private static final DateTimeFormatter MONTH_DAY = DateTimeFormatter.ofPattern("M/d");
 
     private final MailTemplateRenderer renderer;
     private final SiteView site;
@@ -59,11 +54,5 @@ public class MailContentRenderer {
                 "[" + site.name() + "] 구독을 환영해요",
                 renderer.render(WELCOME_HTML, model),
                 renderer.render(WELCOME_TEXT, model));
-    }
-
-    public RenderedMail operatorAlert(OperatorAlertView alert) {
-        Map<String, Object> model = Map.of("alert", alert, "site", site);
-        String subject = "[" + site.name() + " 운영] " + alert.typeLabel() + " " + MONTH_DAY.format(alert.date());
-        return new RenderedMail(subject, null, renderer.render(OPERATOR_ALERT_TEXT, model));
     }
 }

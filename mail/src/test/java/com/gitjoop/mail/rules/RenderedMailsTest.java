@@ -2,8 +2,6 @@ package com.gitjoop.mail.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.port.AlertType;
-import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.DigestView;
@@ -38,8 +36,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 
 /**
- * 메일 렌더링 결과 검사 (06-code-rules.md §2.1, §4 R-2~R-4·R-6·R-7, M-1, M-2, FS-2). 정기·인증 메일(HTML·텍스트)과 운영자 알림(텍스트)을
- * 실제 렌더러({@link MailContentRenderer})와 {@link DigestSamples}·{@link AlertSamples} 가짜 데이터로 그려 jsoup으로 본다. 그린 템플릿 목록이 {@code templates/mail/}의
+ * 메일 렌더링 결과 검사 (06-code-rules.md §2.1, §4 R-2~R-4·R-6·R-7, M-1, M-2, FS-2). 정기·인증·환영 메일(HTML·텍스트)을
+ * 실제 렌더러({@link MailContentRenderer})와 {@link DigestSamples} 가짜 데이터로 그려 jsoup으로 본다. 그린 템플릿 목록이 {@code templates/mail/}의
  * 메일 템플릿 전부와 같은지도 본다(메일이 늘면 실패).
  */
 class RenderedMailsTest {
@@ -52,7 +50,6 @@ class RenderedMailsTest {
 
     final SiteView site = MailTestSupport.site();
     final DigestSamples samples = new DigestSamples(site.baseUrl());
-    final AlertSamples alerts = new AlertSamples();
 
     /** 부른 템플릿과 모델을 기록하는 렌더러. */
     static final class RecordingRenderer extends MailTemplateRenderer {
@@ -83,9 +80,6 @@ class RenderedMailsTest {
         out.add(new Mail("환영 메일(빈손인 날)", contents.welcome(samples.digest("empty-handed"), unsubscribe, false)));
         out.add(new Mail("환영 메일(공개된 날 없음)", contents.welcome(null, unsubscribe, false)));
         out.add(new Mail("환영 메일(미리보기 모드)", contents.welcome(samples.digestPreview(), unsubscribe, true)));
-        for (AlertType type : AlertType.values()) {
-            out.add(new Mail("운영자 알림(" + type + ")", contents.operatorAlert(alerts.alert(type))));
-        }
         return out;
     }
 
@@ -107,7 +101,7 @@ class RenderedMailsTest {
     }
 
     @Test
-    void 정기_인증_메일과_운영자_알림이_R_M_FS_2_검사를_지킨다() {
+    void 정기_인증_환영_메일이_R_M_FS_2_검사를_지킨다() {
         RecordingRenderer renderer = new RecordingRenderer();
         List<String> violations = new ArrayList<>();
         for (Mail mail : renderAll(renderer)) {

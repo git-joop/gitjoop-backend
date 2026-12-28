@@ -82,8 +82,8 @@
 3. 엔티티를 맞춥니다. 앱은 `ddl-auto: validate`라 어긋나면 시작하지 못합니다.
 
 **운영자 알림 종류 더하기**
-1. 알림 종류 enum `AlertType`에 값을 더합니다(자리는 `02` §3, 클래스는 이름으로 찾습니다). 따라 고칠 테스트(`AlertSamples.alert`·`ViewContractTest`)는 `05` §2.
-2. 문구는 `mail.alert.OperatorAlertContent`와 `templates/mail/operator-alert.txt`, 보내는 쪽은 `OperatorAlertPort`를 부르는 `batch` 코드입니다.
+1. 알림 종류 enum `AlertType`에 값을 더합니다(자리는 `02` §3, 클래스는 이름으로 찾습니다). 따라 고칠 테스트(`ViewContractTest`)는 `05` §2.
+2. 문구는 `mail.alert.OperatorAlertContent`, 보내는 쪽은 `OperatorAlertPort`를 부르는 `batch` 코드입니다.
 3. 언제 보내는지는 `02` §2(상태 전이·단계)와 `01` §5.4.
 4. 확인은 가짜 `RecordingOperatorAlerts`(인수 테스트)와 `mail.alert` 테스트.
 

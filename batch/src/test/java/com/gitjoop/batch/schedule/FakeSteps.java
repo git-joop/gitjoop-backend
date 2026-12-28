@@ -97,10 +97,7 @@ class FakeSteps {
 
     @Bean
     SelectStep selectStep(StepLog log) {
-        return runId -> {
-            log.called("select", runId);
-            return SelectStep.Result.SELECTED;
-        };
+        return runId -> log.called("select", runId);
     }
 
     @Bean

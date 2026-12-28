@@ -87,13 +87,7 @@ class LocalProfileApplicationTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-        "pages/home, latest",
-        "pages/archive-detail, full",
-        "mail/daily.html, preview",
-        "mail/daily.txt, full",
-        "mail/operator-alert.txt, ai-cost-limit"
-    })
+    @CsvSource({"pages/home, latest", "pages/archive-detail, full", "mail/daily.html, preview", "mail/daily.txt, full"})
     void 미리_보기_주소가_200이다(String template, String scenario) throws Exception {
         mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
                 .andExpect(status().isOk());

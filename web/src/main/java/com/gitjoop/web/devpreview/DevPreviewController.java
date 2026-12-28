@@ -1,8 +1,6 @@
 package com.gitjoop.web.devpreview;
 
-import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.sample.AdminSamples;
-import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
@@ -18,7 +16,6 @@ import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,7 +48,6 @@ public class DevPreviewController {
     private final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     private final RepoPageSamples repoPages;
     private final FormSamples forms;
-    private final AlertSamples alerts;
     private final AdminSamples admins;
     private final SiteView site;
     private final MailContentRenderer mailRenderer;
@@ -63,7 +59,6 @@ public class DevPreviewController {
         this.archives = new ArchiveSamples(site.baseUrl());
         this.repoPages = new RepoPageSamples(site.baseUrl());
         this.forms = new FormSamples();
-        this.alerts = new AlertSamples();
         this.admins = new AdminSamples(site.baseUrl());
         this.site = site;
         this.mailRenderer = new MailContentRenderer(mailRenderer, site, theme);
@@ -158,12 +153,6 @@ public class DevPreviewController {
         List<String> welcomeScenarios = List.of("latest", "empty", "preview-mode");
         addMail("mail/welcome.html", welcomeScenarios, s -> welcome(s).html());
         addMail("mail/welcome.txt", welcomeScenarios, s -> welcome(s).text());
-        addMail(
-                "mail/operator-alert.txt",
-                Arrays.stream(AlertType.values())
-                        .map(AlertSamples::scenarioName)
-                        .toList(),
-                s -> mailRenderer.operatorAlert(alerts.alert(s)).text());
     }
 
     private RenderedMail welcome(String scenario) {

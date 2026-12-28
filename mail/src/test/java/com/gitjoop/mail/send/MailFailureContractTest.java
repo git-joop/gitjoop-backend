@@ -50,7 +50,6 @@ class MailFailureContractTest {
         TemplateInputException error = new TemplateInputException("템플릿을 읽지 못함");
         when(contents.daily(any(), anyString())).thenThrow(error);
         when(contents.verification(anyString())).thenThrow(error);
-        when(contents.operatorAlert(any())).thenThrow(error);
         return contents;
     }
 

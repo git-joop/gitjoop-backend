@@ -8,18 +8,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.gitjoop.core.port.AlertType;
-import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
-import com.gitjoop.core.view.OperatorAlertView;
 import com.gitjoop.mail.support.MailTestSupport;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 
@@ -27,26 +21,7 @@ import org.mockito.ArgumentMatchers;
 class MailContentRendererTest {
 
     private final DigestSamples samples = new DigestSamples(BASE_URL);
-    private final AlertSamples alerts = new AlertSamples();
     private final MailContentRenderer contents = MailTestSupport.contents();
-
-    @ParameterizedTest
-    @EnumSource(AlertType.class)
-    void 운영자_알림_제목의_종류_문구는_AlertType_label이다(AlertType type) {
-        RenderedMail mail =
-                contents.operatorAlert(new OperatorAlertView(type, type.label(), LocalDate.of(2026, 11, 5), "내용"));
-
-        assertThat(mail.subject()).isEqualTo("[깃줍 운영] " + type.label() + " 11/5");
-        assertThat(mail.html()).isNull();
-        assertThat(mail.text()).isNotBlank();
-    }
-
-    @Test
-    void 운영자_알림_제목_예시() {
-        RenderedMail mail = contents.operatorAlert(alerts.alert(AlertType.COLLECT_FAILED));
-
-        assertThat(mail.subject()).isEqualTo("[깃줍 운영] 수집 실패 11/25");
-    }
 
     @Test
     void 매일_메일은_digest_제목을_쓰고_HTML과_텍스트를_만든다() {
@@ -134,10 +109,5 @@ class MailContentRendererTest {
         assertThat(model.getValue())
                 .containsEntry("verifyUrl", BASE_URL + "/subscribe/verify?token=v")
                 .containsKeys("site", "theme");
-
-        OperatorAlertView alert = alerts.alert(AlertType.AI_COST_LIMIT);
-        c.operatorAlert(alert);
-        verify(renderer).render(eq("mail/operator-alert.txt"), model.capture());
-        assertThat(model.getValue()).containsEntry("alert", alert).containsKey("site");
     }
 }

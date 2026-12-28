@@ -2,7 +2,6 @@ package com.gitjoop.mail.render;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
@@ -49,11 +48,9 @@ class MailTemplateRendererTest {
                 theme);
         Map<String, Object> verify =
                 Map.of("verifyUrl", "https://gitjoop.test/subscribe/verify?token=v", "site", site, "theme", theme);
-        Map<String, Object> alert = Map.of("alert", new AlertSamples().alert("collect-failed"), "site", site);
         assertThat(renderer.render("mail/daily.html", daily)).contains(digest.preheader());
         assertThat(renderer.render("mail/daily.txt", daily)).contains(digest.dateLabel());
         assertThat(renderer.render("mail/verify.html", verify)).contains("구독 인증");
         assertThat(renderer.render("mail/verify.txt", verify)).contains("구독 인증");
-        assertThat(renderer.render("mail/operator-alert.txt", alert)).contains("수집 실패");
     }
 }

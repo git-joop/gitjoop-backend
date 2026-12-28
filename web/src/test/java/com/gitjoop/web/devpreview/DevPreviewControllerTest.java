@@ -8,9 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
-import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.sample.AdminSamples;
-import com.gitjoop.core.sample.AlertSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.HomeSamples;
 import com.gitjoop.core.view.DigestView;
@@ -24,12 +22,13 @@ import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
 import com.gitjoop.web.WebSliceTest;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,11 +102,6 @@ class DevPreviewControllerTest {
         for (String s : new String[] {"blank", "invalid-email", "consent-required"}) { // form
             b.add(Arguments.of("pages/subscribe", s));
         }
-        for (String s :
-                new String[] {"collect-failed", "collect-missed", "send-missed", "send-interrupted", "ai-cost-limit"
-                }) { // alert
-            b.add(Arguments.of("mail/operator-alert.txt", s));
-        }
         return Stream.concat(b.build(), 관리_화면_시나리오());
     }
 
@@ -167,7 +161,6 @@ class DevPreviewControllerTest {
                         "mail/verify.txt",
                         "mail/welcome.html",
                         "mail/welcome.txt",
-                        "mail/operator-alert.txt",
                         "admin/runs",
                         "admin/run",
                         "admin/input",
@@ -321,16 +314,6 @@ class DevPreviewControllerTest {
                 .isNotBlank();
     }
 
-    @ParameterizedTest
-    @EnumSource(AlertType.class)
-    void 운영자_알림_미리_보기는_MailContentRenderer가_만든_텍스트와_같다(AlertType type) throws Exception {
-        RenderedMail expected = realRenderer().operatorAlert(new AlertSamples().alert(type));
-
-        assertThat(body("mail/operator-alert.txt", AlertSamples.scenarioName(type)))
-                .isEqualTo(expected.text())
-                .isNotBlank();
-    }
-
     @Test
     void 시나리오를_빼면_첫_번째_시나리오를_쓴다() throws Exception {
         mvc.perform(get("/_dev/preview/pages/repo"))
@@ -357,10 +340,19 @@ class DevPreviewControllerTest {
     }
 
     @Test
-    void 목록_페이지에_모든_주소가_있다() throws Exception {
-        mvc.perform(get("/_dev/preview"))
+    void 목록_페이지에_모든_주소가_있고_알림_항목은_없다() throws Exception {
+        String html = mvc.perform(get("/_dev/preview"))
                 .andExpect(status().isOk())
-                .andExpect(content()
-                        .string(containsString("/_dev/preview/mail/operator-alert.txt?scenario=ai-cost-limit")));
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+
+        List<String> urls = controller.scenarios().entrySet().stream()
+                .flatMap(e -> e.getValue().stream().map(s -> "/_dev/preview/" + e.getKey() + "?scenario=" + s))
+                .toList();
+        assertThat(Jsoup.parse(html).select("a[href]").eachAttr("href"))
+                .isNotEmpty()
+                .containsExactlyElementsOf(urls);
+        assertThat(html).doesNotContain("alert");
     }
 }

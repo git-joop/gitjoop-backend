@@ -93,7 +93,7 @@ class DefaultSelectStepTest {
         collect(D3, true, names("r", 25));
         DailyRun today = collect(TODAY, true, names("r", 25));
 
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+        step.run(today.getId());
 
         Map<String, Introduction> intros = introductionsOf(today);
         assertThat(intros).containsOnlyKeys(names("r", 10));
@@ -132,7 +132,7 @@ class DefaultSelectStepTest {
     void 서비스의_첫_성공_수집한_날에도_소개_행이_10개_생긴다() {
         DailyRun today = collect(TODAY, true, names("r", 25));
 
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+        step.run(today.getId());
 
         assertFirstDay(introductionsOf(today));
     }
@@ -192,7 +192,7 @@ class DefaultSelectStepTest {
         em.flush();
         int first = countIntroductions(today);
 
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+        step.run(today.getId());
         em.flush();
 
         assertThat(first).isEqualTo(10);
@@ -220,7 +220,7 @@ class DefaultSelectStepTest {
         today.setPreviousSuccessRunDate(D1);
         em.flush();
 
-        assertThat(step.run(today.getId())).isEqualTo(SelectStep.Result.SELECTED);
+        step.run(today.getId());
         em.flush();
         em.clear();
 

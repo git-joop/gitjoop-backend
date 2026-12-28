@@ -58,7 +58,7 @@ public class DefaultSelectStep implements SelectStep {
 
     @Override
     @Transactional
-    public Result run(long runId) {
+    public void run(long runId) {
         DailyRun run = runs.findById(runId).orElseThrow(() -> new IllegalStateException("daily_run이 없다: " + runId));
         TrendingSnapshot todaySnapshot = snapshots
                 .findByRun(run)
@@ -68,7 +68,7 @@ public class DefaultSelectStep implements SelectStep {
 
         if (introductions.existsByRun(run)) {
             log.info("{} 소개 행이 이미 있어 선별을 건너뜀", today);
-            return Result.SELECTED;
+            return;
         }
 
         List<TrendingEntry> todayEntries = entries.findBySnapshotOrderByRankAsc(todaySnapshot);
@@ -109,7 +109,6 @@ public class DefaultSelectStep implements SelectStep {
                 kinds.getOrDefault(EntryKind.RETURNED, 0L),
                 kinds.getOrDefault(EntryKind.STAYING, 0L),
                 previousDate == null ? "없음" : previousDate);
-        return Result.SELECTED;
     }
 
     private Map<Long, Integer> ranksOn(LocalDate date, Set<Long> repoIds) {

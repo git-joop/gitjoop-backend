@@ -3,7 +3,6 @@ package com.gitjoop.core.sample;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveMonthView;
 import com.gitjoop.core.view.CardKind;
@@ -30,7 +29,6 @@ class SampleViewsTest {
     private final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
     private final RepoPageSamples repoPages = new RepoPageSamples("https://gitjoop.test");
     private final FormSamples forms = new FormSamples();
-    private final AlertSamples alerts = new AlertSamples();
 
     /** 02 §6.3 표 `full`: 새로 들어온 레포 4개(1위 처음 들어온 전체 소개, 3위·5위 다시 돌아온 소개, 8위 짧은 소개)와 계속 있는 레포 6개 (BE-081). */
     @Test
@@ -250,16 +248,6 @@ class SampleViewsTest {
         for (String s : List.of("blank", "invalid-email", "consent-required")) { // FE-013, gitjoop-docs#138
             assertThat(forms.form(s).errors()).as(s).isEqualTo(forms.formErrors(s));
         }
-        for (AlertType type : AlertType.values()) {
-            assertThat(alerts.alert(AlertSamples.scenarioName(type)).type()).isEqualTo(type);
-        }
-    }
-
-    @Test
-    void Resend_연결_확인_실패_알림_첫_문장은_실제_문구다() {
-        assertThat(alerts.alert(AlertType.RESEND_CHECK_FAILED).message())
-                .startsWith(
-                        "05:00 배치 시작 때 Resend 연결 확인이 실패했습니다: " + "Resend 발송 요청이 실패했습니다: HTTP 403 validation_error\n");
     }
 
     @Test
