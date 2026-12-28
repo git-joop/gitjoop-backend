@@ -89,6 +89,8 @@ class ChangelogEvidenceAcceptanceTest extends AcceptanceTest {
     private static final String RECENT = "12월 11일에 브라우저 확장이 더해졌어요.";
     private static final String RECENT_LABEL = "2.1.0 (12/11)";
     private static final String OVERVIEW_HEADING = "어떤 프로젝트인가요";
+    private static final String FEATURE_HEADING = "이렇게 써요";
+    private static final String FEATURE = "명령 하나로 시작해요";
     private static final String RECENT_HEADING = "최근에 바뀐 점";
 
     @Autowired
@@ -207,7 +209,7 @@ class ChangelogEvidenceAcceptanceTest extends AcceptanceTest {
         return """
                 {"hook": "브라우저에서 바로 정리해요", "label": "문서 정리", "oneLiner": "웹 문서 정리 도구예요.",
                  "easyExplanation": "%s", "reason": "%s",
-                 "detail": {"overview": ["%s"], "sections": [], "extras": [],
+                 "detail": {"overview": ["%s"], "sections": [{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}], "extras": [],
                             "recentChanges": [{"version": "2.1.0", "date": "2026-12-11", "items": ["%s"]}], "who":[], "notes": []}}
                 """.formatted(EASY, reason, OVERVIEW, RECENT);
     }
@@ -272,8 +274,9 @@ class ChangelogEvidenceAcceptanceTest extends AcceptanceTest {
 
     private void assertRecentChangesShown(String repo) throws Exception {
         Element detail = detailOnRepoPage(repo);
-        assertThat(detail.select(".detail-section h3").eachText()).containsExactly(OVERVIEW_HEADING, RECENT_HEADING);
-        assertThat(detail.select(".detail-section p").eachText()).containsExactly(OVERVIEW, RECENT_LABEL);
+        assertThat(detail.select(".detail-section h3").eachText())
+                .containsExactly(OVERVIEW_HEADING, FEATURE_HEADING, RECENT_HEADING);
+        assertThat(detail.select(".detail-section p").eachText()).containsExactly(OVERVIEW, FEATURE, RECENT_LABEL);
         assertThat(detail.select(".detail-section li").eachText()).containsExactly(RECENT);
     }
 }

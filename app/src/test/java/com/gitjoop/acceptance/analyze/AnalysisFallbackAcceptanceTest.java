@@ -48,6 +48,11 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("one_liner", null);
     }
 
+    private String failureReason(long runId, int rank) {
+        return jdbc.queryForObject(
+                "select ai_failure_reason from introduction where run_id = ? and rank = ?", String.class, runId, rank);
+    }
+
     // ── F-024 ────────────────────────────────────────────────
 
     @Test
@@ -85,7 +90,25 @@ class AnalysisFallbackAcceptanceTest extends DetailAnalyzeAcceptanceTest {
             assertThat(requestsFor(rank)).hasSize(1);
             assertShortWithoutRetry(runId, rank, "AI_FAILED");
         }
+        assertThat(failureReason(runId, 4)).isEqualTo("응답을 읽을 수 없음: 문자열 필드가 없음 (hook)");
         assertThat(introduction(runId, 5)).containsEntry("volume", "FULL").containsEntry("analysis_status", "DONE");
+    }
+
+    @Test
+    void F024_기능_설명이_하나도_없는_전체_소개는_다시_요청하지_않고_짧은_소개로_저장된다() {
+        long runId = detailDone();
+        respondWithValidJson();
+        llm.forPrompt(promptKey(2), Behavior.success("""
+                {"hook": "제목", "oneLiner": "한 줄", "easyExplanation": "설명", "reason": null, "detail": {"overview":["자세히"],"sections":[],"extras":["덤"],"recentChanges":[],"who":["누구나"],"notes":["베타"]}}
+                """));
+
+        analyzeStep.run(runId);
+
+        assertThat(requestsFor(2)).hasSize(1);
+        assertShortWithoutRetry(runId, 2, "AI_FAILED");
+        assertThat(failureReason(runId, 2)).isEqualTo("기능 설명이 없음 (detail.sections)");
+        assertThat(introduction(runId, 2).get("cost_usd")).isNotNull();
+        assertThat(introduction(runId, 1)).containsEntry("volume", "FULL");
     }
 
     @Test

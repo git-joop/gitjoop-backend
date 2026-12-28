@@ -207,7 +207,10 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         assertThat(intro.get("analyzed_at")).isNotNull();
         assertThat(DetailDocJson.read((String) intro.get("detail_doc")))
                 .contains(new DetailDoc(
-                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null))));
+                        DetailDoc.BLOCKS,
+                        List.of(
+                                DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세한 분석이에요."), null),
+                                DetailDoc.Section.of("이렇게 써요", List.of("명령 하나로 시작해요"), null))));
     }
 
     @Test

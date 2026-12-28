@@ -669,6 +669,24 @@ class ReturnAnalyzeStepTest {
         assertThat(reload(returned).getLabel()).isEqualTo("새 이름");
     }
 
+    @Test
+    void BE_133_마지막_소개일이_없어_전체_소개로_쓰는_다시_돌아온_레포도_기능_설명이_없으면_AI_FAILED_짧은_소개다() {
+        DailyRun f = runOn(F);
+        detail(f, "octo/cat", 1, true, README_A, null);
+        Introduction returned = intro(f, "octo/cat", 1, IntroVolume.FULL, EntryKind.RETURNED, null);
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(AnalysisVerdictTest.body("[]", AnalysisVerdictTest.OTHERS));
+
+        runF();
+
+        assertThat(llm.requests)
+                .singleElement()
+                .satisfies(r -> assertThat(r.systemPrompt()).isEqualTo(AnalysisPrompt.SYSTEM_PROMPT));
+        Introduction saved = reload(returned);
+        assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getAiFailureReason()).isEqualTo("기능 설명이 없음 (detail.sections)");
+    }
+
     // ── 다시 분석·A4 입력 (F-038, §6.5) ─────────────────────
 
     @Test

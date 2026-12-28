@@ -46,6 +46,8 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -160,7 +162,7 @@ class ReanalyzerTest {
 
     static LlmResponse response(String hook, LlmResponse.StopReason stop, long in, long out) {
         String text = stop == LlmResponse.StopReason.END_TURN ? """
-                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"detail":{"overview":["새 자세히"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook) : REFUSED;
+                {"hook":"%s","oneLiner":"새 한 줄","easyExplanation":"새 쉽게","reason":null,"detail":{"overview":["새 자세히"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook) : REFUSED;
         return new LlmResponse(text, stop, in, out);
     }
 
@@ -195,7 +197,10 @@ class ReanalyzerTest {
         assertThat(after.getDetail()).isNull();
         assertThat(DetailDocJson.read(after.getDetailDoc()))
                 .contains(new DetailDoc(
-                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+                        DetailDoc.BLOCKS,
+                        List.of(
+                                DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null),
+                                DetailDoc.Section.of("이렇게 써요", List.of("명령 하나로 시작해요"), null))));
         assertThat(after.getEvidenceIds()).isEqualTo("[]");
         assertThat(after.getReason()).isNull();
         assertThat(after.getAiRawOutput()).isEqualTo(ok.text());
@@ -288,7 +293,10 @@ class ReanalyzerTest {
         assertThat(after.getDetail()).isEqualTo("이전 줄글");
         assertThat(DetailDocJson.read(after.getDetailDoc()))
                 .contains(new DetailDoc(
-                        DetailDoc.BLOCKS, List.of(DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null))));
+                        DetailDoc.BLOCKS,
+                        List.of(
+                                DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null),
+                                DetailDoc.Section.of("이렇게 써요", List.of("명령 하나로 시작해요"), null))));
         Introduction afterFailure = reload(failing);
         assertThat(afterFailure.getDetail()).isEqualTo("이전 줄글");
         assertThat(afterFailure.getDetailDoc()).isEqualTo(previousDoc);
@@ -330,7 +338,7 @@ class ReanalyzerTest {
         jdbc.update("update introduction set analysis_status = 'DONE', hook = '이전 훅', detail_doc = ?", stored);
         llm.on("octo/target", r -> ScriptedLlmClient.ok("""
                 {"hook":"새 훅","oneLiner":"한 줄","easyExplanation":"쉽게","reason":null,"detail":{
-                   "overview":["소개"],"sections":[],"extras":[],
+                   "overview":["소개"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],
                    "recentChanges":[{"version":"v2","date":"2026-07-06","items":["가"]},
                                     {"version":"v1","date":"2026-06-30","items":["나"]},
                                     {"version":"v3","date":"2026-08-08","items":["다"]}],
@@ -505,6 +513,77 @@ class ReanalyzerTest {
 
         assertThat(LlmAnalyzeStepTest.titles(reload(intro))).contains("알아 둘 점").doesNotContain("누구에게 맞나요");
         assertThat(warnings).containsExactly("AI 글 빠짐 (octo/cat): detail.who");
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("com.gitjoop.batch.analyze.AnalysisVerdictTest#기능_설명이_없는_글")
+    void BE_133_다시_분석한_글에_기능_설명이_없으면_AI_FAILED이고_있던_글은_그대로이며_비용은_더해진다(String name, String body) {
+        Introduction intro = pending("octo/cat", 1, true);
+        LlmResponse first = response("처음 훅", LlmResponse.StopReason.END_TURN, 1_000, 500);
+        llm.on("octo/cat", r -> first);
+        step.run(run.getId());
+        Introduction before = reload(intro);
+        LlmResponse empty = new LlmResponse(body, LlmResponse.StopReason.END_TURN, 700, 300);
+        llm.on("octo/cat", r -> empty);
+
+        List<String> warnings = LlmAnalyzeStepTest.lengthWarnings(
+                () -> assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED));
+
+        Introduction after = reload(intro);
+        assertThat(after.getHook()).isEqualTo("처음 훅");
+        assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertSameArticle(after, before);
+        assertThat(after.getAiFailureReason()).isEqualTo("기능 설명이 없음 (detail.sections)");
+        assertThat(after.getAiRawOutput()).isEqualTo(body);
+        assertThat(after.getInputTokens()).isEqualTo(1_700);
+        assertThat(after.getOutputTokens()).isEqualTo(800);
+        assertThat(after.getCostUsd()).isEqualByComparingTo(cost(first).add(cost(empty)));
+        assertThat(costs.spentInDb(run.getId())).as("그날 누적").isEqualByComparingTo(after.getCostUsd());
+        assertThat(llm.requestsFor("octo/cat")).as("분석 1번, 다시 분석 1번").isEqualTo(2);
+        assertThat(warnings).as("AI 글 빠짐 로그").isEmpty();
+    }
+
+    @Test
+    void BE_133_짧은_소개를_다시_분석한_글에_기능_설명이_없으면_분석_상태와_짧은_소개_사유가_그대로다() {
+        Introduction intro = pending("octo/cat", 1, true);
+        clock.set(DAY, LocalTime.of(7, 50));
+        step.run(run.getId());
+        Introduction before = reload(intro);
+        assertThat(before.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+        LlmResponse empty = ScriptedLlmClient.ok(AnalysisVerdictTest.body("[]", AnalysisVerdictTest.OTHERS));
+        llm.on("octo/cat", r -> empty);
+
+        assertThat(reanalyzer.reanalyze(intro.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        Introduction after = reload(intro);
+        assertThat(after.getVolume()).isEqualTo(IntroVolume.SHORT);
+        assertThat(after.getShortReason()).isEqualTo(ShortReason.DEADLINE_PASSED);
+        assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DEADLINE_PASSED);
+        assertSameArticle(after, before);
+        assertThat(after.getAiFailureReason()).isEqualTo("기능 설명이 없음 (detail.sections)");
+        assertThat(after.getAiRawOutput()).isEqualTo(empty.text());
+        assertThat(after.getCostUsd()).isEqualByComparingTo(cost(empty));
+    }
+
+    /** 소개 글·분량·분석 상태·짧은 소개 사유가 다시 분석하기 전과 같다. */
+    static void assertSameArticle(Introduction after, Introduction before) {
+        assertThat(after)
+                .usingRecursiveComparison()
+                .comparingOnlyFields(
+                        "hook",
+                        "label",
+                        "oneLiner",
+                        "easyExplanation",
+                        "reason",
+                        "evidenceIds",
+                        "detail",
+                        "detailDoc",
+                        "volume",
+                        "finalVolume",
+                        "analysisStatus",
+                        "shortReason")
+                .isEqualTo(before);
     }
 
     @Test

@@ -335,7 +335,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         soft.assertThat(repo.select(".repo-intro > .detail-body > .detail-section p")
                         .eachText())
                 .as("자세한 분석")
-                .containsExactly(BACK_STORY.detail());
+                .containsExactly(BACK_STORY.detail(), "명령 하나로 시작해요");
         soft.assertThat(repo.select(".repo-intro__note").text()).as("안내").isEqualTo("12월 1일에 쓴 글이에요. 그날 소개 보기");
         soft.assertThat(repo.select(".repo-intro__note a").eachAttr("href"))
                 .as("안내의 그날 소개 보기")
@@ -493,7 +493,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
             String hook, String labelJson, String oneLiner, String easy, String reason, String detail) {
         return """
                 {"hook":"%s","label":%s,"oneLiner":"%s","easyExplanation":"%s","reason":"%s",\
-                "detail":{"overview":["%s"],"sections":[],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook, labelJson, oneLiner, easy, reason, detail);
+                "detail":{"overview":["%s"],"sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hook, labelJson, oneLiner, easy, reason, detail);
     }
 
     // ── 화면 ───────────────────────────────────────────────────
