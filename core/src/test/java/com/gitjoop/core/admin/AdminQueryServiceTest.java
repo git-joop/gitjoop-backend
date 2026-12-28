@@ -248,7 +248,7 @@ class AdminQueryServiceTest {
     @Test
     void 수집_실패한_날은_실패_이유와_알림_기록을_보여_주고_running에_넘긴_날짜만_실행_중이다() {
         DailyRun failed = run(DAY, DailyRunStatus.COLLECT_FAILED);
-        snapshot(failed, false, 7, "Trending에서 레포 7개만 읽었어요(10개 미만)");
+        snapshot(failed, false, 7, "Trending에서 저장소 7개만 읽었어요(10개 미만)");
         DailyRun analyzing = run(TODAY, DailyRunStatus.ANALYZING);
         snapshot(analyzing, true, 25, null);
         flush();
@@ -261,7 +261,7 @@ class AdminQueryServiceTest {
         assertThat(list.rows()).extracting(AdminRunRowView::date).containsExactly(TODAY, DAY);
         AdminRunRowView today = list.rows().get(0);
         AdminRunRowView day = list.rows().get(1);
-        assertThat(day.collectSummary()).isEqualTo("실패: Trending에서 레포 7개만 읽었어요(10개 미만)");
+        assertThat(day.collectSummary()).isEqualTo("실패: Trending에서 저장소 7개만 읽었어요(10개 미만)");
         assertThat(day.statusLabel()).isEqualTo("수집 실패");
         assertThat(day.running()).isFalse();
         assertThat(day.sendSummary()).isEqualTo("발송 전");
@@ -462,32 +462,32 @@ class AdminQueryServiceTest {
         List<AdminRepoView> views = service.runDetail(DAY, Set.of()).repos();
 
         AdminRepoView first = views.get(0);
-        assertThat(first.kindLabel()).isEqualTo("처음 들어온 레포");
+        assertThat(first.kindLabel()).isEqualTo("처음 들어온 저장소");
         assertThat(first.volumeLabel()).isEqualTo("전체 소개");
         assertThat(first.skipLabel()).isNull();
         assertThat(first.reanalyzable()).isTrue();
 
         AdminRepoView aiFailed = views.get(1);
-        assertThat(aiFailed.kindLabel()).isEqualTo("처음 들어온 레포");
+        assertThat(aiFailed.kindLabel()).isEqualTo("처음 들어온 저장소");
         assertThat(aiFailed.volumeLabel()).isEqualTo("짧은 소개");
         assertThat(aiFailed.skipLabel()).isNull();
         assertThat(aiFailed.reanalyzable()).isTrue();
 
         AdminRepoView unchanged = views.get(2);
-        assertThat(unchanged.kindLabel()).isEqualTo("다시 돌아온 레포");
+        assertThat(unchanged.kindLabel()).isEqualTo("다시 돌아온 저장소");
         assertThat(unchanged.volumeLabel()).isEqualTo("다시 돌아온 소개");
         assertThat(unchanged.skipLabel()).isEqualTo("마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요");
         assertThat(unchanged.reanalyzable()).isFalse();
 
         AdminRepoView changed = views.get(3);
-        assertThat(changed.kindLabel()).isEqualTo("다시 돌아온 레포");
+        assertThat(changed.kindLabel()).isEqualTo("다시 돌아온 저장소");
         assertThat(changed.skipLabel()).isNull();
         assertThat(changed.reanalyzable()).isTrue();
 
         AdminRepoView staying = views.get(4);
-        assertThat(staying.kindLabel()).isEqualTo("계속 있는 레포");
-        assertThat(staying.volumeLabel()).isEqualTo("계속 있는 레포 한 줄");
-        assertThat(staying.skipLabel()).isEqualTo("계속 있는 레포라 AI를 부르지 않아요");
+        assertThat(staying.kindLabel()).isEqualTo("계속 있는 저장소");
+        assertThat(staying.volumeLabel()).isEqualTo("계속 있는 저장소 한 줄");
+        assertThat(staying.skipLabel()).isEqualTo("계속 있는 저장소라 AI를 부르지 않아요");
         assertThat(staying.reanalyzable()).isFalse();
     }
 

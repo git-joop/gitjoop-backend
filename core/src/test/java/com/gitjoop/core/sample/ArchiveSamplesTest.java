@@ -25,7 +25,7 @@ class ArchiveSamplesTest {
         assertThat(days).extracting(ArchiveItemView::hasNew).contains(true, false);
         assertThat(days)
                 .allSatisfy(
-                        i -> assertThat(i.hasNew()).isEqualTo(!i.countLabel().equals("새 레포 없음")));
+                        i -> assertThat(i.hasNew()).isEqualTo(!i.countLabel().equals("새 저장소 없음")));
         assertThat(days).filteredOn(ArchiveItemView::latest).containsExactly(days.getFirst());
     }
 

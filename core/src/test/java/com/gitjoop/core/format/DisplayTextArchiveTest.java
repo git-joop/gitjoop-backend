@@ -17,8 +17,8 @@ class DisplayTextArchiveTest {
         assertThat(DisplayText.fullDateLabel(LocalDate.of(2026, 12, 9))).isEqualTo("2026년 12월 9일");
         assertThat(DisplayText.fullDateLabel(LocalDate.of(2027, 1, 31))).isEqualTo("2027년 1월 31일");
         assertThat(DisplayText.monthDayLabel(LocalDate.of(2026, 12, 9))).isEqualTo("12월 9일");
-        assertThat(DisplayText.repoCount(42)).isEqualTo("레포 42개");
-        assertThat(DisplayText.repoCount(0)).isEqualTo("레포 0개");
+        assertThat(DisplayText.repoCount(42)).isEqualTo("저장소 42개");
+        assertThat(DisplayText.repoCount(0)).isEqualTo("저장소 0개");
     }
 
     @Test

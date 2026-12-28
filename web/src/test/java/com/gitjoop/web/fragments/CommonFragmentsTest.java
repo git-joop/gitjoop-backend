@@ -101,7 +101,7 @@ class CommonFragmentsTest {
         assertThat(header).doesNotContain("logo__dot", "logo__text");
         assertThat(Jsoup.parse(header).select("nav a"))
                 .extracting(a -> a.text() + " " + a.attr("href"))
-                .containsExactly("날짜별 소개 /archive/dates", "레포 아카이브 /archive", "구독하기 /subscribe");
+                .containsExactly("날짜별 소개 /archive/dates", "저장소 아카이브 /archive", "구독하기 /subscribe");
     }
 
     @Test
@@ -161,9 +161,9 @@ class CommonFragmentsTest {
         String footer = block(page(""), "footer", "site-footer");
         assertThat(footer)
                 .contains(
-                        "<p class=\"site-footer__about\">깃줍은 GitHub Trending에서 주운 레포를 아침 8시에 한국어 메일로 보내 드려요. 수신 거부는 받으신 메일의 링크에서 할 수 있어요.</p>");
+                        "<p class=\"site-footer__about\">깃줍은 GitHub Trending에서 주운 저장소를 아침 8시에 한국어 메일로 보내 드려요. 수신 거부는 받으신 메일의 링크에서 할 수 있어요.</p>");
         assertThat(Jsoup.parse(footer).select("nav a").eachText())
-                .containsExactly("레포 아카이브", "날짜별 소개", "구독하기", "개인정보 처리방침");
+                .containsExactly("저장소 아카이브", "날짜별 소개", "구독하기", "개인정보 처리방침");
         assertThat(footer).doesNotContain("·");
         assertThat(footer.indexOf("site-footer__about")).isLessThan(footer.indexOf("site-footer__links"));
     }

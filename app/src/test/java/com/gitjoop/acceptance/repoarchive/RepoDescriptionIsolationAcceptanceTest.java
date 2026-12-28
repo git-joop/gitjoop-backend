@@ -62,7 +62,7 @@ class RepoDescriptionIsolationAcceptanceTest extends RepoArchiveAcceptanceSuppor
         assertThat(hasDescription(SECOND)).isTrue();
         assertThat(hasDescription(THIRD)).isTrue();
         assertThat(descriptionCalls.dailyAiCost(DAY)).as("$0.6 × 3").isEqualByComparingTo("1.8");
-        assertThat(adminPage("/admin/repos").select(".actions .hint").text()).isEqualTo("오늘 레포 설명 비용 $1.80");
+        assertThat(adminPage("/admin/repos").select(".actions .hint").text()).isEqualTo("오늘 저장소 설명 비용 $1.80");
         CallRow failed = new CallRow("11/20", "새로 만들기", "실패", "$0.60", "저장 실패: DataIntegrityViolationException");
         assertThat(calls(BROKEN)).containsExactly(failed);
         assertThat(calls(SECOND)).containsExactly(new CallRow("11/20", "새로 만들기", "성공", "$0.60", null));

@@ -188,7 +188,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         List<SentMail> mails = dailyMailsTo("alice@example.com");
         assertThat(mails)
                 .extracting(m -> m.mail().subject())
-                .containsExactly("[깃줍] 11/25 오늘 주운 레포 10개", "[깃줍] 11/26 오늘 주운 레포 10개");
+                .containsExactly("[깃줍] 11/25 오늘 주운 저장소 10개", "[깃줍] 11/26 오늘 주운 저장소 10개");
     }
 
     // ── F-031 ────────────────────────────────────────────────
@@ -206,8 +206,8 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
                 "select count(*) from introduction i join daily_run d on d.id = i.run_id where d.run_date = ?",
                 today());
         assertThat(n).isEqualTo(10);
-        assertThat(mail.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 " + n + "개");
-        assertThat(mail.mail().subject()).matches("\\[깃줍] \\d{1,2}/\\d{1,2} 오늘 주운 레포 \\d+개");
+        assertThat(mail.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 " + n + "개");
+        assertThat(mail.mail().subject()).matches("\\[깃줍] \\d{1,2}/\\d{1,2} 오늘 주운 저장소 \\d+개");
         assertThat(runRow(today()))
                 .containsEntry("subject", mail.mail().subject())
                 .containsEntry("preheader", FIRST_HOOK);
@@ -225,9 +225,9 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         runWholeDay(runner(false), today());
 
         SentMail mail = dailyMailsTo("alice@example.com").getFirst();
-        assertThat(mail.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
-        assertThat(runRow(today())).containsEntry("preheader", "오늘의 새 레포: " + first);
-        assertThat(mail.mail().html()).contains("오늘의 새 레포: " + first);
+        assertThat(mail.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개");
+        assertThat(runRow(today())).containsEntry("preheader", "오늘의 새 저장소: " + first);
+        assertThat(mail.mail().html()).contains("오늘의 새 저장소: " + first);
     }
 
     @Test
@@ -239,7 +239,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
 
         assertThat(dailyMails())
                 .singleElement()
-                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개"));
+                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개"));
     }
 
     // ── F-017 폐기: 첫 성공 수집한 날 ──────────────────────────
@@ -258,7 +258,7 @@ class DailySendAcceptanceTest extends DailyAcceptanceTest {
         assertThat(runRow(today()).get("previous_success_run_date")).isNull();
         assertThat(dailyMailsTo("alice@example.com"))
                 .singleElement()
-                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개"));
+                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개"));
     }
 
     @Test

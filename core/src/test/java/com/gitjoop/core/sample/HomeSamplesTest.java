@@ -31,7 +31,7 @@ class HomeSamplesTest {
     void latest는_오늘_주운_레포_10개이고_제목_없음과_언어_없음과_표에_없는_언어가_있다() {
         HomePreviewView latest = home("latest");
 
-        assertThat(latest.boardTitle()).isEqualTo("오늘 주운 레포");
+        assertThat(latest.boardTitle()).isEqualTo("오늘 주운 저장소");
         assertThat(latest.board()).extracting(HomeRepoView::rank).containsExactly(1, 2, 3);
         assertThat(latest.more()).extracting(HomeRepoView::rank).containsExactly(4, 5, 6, 7, 8, 9, 10);
         List<Integer> stayRanks = digests.digestFull().stayRepos().stream()
@@ -73,7 +73,7 @@ class HomeSamplesTest {
     void older는_small_날이고_지난_날짜라_최근에_주운_레포다() {
         HomePreviewView older = home("older");
 
-        assertThat(older.boardTitle()).isEqualTo("최근에 주운 레포");
+        assertThat(older.boardTitle()).isEqualTo("최근에 주운 저장소");
         assertThat(all(older)).hasSize(10);
     }
 

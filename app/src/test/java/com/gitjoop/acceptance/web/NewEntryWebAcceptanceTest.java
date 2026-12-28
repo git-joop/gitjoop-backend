@@ -89,7 +89,7 @@ class NewEntryWebAcceptanceTest extends AcceptanceTest {
     void homePreviewSkipsNoNewEntryDay() throws Exception {
         List<String> fresh = names("fresh", "n", 4);
         List<String> dec2 = threeDays(names("base", "k", 10), fresh);
-        assertThat(days.mailOn(DEC_3).subject()).as("12/3은 0개인 날").isEqualTo("[깃줍] 12/3 오늘은 새 레포가 없어요");
+        assertThat(days.mailOn(DEC_3).subject()).as("12/3은 0개인 날").isEqualTo("[깃줍] 12/3 오늘은 새 저장소가 없어요");
 
         Document home = page("/");
 

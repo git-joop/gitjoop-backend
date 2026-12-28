@@ -97,10 +97,10 @@ class AdminSampleViewsTest {
                 .anyMatch(r -> r.newCount() == 0 && r.stayCount() > 0)
                 .allSatisfy(r -> assertThat(r.newCount()).isEqualTo(r.fullCount() + r.returnCount() + r.shortCount()));
         List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
-        assertThat(repos).extracting(AdminRepoView::kindLabel).contains("처음 들어온 레포", "다시 돌아온 레포", "계속 있는 레포");
+        assertThat(repos).extracting(AdminRepoView::kindLabel).contains("처음 들어온 저장소", "다시 돌아온 저장소", "계속 있는 저장소");
         assertThat(repos)
                 .extracting(AdminRepoView::skipLabel)
-                .contains("계속 있는 레포라 AI를 부르지 않아요", "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요");
+                .contains("계속 있는 저장소라 AI를 부르지 않아요", "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요");
         assertThat(repos).filteredOn(r -> r.skipLabel() != null).noneMatch(AdminRepoView::reanalyzable);
     }
 

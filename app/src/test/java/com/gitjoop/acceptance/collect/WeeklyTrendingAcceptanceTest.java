@@ -99,7 +99,7 @@ class WeeklyTrendingAcceptanceTest extends AcceptanceTest {
         assertHome(page("/"), daily);
         Document dates = page("/archive/dates");
         assertThat(dates.select(".day-row__line").eachText()).as("W8 한 줄").containsExactly(hookOf(TOP10.getFirst()));
-        assertThat(dates.select(".day-row__count").eachText()).as("W8 개수").containsExactly("새 레포 10개");
+        assertThat(dates.select(".day-row__count").eachText()).as("W8 개수").containsExactly("새 저장소 10개");
         assertArchiveDetail(page("/archive/" + TODAY), daily);
         for (TrendingItem item : daily.subList(0, 10)) {
             assertRepoPage(page("/repos/" + item.fullName()), item);
@@ -257,7 +257,7 @@ class WeeklyTrendingAcceptanceTest extends AcceptanceTest {
     // ── 확인: 메일·화면 ─────────────────────────────────────────
 
     private static void assertMail(OutgoingMail mail, List<TrendingItem> daily) {
-        assertThat(mail.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
+        assertThat(mail.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개");
         assertThat(orderOfAppearance(newSection(mail.text()), TOP10))
                 .as("메일 순서 = daily 순위")
                 .isEqualTo(TOP10);

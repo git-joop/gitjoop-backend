@@ -97,7 +97,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
         Document home = open("/").doc();
 
         SoftAssertions soft = new SoftAssertions();
-        soft.assertThat(home.select(".home-board__title").text()).as("판 제목").isEqualTo("오늘 주운 레포");
+        soft.assertThat(home.select(".home-board__title").text()).as("판 제목").isEqualTo("오늘 주운 저장소");
         soft.assertThat(home.select(".home-board__date").text()).as("판 날짜").isEqualTo("12월 13일 (일)");
         soft.assertThat(home.select(".home-board li .home-repo__name").eachText())
                 .as("판: 1~3위 레포 이름")
@@ -214,7 +214,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
         Document home = open("/").doc();
 
         SoftAssertions soft = new SoftAssertions();
-        soft.assertThat(home.select(".home-board__title").text()).as("판 제목").isEqualTo("최근에 주운 레포");
+        soft.assertThat(home.select(".home-board__title").text()).as("판 제목").isEqualTo("최근에 주운 저장소");
         soft.assertThat(home.select(".home-board__date").text()).as("판 날짜").isEqualTo("12월 12일 (토)");
         soft.assertThat(home.select(".home-board li .home-repo__name, .home-more li .home-repo__name")
                         .eachText())
@@ -243,7 +243,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
         soft.assertThat(home.select(".home-hero h1").text()).as("첫머리 제목").isEqualTo("매일 아침 8시, GitHub 탑10을 깃줍이 주워 드려요");
         soft.assertThat(home.select(".home-hero__lead").text())
                 .as("첫머리 설명")
-                .isEqualTo("무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요. 구독하면 가장 최근 메일을 바로 보내 드려요.");
+                .isEqualTo("탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 드려요. 구독하면 가장 최근 메일부터 바로 보내 드려요.");
         soft.assertThat(home.select("main form[action=/subscribe][method=post]"))
                 .as("구독 폼")
                 .hasSize(2);
@@ -252,7 +252,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
                 .hasSize(1);
         soft.assertThat(home.select(".home-faq dt").eachText())
                 .as("자주 묻는 질문")
-                .containsExactly("무료인가요?", "언제 오나요?", "어떤 레포를 소개하나요?", "글은 누가 쓰나요?", "그만 받고 싶으면요?", "지난 메일은 어디서 보나요?");
+                .containsExactly("무료인가요?", "언제 오나요?", "어떤 저장소를 소개하나요?", "글은 누가 쓰나요?", "그만 받고 싶으면요?", "지난 메일은 어디서 보나요?");
         soft.assertThat(home.select(".home-faq dd").eachText())
                 .as("자주 묻는 질문의 답")
                 .hasSize(6)
@@ -285,7 +285,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
         Document home = open("/").doc();
 
         SoftAssertions soft = new SoftAssertions();
-        soft.assertThat(home.select(".home-board__title").text()).as("판 제목").isEqualTo("오늘 주운 레포");
+        soft.assertThat(home.select(".home-board__title").text()).as("판 제목").isEqualTo("오늘 주운 저장소");
         soft.assertThat(home.select(".home-board li .home-repo__name").eachText())
                 .as("판 1~3위")
                 .containsExactlyElementsOf(today.subList(0, 3));
@@ -294,7 +294,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
                 .containsExactlyElementsOf(today.subList(3, 10));
         soft.assertThat(home.select("main h2").eachText())
                 .as("구역 제목: 소개 글 구역만 없다")
-                .containsExactly("오늘 주운 레포", "이런 레포도 주웠어요", "자주 묻는 질문", "내일 아침 8시에 만나요");
+                .containsExactly("오늘 주운 저장소", "이런 저장소도 주웠어요", "자주 묻는 질문", "내일 아침 8시에 만나요");
         soft.assertThat(home.select(".home-story")).as("소개 글 구역").isEmpty();
         soft.assertAll();
     }

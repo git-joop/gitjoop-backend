@@ -35,7 +35,7 @@ public final class RepoArchiveSamples {
 
     public RepoArchiveView repos() {
         return new RepoArchiveView(
-                "레포 42개",
+                "저장소 42개",
                 "",
                 "",
                 "recent",
@@ -85,7 +85,7 @@ public final class RepoArchiveSamples {
 
     public RepoArchiveView search() {
         return new RepoArchiveView(
-                "레포 2개",
+                "저장소 2개",
                 "사진 백업",
                 "",
                 "recent",
@@ -109,7 +109,7 @@ public final class RepoArchiveSamples {
                                 "37.0k",
                                 "마지막 소개 2026년 11월 20일",
                                 new HitView(
-                                        "레포 설명",
+                                        "저장소 설명",
                                         List.of(
                                                 new HighlightSpan("휴대폰 사진 자동 ", false),
                                                 new HighlightSpan("백업", true),
@@ -139,8 +139,8 @@ public final class RepoArchiveSamples {
 
     public RepoArchiveView emptyResult() {
         return new RepoArchiveView(
-                "레포 0개",
-                "없는레포",
+                "저장소 0개",
+                "없는저장소",
                 "",
                 "recent",
                 "",
@@ -156,7 +156,7 @@ public final class RepoArchiveSamples {
 
     public RepoArchiveView emptyArchive() {
         return new RepoArchiveView(
-                "레포 0개",
+                "저장소 0개",
                 "",
                 "",
                 "recent",
@@ -173,7 +173,7 @@ public final class RepoArchiveSamples {
 
     public RepoArchiveView noDescription() {
         return new RepoArchiveView(
-                "레포 3개",
+                "저장소 3개",
                 "",
                 "",
                 "stars",

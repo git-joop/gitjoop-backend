@@ -1,10 +1,10 @@
 [# th:if="${digest.hasNew}"]
-━━ 새로 들어온 레포 ━━
+━━ 새로 들어온 저장소 ━━
 [# th:each="card : ${digest.newRepos}"][# th:insert="~{mail/fragments/card.txt}" /][/][/][# th:if="${digest.emptyHandedFace != null}"]
-오늘은 탑10에 새로 들어온 레포가 없어요
-탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.
+오늘은 새로 주운 저장소가 없어요
+전에 주운 저장소들이 탑10을 지키고 있어요.
 [/][# th:if="${digest.hasStay}"]
-━━ 계속 있는 레포 ━━
+━━ 계속 있는 저장소 ━━
 [# th:each="line : ${digest.stayRepos}"]
 [[${line.rankLabel}]] [[${line.fullName}]] [[${line.dayLabel}]][# th:if="${line.rankMove != null}"] · [[${line.rankMove}]][/][# th:if="${line.releaseLabel != null}"] · [[${line.releaseLabel}]][/][# th:if="${line.title != null}"]
   [[${line.title}]][/][# th:if="${line.repoLink != null}"]

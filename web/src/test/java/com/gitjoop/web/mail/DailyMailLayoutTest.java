@@ -78,12 +78,12 @@ class DailyMailLayoutTest {
         RenderedMail mail = daily(empty(samples.digestFull()));
         assertThat(mail.html())
                 .contains("오늘은 주울 게 없었어요")
-                .doesNotContain("새로 들어온 레포")
-                .doesNotContain("계속 있는 레포");
+                .doesNotContain("새로 들어온 저장소")
+                .doesNotContain("계속 있는 저장소");
         assertThat(mail.text())
                 .contains("오늘은 주울 게 없었어요")
-                .doesNotContain("새로 들어온 레포")
-                .doesNotContain("계속 있는 레포");
+                .doesNotContain("새로 들어온 저장소")
+                .doesNotContain("계속 있는 저장소");
         assertThat(daily(samples.digestFull()).html()).doesNotContain("오늘은 주울 게 없었어요");
     }
 
@@ -91,10 +91,10 @@ class DailyMailLayoutTest {
     void 섹션_제목은_이모지_없는_새로_들어온_레포와_계속_있는_레포다() {
         Document html = Jsoup.parse(daily(samples.digestFull()).html());
         List<String> titles = html.select("td").stream()
-                .filter(td -> td.ownText().contains("탑10") || td.ownText().endsWith("레포"))
+                .filter(td -> td.ownText().contains("탑10") || td.ownText().endsWith("저장소"))
                 .map(Element::ownText)
                 .toList();
-        assertThat(titles).containsExactly("새로 들어온 레포", "계속 있는 레포");
+        assertThat(titles).containsExactly("새로 들어온 저장소", "계속 있는 저장소");
     }
 
     @Test

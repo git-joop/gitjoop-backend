@@ -17,7 +17,7 @@
     <nav class="menu">
         <a th:href="@{/admin}">날짜별 상태</a>
         <span class="menu__sep" aria-hidden="true">·</span>
-        <a th:href="@{/admin/repos}">레포</a>
+        <a th:href="@{/admin/repos}">저장소</a>
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/settings}">설정 확인</a>
     </nav>
@@ -31,8 +31,8 @@
         <th:block th:fragment="summary-head-cells">
         <th scope="col">상태</th>
         <th scope="col">수집</th>
-        <th scope="col">새로 들어온 레포</th>
-        <th scope="col">계속 있는 레포</th>
+        <th scope="col">새로 들어온 저장소</th>
+        <th scope="col">계속 있는 저장소</th>
         <th scope="col">짧은 소개 사유</th>
         <th scope="col">AI 비용</th>
         <th scope="col">발송</th>

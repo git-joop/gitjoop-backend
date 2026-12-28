@@ -33,7 +33,7 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         assertThat(runRow(day1)).containsEntry("preview", true);
         assertThat(dailyMails()).singleElement().satisfies(m -> {
             assertThat(m.mail().to()).isEqualTo(OPERATOR);
-            assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
+            assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개");
         });
         assertThat(count("select count(*) from delivery where recipient_kind = 'OPERATOR'"))
                 .isEqualTo(1);
@@ -51,7 +51,7 @@ class PreviewModeAcceptanceTest extends DailyAcceptanceTest {
         assertThat(runRow(day2)).containsEntry("preview", false);
         assertThat(dailyMailsTo("alice@example.com"))
                 .singleElement()
-                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/26 오늘 주운 레포 10개"));
+                .satisfies(m -> assertThat(m.mail().subject()).isEqualTo("[깃줍] 11/26 오늘 주운 저장소 10개"));
         assertThat(dailyMailsTo("bob@example.com")).hasSize(1);
         assertThat(dailyMailsTo(OPERATOR)).isEmpty();
         assertThat(sentAlerts()).isEmpty();

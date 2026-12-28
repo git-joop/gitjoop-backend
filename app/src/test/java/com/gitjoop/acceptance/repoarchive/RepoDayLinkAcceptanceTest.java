@@ -81,7 +81,7 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
     private static final String SUMMARY_B = "브라보를 한 문장으로 적은 설명이에요.";
 
     private static final String DETAIL_LABEL = "자세한 분석 보기";
-    private static final String REPO_LABEL = "레포 보기";
+    private static final String REPO_LABEL = "저장소 보기";
     private static final Pattern TEXT_LINK =
             Pattern.compile("(?m)^\\s*(\\S.*): (" + Pattern.quote(MailLinks.BASE_URL) + "/repos/\\S+)$");
     private static final Pattern DATED = Pattern.compile("/repos/([^/]+/[^/?]+)\\?date=(\\d{4}-\\d{2}-\\d{2})");
@@ -292,10 +292,10 @@ class RepoDayLinkAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertShows(dated, C, DEC_8);
         assertThat(adminDescription(C).get("주요 기능")).contains("기본 기능 하나");
         assertThat(adminDescription(C).get("무엇")).contains("무엇을 하는지 적은 문단");
-        assertThat(sectionText(latest, "레포 정보")).contains("처음 소개");
+        assertThat(sectionText(latest, "저장소 정보")).contains("처음 소개");
         assertThat(adminVersions(C)).containsExactly(VersionRow.first("12/18"));
-        assertThat(sectionText(latest, "비슷한 레포")).contains(PEER);
-        for (String title : List.of("레포 정보", "비슷한 레포", "깃줍 소개 기록")) {
+        assertThat(sectionText(latest, "비슷한 저장소")).contains(PEER);
+        for (String title : List.of("저장소 정보", "비슷한 저장소", "깃줍 소개 기록")) {
             assertThat(sectionText(dated, title)).as(title).isEqualTo(sectionText(latest, title));
         }
     }

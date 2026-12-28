@@ -363,8 +363,8 @@ class RepoInfoRefresherTest {
                 .containsExactly(new Alert(
                         AlertType.REPO_INFO_FAILED,
                         TODAY,
-                        "레포 정보를 하나도 받지 못했습니다. 대상 2개. 첫 실패 이유: 묶음 요청 실패 (RepoInfoClientException)"));
-        assertThat(AlertType.REPO_INFO_FAILED.label()).isEqualTo("레포 정보 갱신 실패");
+                        "저장소 정보를 하나도 받지 못했습니다. 대상 2개. 첫 실패 이유: 묶음 요청 실패 (RepoInfoClientException)"));
+        assertThat(AlertType.REPO_INFO_FAILED.label()).isEqualTo("저장소 정보 갱신 실패");
     }
 
     @Test
@@ -376,7 +376,8 @@ class RepoInfoRefresherTest {
 
         assertThat(alerts.sent).singleElement().satisfies(a -> {
             assertThat(a.type()).isEqualTo(AlertType.REPO_INFO_FAILED);
-            assertThat(a.message()).contains("대상 1개", "octo/gone");
+            assertThat(a.message())
+                    .isEqualTo("저장소 정보를 하나도 받지 못했습니다. 대상 1개. 첫 실패 이유:" + " 응답에 저장소 없음(삭제·비공개·접근 불가) octo/gone");
         });
     }
 

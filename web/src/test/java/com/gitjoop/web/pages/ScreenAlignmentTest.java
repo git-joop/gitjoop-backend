@@ -201,7 +201,7 @@ class ScreenAlignmentTest {
         Document home = render("home", "latest");
         assertThat(home.select("header nav a"))
                 .extracting(a -> a.text() + " " + a.attr("href"))
-                .containsExactly("날짜별 소개 /archive/dates", "레포 아카이브 /archive", "구독하기 /subscribe");
+                .containsExactly("날짜별 소개 /archive/dates", "저장소 아카이브 /archive", "구독하기 /subscribe");
         home.select(".site-nav__wide").remove();
         assertThat(home.select("header nav a").eachText()).containsExactly("날짜별", "아카이브", "구독");
     }

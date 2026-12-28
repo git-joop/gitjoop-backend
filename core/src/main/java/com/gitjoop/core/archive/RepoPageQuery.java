@@ -102,7 +102,7 @@ public class RepoPageQuery {
                 repo.getName(),
                 "https://github.com/" + repo.getFullName(),
                 images.visible(repoId)
-                        .map(i -> new RepoImageView(i.url(), i.width(), i.height(), repo.getFullName() + " 레포 이미지"))
+                        .map(i -> new RepoImageView(i.url(), i.width(), i.height(), repo.getFullName() + " 저장소 이미지"))
                         .orElse(null),
                 hook == null ? summary : hook,
                 summary,

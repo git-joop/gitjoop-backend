@@ -79,11 +79,11 @@ class MailContentRendererTest {
                     .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
                     .contains("매일 아침 8시에 GitHub Trending 탑10을 보내 드려요.")
                     .doesNotContain(full.dateLabel() + " 메일")
-                    .doesNotContain("새로 들어온 레포");
+                    .doesNotContain("새로 들어온 저장소");
             assertThat(fromEmpty.text())
                     .contains("첫 메일이 나가면 아침 8시에 보내 드릴게요.")
                     .doesNotContain(full.dateLabel() + " 메일")
-                    .doesNotContain("새로 들어온 레포");
+                    .doesNotContain("새로 들어온 저장소");
         }
     }
 

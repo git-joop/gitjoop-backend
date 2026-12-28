@@ -98,15 +98,24 @@ class DisplayTextTest {
 
     @Test
     void 제목과_미리보기_문구() {
-        assertThat(DisplayText.subject("깃줍", DAY, 10)).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
+        assertThat(DisplayText.subject("깃줍", DAY, 10)).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개");
         assertThat(DisplayText.preheader("생긴 지 6일 된 신인이 단숨에 1위로", "a/b")).isEqualTo("생긴 지 6일 된 신인이 단숨에 1위로");
-        assertThat(DisplayText.preheader(null, "owner/repo")).isEqualTo("오늘의 새 레포: owner/repo");
-        assertThat(DisplayText.preheader(" ", "owner/repo")).isEqualTo("오늘의 새 레포: owner/repo");
-        assertThat(DisplayText.subject("깃줍", DAY, 0)).isEqualTo("[깃줍] 11/25 오늘은 새 레포가 없어요");
-        assertThat(DisplayText.countLabel(3)).isEqualTo("오늘 주운 레포 3개");
-        assertThat(DisplayText.countLabel(0)).isEqualTo("오늘은 새 레포가 없어요");
-        assertThat(DisplayText.archiveCountLabel(3)).isEqualTo("새 레포 3개");
-        assertThat(DisplayText.archiveCountLabel(0)).isEqualTo("새 레포 없음");
+        assertThat(DisplayText.preheader(null, "owner/repo")).isEqualTo("오늘의 새 저장소: owner/repo");
+        assertThat(DisplayText.preheader(" ", "owner/repo")).isEqualTo("오늘의 새 저장소: owner/repo");
+        assertThat(DisplayText.subject("깃줍", DAY, 0)).isEqualTo("[깃줍] 11/25 오늘은 새 저장소가 없어요");
+        assertThat(DisplayText.countLabel(3)).isEqualTo("오늘 주운 저장소 3개");
+        assertThat(DisplayText.countLabel(0)).isEqualTo("오늘은 새 저장소가 없어요");
+        assertThat(DisplayText.archiveCountLabel(3)).isEqualTo("새 저장소 3개");
+        assertThat(DisplayText.archiveCountLabel(0)).isEqualTo("새 저장소 없음");
+    }
+
+    /** BE-139 (04 §8.3): 개수가 두 자리인 날에도 메일 제목이 25자 이하다. */
+    @Test
+    void 새로_들어온_것이_10개인_12월_28일의_제목은_25자_이하다() {
+        String subject = DisplayText.subject("깃줍", LocalDate.of(2026, 12, 28), 10);
+
+        assertThat(subject).isEqualTo("[깃줍] 12/28 오늘 주운 저장소 10개");
+        assertThat(subject.length()).isLessThanOrEqualTo(25);
     }
 
     /** BE-122 (02 §6.6 ⑤): 최근에 바뀐 점의 버전 줄. */

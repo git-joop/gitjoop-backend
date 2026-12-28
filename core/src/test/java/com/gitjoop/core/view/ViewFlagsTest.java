@@ -368,7 +368,7 @@ class ViewFlagsTest {
                 "제목",
                 "머리말",
                 totalCount,
-                "오늘 주운 레포 " + totalCount + "개",
+                "오늘 주운 저장소 " + totalCount + "개",
                 cards,
                 stays,
                 null,

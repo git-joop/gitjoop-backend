@@ -288,9 +288,44 @@ final class RenderedChecks {
         return message("R-10", name, "바깥 글자가 이스케이프되지 않아 " + element + "가 생겼습니다", "th:text로 내세요");
     }
 
+    /** R-12: "모노레포"를 뺀 "레포"(DEC-56). */
+    static final Pattern OLD_WORD = Pattern.compile("(?<!모노)레포");
+
+    /**
+     * R-12: 보이는 글자(화면 글자, {@code <title>}, {@code meta[name=description]}, {@code alt}, {@code placeholder}, {@code
+     * aria-label})에 "레포"가 없다. 원문을 그대로 보여 주는 {@code <pre>} 안은 보지 않는다.
+     */
+    static List<String> wording(String name, String html) {
+        return visibleTexts(html).stream()
+                .flatMap(t -> wordingText(name, t).stream())
+                .toList();
+    }
+
+    static List<String> visibleTexts(String html) {
+        Document doc = Jsoup.parse(html);
+        doc.select("pre").remove();
+        List<String> texts = new ArrayList<>(List.of(doc.title(), doc.body().text()));
+        doc.select("meta[name=description]").forEach(e -> texts.add(e.attr("content")));
+        for (String key : List.of("alt", "placeholder", "aria-label")) {
+            texts.addAll(doc.select("[" + key + "]").eachAttr(key));
+        }
+        return texts;
+    }
+
+    /** R-12: 메일 텍스트·제목·미리보기 문구, 알림 글, 안내 문구. */
+    static List<String> wordingText(String name, String text) {
+        List<String> out = new ArrayList<>();
+        OLD_WORD.matcher(text).results().forEach(r -> {
+            String around = text.substring(Math.max(0, r.start() - 20), Math.min(text.length(), r.end() + 20))
+                    .replaceAll("\\s+", " ");
+            out.add(message("R-12", name, "보이는 글자에 \"레포\"가 있습니다(" + around + ")", "\"저장소\"로 쓰세요"));
+        });
+        return out;
+    }
+
     /** R-11 기준인 W1 꼬리말의 링크(문구, 경로) 차례(04-ui-design.md §7.0). */
     static final List<String> FOOTER_LINKS =
-            List.of("레포 아카이브 /archive", "날짜별 소개 /archive/dates", "구독하기 /subscribe", "개인정보 처리방침 /privacy");
+            List.of("저장소 아카이브 /archive", "날짜별 소개 /archive/dates", "구독하기 /subscribe", "개인정보 처리방침 /privacy");
 
     /** R-11: 화면의 {@code footer.site-footer}가 정확히 1개이고 그 {@code outerHtml}이 기준(W1) 꼬리말과 같다. */
     static List<String> footer(String name, String html, String expectedFooter) {

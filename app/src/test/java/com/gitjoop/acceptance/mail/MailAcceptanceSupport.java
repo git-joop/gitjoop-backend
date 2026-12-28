@@ -173,8 +173,8 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
 
     /** 메일에 없어야 하는 #41 이전 섹션·배지·연속 탑10 문구 (planning/02 §4.1·§4.2, 04-ui-design.md §4.4). */
     static final Set<String> REMOVED_WORDS = Set.of(
-            "새로 등장한 레포",
-            "계속 머무는 레포",
+            "새로 등장한 저장소",
+            "계속 머무는 저장소",
             "연속 탑10",
             "오늘 처음 탑10",
             "일째 탑10",

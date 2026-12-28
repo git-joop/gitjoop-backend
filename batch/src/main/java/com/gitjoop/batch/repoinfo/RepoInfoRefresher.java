@@ -298,7 +298,7 @@ public class RepoInfoRefresher {
                 if (info == null) {
                     repo.markInfoMissing();
                     tally.missing++;
-                    tally.failure("응답에 레포 없음(삭제·비공개·접근 불가) " + target.owner() + "/" + target.name());
+                    tally.failure("응답에 저장소 없음(삭제·비공개·접근 불가) " + target.owner() + "/" + target.name());
                 } else {
                     repo.updateInfo(info.info(), today);
                     updateNodeId(repo, info);
@@ -370,7 +370,7 @@ public class RepoInfoRefresher {
             alerts.sendAlert(
                     AlertType.REPO_INFO_FAILED,
                     today,
-                    "레포 정보를 하나도 받지 못했습니다. 대상 " + summary.targets() + "개. 첫 실패 이유: " + firstFailure);
+                    "저장소 정보를 하나도 받지 못했습니다. 대상 " + summary.targets() + "개. 첫 실패 이유: " + firstFailure);
         } catch (RuntimeException e) {
             log.error("운영자 알림 {}을 보내지 못함 ({}). 다시 보내지 않는다", AlertType.REPO_INFO_FAILED, today, e);
         }

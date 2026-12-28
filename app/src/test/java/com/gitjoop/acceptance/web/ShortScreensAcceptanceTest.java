@@ -44,7 +44,7 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
             "TE-028 기준3 (F-001~F-003): 구독 폼 → 메일의 인증 링크 → 구독 확인 버튼 → 완료. 링크를 열기만 해서는 구독되지 않고, 화면마다 제목·버튼·굴 안 그림이 정해져 있다")
     void subscribeByFollowingFormsAndLinks() throws Exception {
         Page w2 = open("/subscribe");
-        assertScreen("W2", w2, "어제와 뭐가 달라졌는지, 아침 8시에 한국어로 알려드려요.", LETTER_STAR, "구독하기 → post /subscribe");
+        assertScreen("W2", w2, "아침 8시에 새로운 저장소 주워다 드릴게요", LETTER_STAR, "구독하기 → post /subscribe");
 
         Page w3 = submitAndFollow(w2, "email", READER, "consent", "true");
         assertScreen("W3", w3, "메일함을 확인해 주세요", LETTER_STAR, "아카이브 둘러보기 → /archive");

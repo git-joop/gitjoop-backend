@@ -38,22 +38,22 @@ import org.springframework.test.web.servlet.MockMvc;
 class HomePageTest {
 
     static final String H1 = "매일 아침 8시, GitHub 탑10을 깃줍이 주워 드려요";
-    static final String LEAD = "무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요. 구독하면 가장 최근 메일을 바로 보내 드려요.";
+    static final String LEAD = "탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 드려요. 구독하면 가장 최근 메일부터 바로 보내 드려요.";
     static final String BUTTON = "무료로 구독하기";
     static final List<String> FAQ = List.of(
             "무료인가요?",
             "네, 무료예요.",
             "언제 오나요?",
             "매일 아침 8시(KST)에 와요. Trending 수집에 실패한 날은 오지 않아요.",
-            "어떤 레포를 소개하나요?",
-            "그날 GitHub Trending(전체 언어, 일간) 1~10위 중 새로 들어온 레포를 자세히 소개해요. 7일 넘게 빠졌다가 돌아온 레포도 새로 들어온 레포예요. "
-                    + "계속 있는 레포는 며칠째인지와 순위 변화를 한 줄로 알려 드려요.",
+            "어떤 저장소를 소개하나요?",
+            "그날 GitHub Trending(전체 언어, 일간) 1~10위 중 새로 들어온 저장소를 자세히 소개해요. 7일 넘게 빠졌다가 돌아온 저장소도 새로 들어온 것으로 봐요. "
+                    + "계속 있는 저장소는 며칠째인지와 순위 변화를 한 줄로 알려 드려요.",
             "글은 누가 쓰나요?",
-            "README와 레포 문서, 릴리스 노트를 바탕으로 AI가 써요. 순위와 스타 수는 GitHub에서 그대로 가져와요. AI 글에는 틀린 내용이 있을 수 있어요.",
+            "README와 저장소 문서, 릴리스 노트를 바탕으로 AI가 써요. 순위와 스타 수는 GitHub에서 그대로 가져와요. AI 글에는 틀린 내용이 있을 수 있어요.",
             "그만 받고 싶으면요?",
             "매일 받는 메일과 환영 메일의 맨 위와 맨 아래에 있는 \"수신 거부\"를 누르면 돼요.",
             "지난 메일은 어디서 보나요?",
-            "웹 아카이브의 날짜별 소개에서 볼 수 있어요. 소개했던 레포는 레포 아카이브에서 이름이나 하는 일로 찾을 수 있어요.");
+            "웹 아카이브의 날짜별 소개에서 볼 수 있어요. 저장소 아카이브에서는 이름이나 하는 일로 찾을 수 있어요.");
 
     @Autowired
     MockMvc mvc;
@@ -175,13 +175,13 @@ class HomePageTest {
         Document doc = render("latest");
         HomePreviewView latest = Objects.requireNonNull(homes.home("latest"));
         Element board = one(doc, ".home-board");
-        assertThat(one(board, "h2").text()).isEqualTo("오늘 주운 레포");
+        assertThat(one(board, "h2").text()).isEqualTo("오늘 주운 저장소");
         assertThat(one(board, ".home-board__date").text()).isEqualTo(latest.dateLabel());
         Element more = one(doc, ".home-more");
         assertThat(doc.select(".home-board__list, .home-more__list"))
                 .hasSize(2)
                 .allSatisfy(list -> assertThat(list.attr("role")).isEqualTo("list"));
-        assertThat(one(more, "h2").text()).isEqualTo("이런 레포도 주웠어요");
+        assertThat(one(more, "h2").text()).isEqualTo("이런 저장소도 주웠어요");
 
         List<Element> items = new ArrayList<>(board.select("ol > li"));
         items.addAll(more.select("ol > li"));
@@ -260,7 +260,7 @@ class HomePageTest {
                 Objects.requireNonNull(homes.home("latest")).sample());
         Element story = one(render("latest"), ".home-story");
         assertThat(one(story, "h2").text()).isEqualTo("메일에서는 이만큼 읽어요");
-        assertThat(story.select(".home-story__lead").text()).isEqualTo("새로 들어온 레포는 이렇게 자세히, 계속 있는 레포는 한 줄로 담아요.");
+        assertThat(story.select(".home-story__lead").text()).isEqualTo("새로 들어온 저장소는 이렇게 자세히, 계속 있는 저장소는 한 줄로 담아요.");
         assertThat(one(story, "h3 a").attr("href")).isEqualTo(sample.repo().detailUrl());
         assertThat(one(story, ".home-story__repo a").attr("href"))
                 .isEqualTo(sample.repo().githubUrl());

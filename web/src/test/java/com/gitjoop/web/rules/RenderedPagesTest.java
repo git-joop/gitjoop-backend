@@ -17,6 +17,7 @@ import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.port.AdminBatchPort;
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.PreviewResendResult;
 import com.gitjoop.core.port.ReanalyzeResult;
@@ -535,6 +536,36 @@ class RenderedPagesTest {
                 .containsAll(templates);
     }
 
+    /** R-12: 모든 화면과 메일 미리 보기의 보이는 글자가 "저장소"다. 빈 화면이나 그리지 못한 메뉴로 통과하지 않게 글자가 있는지도 본다. */
+    @Test
+    void R_12_보이는_글자에_레포가_없다() throws Exception {
+        List<String> violations = new ArrayList<>();
+        for (Rendered r : renderAll()) {
+            switch (r.kind()) {
+                case PAGE, MAIL_HTML -> {
+                    violations.addAll(RenderedChecks.wording(r.name(), r.body()));
+                    String text = Jsoup.parse(r.body()).body().text();
+                    assertThat(text).as(r.name()).isNotBlank();
+                    if (r.kind() == Kind.PAGE && !r.route().startsWith("/_dev/preview")) {
+                        assertThat(text).as("%s의 머리·꼬리말", r.name()).contains("저장소");
+                    }
+                }
+                case MAIL_TEXT -> {
+                    violations.addAll(RenderedChecks.wordingText(r.name(), r.body()));
+                    assertThat(r.body()).as(r.name()).isNotBlank();
+                }
+                case IMAGE -> {}
+            }
+        }
+        for (AdminNotice notice : AdminNotice.values()) {
+            violations.addAll(RenderedChecks.wordingText("AdminNotice." + notice, notice.label()));
+        }
+        for (AlertType type : AlertType.values()) {
+            violations.addAll(RenderedChecks.wordingText("AlertType." + type, type.label()));
+        }
+        assertThat(violations).isEmpty();
+    }
+
     @Test
     void 운영_컨트롤러의_GET_경로를_빠짐없이_그린다() throws Exception {
         Set<String> rendered = new TreeSet<>();
@@ -872,8 +903,36 @@ class RenderedPagesTest {
                     .isEmpty();
         }
 
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<title>레포 아카이브</title>",
+                    "<meta name=\"description\" content=\"오늘 주운 레포\">",
+                    "<p>오늘 주운 <b>레포</b> 3개</p>",
+                    "<img src=\"/a.png\" alt=\"a/b 레포 이미지\">",
+                    "<input name=\"q\" placeholder=\"레포 이름으로 찾기\">",
+                    "<nav aria-label=\"레포 메뉴\"></nav>",
+                    "<p>모노레포를 쓰는 레포</p>"
+                })
+        void R_12(String html) {
+            failsWith(RenderedChecks.wording("pages/example", html), "R-12");
+        }
+
+        @Test
+        void R_12_모노레포와_pre_안은_통과하고_메시지는_앞뒤_글을_보인다() {
+            assertThat(RenderedChecks.wording(
+                            "pages/example",
+                            "<title>저장소</title><p>모노레포 도구</p><img src=\"/a.png\" alt=\"모노레포\"><pre>레포: a/b</pre>"))
+                    .isEmpty();
+            assertThat(RenderedChecks.wordingText("pages/example", "모노레포 도구를 모은 저장소"))
+                    .isEmpty();
+            assertThat(RenderedChecks.wordingText("pages/example", "오늘 주운 레포 3개"))
+                    .containsExactly("[R-12] pages/example: 보이는 글자에 \"레포\"가 있습니다(오늘 주운 레포 3개). \"저장소\"로 쓰세요."
+                            + " (design/06-code-rules.md R-12)");
+        }
+
         static final String FOOTER = "<footer class=\"site-footer\"><nav>"
-                + "<a href=\"/archive\">레포 아카이브</a><a href=\"/archive/dates\">날짜별 소개</a>"
+                + "<a href=\"/archive\">저장소 아카이브</a><a href=\"/archive/dates\">날짜별 소개</a>"
                 + "<a href=\"/subscribe\">구독하기</a><a href=\"/privacy\">개인정보 처리방침</a></nav></footer>";
 
         static List<String> footer(String body) {

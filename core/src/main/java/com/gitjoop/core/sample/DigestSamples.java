@@ -328,10 +328,10 @@ public final class DigestSamples {
                 "11월 25일 (수)",
                 "11/25",
                 preview,
-                newCount > 0 ? head + "오늘 주운 레포 " + newCount + "개" : head + "오늘은 새 레포가 없어요",
-                newCount > 0 ? preheader(newRepos.getFirst()) : "오늘 탑10은 모두 계속 있던 레포예요",
+                newCount > 0 ? head + "오늘 주운 저장소 " + newCount + "개" : head + "오늘은 새 저장소가 없어요",
+                newCount > 0 ? preheader(newRepos.getFirst()) : "오늘 탑10은 모두 계속 있던 저장소예요",
                 newCount,
-                newCount > 0 ? "오늘 주운 레포 " + newCount + "개" : "오늘은 새 레포가 없어요",
+                newCount > 0 ? "오늘 주운 저장소 " + newCount + "개" : "오늘은 새 저장소가 없어요",
                 newRepos,
                 stayRepos,
                 newCount == 0 && !stayRepos.isEmpty() ? MoleFace.EMPTY_HANDED : null,
@@ -340,7 +340,7 @@ public final class DigestSamples {
     }
 
     private static String preheader(RepoCardView top) {
-        return top.hook() == null ? "오늘의 새 레포: " + top.fullName() : top.hook();
+        return top.hook() == null ? "오늘의 새 저장소: " + top.fullName() : top.hook();
     }
 
     private StayLineView line(Stay s) {

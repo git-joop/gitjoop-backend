@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class RepoLinkMailTest {
 
     static final String BASE = MailTemplatesTest.BASE;
-    static final String LINK_LABELS = "a:matchesOwn(^(자세한 분석 보기|레포 보기)$)";
+    static final String LINK_LABELS = "a:matchesOwn(^(자세한 분석 보기|저장소 보기)$)";
 
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
     final DigestSamples samples = new DigestSamples(BASE);

@@ -106,9 +106,9 @@ class ArchivePagesTest {
         String html = render(page, scenario);
         DigestView digest = samples.digest(digestScenario);
 
-        assertThat(count(html, "새로 들어온 레포")).isEqualTo(1);
-        assertThat(count(html, "계속 있는 레포")).isEqualTo(1);
-        assertThat(html.indexOf("새로 들어온 레포")).isLessThan(html.indexOf("계속 있는 레포"));
+        assertThat(count(html, "새로 들어온 저장소")).isEqualTo(1);
+        assertThat(count(html, "계속 있는 저장소")).isEqualTo(1);
+        assertThat(html.indexOf("새로 들어온 저장소")).isLessThan(html.indexOf("계속 있는 저장소"));
         assertThat(html).contains(digest.countLabel(), digest.dateLabel());
 
         // 화면에 나온 카드·한 줄의 순서와 종류
@@ -127,7 +127,7 @@ class ArchivePagesTest {
         digest.stayRepos().forEach(l -> expectedKinds.add("stay"));
         assertThat(kinds).containsExactlyElementsOf(expectedKinds);
         assertThat(kinds).contains("full", "short", "stay"); // 카드와 한 줄이 섞여 있다
-        int stayAt = html.indexOf("계속 있는 레포");
+        int stayAt = html.indexOf("계속 있는 저장소");
         for (RepoCardView c : digest.newRepos()) {
             assertThat(html.indexOf("id=\"" + c.anchorId() + "\""))
                     .as(c.anchorId())
@@ -143,7 +143,7 @@ class ArchivePagesTest {
                             "href=\"" + c.githubUrl() + "\"",
                             ">오늘 " + c.todayStars() + "</span>",
                             ">총 " + c.totalStars() + "</span>")
-                    .doesNotContain("★", "→", "↗", "이 레포의 지난 소개");
+                    .doesNotContain("★", "→", "↗", "이 저장소의 지난 소개");
             if (c.kind() == CardKind.SHORT) {
                 assertThat(block)
                         .contains("오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.")
@@ -169,8 +169,8 @@ class ArchivePagesTest {
         assertThat(html)
                 .doesNotContain(
                         "오늘의 탑10",
-                        "새로 등장한 레포",
-                        "계속 머무는 레포",
+                        "새로 등장한 저장소",
+                        "계속 머무는 저장소",
                         "아직 분석하지 못한",
                         "연속 탑10",
                         "오늘 처음 탑10",
@@ -323,7 +323,7 @@ class ArchivePagesTest {
     void W1_none은_주운_레포_없이_서비스_소개와_구독_폼이다() throws Exception {
         String html = render("home", "none");
         assertThat(html).contains("매일 아침 8시,", "자주 묻는 질문", "subscribe-form");
-        assertThat(html).doesNotContain("주운 레포</h2>", "이런 레포도 주웠어요", "이만큼 읽어요", "오늘의 탑10");
+        assertThat(html).doesNotContain("주운 저장소</h2>", "이런 저장소도 주웠어요", "이만큼 읽어요", "오늘의 탑10");
     }
 
     @Test
@@ -334,7 +334,7 @@ class ArchivePagesTest {
                 .contains(
                         "subscribe-form",
                         "action=\"/subscribe\"",
-                        "오늘 주운 레포",
+                        "오늘 주운 저장소",
                         digest.dateLabel(),
                         "<a href=\"/archive/dates\">지난 날짜 보기</a>");
         assertThat(html).doesNotContain("오늘의 탑10", "첫 메일이 나가면");
@@ -345,7 +345,7 @@ class ArchivePagesTest {
     void W8_empty는_빈_상태_문구와_구독_버튼이다() throws Exception {
         String html = render("archive-list", "empty");
         assertThat(html)
-                .contains("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.", "<a class=\"button\" href=\"/subscribe\">구독하기</a>");
+                .contains("아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.", "<a class=\"button\" href=\"/subscribe\">구독하기</a>");
     }
 
     @Test
@@ -359,7 +359,7 @@ class ArchivePagesTest {
             prev = at;
             assertThat(html).contains(item.headline(), item.countLabel());
         }
-        assertThat(html).doesNotContain("아직 보낸 메일이 없어요");
+        assertThat(html).doesNotContain("아직 주운 저장소가 없어요");
     }
 
     @Test
@@ -431,8 +431,8 @@ class ArchivePagesTest {
     @Test
     void 소개_행이_없는_날은_섹션_대신_빈_날_문구다() throws Exception {
         String html = render("archive-detail", "no-rows");
-        assertThat(html).contains("오늘은 주울 게 없었어요", "오늘은 새 레포가 없어요");
-        assertThat(html).doesNotContain("오늘의 탑10", "새로 들어온 레포", "계속 있는 레포");
+        assertThat(html).contains("오늘은 주울 게 없었어요", "오늘은 새 저장소가 없어요");
+        assertThat(html).doesNotContain("오늘의 탑10", "새로 들어온 저장소", "계속 있는 저장소");
     }
 
     // ── 공통 머리·꼬리, lang, meta ──────────────────────────

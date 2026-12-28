@@ -6,14 +6,14 @@
 <main class="admin-main">
     <h1 th:text="${repo.fullName}">acme/turbo-lint</h1>
     <p class="repo-links">
-        <a th:href="@{${repo.publicUrl}}">공개 레포 상세</a>
+        <a th:href="@{${repo.publicUrl}}">저장소 상세(공개 화면)</a>
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="${repo.githubUrl}">GitHub</a>
     </p>
 
     <div class="actions">
         <form method="post" th:action="@{${repo.remakeUrl}}">
-            <button type="submit">레포 설명 다시 만들기</button>
+            <button type="submit">저장소 설명 다시 만들기</button>
         </form>
         <form method="post" th:if="${repo.hasImage}" th:action="@{${repo.imageActionUrl}}">
             <input type="hidden" name="hidden" value="true" th:unless="${repo.imageHidden}">
@@ -24,14 +24,14 @@
     </div>
 
     <section th:if="${repo.imageUrl != null}">
-        <h2>레포 이미지</h2>
-        <img class="repo-image" th:src="@{${repo.imageUrl}}" alt="레포 이미지">
+        <h2>저장소 이미지</h2>
+        <img class="repo-image" th:src="@{${repo.imageUrl}}" alt="저장소 이미지">
         <p class="hint" th:text="${repo.imageLabel}">있음</p>
     </section>
 
     <section>
-        <h2>레포 설명</h2>
-        <p class="empty" th:if="${repo.description == null}">아직 레포 설명이 없어요.</p>
+        <h2>저장소 설명</h2>
+        <p class="empty" th:if="${repo.description == null}">아직 저장소 설명이 없어요.</p>
         <div class="table-wrap" th:if="${repo.description != null}">
             <table class="description">
                 <tbody>

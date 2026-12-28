@@ -47,8 +47,8 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
     private static final String WELCOME_READER = "face-welcome@example.com";
 
     private static final Face CHEERING = new Face("mole-09-cheering", "오늘의 1위");
-    private static final Face SURPRISED = new Face("mole-03-surprised", "처음 들어온 레포");
-    private static final Face RELIEVED = new Face("mole-08-relieved", "다시 돌아온 레포");
+    private static final Face SURPRISED = new Face("mole-03-surprised", "처음 들어온 저장소");
+    private static final Face RELIEVED = new Face("mole-08-relieved", "다시 돌아온 저장소");
 
     /** W1의 1~10위 줍더지 (DESIGN.md §11.4 "순위별 줍더지"). */
     private static final List<Face> HOME_MOLES = List.of(
@@ -262,8 +262,8 @@ class EntryFaceAcceptanceTest extends DesignAcceptanceSupport {
         assertThat(html.indexOf(src))
                 .as("12/2 정기 메일 빈손 그림은 ② 자리(계속 있는 레포 앞)")
                 .isGreaterThan(0)
-                .isLessThan(html.indexOf("계속 있는 레포"));
-        assertThat(text).as("12/2 정기 메일 빈손 안내").contains("오늘은 탑10에 새로 들어온 레포가 없어요");
+                .isLessThan(html.indexOf("계속 있는 저장소"));
+        assertThat(text).as("12/2 정기 메일 빈손 안내").contains("오늘은 새로 주운 저장소가 없어요");
 
         Document w9 = open("/archive/" + DEC_2).doc();
         List<Element> moles = w9.select("img[src^=" + WEB_FACE_PREFIX + "]");

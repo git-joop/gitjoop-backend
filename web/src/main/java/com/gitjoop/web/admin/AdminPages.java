@@ -43,7 +43,7 @@ class AdminPages {
     }
 
     PageMeta repos() {
-        return titled("레포");
+        return titled("저장소");
     }
 
     PageMeta repo(String fullName) {

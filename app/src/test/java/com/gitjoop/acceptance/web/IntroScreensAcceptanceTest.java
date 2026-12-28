@@ -363,9 +363,9 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
                                 row.select(".intro-log__day").attr("href")))
                         .toList())
                 .containsExactly(
-                        "2026년 12월 9일 3위 | /brand/svg/mole-08-relieved.svg | 다시 돌아온 레포 | "
+                        "2026년 12월 9일 3위 | /brand/svg/mole-08-relieved.svg | 다시 돌아온 저장소 | "
                                 + "12/1 이후 처음으로 탑10에 돌아왔어요. | /archive/2026-12-09#back--again",
-                        "2026년 12월 1일 2위 | /brand/svg/mole-03-surprised.svg | 처음 들어온 레포 | " + BACK_STORY.reason()
+                        "2026년 12월 1일 2위 | /brand/svg/mole-03-surprised.svg | 처음 들어온 저장소 | " + BACK_STORY.reason()
                                 + " | /archive/2026-12-01#back--again");
     }
 
@@ -408,7 +408,7 @@ class IntroScreensAcceptanceTest extends DesignAcceptanceSupport {
         SoftAssertions soft = new SoftAssertions();
         soft.assertThat(repo.select("h1").eachText()).as("큰 제목").containsExactly(AI_FAILED);
         soft.assertThat(repo.select(".repo-head__name")).as("큰 제목 위 이름").isEmpty();
-        soft.assertThat(repo.select("main h2").eachText()).as("맨 앞 구역").startsWith("깃줍 소개 기록", "레포 정보");
+        soft.assertThat(repo.select("main h2").eachText()).as("맨 앞 구역").startsWith("깃줍 소개 기록", "저장소 정보");
         soft.assertThat(repo.select("main").text()).as("전체 소개에만 있는 글").doesNotContain("쉽게 설명하면", "왜 주목받나요?", "자세한 분석");
         soft.assertThat(repo.select(".intro-easy, .intro-reason, .repo-intro, details"))
                 .as("전체 소개에만 있는 요소")

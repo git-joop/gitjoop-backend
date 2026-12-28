@@ -76,7 +76,7 @@ class NoFeatureIntroAcceptanceTest extends RepoArchiveAcceptanceSupport {
         for (String repo : List.of(EMPTY, TITLE_ONLY, REFUSED)) {
             assertThat(newCard(mail.text(), repo).lines().skip(1).map(String::strip))
                     .as("%s 메일 텍스트: 순위 줄 아래에는 주소와 레포 상세 링크뿐", repo)
-                    .containsExactly("https://github.com/" + repo, "레포 보기: " + MailLinks.BASE_URL + "/repos/" + repo);
+                    .containsExactly("https://github.com/" + repo, "저장소 보기: " + MailLinks.BASE_URL + "/repos/" + repo);
             assertThat(mailHtml).as("메일 HTML").contains(repo);
             Element item = dayItem(day, repo);
             assertThat(item.hasClass("rank-item--short"))

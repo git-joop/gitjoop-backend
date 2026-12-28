@@ -290,7 +290,7 @@ class DayPageTest {
     void 링크에_화살표가_없고_페이지_안_링크는_있는_id로_간다(String scenario) throws Exception {
         Document doc = render(scenario);
         assertThat(doc.select("main a").text()).doesNotContain("→", "↗");
-        assertThat(doc.text()).doesNotContain("이 레포의 지난 소개");
+        assertThat(doc.text()).doesNotContain("이 저장소의 지난 소개");
         List<String> ids = new ArrayList<>(doc.select("[id]").eachAttr("id"));
         assertThat(ids).doesNotHaveDuplicates();
         for (String href : doc.select("main a[href^=#]").eachAttr("href")) {

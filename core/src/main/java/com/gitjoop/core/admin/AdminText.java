@@ -70,9 +70,9 @@ final class AdminText {
 
     static String kindLabel(EntryKind kind) {
         return switch (kind) {
-            case FIRST -> "처음 들어온 레포";
-            case RETURNED -> "다시 돌아온 레포";
-            case STAYING -> "계속 있는 레포";
+            case FIRST -> "처음 들어온 저장소";
+            case RETURNED -> "다시 돌아온 저장소";
+            case STAYING -> "계속 있는 저장소";
         };
     }
 
@@ -80,14 +80,14 @@ final class AdminText {
         return switch (volume) {
             case FULL -> "전체 소개";
             case RETURN -> "다시 돌아온 소개";
-            case LINE -> "계속 있는 레포 한 줄";
+            case LINE -> "계속 있는 저장소 한 줄";
             case SHORT -> "짧은 소개";
         };
     }
 
     static @Nullable String skipLabel(EntryKind kind, AnalysisStatus status) {
         if (kind == EntryKind.STAYING) {
-            return "계속 있는 레포라 AI를 부르지 않아요";
+            return "계속 있는 저장소라 AI를 부르지 않아요";
         }
         if (status == AnalysisStatus.NO_CHANGE) {
             return "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요";

@@ -29,8 +29,8 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
     /** 04 §7.2 ①~⑤ 구역 제목(①은 h1, 나머지 h2) 순서. 판·②·③은 공개된 날이 있을 때만. */
     private static final String HERO = "매일 아침 8시, GitHub 탑10을 깃줍이 주워 드려요";
 
-    private static final String BOARD = "오늘 주운 레포";
-    private static final String MORE = "이런 레포도 주웠어요";
+    private static final String BOARD = "오늘 주운 저장소";
+    private static final String MORE = "이런 저장소도 주웠어요";
     private static final String STORY = "메일에서는 이만큼 읽어요";
     private static final String FAQ = "자주 묻는 질문";
     private static final String CTA = "내일 아침 8시에 만나요";
@@ -53,8 +53,8 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
                 .as("[기준9] ① 첫머리 안 순서: 제목 → 설명·안내 → 폼 → 판, ⑤ 제목 → 폼")
                 .containsSubsequence(
                         HERO,
-                        "무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요.",
-                        "구독하면 가장 최근 메일을 바로 보내 드려요.",
+                        "탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 드려요.",
+                        "구독하면 가장 최근 메일부터 바로 보내 드려요.",
                         "무료로 구독하기",
                         BOARD,
                         MORE,

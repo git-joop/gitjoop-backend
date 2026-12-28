@@ -19,7 +19,7 @@
          th:style="|margin:16px 0 0 0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-soft']};|"
          th:text="${dateLabel}">11월 25일 (수)</p>
       <p th:style="|margin:${dateLabel != null ? '0' : '16px'} 0 0 0;font-family:${theme.fontMail};font-size:30px;line-height:1.35;font-weight:bold;color:${theme.light['ink']};|"
-         th:text="${title}">오늘 주운 레포 4개</p>
+         th:text="${title}">오늘 주운 저장소 4개</p>
     </td>
   </tr>
   <tr>
@@ -36,7 +36,7 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;">
         <th:block th:if="${digest.hasNew}">
         <tr>
-          <td th:replace="~{mail/fragments/cards.html :: sectionTitle('새로 들어온 레포', '0')}">새로 들어온 레포</td>
+          <td th:replace="~{mail/fragments/cards.html :: sectionTitle('새로 들어온 저장소', '0')}">새로 들어온 저장소</td>
         </tr>
         <tr th:each="card, row : ${digest.newRepos}">
           <td th:replace="~{mail/fragments/cards.html :: card(${card}, ${row.first})}">카드</td>
@@ -50,16 +50,16 @@
                 <td style="padding:0;"><img th:replace="~{mail/fragments/images.html :: empty-face(${digest.emptyHandedFace.file}, ${digest.emptyHandedFace.alt})}"></td>
               </tr>
             </table>
-            <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:19px;line-height:1.45;font-weight:bold;color:${theme.light['ink']};|">오늘은 탑10에 새로 들어온 레포가 없어요</p>
-            <p th:style="|margin:0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-soft']};|">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
+            <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:19px;line-height:1.45;font-weight:bold;color:${theme.light['ink']};|">오늘은 새로 주운 저장소가 없어요</p>
+            <p th:style="|margin:0;font-family:${theme.fontMail};font-size:15px;line-height:1.7;color:${theme.light['text-soft']};|">전에 주운 저장소들이 탑10을 지키고 있어요.</p>
           </td>
         </tr>
         <th:block th:if="${digest.hasStay}">
         <tr>
-          <td th:replace="~{mail/fragments/cards.html :: sectionTitle('계속 있는 레포', ${digest.hasNew ? '24px' : '0'})}">계속 있는 레포</td>
+          <td th:replace="~{mail/fragments/cards.html :: sectionTitle('계속 있는 저장소', ${digest.hasNew ? '24px' : '0'})}">계속 있는 저장소</td>
         </tr>
         <tr th:each="line, row : ${digest.stayRepos}">
-          <td th:replace="~{mail/fragments/cards.html :: stay(${line}, ${row.first})}">계속 있는 레포 한 줄</td>
+          <td th:replace="~{mail/fragments/cards.html :: stay(${line}, ${row.first})}">계속 있는 저장소 한 줄</td>
         </tr>
         </th:block>
       </table>
@@ -85,7 +85,7 @@
       <p th:style="|margin:12px 0 4px 0;font-family:${theme.fontMail};font-size:15px;line-height:1.6;font-weight:bold;word-break:break-all;|"><a
          th:replace="~{mail/fragments/cards.html :: name(${card})}">owner/repo-a</a></p>
       <p th:replace="~{mail/fragments/cards.html :: stars(${card}, null)}">오늘 +2,104&nbsp; 총 45.2k</p>
-      <p th:replace="~{mail/fragments/cards.html :: repo-link(${card.repoLink}, '8px')}">레포 보기</p>
+      <p th:replace="~{mail/fragments/cards.html :: repo-link(${card.repoLink}, '8px')}">저장소 보기</p>
       </th:block></th:block>
     </td>
   </tr>

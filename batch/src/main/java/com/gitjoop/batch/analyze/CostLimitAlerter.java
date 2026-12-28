@@ -81,7 +81,7 @@ class CostLimitAlerter {
         String message =
                 "오늘 누적 AI 비용이 $" + spentNow.setScale(4, RoundingMode.HALF_UP).toPlainString()
                         + "로 하루 한도 $" + properties.llm().dailyCostLimitUsd().toPlainString()
-                        + "를 넘었어요. 이후 레포는 AI를 부르지 않고 짧은 소개로 저장해요.";
+                        + "를 넘었어요. 남은 저장소는 AI를 부르지 않고 짧은 소개로 넣어요.";
         try {
             alerts.sendAlert(AlertType.AI_COST_LIMIT, run.getRunDate(), message);
         } catch (RuntimeException e) {

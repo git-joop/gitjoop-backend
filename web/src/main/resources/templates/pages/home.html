@@ -8,12 +8,12 @@
         <div class="wrap home-hero__inner">
             <div class="home-hero__copy">
                 <h1 class="home-hero__title">매일 아침 8시,<br>GitHub 탑10을<br><th:block th:text="${site.name}">깃줍</th:block>이 주워 드려요</h1>
-                <p class="home-hero__lead">무슨 레포인지, 왜 지금 주목받는지 쉬운 한국어로 풀어 보내 드려요. 구독하면 가장 최근 메일을 바로 보내 드려요.</p>
+                <p class="home-hero__lead">탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 드려요. 구독하면 가장 최근 메일부터 바로 보내 드려요.</p>
                 <form th:replace="~{fragments/subscribe-form :: subscribe-form(true, '-top')}"></form>
             </div>
             <section class="home-board" th:if="${latest != null}">
                 <div class="home-board__head">
-                    <h2 class="home-board__title" th:text="${latest.boardTitle}">오늘 주운 레포</h2>
+                    <h2 class="home-board__title" th:text="${latest.boardTitle}">오늘 주운 저장소</h2>
                     <p class="home-board__date tnum" th:text="${latest.dateLabel}">12월 17일 (목)</p>
                 </div>
                 <ol class="home-board__list" role="list">
@@ -33,7 +33,7 @@
     <th:block th:if="${latest != null}">
         <section class="home-section home-more" th:if="${!#lists.isEmpty(latest.more)}">
             <div class="wrap">
-                <h2>이런 레포도 주웠어요</h2>
+                <h2>이런 저장소도 주웠어요</h2>
                 <div class="home-more__grid">
                     <ol class="home-more__list" role="list">
                         <li class="home-repo home-repo--card" th:each="repo : ${latest.more}">
@@ -64,7 +64,7 @@
             <div class="wrap home-story__inner">
                 <div class="home-story__intro">
                     <h2>메일에서는<br>이만큼 읽어요</h2>
-                    <p class="home-story__lead">새로 들어온 레포는 이렇게 자세히, 계속 있는 레포는 한 줄로 담아요.</p>
+                    <p class="home-story__lead">새로 들어온 저장소는 이렇게 자세히, 계속 있는 저장소는 한 줄로 담아요.</p>
                 </div>
                 <div class="home-story__sheet">
                     <div class="home-story__head">
@@ -95,12 +95,12 @@
                     <dd class="faq__a">매일 아침 8시(KST)에 와요. Trending 수집에 실패한 날은 오지 않아요.</dd>
                 </div>
                 <div class="faq__item">
-                    <dt class="faq__q">어떤 레포를 소개하나요?</dt>
-                    <dd class="faq__a">그날 GitHub Trending(전체 언어, 일간) 1~10위 중 새로 들어온 레포를 자세히 소개해요. 7일 넘게 빠졌다가 돌아온 레포도 새로 들어온 레포예요. 계속 있는 레포는 며칠째인지와 순위 변화를 한 줄로 알려 드려요.</dd>
+                    <dt class="faq__q">어떤 저장소를 소개하나요?</dt>
+                    <dd class="faq__a">그날 GitHub Trending(전체 언어, 일간) 1~10위 중 새로 들어온 저장소를 자세히 소개해요. 7일 넘게 빠졌다가 돌아온 저장소도 새로 들어온 것으로 봐요. 계속 있는 저장소는 며칠째인지와 순위 변화를 한 줄로 알려 드려요.</dd>
                 </div>
                 <div class="faq__item">
                     <dt class="faq__q">글은 누가 쓰나요?</dt>
-                    <dd class="faq__a">README와 레포 문서, 릴리스 노트를 바탕으로 AI가 써요. 순위와 스타 수는 GitHub에서 그대로 가져와요. AI 글에는 틀린 내용이 있을 수 있어요.</dd>
+                    <dd class="faq__a">README와 저장소 문서, 릴리스 노트를 바탕으로 AI가 써요. 순위와 스타 수는 GitHub에서 그대로 가져와요. AI 글에는 틀린 내용이 있을 수 있어요.</dd>
                 </div>
                 <div class="faq__item">
                     <dt class="faq__q">그만 받고 싶으면요?</dt>
@@ -108,7 +108,7 @@
                 </div>
                 <div class="faq__item">
                     <dt class="faq__q">지난 메일은 어디서 보나요?</dt>
-                    <dd class="faq__a">웹 아카이브의 날짜별 소개에서 볼 수 있어요. 소개했던 레포는 레포 아카이브에서 이름이나 하는 일로 찾을 수 있어요.</dd>
+                    <dd class="faq__a">웹 아카이브의 날짜별 소개에서 볼 수 있어요. 저장소 아카이브에서는 이름이나 하는 일로 찾을 수 있어요.</dd>
                 </div>
             </dl>
         </div>

@@ -23,8 +23,7 @@ class TrendingValidatorTest {
 
     @Test
     void 레포_9개는_실패다() {
-        assertThat(TrendingValidator.failureReason(items(9)))
-                .hasValueSatisfying(r -> assertThat(r).contains("10개 미만"));
+        assertThat(TrendingValidator.failureReason(items(9))).contains("저장소가 10개 미만: 9개");
         assertThat(TrendingValidator.failureReason(List.of())).isPresent();
         assertThat(TrendingValidator.failureReason(null)).isPresent();
     }

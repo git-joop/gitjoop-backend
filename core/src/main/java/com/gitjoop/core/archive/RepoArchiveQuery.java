@@ -45,7 +45,7 @@ public class RepoArchiveQuery {
     static final String ALL_CATEGORIES = "전체";
     static final String ALL_LANGUAGES = "모든 언어";
     static final String LAST_INTRO = "마지막 소개 ";
-    static final String HIT_DESCRIPTION = "레포 설명";
+    static final String HIT_DESCRIPTION = "저장소 설명";
     static final String HIT_TOPICS = "토픽";
     static final String HIT_LOG = "소개 기록";
     static final String HIT_GITHUB = "GitHub 설명";

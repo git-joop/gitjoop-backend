@@ -401,7 +401,7 @@ class ArchivePageProbeController {
                 d.subject(),
                 d.preheader(),
                 cards.size(),
-                cards.isEmpty() ? "오늘은 새 레포가 없어요" : "오늘 주운 레포 " + cards.size() + "개",
+                cards.isEmpty() ? "오늘은 새 저장소가 없어요" : "오늘 주운 저장소 " + cards.size() + "개",
                 cards,
                 List.of(),
                 null,

@@ -347,7 +347,7 @@ public class DailyBatchRunner {
                     run,
                     ALL_SHORT_KEY,
                     AlertType.ALL_SHORT,
-                    "오늘 새로 들어온 레포 " + fresh.size()
+                    "오늘 새로 들어온 저장소 " + fresh.size()
                             + "개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다. Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
         } catch (RuntimeException e) {
             log.error("{} 전체 소개 0개 확인 실패 ({}). 발송은 그대로 진행한다", run.getRunDate(), LogSafe.describe(e));

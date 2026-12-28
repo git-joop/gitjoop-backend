@@ -43,7 +43,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         OutgoingMail mail = sendDailyMail();
 
-        assertThat(hiddenPreheader(mail.html())).isEqualTo("오늘의 새 레포: " + repoAt(1));
+        assertThat(hiddenPreheader(mail.html())).isEqualTo("오늘의 새 저장소: " + repoAt(1));
         assertThat(mail.html()).as("2위 카드의 hook은 그대로 실린다(미리보기 문구로 쓰지 않을 뿐)").contains(HOOK + 2);
     }
 
@@ -53,7 +53,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
 
         OutgoingMail mail = sendDailyMail();
 
-        assertThat(mail.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
+        assertThat(mail.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개");
     }
 
     // ── F-008, F-009 수신 거부 ─────────────────────────────────────
@@ -68,7 +68,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         String unsubscribeUrl = MailLinks.UNSUBSCRIBE_URL_PREFIX + subscriber.getUnsubscribeToken();
         List<Integer> links = hrefPositions(html, unsubscribeUrl);
         assertThat(links).as("이 구독자의 수신 거부 링크").hasSize(2);
-        int sectionStart = html.indexOf("새로 들어온 레포");
+        int sectionStart = html.indexOf("새로 들어온 저장소");
         int lastCard = html.lastIndexOf("https://github.com/" + repoAt(10));
         assertThat(sectionStart).isPositive();
         assertThat(links.get(0)).as("머리말: 탑10 섹션보다 앞").isLessThan(sectionStart);
@@ -87,7 +87,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
         int last = text.lastIndexOf(line);
         assertThat(first).isNotNegative();
         assertThat(last).isGreaterThan(first);
-        assertThat(first).isLessThan(text.indexOf("새로 들어온 레포"));
+        assertThat(first).isLessThan(text.indexOf("새로 들어온 저장소"));
         assertThat(last).isGreaterThan(text.lastIndexOf("https://github.com/" + repoAt(10)));
     }
 
@@ -170,10 +170,12 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
                 .toList();
         assertThat(textPositions).doesNotContain(-1).isSorted();
 
-        assertThat(count(mail.html(), "새로 들어온 레포")).as("구역 제목 1개 (title 제외 본문)").isEqualTo(1);
-        assertThat(count(text, "새로 들어온 레포")).isEqualTo(1);
-        assertThat(mail.html()).doesNotContain("계속 있는 레포", "오늘의 탑10");
-        assertThat(text).doesNotContain("계속 있는 레포", "오늘의 탑10");
+        assertThat(count(mail.html(), "새로 들어온 저장소"))
+                .as("구역 제목 1개 (title 제외 본문)")
+                .isEqualTo(1);
+        assertThat(count(text, "새로 들어온 저장소")).isEqualTo(1);
+        assertThat(mail.html()).doesNotContain("계속 있는 저장소", "오늘의 탑10");
+        assertThat(text).doesNotContain("계속 있는 저장소", "오늘의 탑10");
     }
 
     @Test
@@ -252,7 +254,7 @@ class DailyMailContentAcceptanceTest extends MailAcceptanceSupport {
     /** n위 레포의 레포 상세 링크: 짧은 소개만 한 레포는 "레포 보기", 나머지는 그날의 자세한 분석. */
     private static String repoLinkAt(int rank, String separator) {
         String page = BASE + "/repos/" + repoAt(rank);
-        return rank == SHORT_RANK ? "레포 보기" + separator + page : "자세한 분석 보기" + separator + page + "?date=2026-11-25";
+        return rank == SHORT_RANK ? "저장소 보기" + separator + page : "자세한 분석 보기" + separator + page + "?date=2026-11-25";
     }
 
     private int subscriberCount() {

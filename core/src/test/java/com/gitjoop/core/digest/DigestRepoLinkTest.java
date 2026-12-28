@@ -55,7 +55,7 @@ class DigestRepoLinkTest {
     private static final LocalDate DEC_19 = LocalDate.of(2026, 12, 19);
     private static final LocalDate DEC_20 = LocalDate.of(2026, 12, 20);
     private static final LocalDate DEC_28 = LocalDate.of(2026, 12, 28);
-    private static final RepoLinkView PLAIN = new RepoLinkView("레포 보기", "https://gitjoop.test/repos/o/r");
+    private static final RepoLinkView PLAIN = new RepoLinkView("저장소 보기", "https://gitjoop.test/repos/o/r");
 
     @TestConfiguration(proxyBeanMethods = false)
     static class Beans {

@@ -120,8 +120,8 @@ class DigestEntriesTest {
         assertThat(d.newRepos()).extracting(RepoCardView::rank).containsExactly(1, 3, 6);
         assertThat(d.stayRepos()).extracting(StayLineView::rank).containsExactly(2, 4, 5, 7, 8, 9, 10);
         assertThat(d.newCount()).isEqualTo(3);
-        assertThat(d.subject()).isEqualTo("[깃줍] 12/7 오늘 주운 레포 3개");
-        assertThat(d.countLabel()).isEqualTo("오늘 주운 레포 3개");
+        assertThat(d.subject()).isEqualTo("[깃줍] 12/7 오늘 주운 저장소 3개");
+        assertThat(d.countLabel()).isEqualTo("오늘 주운 저장소 3개");
         assertThat(d.preheader()).isEqualTo("a hook");
         assertThat(d.emptyHandedFace()).isNull();
         assertThat(d.hasNew()).isTrue();
@@ -134,7 +134,7 @@ class DigestEntriesTest {
         List<DigestRow> rows =
                 List.of(stay("s1", 1, 1), first("b", 2, IntroVolume.SHORT), first("c", 3, IntroVolume.FULL));
 
-        assertThat(assembler.assemble(DAY, false, rows, "o/s1").preheader()).isEqualTo("오늘의 새 레포: o/b");
+        assertThat(assembler.assemble(DAY, false, rows, "o/s1").preheader()).isEqualTo("오늘의 새 저장소: o/b");
     }
 
     @Test
@@ -156,7 +156,7 @@ class DigestEntriesTest {
                 null,
                 null);
         assertThat(assembler.assemble(DAY, false, List.of(noHook), null).preheader())
-                .isEqualTo("오늘의 새 레포: o/q");
+                .isEqualTo("오늘의 새 저장소: o/q");
     }
 
     @Test
@@ -168,9 +168,9 @@ class DigestEntriesTest {
 
         DigestView d = assembler.assemble(DAY, false, rows, "o/s1");
 
-        assertThat(d.subject()).isEqualTo("[깃줍] 12/7 오늘은 새 레포가 없어요");
-        assertThat(d.preheader()).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
-        assertThat(d.countLabel()).isEqualTo("오늘은 새 레포가 없어요");
+        assertThat(d.subject()).isEqualTo("[깃줍] 12/7 오늘은 새 저장소가 없어요");
+        assertThat(d.preheader()).isEqualTo("오늘 탑10은 모두 계속 있던 저장소예요");
+        assertThat(d.countLabel()).isEqualTo("오늘은 새 저장소가 없어요");
         assertThat(d.newCount()).isZero();
         assertThat(d.emptyHandedFace()).isEqualTo(MoleFace.EMPTY_HANDED);
         assertThat(d.empty()).isFalse();
@@ -397,7 +397,7 @@ class DigestEntriesTest {
         DigestView d = assembler.assemble(DAY, false, List.of(onlyMarks), null);
 
         assertThat(d.newRepos().getFirst().hook()).isNull();
-        assertThat(d.preheader()).isEqualTo("오늘의 새 레포: o/a");
+        assertThat(d.preheader()).isEqualTo("오늘의 새 저장소: o/a");
     }
 
     @Test

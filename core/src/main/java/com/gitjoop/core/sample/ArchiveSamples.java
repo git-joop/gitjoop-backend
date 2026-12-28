@@ -19,7 +19,7 @@ public final class ArchiveSamples {
     public ArchiveListView archiveList() {
         List<ArchiveItemView> november = List.of(
                 item(DATE, 4, "코드를 저장할 때마다 실수를 바로 짚어 줘요"),
-                item(DATE.minusDays(1), 0, "오늘 탑10은 모두 계속 있던 레포예요"),
+                item(DATE.minusDays(1), 0, "오늘 탑10은 모두 계속 있던 저장소예요"),
                 item(DATE.minusDays(2), 2, "AI가 브라우저를 대신 조종해 줘요"));
         List<ArchiveItemView> october =
                 List.of(item(LAST_MONTH, 1, "주말에도 꾸준한 데이터베이스"), item(LAST_MONTH.minusDays(1), 3, "회의록을 AI가 대신 정리해 줘요"));

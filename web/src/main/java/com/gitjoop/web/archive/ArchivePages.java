@@ -36,7 +36,7 @@ class ArchivePages {
 
     PageMeta repoArchive(RepoArchiveView view) {
         return new PageMeta(
-                "레포 아카이브 · " + site.name(),
+                "저장소 아카이브 · " + site.name(),
                 defaults.description(),
                 !view.query().isEmpty());
     }

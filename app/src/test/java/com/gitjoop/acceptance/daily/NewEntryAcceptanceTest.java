@@ -136,7 +136,7 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
         days.run(DEC_1);
 
         OutgoingMail mail = days.mailOn(DEC_1);
-        assertThat(mail.subject()).isEqualTo("[깃줍] 12/1 오늘 주운 레포 10개");
+        assertThat(mail.subject()).isEqualTo("[깃줍] 12/1 오늘 주운 저장소 10개");
         for (String name : top) {
             assertThat(days.introduction(DEC_1, name)).as("12/1 %s", name).containsEntry("entry_kind", "FIRST");
             assertThat(newSection(mail.text())).as("12/1 메일 새로 들어온 레포 %s", name).contains(name);
@@ -308,12 +308,12 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
         days.runDay(DEC_2, list(top, eleventh));
 
         OutgoingMail mail = days.mailOn(DEC_2);
-        assertThat(mail.subject()).isEqualTo("[깃줍] 12/2 오늘은 새 레포가 없어요");
-        assertThat(preheader(mail.html())).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
+        assertThat(mail.subject()).isEqualTo("[깃줍] 12/2 오늘은 새 저장소가 없어요");
+        assertThat(preheader(mail.html())).isEqualTo("오늘 탑10은 모두 계속 있던 저장소예요");
         assertThat(mail.text())
-                .contains("오늘은 새 레포가 없어요")
-                .contains("오늘은 탑10에 새로 들어온 레포가 없어요")
-                .contains("탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.");
+                .contains("오늘은 새 저장소가 없어요")
+                .contains("오늘은 새로 주운 저장소가 없어요")
+                .contains("전에 주운 저장소들이 탑10을 지키고 있어요.");
         assertThat(mail.html()).as("빈손 그림").contains("alt=\"" + MoleFace.EMPTY_HANDED.alt() + "\"");
         assertThat(newSection(mail.text())).as("새로 들어온 레포 섹션 없음").isEmpty();
         List<String> expected = new ArrayList<>();
@@ -351,13 +351,13 @@ class NewEntryAcceptanceTest extends AcceptanceTest {
         days.run(DEC_3);
 
         OutgoingMail mail2 = days.mailOn(DEC_2);
-        assertThat(mail2.subject()).as("12/2 제목").isEqualTo("[깃줍] 12/2 오늘 주운 레포 3개");
+        assertThat(mail2.subject()).as("12/2 제목").isEqualTo("[깃줍] 12/2 오늘 주운 저장소 3개");
         assertThat(preheader(mail2.html())).as("12/2 미리보기 문구 = 2위 새 레포 hook").isEqualTo(hookOf(fresh.get(0)));
         OutgoingMail mail3 = days.mailOn(DEC_3);
-        assertThat(mail3.subject()).as("12/3 제목").isEqualTo("[깃줍] 12/3 오늘 주운 레포 2개");
+        assertThat(mail3.subject()).as("12/3 제목").isEqualTo("[깃줍] 12/3 오늘 주운 저장소 2개");
         assertThat(preheader(mail3.html()))
                 .as("12/3 미리보기 문구: 최고 순위 새 레포가 짧은 소개라 hook 없음")
-                .isEqualTo("오늘의 새 레포: " + later.get(0));
+                .isEqualTo("오늘의 새 저장소: " + later.get(0));
     }
 
     // ── 7. 실패 대체 (F-024, F-025, gitjoop-docs#233) ────────────────

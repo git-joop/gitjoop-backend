@@ -52,7 +52,7 @@ class RepoArchiveListAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         Page first = open("/archive");
         assertThat(first.status()).isEqualTo(200);
-        assertThat(first.doc().selectFirst("[data-archive-count]").text()).isEqualTo("레포 16개");
+        assertThat(first.doc().selectFirst("[data-archive-count]").text()).isEqualTo("저장소 16개");
         List<String> firstRows = first.rowNames();
         assertThat(firstRows).as("1쪽은 15줄, 마지막 소개일 최신순(사흘 소개된 repo01이 맨 위)").hasSize(15);
         assertThat(firstRows.getFirst()).isEqualTo("list/repo01");

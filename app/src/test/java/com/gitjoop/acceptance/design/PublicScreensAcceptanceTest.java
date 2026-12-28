@@ -38,10 +38,10 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
     private static final String READER = "screens-reader@example.com";
 
     private static final String FOOTER_TEXT =
-            "깃줍은 GitHub Trending에서 주운 레포를 아침 8시에 한국어 메일로 보내 드려요. 수신 거부는 받으신 메일의 링크에서 할 수 있어요.";
+            "깃줍은 GitHub Trending에서 주운 저장소를 아침 8시에 한국어 메일로 보내 드려요. 수신 거부는 받으신 메일의 링크에서 할 수 있어요.";
 
     private static final List<String> FOOTER_LINKS =
-            List.of("레포 아카이브 → /archive", "날짜별 소개 → /archive/dates", "구독하기 → /subscribe", "개인정보 처리방침 → /privacy");
+            List.of("저장소 아카이브 → /archive", "날짜별 소개 → /archive/dates", "구독하기 → /subscribe", "개인정보 처리방침 → /privacy");
 
     @Test
     @DisplayName("TE-026 (F-030): 모든 공개 화면의 꼬리말은 하나이고 안내 문구와 링크 4개가 같다")
@@ -65,7 +65,7 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
         publicScreens()
                 .forEach((name, page) -> soft.assertThat(links(page.doc().select("header.site-header")))
                         .as("%s 머리 링크", name)
-                        .contains("레포 아카이브 → /archive", "날짜별 소개 → /archive/dates"));
+                        .contains("저장소 아카이브 → /archive", "날짜별 소개 → /archive/dates"));
         soft.assertAll();
     }
 

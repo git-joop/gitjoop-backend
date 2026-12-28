@@ -117,7 +117,7 @@ public final class DisplayText {
     }
 
     public static String repoCount(int count) {
-        return "레포 " + count + "개";
+        return "저장소 " + count + "개";
     }
 
     public static String categoryLabel(DescriptionCategory category) {
@@ -150,24 +150,24 @@ public final class DisplayText {
         };
     }
 
-    public static final String NO_NEW_PREHEADER = "오늘 탑10은 모두 계속 있던 레포예요";
+    public static final String NO_NEW_PREHEADER = "오늘 탑10은 모두 계속 있던 저장소예요";
     public static final String ENTRY_TAG_RETURNED = "다시 왔어요";
 
     public static String subject(String siteName, LocalDate date, int newCount) {
         String head = "[" + siteName + "] " + shortDateLabel(date);
-        return newCount > 0 ? head + " 오늘 주운 레포 " + newCount + "개" : head + " 오늘은 새 레포가 없어요";
+        return newCount > 0 ? head + " 오늘 주운 저장소 " + newCount + "개" : head + " 오늘은 새 저장소가 없어요";
     }
 
     public static String preheader(@Nullable String firstHook, @Nullable String firstFullName) {
-        return firstHook == null || firstHook.isBlank() ? "오늘의 새 레포: " + firstFullName : firstHook;
+        return firstHook == null || firstHook.isBlank() ? "오늘의 새 저장소: " + firstFullName : firstHook;
     }
 
     public static String countLabel(int newCount) {
-        return newCount > 0 ? "오늘 주운 레포 " + newCount + "개" : "오늘은 새 레포가 없어요";
+        return newCount > 0 ? "오늘 주운 저장소 " + newCount + "개" : "오늘은 새 저장소가 없어요";
     }
 
     public static String archiveCountLabel(int newCount) {
-        return newCount > 0 ? "새 레포 " + newCount + "개" : "새 레포 없음";
+        return newCount > 0 ? "새 저장소 " + newCount + "개" : "새 저장소 없음";
     }
 
     public static String dayLabel(LocalDate streakStartDate, LocalDate date) {

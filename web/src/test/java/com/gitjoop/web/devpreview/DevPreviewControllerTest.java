@@ -182,7 +182,7 @@ class DevPreviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/archive-detail"))
                 .andExpect(model().attributeExists("site", "theme", "meta", "digest"))
-                .andExpect(content().string(containsString("새로 들어온 레포")))
+                .andExpect(content().string(containsString("새로 들어온 저장소")))
                 .andReturn();
 
         var model = result.getModelAndView().getModel();
@@ -231,11 +231,11 @@ class DevPreviewControllerTest {
             case "admin/run?running" -> "<meta http-equiv=\"refresh\" content=\"10\">";
             case "admin/run?none" -> "이 날짜에는 배치 기록이 없어요.";
             case "admin/input?default" -> "지금 설정으로 다시 만든 입력이에요.";
-            case "admin/input?none" -> "AI에 넘긴 입력이 없어요(그날 상세 수집 실패, 계속 있는 레포, 변화 없는 다시 돌아온 레포).";
+            case "admin/input?none" -> "AI에 넘긴 입력이 없어요(그날 상세 수집에 실패했거나, 계속 있거나, 변화 없이 다시 돌아온 저장소).";
             case "admin/settings?production", "admin/settings?development" ->
                 "설정은 여기서 바꿀 수 없어요. 환경 변수를 바꾸고 앱을 다시 시작해 주세요.";
             case "admin/confirm?default" -> "운영 앱이고 미리보기 모드가 꺼져 있어요.";
-            case "admin/repos?list", "admin/repos?search", "admin/repos?empty" -> "<h1>레포</h1>";
+            case "admin/repos?list", "admin/repos?search", "admin/repos?empty" -> "<h1>저장소</h1>";
             case "admin/repo?described" -> "<h1>acme/turbo-lint</h1>";
             case "admin/repo?hidden" -> "<h1>byte/dance-ui</h1>";
             case "admin/repo?none" -> "<h1>edge/proxy</h1>";
@@ -286,7 +286,7 @@ class DevPreviewControllerTest {
         mvc.perform(get("/_dev/preview/mail/daily.txt").param("scenario", "full"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_PLAIN))
-                .andExpect(content().string(containsString("오늘 주운 레포")));
+                .andExpect(content().string(containsString("오늘 주운 저장소")));
     }
 
     @ParameterizedTest(name = "digest={0}")

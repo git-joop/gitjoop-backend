@@ -231,7 +231,7 @@ class RepoArchiveQueryTest {
         RepoArchiveView view = view(null, null, null, null, null);
 
         assertThat(names(view)).containsExactly("o/sent");
-        assertThat(view.countLabel()).isEqualTo("레포 1개");
+        assertThat(view.countLabel()).isEqualTo("저장소 1개");
         assertThat(view.empty()).isFalse();
         assertThat(view.archiveEmpty()).isFalse();
         assertThat(view.datesUrl()).isEqualTo("/archive/dates");
@@ -254,7 +254,7 @@ class RepoArchiveQueryTest {
         flush();
 
         assertThat(names(view(null, null, null, null, null))).containsExactly("o/new");
-        assertThat(view(null, null, null, null, null).countLabel()).isEqualTo("레포 1개");
+        assertThat(view(null, null, null, null, null).countLabel()).isEqualTo("저장소 1개");
         assertThat(names(search("stay-only"))).isEmpty();
         assertThat(names(search("o/"))).containsExactly("o/new");
     }
@@ -304,7 +304,7 @@ class RepoArchiveQueryTest {
 
         RepoArchiveView withNul = search("사\0진");
         assertThat(withNul).isEqualTo(search("사진"));
-        assertThat(withNul.countLabel()).isEqualTo("레포 16개");
+        assertThat(withNul.countLabel()).isEqualTo("저장소 16개");
         assertThat(withNul.query()).isEqualTo("사진");
         assertThat(withNul.pager()).isNotNull();
         assertThat(withNul.toString()).doesNotContain("\0", "%00");
@@ -323,7 +323,7 @@ class RepoArchiveQueryTest {
         assertThat(view.rows()).isEmpty();
         assertThat(view.empty()).isTrue();
         assertThat(view.archiveEmpty()).isTrue();
-        assertThat(view.countLabel()).isEqualTo("레포 0개");
+        assertThat(view.countLabel()).isEqualTo("저장소 0개");
         assertThat(view.categories()).containsExactly(new ChipView("전체", "0", "/archive", true));
         assertThat(view.languages()).containsExactly(new OptionView("", "모든 언어", true));
         assertThat(view.pager()).isNull();
@@ -432,7 +432,7 @@ class RepoArchiveQueryTest {
         manyRepos(32);
 
         RepoArchiveView first = view(null, null, null, null, null);
-        assertThat(first.countLabel()).isEqualTo("레포 32개");
+        assertThat(first.countLabel()).isEqualTo("저장소 32개");
         assertThat(first.rows()).hasSize(15);
         assertThat(first.pager().prevUrl()).isNull();
         assertThat(first.pager().nextUrl()).isEqualTo("/archive?page=2");
@@ -582,7 +582,7 @@ class RepoArchiveQueryTest {
         assertThat(names(search("ALPHA"))).containsExactly("o/alpha");
         assertThat(search("pdf 사진 없는말").empty()).isTrue();
         assertThat(search("pdf 사진 없는말").archiveEmpty()).isFalse();
-        assertThat(search("pdf 사진 없는말").countLabel()).isEqualTo("레포 0개");
+        assertThat(search("pdf 사진 없는말").countLabel()).isEqualTo("저장소 0개");
     }
 
     @Test
@@ -731,7 +731,7 @@ class RepoArchiveQueryTest {
 
         assertThat(row.hit())
                 .isEqualTo(new HitView(
-                        "레포 설명",
+                        "저장소 설명",
                         List.of(
                                 new HighlightSpan("앨범 정리 · ", false),
                                 new HighlightSpan("사진", true),
@@ -789,7 +789,7 @@ class RepoArchiveQueryTest {
         HitView desc = search("fetch").rows().getFirst().hit();
         assertThat(desc)
                 .isEqualTo(new HitView(
-                        "레포 설명",
+                        "저장소 설명",
                         List.of(
                                 new HighlightSpan("…첫 문단 · 굵게 동작 · 받기 · ", false),
                                 new HighlightSpan("fetch", true),
