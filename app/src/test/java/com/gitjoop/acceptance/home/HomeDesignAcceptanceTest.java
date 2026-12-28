@@ -31,7 +31,7 @@ class HomeDesignAcceptanceTest extends DesignAcceptanceSupport {
 
     private static final String BOARD = "오늘 주운 저장소";
     private static final String MORE = "이런 저장소도 주웠어요";
-    private static final String STORY = "메일에서는 이만큼 읽어요";
+    private static final String STORY = "메일에서는 이렇게 전달해요";
     private static final String FAQ = "자주 묻는 질문";
     private static final String CTA = "내일 아침 8시에 만나요";
 

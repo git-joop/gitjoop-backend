@@ -51,7 +51,7 @@ class HomeAcceptanceTest extends WebAcceptanceSupport {
                         "class=\"digest\"",
                         "id=\"" + anchorOf(1) + "\"",
                         repoOf(1));
-        assertThat(page.mainText()).doesNotContain("이런 저장소도 주웠어요", "메일에서는 이만큼 읽어요", "null");
+        assertThat(page.mainText()).doesNotContain("이런 저장소도 주웠어요", "메일에서는 이렇게 전달해요", "null");
         // 오류 문구는 보이지 않는다
         assertThat(main).doesNotContain("이메일 주소 형식을 확인해 주세요.", "동의가 필요해요.");
     }

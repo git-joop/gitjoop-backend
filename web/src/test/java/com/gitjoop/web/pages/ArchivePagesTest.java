@@ -323,7 +323,7 @@ class ArchivePagesTest {
     void W1_none은_주운_레포_없이_서비스_소개와_구독_폼이다() throws Exception {
         String html = render("home", "none");
         assertThat(html).contains("매일 아침 8시,", "자주 묻는 질문", "subscribe-form");
-        assertThat(html).doesNotContain("주운 저장소</h2>", "이런 저장소도 주웠어요", "이만큼 읽어요", "오늘의 탑10");
+        assertThat(html).doesNotContain("주운 저장소</h2>", "이런 저장소도 주웠어요", "이렇게 전달해요", "오늘의 탑10");
     }
 
     @Test

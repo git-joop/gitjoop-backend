@@ -93,8 +93,8 @@ class ArchivePageProbeController {
     }
 
     /**
-     * W1 {@code latest}. {@code returned}: 소개 글이 3위의 다시 돌아온 레포, {@code no-reason}: 소개 글에 왜 주목받나요?가 없음, {@code
-     * no-values}: 4~7위에 언어만·총 스타만·오늘만·아무것도 없음(FE-038).
+     * W1 {@code latest}. {@code returned}: 소개 글이 3위의 다시 돌아온 레포, {@code no-reason}: 소개 글에 왜 주목받나요?가 없음,
+     * {@code no-line}: 소개 글에 한 줄 소개가 없음, {@code no-values}: 4~7위에 언어만·총 스타만·오늘만·아무것도 없음(FE-038).
      */
     private @Nullable HomePreviewView latest(String scenario) {
         HomePreviewView base = Objects.requireNonNull(homes.home("latest"));
@@ -103,8 +103,9 @@ class ArchivePageProbeController {
                 .findFirst()
                 .orElseThrow();
         return switch (scenario) {
-            case "returned" -> withHome(base, base.more(), returned, Objects.requireNonNull(returned.reason()));
-            case "no-reason" -> withHome(base, base.more(), returned, null);
+            case "returned" -> withHome(base, returned, returned.oneLiner(), returned.reason());
+            case "no-reason" -> withHome(base, returned, "한 줄 소개예요.", null);
+            case "no-line" -> withHome(base, returned, null, returned.reason());
             case "no-values" ->
                 new HomePreviewView(
                         base.boardTitle(),
@@ -122,7 +123,7 @@ class ArchivePageProbeController {
     }
 
     private static HomePreviewView withHome(
-            HomePreviewView base, List<HomeRepoView> more, RepoCardView card, @Nullable String reason) {
+            HomePreviewView base, RepoCardView card, @Nullable String oneLiner, @Nullable String reason) {
         HomeRepoView repo = base.board().stream()
                 .filter(r -> r.rank() == card.rank())
                 .findFirst()
@@ -132,9 +133,9 @@ class ArchivePageProbeController {
                 base.dateLabel(),
                 base.pageUrl(),
                 base.board(),
-                more,
+                base.more(),
                 new HomeSampleView(
-                        repo, withEasyAndReason(card, "첫 문단이에요.\n\n둘째 문단이에요.", reason), "11월 25일 아침에 주운 저장소예요."));
+                        repo, withTexts(card, oneLiner, "첫 문단이에요.\n\n둘째 문단이에요.", reason), "11월 25일 아침에 주운 저장소예요."));
     }
 
     private static HomeRepoView withValues(
@@ -156,7 +157,8 @@ class ArchivePageProbeController {
                 todayStars);
     }
 
-    private static RepoCardView withEasyAndReason(RepoCardView c, String easy, @Nullable String reason) {
+    private static RepoCardView withTexts(
+            RepoCardView c, @Nullable String oneLiner, String easy, @Nullable String reason) {
         return new RepoCardView(
                 c.kind(),
                 c.fullName(),
@@ -175,7 +177,7 @@ class ArchivePageProbeController {
                 c.ageLabel(),
                 c.hook(),
                 c.label(),
-                c.oneLiner(),
+                oneLiner,
                 c.returnNote(),
                 easy,
                 reason,

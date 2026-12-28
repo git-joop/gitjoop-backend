@@ -432,7 +432,7 @@ class EscapedTextTest {
     }
 
     @Test
-    void W1_레포_제목과_소개_글의_쉬운_설명과_왜_주목받나요() throws Exception {
+    void W1_레포_제목과_소개_글의_한_줄_소개와_왜_주목받나요() throws Exception {
         HomePreviewView latest = Objects.requireNonNull(new HomeSamples(site.baseUrl()).home("latest"));
         HomeSampleView sample = Objects.requireNonNull(latest.sample());
         given(archive.home())
@@ -442,7 +442,10 @@ class EscapedTextTest {
                         latest.pageUrl(),
                         List.of(marked(latest.board().getFirst())),
                         List.of(marked(latest.more().getFirst())),
-                        new HomeSampleView(marked(sample.repo()), markedSample(sample.card()), sample.pickedNote()))));
+                        new HomeSampleView(
+                                marked(sample.repo()),
+                                withOneLiner(markedSample(sample.card()), MARKER),
+                                sample.pickedNote()))));
 
         String html = render(get("/"));
 
@@ -454,7 +457,7 @@ class EscapedTextTest {
                                 new Place("4~10위 제목", ".home-more h3 a"),
                                 new Place("4~10위 언어", ".home-more .lang-dot + span"),
                                 new Place("소개 글 제목", ".home-story h3 a"),
-                                new Place("쉬운 설명", "p.home-story__easy"),
+                                new Place("한 줄 소개", "p.home-story__line"),
                                 new Place("왜 주목받나요", ".home-story__why p"))))
                 .isEmpty();
     }

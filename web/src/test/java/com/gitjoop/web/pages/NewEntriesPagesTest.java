@@ -168,9 +168,9 @@ class NewEntriesPagesTest {
     }
 
     @Test
-    void W1_소개_글의_다시_돌아온_레포는_상자_라벨이_그동안_바뀐_점이다() throws Exception {
+    void W1_소개_글의_상자_라벨은_늘_왜_주목받나요다() throws Exception {
         assertThat(render("home", "returned").select(".home-story__why h4").text())
-                .isEqualTo("그동안 바뀐 점");
+                .isEqualTo("왜 주목받나요?");
         assertThat(render("home", "latest").select(".home-story__why h4").text())
                 .isEqualTo("왜 주목받나요?");
     }

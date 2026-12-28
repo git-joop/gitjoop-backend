@@ -2111,7 +2111,7 @@ a.intro-log__date::after {
     line-height: 1.4;
 }
 
-.home-story__easy {
+.home-story__line {
     margin: 0 0 var(--space-4);
     line-height: 1.75;
 }
