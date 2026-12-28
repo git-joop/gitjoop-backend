@@ -93,7 +93,7 @@ class DigestAssemblerTest {
                         CardKind.FULL,
                         CardKind.FULL);
         assertThat(d.newCount()).isEqualTo(10);
-        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 10개");
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 10개");
     }
 
     @Test
@@ -107,7 +107,7 @@ class DigestAssemblerTest {
 
         assertThat(d.newRepos()).extracting(RepoCardView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15);
         assertThat(d.newCount()).isEqualTo(12);
-        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 12개");
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 12개");
     }
 
     @Test
@@ -154,7 +154,7 @@ class DigestAssemblerTest {
                 false,
                 List.of(row("first", 1, 1, IntroVolume.SHORT), row("second", 2, 3, IntroVolume.FULL)),
                 null);
-        assertThat(shortFirst.preheader()).isEqualTo("오늘의 새 레포: o/first");
+        assertThat(shortFirst.preheader()).isEqualTo("오늘의 새 저장소: o/first");
     }
 
     /** 06 §6-2: 1위 행이 없는 날도 새로 들어온 레포 중 가장 높은 순위의 hook을 쓴다(BE-081). Trending 1위 이름은 소개 행이 없는 날만. */
@@ -166,7 +166,7 @@ class DigestAssemblerTest {
         assertThat(assembler.assemble(DAY, false, noFirst, "o/first").preheader())
                 .isEqualTo("second hook");
         assertThat(assembler.assemble(DAY, false, List.of(), "o/first").preheader())
-                .isEqualTo("오늘의 새 레포: o/first");
+                .isEqualTo("오늘의 새 저장소: o/first");
         assertThat(assembler.assemble(DAY, false, List.of(), null).preheader())
                 .as("1위 이름을 모르면 문구 없음")
                 .isNull();

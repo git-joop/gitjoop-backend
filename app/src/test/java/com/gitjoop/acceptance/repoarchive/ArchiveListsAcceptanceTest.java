@@ -48,7 +48,7 @@ class ArchiveListsAcceptanceTest extends RepoArchiveAcceptanceSupport {
     private static final String BOX = "tool/box";
     private static final String SOLO = "plain/solo";
 
-    private static final String EMPTY_TEXT = "아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.";
+    private static final String EMPTY_TEXT = "아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.";
 
     @Autowired
     private DailyBatchRunner runner;
@@ -79,11 +79,11 @@ class ArchiveListsAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .as("달마다 날짜 칸 | 날짜 | 새 레포 수 | 한 줄 소개")
                 .containsExactly(
                         List.of(
-                                "2 수 | 12월 2일 (수) | 새 레포 3개 | " + hookOf(NINJA),
-                                "1 화 | 12월 1일 (화) | 새 레포 없음 | 오늘 탑10은 모두 계속 있던 레포예요"),
+                                "2 수 | 12월 2일 (수) | 새 저장소 3개 | " + hookOf(NINJA),
+                                "1 화 | 12월 1일 (화) | 새 저장소 없음 | 오늘 탑10은 모두 계속 있던 저장소예요"),
                         List.of(
-                                "30 월 | 11월 30일 (월) | 새 레포 1개 | " + hookOf(KEEPER),
-                                "29 일 | 11월 29일 (일) | 새 레포 10개 | " + hookOf(BASE.getFirst())));
+                                "30 월 | 11월 30일 (월) | 새 저장소 1개 | " + hookOf(KEEPER),
+                                "29 일 | 11월 29일 (일) | 새 저장소 10개 | " + hookOf(BASE.getFirst())));
         soft.assertThat(page.select(".day-cell.seat--lead").eachText())
                 .as("강조된 날짜 칸")
                 .containsExactly("2 수");
@@ -208,7 +208,7 @@ class ArchiveListsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         soft.assertThat(filtered.rowNames()).as("'백업' + 사진·미디어 + Rust").containsExactly(KEEPER);
         soft.assertThat(filtered.doc().select(".repo-row__hit").text())
                 .as("걸린 곳 한 줄")
-                .startsWith("레포 설명 ")
+                .startsWith("저장소 설명 ")
                 .contains("사진 자동 백업");
         soft.assertThat(Page.marks(filtered.doc().body())).as("강조된 글자").containsExactly("백업");
         soft.assertAll();
@@ -226,7 +226,7 @@ class ArchiveListsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.doc().select("main .empty-state")).hasSize(1);
         Element empty = page.doc().select("main .empty-state").getFirst();
         assertThat(empty.select("img").eachAttr("src")).containsExactly("/brand/svg/mole-12-empty.svg");
-        assertThat(empty.text()).isEqualTo("맞는 레포가 없어요 다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
+        assertThat(empty.text()).isEqualTo("맞는 저장소가 없어요 다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
     }
 
     // ── 2. 공개된 날이 없는 처음 상태 ──────────────────────────────

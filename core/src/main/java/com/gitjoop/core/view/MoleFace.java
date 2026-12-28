@@ -2,8 +2,8 @@ package com.gitjoop.core.view;
 
 public enum MoleFace {
     CHEERING("mole-09-cheering", "오늘의 1위"),
-    SURPRISED("mole-03-surprised", "처음 들어온 레포"),
-    RELIEVED("mole-08-relieved", "다시 돌아온 레포"),
+    SURPRISED("mole-03-surprised", "처음 들어온 저장소"),
+    RELIEVED("mole-08-relieved", "다시 돌아온 저장소"),
     EMPTY_HANDED("mole-12-empty", "오늘은 빈손이에요");
 
     private final String file;

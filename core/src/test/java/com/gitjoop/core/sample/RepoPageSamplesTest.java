@@ -46,7 +46,7 @@ class RepoPageSamplesTest {
         RepoPageView v = samples.repoPage("repo");
 
         assertThat(v.image()).isNotNull();
-        assertThat(v.image().alt()).isEqualTo(v.fullName() + " 레포 이미지");
+        assertThat(v.image().alt()).isEqualTo(v.fullName() + " 저장소 이미지");
         assertThat(v.image().url()).startsWith("/repo-images/");
         assertThat(v.categoryLabel()).isNotNull();
         assertThat(v.intro()).isNotNull();

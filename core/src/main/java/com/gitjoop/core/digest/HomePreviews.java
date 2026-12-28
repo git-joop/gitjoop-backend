@@ -19,8 +19,8 @@ import org.jspecify.annotations.Nullable;
 
 public final class HomePreviews {
 
-    public static final String TODAY_TITLE = "오늘 주운 레포";
-    public static final String RECENT_TITLE = "최근에 주운 레포";
+    public static final String TODAY_TITLE = "오늘 주운 저장소";
+    public static final String RECENT_TITLE = "최근에 주운 저장소";
     public static final String NO_HOOK_TITLE = "소개 글을 준비하지 못했어요";
 
     private static final int BOARD_LAST_RANK = 3;

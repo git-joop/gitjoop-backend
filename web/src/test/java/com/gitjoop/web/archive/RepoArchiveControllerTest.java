@@ -59,7 +59,7 @@ class RepoArchiveControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/repo-archive"))
                 .andExpect(model().attribute("repoArchive", repos))
-                .andExpect(model().attribute("meta", new PageMeta("레포 아카이브 · 깃줍", DEFAULT_DESCRIPTION, false)))
+                .andExpect(model().attribute("meta", new PageMeta("저장소 아카이브 · 깃줍", DEFAULT_DESCRIPTION, false)))
                 .andExpect(model().attributeExists("site", "theme"));
         verify(repoArchive).archive(null, null, null, null, null);
 
@@ -79,13 +79,13 @@ class RepoArchiveControllerTest {
 
         mvc.perform(get("/archive").param("q", "사진 백업"))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("meta", new PageMeta("레포 아카이브 · 깃줍", DEFAULT_DESCRIPTION, true)));
+                .andExpect(model().attribute("meta", new PageMeta("저장소 아카이브 · 깃줍", DEFAULT_DESCRIPTION, true)));
         verify(repoArchive).archive("사진 백업", null, null, null, null);
 
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(samples.repoArchive("no-description"));
         mvc.perform(get("/archive").param("q", "   ").param("sort", "stars"))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("meta", new PageMeta("레포 아카이브 · 깃줍", DEFAULT_DESCRIPTION, false)));
+                .andExpect(model().attribute("meta", new PageMeta("저장소 아카이브 · 깃줍", DEFAULT_DESCRIPTION, false)));
     }
 
     @Test

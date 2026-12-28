@@ -113,7 +113,7 @@ class PrepareStepTest {
         assertThat(prepared.getPreview()).isFalse();
         assertThat(prepared.getSubject())
                 .isEqualTo(DisplayText.subject("깃줍", TODAY, 2))
-                .isEqualTo("[깃줍] 11/30 오늘 주운 레포 2개");
+                .isEqualTo("[깃줍] 11/30 오늘 주운 저장소 2개");
         assertThat(prepared.getPreheader()).isEqualTo("1위 훅");
         assertThat(prepared.getStatus()).as("상태 전이는 스케줄러(BE-012)").isEqualTo(DailyRunStatus.ANALYZING);
     }

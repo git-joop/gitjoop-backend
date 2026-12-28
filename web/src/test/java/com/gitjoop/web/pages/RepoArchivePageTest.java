@@ -69,7 +69,7 @@ class RepoArchivePageTest {
     static RepoArchiveView chosen() {
         String base = "q=pdf&cat=docs&lang=Go&sort=stars";
         return new RepoArchiveView(
-                "레포 31개",
+                "저장소 31개",
                 "pdf",
                 "Go",
                 "stars",
@@ -96,7 +96,7 @@ class RepoArchivePageTest {
                         "문서·글",
                         "5,678",
                         "마지막 소개 2026년 11월 24일",
-                        new HitView("레포 설명", List.of(new HighlightSpan("<b>PDF</b>", true))))),
+                        new HitView("저장소 설명", List.of(new HighlightSpan("<b>PDF</b>", true))))),
                 new PagerView(
                         "/archive?" + base,
                         "/archive?" + base + "&page=3",
@@ -120,7 +120,7 @@ class RepoArchivePageTest {
         assertThat(form.attr("action")).isEqualTo("/archive");
         assertThat(form.select("input[name=q]").attr("value")).isEqualTo("pdf");
         assertThat(form.select("input[name=q]").attr("type")).isEqualTo("search");
-        assertThat(form.select("input[name=q]").attr("aria-label")).isEqualTo("레포 찾기");
+        assertThat(form.select("input[name=q]").attr("aria-label")).isEqualTo("저장소 찾기");
         assertThat(form.select("input[type=hidden][name=cat]").attr("value")).isEqualTo("docs");
         assertThat(form.select("select[name=lang] option[selected]").eachAttr("value"))
                 .containsExactly("Go");
@@ -130,7 +130,7 @@ class RepoArchivePageTest {
 
         Element results = doc.selectFirst("[data-archive-results]");
         assertThat(results).isNotNull();
-        assertThat(results.select("[aria-live=polite]").text()).isEqualTo("레포 31개");
+        assertThat(results.select("[aria-live=polite]").text()).isEqualTo("저장소 31개");
         assertThat(results.select(".chips a").eachAttr("href"))
                 .containsExactlyElementsOf(
                         view.categories().stream().map(ChipView::url).toList());
@@ -170,7 +170,7 @@ class RepoArchivePageTest {
         assertThat(row.select(".repo-row__owner").text()).isEqualTo("pdfmaker/");
         assertThat(row.select(".repo-row__summary mark").eachText()).containsExactly("PDF");
         assertThat(row.select(".repo-row__summary").text()).isEqualTo("마크다운을 PDF로");
-        assertThat(row.select(".repo-row__hit-label").text()).isEqualTo("레포 설명");
+        assertThat(row.select(".repo-row__hit-label").text()).isEqualTo("저장소 설명");
         assertThat(row.select(".repo-row__hit mark").eachText()).containsExactly("<b>PDF</b>");
         assertThat(row.select(".repo-row__hit b")).isEmpty();
         assertThat(row.select(".tile[aria-hidden=true]").text()).isEqualTo("P");
@@ -186,7 +186,7 @@ class RepoArchivePageTest {
         Element results = doc.selectFirst("[data-archive-results]");
         assertThat(results).isNotNull();
         assertThat(results.select(".repo-row")).isEmpty();
-        assertThat(results.select(".empty-state").text()).isEqualTo("맞는 레포가 없어요 다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
+        assertThat(results.select(".empty-state").text()).isEqualTo("맞는 저장소가 없어요 다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
         assertThat(results.select(".empty-state img").attr("src")).isEqualTo("/brand/svg/mole-12-empty.svg");
         assertThat(doc.select("form[data-archive-form]")).hasSize(1);
     }
@@ -199,7 +199,7 @@ class RepoArchivePageTest {
         assertThat(doc.select("[data-archive-results]")).isEmpty();
         Element empty = doc.selectFirst("main .empty-state");
         assertThat(empty).isNotNull();
-        assertThat(empty.select("p").text()).isEqualTo("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.");
+        assertThat(empty.select("p").text()).isEqualTo("아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.");
         assertThat(empty.select("a.button").attr("href")).isEqualTo("/subscribe");
         assertThat(empty.select("a.button").text()).isEqualTo("구독하기");
         assertThat(empty.select("img").attr("src")).isEqualTo("/brand/svg/mole-04-sleepy.svg");
@@ -210,8 +210,8 @@ class RepoArchivePageTest {
     void W13_제목_설명과_날짜별_소개_상자가_있고_archive_js만_defer로_부른다(String scenario) throws Exception {
         Document doc = render(samples.repoArchive(scenario));
 
-        assertThat(doc.select("main h1").text()).isEqualTo("깃줍이 주운 레포");
-        assertThat(doc.select("main h1 + p").text()).isEqualTo("메일로 소개한 GitHub 레포를 레포마다 한 장씩 정리했어요.");
+        assertThat(doc.select("main h1").text()).isEqualTo("깃줍이 주운 저장소");
+        assertThat(doc.select("main h1 + p").text()).isEqualTo("지금까지 주운 저장소가 다 있어요. 이름이나 하는 일로 찾아보세요.");
         Element box = doc.selectFirst("main .archive-box");
         assertThat(box).isNotNull();
         assertThat(box.text()).isEqualTo("그날 메일에서 소개한 내용을 다시 보고 싶다면 날짜별 소개 보기");
@@ -228,10 +228,10 @@ class RepoArchivePageTest {
         Document doc = open("/archive/dates");
 
         assertThat(doc.select("main h1").text()).isEqualTo("날짜별 소개");
-        assertThat(doc.select("main h1 + p").text()).isEqualTo("그날 메일로 보낸 레포예요. 자세한 분석은 레포마다 있는 링크에서 볼 수 있어요.");
+        assertThat(doc.select("main h1 + p").text()).isEqualTo("아침마다 주워서 메일로 보낸 저장소를 날짜별로 모아 뒀어요.");
         Element box = doc.selectFirst("main .archive-box");
         assertThat(box).isNotNull();
-        assertThat(box.text()).isEqualTo("레포 이름이나 하는 일로 찾고 싶다면 레포 아카이브");
+        assertThat(box.text()).isEqualTo("이름이나 하는 일로 찾고 싶다면 저장소 아카이브");
         assertThat(box.select("a").attr("href")).isEqualTo("/archive");
         assertThat(doc.select("header a[aria-current=page]").eachAttr("href")).containsExactly("/archive/dates");
         assertThat(doc.select("script")).isEmpty();
@@ -244,7 +244,7 @@ class RepoArchivePageTest {
         for (String part : List.of("header", "footer")) {
             assertThat(doc.select(part + " a[href=/archive]").eachText())
                     .as(part)
-                    .containsExactly("레포 아카이브");
+                    .containsExactly("저장소 아카이브");
             assertThat(doc.select(part + " a[href=/archive/dates]").eachText())
                     .as(part)
                     .containsExactly("날짜별 소개");
@@ -265,7 +265,7 @@ class RepoArchivePageTest {
         for (String part : List.of("header", "footer")) {
             assertThat(doc.select(part + " a[href=/archive]").eachText())
                     .as(part)
-                    .containsExactly("레포 아카이브");
+                    .containsExactly("저장소 아카이브");
             assertThat(doc.select(part + " a[href=/archive/dates]").eachText())
                     .as(part)
                     .containsExactly("날짜별 소개");

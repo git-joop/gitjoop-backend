@@ -211,13 +211,13 @@ class HomePreviewQueryTest {
 
         assertThat(query(midnight.minusSeconds(60)).home().orElseThrow().boardTitle())
                 .as("23:59")
-                .isEqualTo("오늘 주운 레포");
+                .isEqualTo("오늘 주운 저장소");
         assertThat(query(midnight).home().orElseThrow().boardTitle())
                 .as("00:00")
-                .isEqualTo("최근에 주운 레포");
+                .isEqualTo("최근에 주운 저장소");
         assertThat(query(DAY.atStartOfDay(KST).toInstant()).home().orElseThrow().boardTitle())
                 .as("당일 00:00")
-                .isEqualTo("오늘 주운 레포");
+                .isEqualTo("오늘 주운 저장소");
     }
 
     @Test

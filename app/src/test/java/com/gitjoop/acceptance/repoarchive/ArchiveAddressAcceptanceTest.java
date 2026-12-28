@@ -132,7 +132,7 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         Page archive = open("/archive");
         assertThat(archive.status()).isEqualTo(200);
-        assertThat(archive.doc().selectFirst("main h1").text()).isEqualTo("깃줍이 주운 레포");
+        assertThat(archive.doc().selectFirst("main h1").text()).isEqualTo("깃줍이 주운 저장소");
         assertThat(archive.rowNames()).containsExactly("old/link");
 
         Page repo = open("/repos/old/link");
@@ -156,11 +156,11 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
             assertThat(page.status()).as("%s 열림", path).isEqualTo(200);
             assertThat(page.headerLinks())
                     .as("%s 머리 링크", path)
-                    .contains("레포 아카이브 → /archive", "날짜별 소개 → /archive/dates");
+                    .contains("저장소 아카이브 → /archive", "날짜별 소개 → /archive/dates");
         }
 
-        assertThat(currentNav("/archive")).isEqualTo("레포 아카이브");
-        assertThat(currentNav("/repos/head/check")).isEqualTo("레포 아카이브");
+        assertThat(currentNav("/archive")).isEqualTo("저장소 아카이브");
+        assertThat(currentNav("/repos/head/check")).isEqualTo("저장소 아카이브");
         assertThat(currentNav("/archive/dates")).isEqualTo("날짜별 소개");
         assertThat(currentNav("/archive/2026-11-20")).isEqualTo("날짜별 소개");
         assertThat(currentNav("/")).as("다른 화면은 표시 없음").isEmpty();
@@ -182,7 +182,7 @@ class ArchiveAddressAcceptanceTest extends RepoArchiveAcceptanceSupport {
             assertThat(page.status()).as("%s 열림", path).isEqualTo(200);
             assertThat(page.footerLinks())
                     .as("%s 꼬리말 링크", path)
-                    .contains("레포 아카이브 → /archive", "날짜별 소개 → /archive/dates");
+                    .contains("저장소 아카이브 → /archive", "날짜별 소개 → /archive/dates");
         }
     }
 

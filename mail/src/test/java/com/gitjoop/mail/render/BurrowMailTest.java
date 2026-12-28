@@ -91,7 +91,7 @@ class BurrowMailTest {
 
     @ParameterizedTest
     @CsvSource({
-        "daily, scene-mail-sleepy, 좋은 아침이에요, 오늘 주운 레포 4개, 1",
+        "daily, scene-mail-sleepy, 좋은 아침이에요, 오늘 주운 저장소 4개, 1",
         "welcome, scene-mail-cheering, 환영해요, 구독을 환영해요, 1",
         "verify, scene-mail-basic, 반가워요, 구독 인증을 완료해 주세요, 0"
     })

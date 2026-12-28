@@ -5,7 +5,7 @@
     <div class="burrow-head">
         <div class="wrap">
             <h1 class="tnum" th:text="${digest.dateLabel}">12월 17일 (목)</h1>
-            <p class="burrow-head__lead tnum" th:text="${digest.countLabel}">오늘 주운 레포 4개</p>
+            <p class="burrow-head__lead tnum" th:text="${digest.countLabel}">오늘 주운 저장소 4개</p>
         </div>
     </div>
     <div th:replace="~{fragments/scene :: strip}"></div>
@@ -19,7 +19,7 @@
             </nav>
             <div class="digest__list">
                 <section class="digest__new" th:if="${digest.hasNew}">
-                    <h2>새로 들어온 레포</h2>
+                    <h2>새로 들어온 저장소</h2>
                     <ol class="rank-list" role="list">
                         <th:block th:each="card : ${digest.newRepos}">
                             <th:block th:if="${card.full}">
@@ -38,11 +38,11 @@
                 </section>
                 <div class="empty-handed" th:if="${digest.emptyHandedFace != null}">
                     <span th:replace="~{fragments/mascot :: seat-large(${digest.emptyHandedFace.file})}"></span>
-                    <p class="empty-handed__title">오늘은 탑10에 새로 들어온 레포가 없어요</p>
-                    <p class="muted">탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.</p>
+                    <p class="empty-handed__title">오늘은 새로 주운 저장소가 없어요</p>
+                    <p class="muted">전에 주운 저장소들이 탑10을 지키고 있어요.</p>
                 </div>
                 <section class="digest__stay" th:if="${digest.hasStay}">
-                    <h2>계속 있는 레포</h2>
+                    <h2>계속 있는 저장소</h2>
                     <ol class="rank-list" role="list">
                         <th:block th:each="line : ${digest.stayRepos}">
                             <li th:replace="~{fragments/card :: stay-line(${line})}"></li>

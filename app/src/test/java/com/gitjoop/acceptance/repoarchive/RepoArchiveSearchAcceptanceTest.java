@@ -98,7 +98,7 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.rowNames()).containsExactly("photo/keeper");
         Element row = page.row("photo/keeper");
-        assertThat(hit(row)[0]).isEqualTo("레포 설명");
+        assertThat(hit(row)[0]).isEqualTo("저장소 설명");
         assertThat(hit(row)[1]).contains("휴대폰 사진 자동 백업");
         assertThat(Page.marks(row.selectFirst(".repo-row__hit"))).containsExactly("백업");
     }
@@ -109,7 +109,7 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.rowNames()).containsExactly("text/ninja");
         Element row = page.row("text/ninja");
-        assertThat(hit(row)[0]).isEqualTo("레포 설명");
+        assertThat(hit(row)[0]).isEqualTo("저장소 설명");
         assertThat(hit(row)[1]).contains("PDF 파일을 마크다운 문서로 바꿔 줘요.");
         assertThat(Page.marks(row)).containsExactly("마크다운");
     }
@@ -171,10 +171,10 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.rowNames()).isEmpty();
-        assertThat(page.doc().selectFirst("[data-archive-count]").text()).isEqualTo("레포 0개");
+        assertThat(page.doc().selectFirst("[data-archive-count]").text()).isEqualTo("저장소 0개");
         Element empty = page.doc().selectFirst(".archive-results .empty-state");
         assertThat(empty).as("결과 없음 상자").isNotNull();
-        assertThat(empty.text()).contains("맞는 레포가 없어요", "다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
+        assertThat(empty.text()).contains("맞는 저장소가 없어요", "다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.");
         assertThat(page.doc().selectFirst("input[name=q]").attr("value")).isEqualTo("없는말xyz");
     }
 
@@ -194,7 +194,7 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Element filteredRow = aiOnly.row("mix/alpha");
         Element searchRow = searchOnly.row("mix/alpha");
         assertThat(hit(filteredRow)).as("걸린 곳 한 줄은 검색만 할 때와 같다").containsExactly(hit(searchRow));
-        assertThat(hit(filteredRow)[0]).isEqualTo("레포 설명");
+        assertThat(hit(filteredRow)[0]).isEqualTo("저장소 설명");
         assertThat(hit(filteredRow)[1]).contains("대화 자동 번역");
         assertThat(Page.marks(filteredRow.selectFirst(".repo-row__hit")))
                 .as("<mark>는 검색만 할 때와 같다")
@@ -231,10 +231,10 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.rowNames()).as("번역이 든 레포 중 보안 분류는 없다").isEmpty();
-        assertThat(page.doc().selectFirst("[data-archive-count]").text()).isEqualTo("레포 0개");
+        assertThat(page.doc().selectFirst("[data-archive-count]").text()).isEqualTo("저장소 0개");
         Element empty = page.doc().selectFirst(".archive-results .empty-state");
         assertThat(empty).as("결과 없음 상자").isNotNull();
-        assertThat(empty.text()).contains("맞는 레포가 없어요");
+        assertThat(empty.text()).contains("맞는 저장소가 없어요");
         assertThat(page.doc().selectFirst("input[name=q]").attr("value")).isEqualTo("번역");
     }
 }

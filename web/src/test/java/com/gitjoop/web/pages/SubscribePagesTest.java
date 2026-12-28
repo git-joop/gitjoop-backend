@@ -93,7 +93,7 @@ class SubscribePagesTest {
                         "pages/verify-done",
                         "live",
                         "구독이 완료됐어요",
-                        "다음 아침 8시 메일부터 주운 레포를 보내 드릴게요.",
+                        "다음 아침 8시 메일부터 주운 저장소를 보내 드릴게요.",
                         List.of("지난 메일 먼저 보기", "/archive/dates")),
                 Arguments.of(
                         "pages/verify-done",

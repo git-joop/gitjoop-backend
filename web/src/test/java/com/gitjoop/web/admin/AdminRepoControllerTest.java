@@ -98,7 +98,7 @@ class AdminRepoControllerTest {
                 .andExpect(model().attribute("repos", repos))
                 .andExpect(model().attribute("admin", header))
                 .andExpect(model().attribute("notice", AdminNotice.REPO_INFO_STARTED))
-                .andExpect(model().attribute("meta", meta("레포")))
+                .andExpect(model().attribute("meta", meta("저장소")))
                 .andExpect(model().attributeExists("site", "theme"));
     }
 
@@ -135,7 +135,7 @@ class AdminRepoControllerTest {
 
         assertThat(Jsoup.parse(html).select("nav.menu a"))
                 .extracting(a -> a.text() + " " + a.attr("href"))
-                .containsExactly("날짜별 상태 /admin", "레포 /admin/repos", "설정 확인 /admin/settings");
+                .containsExactly("날짜별 상태 /admin", "저장소 /admin/repos", "설정 확인 /admin/settings");
     }
 
     @Test
@@ -189,7 +189,7 @@ class AdminRepoControllerTest {
         mvc.perform(adminPost("/admin/repo-info/refresh"))
                 .andExpect(header().string(HttpHeaders.LOCATION, "/admin/repos?notice=REPO_INFO_STARTED"));
         assertThat(AdminNotice.REPO_INFO_STARTED.label())
-                .startsWith("레포 정보 갱신을 맡겼어요.")
+                .startsWith("저장소 정보 갱신을 맡겼어요.")
                 .contains("끝난 뒤 시작해요");
     }
 

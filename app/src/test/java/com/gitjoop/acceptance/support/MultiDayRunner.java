@@ -45,8 +45,8 @@ public final class MultiDayRunner {
     public static final int LIST_SIZE = TrendingFixtures.NORMAL_SIZE;
 
     private static final String SUBJECT_PREFIX = "[깃줍] ";
-    private static final String NEW_TITLE = "━━ 새로 들어온 레포 ━━";
-    private static final String STAY_TITLE = "━━ 계속 있는 레포 ━━";
+    private static final String NEW_TITLE = "━━ 새로 들어온 저장소 ━━";
+    private static final String STAY_TITLE = "━━ 계속 있는 저장소 ━━";
     private static final String FOOTER_RULE = "──────────";
 
     private final MutableClock clock;

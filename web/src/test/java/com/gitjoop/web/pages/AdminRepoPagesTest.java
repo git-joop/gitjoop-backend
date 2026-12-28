@@ -80,7 +80,7 @@ class AdminRepoPagesTest {
         String raw = html(page, scenario);
         Document doc = Jsoup.parse(raw);
         assertThat(doc.select("body.admin > header.admin-top > div.env-band")).hasSize(1);
-        assertThat(texts(doc, "nav.menu a")).containsExactly("날짜별 상태", "레포", "설정 확인");
+        assertThat(texts(doc, "nav.menu a")).containsExactly("날짜별 상태", "저장소", "설정 확인");
         assertThat(raw).doesNotContainPattern("(?i)<script|\\son[a-z]+=\"|\\sstyle=\"|<style");
         assertThat(doc.select("link[href], img[src], iframe[src], script[src]"))
                 .isNotEmpty()
@@ -98,17 +98,17 @@ class AdminRepoPagesTest {
         Element main = doc.selectFirst("main");
         List<String> order = main.children().stream().map(Element::tagName).toList();
         assertThat(order).containsExactly("h1", "div", "p", "form", "div");
-        assertThat(main.child(0).text()).isEqualTo("레포");
+        assertThat(main.child(0).text()).isEqualTo("저장소");
 
         Element actions = main.child(1);
         assertThat(actions.select("form").stream().map(AdminRepoPagesTest::form))
                 .containsExactly(
-                        "post /admin/repo-info/refresh [] 레포 정보 갱신 실행",
-                        "post /admin/repo-descriptions/run [] 레포 설명 작업 실행");
-        assertThat(actions.select(".hint").text()).isEqualTo("오늘 레포 설명 비용 $0.42");
+                        "post /admin/repo-info/refresh [] 저장소 정보 갱신 실행",
+                        "post /admin/repo-descriptions/run [] 저장소 설명 작업 실행");
+        assertThat(actions.select(".hint").text()).isEqualTo("오늘 저장소 설명 비용 $0.42");
         assertThat(main.child(2).hasClass("hint")).isTrue();
         assertThat(main.child(2).text())
-                .isEqualTo("레포 정보 갱신은 매일 03:30, 레포 설명 작업은 매일 08:30에 저절로 돌아요(개발 앱은 스케줄이 꺼져 있어 여기서 돌려요).");
+                .isEqualTo("저장소 정보 갱신은 매일 03:30, 저장소 설명 작업은 매일 08:30에 저절로 돌아요(개발 앱은 스케줄이 꺼져 있어 여기서 돌려요).");
 
         Element search = main.child(3);
         assertThat(search.attr("method")).isEqualTo("get");
@@ -121,7 +121,7 @@ class AdminRepoPagesTest {
     void A6_표는_04의_칸_이름이고_행마다_A7_링크와_값이_나온다() throws Exception {
         Document doc = render("repos", "list");
         assertThat(texts(doc, "table.repo-list thead th"))
-                .containsExactly("레포", "마지막 소개일", "레포 설명 상태", "이미지", "정보 기준일");
+                .containsExactly("저장소", "마지막 소개일", "저장소 설명 상태", "이미지", "정보 기준일");
         List<Element> rows = doc.select("table.repo-list tbody tr");
         assertThat(rows).hasSize(5);
         assertThat(cells(rows.get(0))).containsExactly("acme/turbo-lint", "12/3", "있음 12/2", "있음", "12/3");
@@ -144,7 +144,7 @@ class AdminRepoPagesTest {
     @Test
     void A6_찾아서_0개면_찾는_이름의_레포가_없다는_문구이고_표가_없다() throws Exception {
         Document doc = render("repos", "empty");
-        assertThat(texts(doc, "p.empty")).containsExactly("찾는 이름의 레포가 없어요.");
+        assertThat(texts(doc, "p.empty")).containsExactly("찾는 이름의 저장소가 없어요.");
         assertThat(doc.select("table")).isEmpty();
         assertThat(doc.select("form.search-form input[name=q]").attr("value")).isEqualTo("없는-이름");
     }
@@ -152,7 +152,7 @@ class AdminRepoPagesTest {
     @Test
     void A6_찾지_않았는데_0개면_아직_레포가_없다는_문구이고_표가_없다() throws Exception {
         Document doc = render("repos", "empty-no-query");
-        assertThat(texts(doc, "p.empty")).containsExactly("아직 레포가 없어요.");
+        assertThat(texts(doc, "p.empty")).containsExactly("아직 저장소가 없어요.");
         assertThat(doc.select("table")).isEmpty();
     }
 
@@ -173,8 +173,8 @@ class AdminRepoPagesTest {
                 .containsExactly("h1", "p", "div", "section", "section", "section", "section");
         assertThat(main.child(0).text()).isEqualTo("acme/turbo-lint");
         assertThat(main.child(1).select("a").stream().map(a -> a.text() + " " + a.attr("href")))
-                .containsExactly("공개 레포 상세 /repos/acme/turbo-lint", "GitHub https://github.com/acme/turbo-lint");
-        assertThat(main.select("section > h2").eachText()).containsExactly("레포 이미지", "레포 설명", "판 목록", "AI 호출 기록");
+                .containsExactly("저장소 상세(공개 화면) /repos/acme/turbo-lint", "GitHub https://github.com/acme/turbo-lint");
+        assertThat(main.select("section > h2").eachText()).containsExactly("저장소 이미지", "저장소 설명", "판 목록", "AI 호출 기록");
     }
 
     @Test
@@ -182,7 +182,7 @@ class AdminRepoPagesTest {
         Document doc = render("repo", "described");
         assertThat(doc.select("main .actions form").stream().map(AdminRepoPagesTest::form))
                 .containsExactly(
-                        "post /admin/repos/acme/turbo-lint/description [] 레포 설명 다시 만들기",
+                        "post /admin/repos/acme/turbo-lint/description [] 저장소 설명 다시 만들기",
                         "post /admin/repos/acme/turbo-lint/image [hidden=true] 이미지 숨기기");
     }
 
@@ -191,7 +191,7 @@ class AdminRepoPagesTest {
         Document doc = render("repo", "hidden");
         assertThat(doc.select("main .actions form").stream().map(AdminRepoPagesTest::form))
                 .containsExactly(
-                        "post /admin/repos/byte/dance-ui/description [] 레포 설명 다시 만들기",
+                        "post /admin/repos/byte/dance-ui/description [] 저장소 설명 다시 만들기",
                         "post /admin/repos/byte/dance-ui/image [hidden=false] 이미지 다시 보이기");
         assertThat(doc.select("img.repo-image").attr("src")).isEqualTo("/admin/repos/byte/dance-ui/image");
         assertThat(doc.select("img.repo-image + p.hint").text()).isEqualTo("숨김");
@@ -201,10 +201,10 @@ class AdminRepoPagesTest {
     void A7_이미지가_없으면_이미지_버튼과_미리_보기가_없고_설명이_없으면_빈_문구다() throws Exception {
         Document doc = render("repo", "none");
         assertThat(doc.select("main .actions form").stream().map(AdminRepoPagesTest::form))
-                .containsExactly("post /admin/repos/edge/proxy/description [] 레포 설명 다시 만들기");
+                .containsExactly("post /admin/repos/edge/proxy/description [] 저장소 설명 다시 만들기");
         assertThat(doc.select("img")).isEmpty();
-        assertThat(doc.select("section > h2").eachText()).containsExactly("레포 설명", "판 목록", "AI 호출 기록");
-        assertThat(texts(doc, "p.empty")).containsExactly("아직 레포 설명이 없어요.", "판이 없어요.");
+        assertThat(doc.select("section > h2").eachText()).containsExactly("저장소 설명", "판 목록", "AI 호출 기록");
+        assertThat(texts(doc, "p.empty")).containsExactly("아직 저장소 설명이 없어요.", "판이 없어요.");
         assertThat(doc.select("table.description, table.versions")).isEmpty();
         assertThat(doc.select("table.calls tbody tr.call")).hasSize(1);
     }

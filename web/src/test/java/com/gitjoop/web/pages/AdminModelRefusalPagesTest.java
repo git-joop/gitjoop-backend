@@ -62,7 +62,7 @@ class AdminModelRefusalPagesTest {
         Document doc = render("admin/run", "failed");
         assertThat(doc.select("table.repos thead th").eachText())
                 .containsExactly(
-                        "순위", "레포", "구분", "분량", "AI를 부르지 않은 이유", "짧은 소개 사유", "AI 모델", "비용", "분석 시각", "AI 입력", "다시 분석");
+                        "순위", "저장소", "구분", "분량", "AI를 부르지 않은 이유", "짧은 소개 사유", "AI 모델", "비용", "분석 시각", "AI 입력", "다시 분석");
         assertThat(doc.select("tr.repo-detail > td").eachAttr("colspan")).containsOnly("11");
     }
 

@@ -54,8 +54,8 @@ class NewEntryWelcomeAcceptanceTest extends AcceptanceTest {
 
         assertThat(welcome.text())
                 .contains("아래는 12월 2일 (수) 메일이에요.")
-                .contains("오늘은 탑10에 새로 들어온 레포가 없어요")
-                .contains("탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.");
+                .contains("오늘은 새로 주운 저장소가 없어요")
+                .contains("전에 주운 저장소들이 탑10을 지키고 있어요.");
         assertThat(welcome.html()).as("환영 메일 빈손 그림").contains("alt=\"" + MoleFace.EMPTY_HANDED.alt() + "\"");
         assertThat(newSection(welcome.text())).as("환영 메일 새로 들어온 레포 섹션 없음").isEmpty();
         List<String> expected = new ArrayList<>();

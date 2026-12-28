@@ -6,8 +6,8 @@
 <main>
     <section class="burrow-head repo-head">
         <div class="wrap">
-            <p class="repo-head__back small"><a th:href="@{/archive}">레포 아카이브로</a></p>
-            <img class="repo-image" th:if="${repo.image != null}" th:src="@{${repo.image.url}}" th:width="${repo.image.width}" th:height="${repo.image.height}" th:alt="${repo.image.alt}" alt="owner/name 레포 이미지">
+            <p class="repo-head__back small"><a th:href="@{/archive}">저장소 아카이브로</a></p>
+            <img class="repo-image" th:if="${repo.image != null}" th:src="@{${repo.image.url}}" th:width="${repo.image.width}" th:height="${repo.image.height}" th:alt="${repo.image.alt}" alt="owner/name 저장소 이미지">
             <p class="repo-head__name" th:if="${repo.headline != null}"><span th:text="|${repo.owner}/|">owner/</span><b th:text="${repo.name}">name</b></p>
             <h1 class="repo-head__title pre-line" th:text="${repo.headline ?: repo.fullName}">말로 설명하면 편집할 수 있는 영상으로 만들어 줘요</h1>
             <div class="repo-head__actions">
@@ -47,7 +47,7 @@
 
             <div class="repo-body__side">
                 <section class="repo-card">
-                    <h2 class="section__title">레포 정보</h2>
+                    <h2 class="section__title">저장소 정보</h2>
                     <dl class="info-list">
                         <div class="info-list__row" th:if="${repo.info.starsLabel != null}">
                             <dt>별</dt>
@@ -76,7 +76,7 @@
                     </details>
                 </section>
                 <section class="repo-card" th:unless="${#lists.isEmpty(repo.similar)}">
-                    <h2 class="section__title">비슷한 레포</h2>
+                    <h2 class="section__title">비슷한 저장소</h2>
                     <ul class="similar-list">
                         <li th:each="similar : ${repo.similar}"><a class="similar-list__link" th:href="${similar.pageUrl}"><span class="tile tile--small" aria-hidden="true" th:text="${similar.tile.letter}">B</span><span class="similar-list__name"><span th:text="|${similar.owner}/|">biomejs/</span><b th:text="${similar.name}">biome</b></span></a></li>
                     </ul>

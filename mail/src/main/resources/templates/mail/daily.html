@@ -6,7 +6,7 @@
 <meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title th:text="${digest.subject}">[깃줍] 11/25 오늘 주운 레포 10개</title>
+<title th:text="${digest.subject}">[깃줍] 11/25 오늘 주운 저장소 10개</title>
 </head>
 <body th:style="|margin:0;padding:0;width:100%;background-color:${theme.light['mail-page']};color:${theme.light['ink']};font-family:${theme.fontMail};|"><div
       th:style="|display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${theme.light['mail-page']};|"
@@ -41,7 +41,7 @@
                     th:attr="bgcolor=${theme.light['card']}">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;width:100%;">
                     <tr>
-                      <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 레포 · 계속 있는 레포</td>
+                      <td th:replace="~{mail/fragments/cards.html :: entries(${digest})}">새로 들어온 저장소 · 계속 있는 저장소</td>
                     </tr>
                   </table>
                 </td>

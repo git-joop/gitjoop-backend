@@ -99,7 +99,7 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Element img = page.doc().selectFirst("main img.repo-image");
         assertThat(img).as("W10 레포 이미지").isNotNull();
         assertThat(img.attr("src")).matches("/repo-images/[0-9]+-[0-9a-f]{8}\\.jpg");
-        assertThat(img.attr("alt")).isEqualTo(REPO + " 레포 이미지");
+        assertThat(img.attr("alt")).isEqualTo(REPO + " 저장소 이미지");
         assertThat(img.attr("width")).isEqualTo("1280");
         assertThat(img.attr("height")).isEqualTo("640");
         assertThat(page.doc().select("main .repo-head .tile"))

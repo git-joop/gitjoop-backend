@@ -45,6 +45,6 @@ class OperatorAlertContentTest {
         String content = OperatorAlertContent.of(
                 "깃줍", AlertType.REPO_INFO_FAILED, LocalDate.of(2026, 12, 12), "대상 3개. 첫 실패 이유: 묶음 요청 실패");
 
-        assertThat(content).isEqualTo("[깃줍 운영] 레포 정보 갱신 실패 12/12\n\n대상 3개. 첫 실패 이유: 묶음 요청 실패");
+        assertThat(content).isEqualTo("[깃줍 운영] 저장소 정보 갱신 실패 12/12\n\n대상 3개. 첫 실패 이유: 묶음 요청 실패");
     }
 }

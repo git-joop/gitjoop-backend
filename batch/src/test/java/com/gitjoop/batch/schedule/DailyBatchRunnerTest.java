@@ -1100,7 +1100,7 @@ class DailyBatchRunnerTest {
         runner.tick();
 
         assertThat(steps.alertTypes).containsExactly(AlertType.ALL_SHORT);
-        assertThat(steps.alerts.getFirst()).contains("오늘 새로 들어온 레포 2개가 모두 짧은 소개입니다.");
+        assertThat(steps.alerts.getFirst()).contains("오늘 새로 들어온 저장소 2개가 모두 짧은 소개입니다.");
         assertThat(runAlertKeys()).containsExactly(DailyBatchRunner.ALL_SHORT_KEY);
     }
 
@@ -1126,7 +1126,7 @@ class DailyBatchRunnerTest {
 
         assertThat(steps.alertTypes).containsExactly(AlertType.ALL_SHORT);
         assertThat(steps.alerts.getFirst())
-                .endsWith("오늘 새로 들어온 레포 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다."
+                .endsWith("오늘 새로 들어온 저장소 10개가 모두 짧은 소개입니다. 메일은 그대로 보냅니다."
                         + " Anthropic API 키·GitHub 토큰·AI 비용 한도를 확인해 주세요.");
     }
 }

@@ -51,9 +51,9 @@ class MailDesignTest {
             MoleFace.CHEERING,
             "오늘의 1위",
             MoleFace.SURPRISED,
-            "처음 들어온 레포",
+            "처음 들어온 저장소",
             MoleFace.RELIEVED,
-            "다시 돌아온 레포",
+            "다시 돌아온 저장소",
             MoleFace.EMPTY_HANDED,
             "오늘은 빈손이에요");
 

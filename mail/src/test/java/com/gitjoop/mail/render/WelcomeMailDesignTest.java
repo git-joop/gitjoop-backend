@@ -98,7 +98,7 @@ class WelcomeMailDesignTest {
 
     /** 본문 조각(새로 들어온 레포·빈손 안내·계속 있는 레포)의 표: 구역 제목이 든 {@code <table>}. */
     static Element top10(Document doc) {
-        Element title = doc.selectFirst("td:matchesOwn(^(새로 들어온 레포|계속 있는 레포)$)");
+        Element title = doc.selectFirst("td:matchesOwn(^(새로 들어온 저장소|계속 있는 저장소)$)");
         return title == null ? null : title.closest("table");
     }
 
@@ -136,10 +136,10 @@ class WelcomeMailDesignTest {
                     "수신 거부",
                     "구독을 환영해요",
                     THANKS,
-                    "새로 들어온 레포",
+                    "새로 들어온 저장소",
                     digest.newRepos().getFirst().rankLabel(),
                     digest.newRepos().getLast().fullName(),
-                    "계속 있는 레포",
+                    "계속 있는 저장소",
                     digest.stayRepos().getLast().fullName(),
                     "지난 메일 모아 보기",
                     "이 메일은 깃줍을 구독한 분께 보내요.",
@@ -269,11 +269,11 @@ class WelcomeMailDesignTest {
         List<String> order = new ArrayList<>(expectedSentences(digest, previewMode));
         order.addFirst(UNSUBSCRIBE_URL);
         if (hasDigest) {
-            order.add("━━ 새로 들어온 레포 ━━");
+            order.add("━━ 새로 들어온 저장소 ━━");
             for (RepoCardView card : digest.newRepos()) {
                 order.add(card.fullName());
             }
-            order.add("━━ 계속 있는 레포 ━━");
+            order.add("━━ 계속 있는 저장소 ━━");
             for (StayLineView line : digest.stayRepos()) {
                 order.add(line.fullName());
             }
@@ -287,8 +287,8 @@ class WelcomeMailDesignTest {
             assertThat(section(text)).isEqualTo(section(regular));
         } else {
             assertThat(text)
-                    .doesNotContain("새로 들어온 레포")
-                    .doesNotContain("계속 있는 레포")
+                    .doesNotContain("새로 들어온 저장소")
+                    .doesNotContain("계속 있는 저장소")
                     .doesNotContain("총 ");
         }
         assertThat(text).doesNotContain("<").doesNotContain(PREVIEW_STRIP);
@@ -296,7 +296,7 @@ class WelcomeMailDesignTest {
 
     /** 텍스트 버전의 본문 부분: 첫 구역 제목부터 꼬리말 구분선 앞까지. */
     static String section(String text) {
-        int start = text.indexOf("━━ 새로 들어온 레포 ━━");
+        int start = text.indexOf("━━ 새로 들어온 저장소 ━━");
         int end = text.indexOf("──────────");
         assertThat(start).isNotNegative();
         return text.substring(start, end);

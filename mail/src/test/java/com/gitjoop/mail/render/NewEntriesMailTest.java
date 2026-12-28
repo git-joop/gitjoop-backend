@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 class NewEntriesMailTest {
 
     static final String BASE = MailTemplatesTest.BASE;
-    static final String EMPTY_TITLE = "오늘은 탑10에 새로 들어온 레포가 없어요";
-    static final String EMPTY_BODY = "탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.";
+    static final String EMPTY_TITLE = "오늘은 새로 주운 저장소가 없어요";
+    static final String EMPTY_BODY = "전에 주운 저장소들이 탑10을 지키고 있어요.";
 
     final MailTemplateRenderer renderer = new MailTemplateRenderer();
     final DigestSamples samples = new DigestSamples(BASE);
@@ -47,15 +47,15 @@ class NewEntriesMailTest {
         String html = render("mail/daily.html", d);
         String text = render("mail/daily.txt", d);
         for (String body : List.of(html, text)) {
-            assertThat(body).contains("오늘 주운 레포 4개");
-            assertThat(body.indexOf("새로 들어온 레포")).isLessThan(body.indexOf("계속 있는 레포"));
-            int at = body.indexOf("새로 들어온 레포");
+            assertThat(body).contains("오늘 주운 저장소 4개");
+            assertThat(body.indexOf("새로 들어온 저장소")).isLessThan(body.indexOf("계속 있는 저장소"));
+            int at = body.indexOf("새로 들어온 저장소");
             for (RepoCardView c : d.newRepos()) {
                 int next = body.indexOf(c.fullName(), at);
                 assertThat(next).as(c.fullName()).isGreaterThan(at);
                 at = next;
             }
-            assertThat(at).isLessThan(body.indexOf("계속 있는 레포"));
+            assertThat(at).isLessThan(body.indexOf("계속 있는 저장소"));
             for (StayLineView l : d.stayRepos()) {
                 int next = body.indexOf(l.fullName(), at);
                 assertThat(next).as(l.fullName()).isGreaterThan(at);
@@ -161,15 +161,15 @@ class NewEntriesMailTest {
         assertThat(img.closest("table").attr("align")).isEqualTo("center");
         assertThat(img.closest("table").closest("td").attr("align")).isEqualTo("center");
         assertThat(doc.text()).contains(EMPTY_TITLE, EMPTY_BODY).doesNotContain("오늘은 주울 게 없었어요");
-        assertThat(doc.select("td").eachText()).doesNotContain("새로 들어온 레포").contains("계속 있는 레포");
+        assertThat(doc.select("td").eachText()).doesNotContain("새로 들어온 저장소").contains("계속 있는 저장소");
         assertThat(d.stayRepos()).hasSize(10);
         for (StayLineView l : d.stayRepos()) {
             assertThat(stayRow(doc, l).select("img")).isEmpty();
         }
         String text = render("mail/daily.txt", d);
         assertThat(text)
-                .contains(EMPTY_TITLE + "\n" + EMPTY_BODY, "━━ 계속 있는 레포 ━━")
-                .doesNotContain("━━ 새로 들어온 레포 ━━");
+                .contains(EMPTY_TITLE + "\n" + EMPTY_BODY, "━━ 계속 있는 저장소 ━━")
+                .doesNotContain("━━ 새로 들어온 저장소 ━━");
         assertThat(MailTemplatesTest.count(text, " 보기: " + BASE + "/repos/")).isEqualTo(10);
         assertThat(render("mail/daily.html", samples.digestFull())).doesNotContain(EMPTY_TITLE, "mole-12-empty");
     }

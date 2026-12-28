@@ -7,7 +7,7 @@
     <section class="burrow-head">
         <div class="wrap">
             <h1>날짜별 소개</h1>
-            <p class="burrow-head__lead">그날 메일로 보낸 레포예요. 자세한 분석은 레포마다 있는 링크에서 볼 수 있어요.</p>
+            <p class="burrow-head__lead">아침마다 주워서 메일로 보낸 저장소를 날짜별로 모아 뒀어요.</p>
         </div>
     </section>
     <div th:replace="~{fragments/scene :: strip}"></div>
@@ -19,7 +19,7 @@
                     <li class="day-row" th:each="item : ${month.items}">
                         <span class="seat day-cell" th:classappend="${item.latest} ? 'seat--lead'" aria-hidden="true"><span class="day-cell__day" th:text="${item.dayLabel}">25</span> <span class="day-cell__weekday" th:text="${item.weekdayLabel}">수</span></span>
                         <div class="day-row__body">
-                            <p class="day-row__head"><a class="day-row__date tnum" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a> <span class="day-row__count tnum" th:classappend="${item.hasNew} ? 'day-row__count--new'" th:text="${item.countLabel}">새 레포 4개</span></p>
+                            <p class="day-row__head"><a class="day-row__date tnum" th:href="${item.url}" th:text="${item.dateLabel}">11월 25일 (수)</a> <span class="day-row__count tnum" th:classappend="${item.hasNew} ? 'day-row__count--new'" th:text="${item.countLabel}">새 저장소 4개</span></p>
                             <p class="day-row__line" th:if="${item.headline != null}" th:text="${item.headline}">4년 차 린터가 하루 만에 1위로 올라섰어요</p>
                         </div>
                     </li>
@@ -28,11 +28,11 @@
 
             <section class="empty-state" th:if="${#lists.isEmpty(archive.months)}">
                 <span th:replace="~{fragments/mascot :: seat-wide('mole-04-sleepy')}"></span>
-                <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
+                <p>아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.</p>
                 <a class="button" th:href="@{/subscribe}">구독하기</a>
             </section>
 
-            <p class="archive-box">레포 이름이나 하는 일로 찾고 싶다면 <a class="archive-box__link" th:href="${archive.repoArchiveUrl}">레포 아카이브</a></p>
+            <p class="archive-box">이름이나 하는 일로 찾고 싶다면 <a class="archive-box__link" th:href="${archive.repoArchiveUrl}">저장소 아카이브</a></p>
         </div>
     </div>
 </main>

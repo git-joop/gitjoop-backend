@@ -51,11 +51,11 @@ class NewEntriesPagesTest {
     void W9_full은_머리말과_새로_들어온_레포_4개와_계속_있는_레포_6줄이_순위순이다() throws Exception {
         Document doc = render("archive-detail", "full");
         DigestView d = samples.digestFull();
-        assertThat(doc.select("section.digest").text()).contains("오늘 주운 레포 4개");
-        assertThat(doc.select("section.digest__new > h2").text()).isEqualTo("새로 들어온 레포");
+        assertThat(doc.select("section.digest").text()).contains("오늘 주운 저장소 4개");
+        assertThat(doc.select("section.digest__new > h2").text()).isEqualTo("새로 들어온 저장소");
         assertThat(doc.select("section.digest__new li.rank-item .rank-chip").eachText())
                 .containsExactly("1위", "3위", "5위", "8위");
-        assertThat(doc.select("section.digest__stay > h2").text()).isEqualTo("계속 있는 레포");
+        assertThat(doc.select("section.digest__stay > h2").text()).isEqualTo("계속 있는 저장소");
         assertThat(doc.select("section.digest__stay li.rank-item--stay")).hasSize(6);
         assertThat(doc.select("section.digest__stay li.rank-item--stay").eachAttr("id"))
                 .containsExactlyElementsOf(
@@ -155,7 +155,7 @@ class NewEntriesPagesTest {
         assertThat(face.attr("alt")).isEmpty();
         assertThat(face.attr("width")).isEqualTo("88");
         assertThat(face.attr("height")).isEqualTo("88");
-        assertThat(section.text()).contains("오늘은 탑10에 새로 들어온 레포가 없어요", "탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.");
+        assertThat(section.text()).contains("오늘은 새로 주운 저장소가 없어요", "전에 주운 저장소들이 탑10을 지키고 있어요.");
         assertThat(doc.select("section.digest__new")).isEmpty();
         assertThat(doc.select("section.digest__stay li.rank-item--stay")).hasSize(10);
         assertThat(doc.text()).doesNotContain("오늘은 주울 게 없었어요");
@@ -179,7 +179,7 @@ class NewEntriesPagesTest {
     void W8_줄의_개수는_countLabel이다() throws Exception {
         Document doc = render("archive-list", "list");
         String text = doc.select("main").text();
-        assertThat(text).contains("새 레포 4개", "새 레포 없음");
+        assertThat(text).contains("새 저장소 4개", "새 저장소 없음");
         for (var month : archives.archiveList().months()) {
             for (var item : month.items()) {
                 assertThat(text).contains(item.countLabel());

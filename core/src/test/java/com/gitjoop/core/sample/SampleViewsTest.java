@@ -121,8 +121,8 @@ class SampleViewsTest {
     void 개수와_문구가_목록과_맞다() {
         DigestView d = samples.digestFull();
 
-        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 레포 4개");
-        assertThat(d.countLabel()).isEqualTo("오늘 주운 레포 4개");
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘 주운 저장소 4개");
+        assertThat(d.countLabel()).isEqualTo("오늘 주운 저장소 4개");
         assertThat(d.preheader()).isEqualTo(d.newRepos().getFirst().hook());
         assertThat(d.pageUrl()).isEqualTo("https://gitjoop.test/archive/2026-11-25");
         assertThat(d.newRepos().getFirst().detailUrl())
@@ -212,9 +212,9 @@ class SampleViewsTest {
         assertThat(d.newRepos()).isEmpty();
         assertThat(d.stayRepos()).extracting(StayLineView::rank).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
         assertThat(d.newCount()).isZero();
-        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘은 새 레포가 없어요");
-        assertThat(d.preheader()).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
-        assertThat(d.countLabel()).isEqualTo("오늘은 새 레포가 없어요");
+        assertThat(d.subject()).isEqualTo("[깃줍] 11/25 오늘은 새 저장소가 없어요");
+        assertThat(d.preheader()).isEqualTo("오늘 탑10은 모두 계속 있던 저장소예요");
+        assertThat(d.countLabel()).isEqualTo("오늘은 새 저장소가 없어요");
         assertThat(d.emptyHandedFace()).isEqualTo(MoleFace.EMPTY_HANDED);
         assertThat(d.empty()).isFalse();
         assertThat(d.hasNew()).isFalse();
@@ -239,7 +239,7 @@ class SampleViewsTest {
         assertThat(archives.archive("list").months())
                 .flatExtracting(ArchiveMonthView::items)
                 .extracting(ArchiveItemView::countLabel)
-                .contains("새 레포 없음");
+                .contains("새 저장소 없음");
         assertThat(repoPages.repoPage("repo-short-only").intro()).isNull();
         assertThat(repoPages.repoPage("repo-short-only").log()).isNotEmpty();
         assertThat(forms.formErrors("blank")).isEmpty();
@@ -269,7 +269,7 @@ class SampleViewsTest {
                             .matches("https://gitjoop\\.test/repos/" + l.fullName() + "\\?date=2026-11-\\d\\d");
                 });
         List<StayLineView> plain = stays.stream()
-                .filter(l -> l.repoLink() != null && l.repoLink().label().equals("레포 보기"))
+                .filter(l -> l.repoLink() != null && l.repoLink().label().equals("저장소 보기"))
                 .toList();
         assertThat(plain)
                 .hasSize(2)

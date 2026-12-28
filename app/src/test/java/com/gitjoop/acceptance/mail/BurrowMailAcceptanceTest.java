@@ -99,7 +99,7 @@ class BurrowMailAcceptanceTest extends DesignAcceptanceSupport {
         SoftAssertions soft = new SoftAssertions();
 
         Document newFirst = withoutImages(dailyMailOn(NEW_FIRST));
-        assertHead(soft, "새로 들어온 레포가 1위인 날", newFirst, "12월 1일 (화)", "오늘 주운 레포 10개");
+        assertHead(soft, "새로 들어온 레포가 1위인 날", newFirst, "12월 1일 (화)", "오늘 주운 저장소 10개");
         assertRanked(soft, "새로 들어온 레포가 1위인 날", newFirst, FIRST_TOP);
         for (String repo : FIRST_TOP) {
             soft.assertThat(itemOf(newFirst, repo))
@@ -109,7 +109,7 @@ class BurrowMailAcceptanceTest extends DesignAcceptanceSupport {
         assertFooter(soft, "새로 들어온 레포가 1위인 날", newFirst);
 
         Document stayFirst = withoutImages(dailyMailOn(STAY_FIRST));
-        assertHead(soft, "계속 있는 레포가 1위인 날", stayFirst, "12월 2일 (수)", "오늘 주운 레포 2개");
+        assertHead(soft, "계속 있는 레포가 1위인 날", stayFirst, "12월 2일 (수)", "오늘 주운 저장소 2개");
         assertRanked(soft, "계속 있는 레포가 1위인 날", stayFirst, SECOND_TOP);
         for (String repo : SECOND_TOP) {
             soft.assertThat(itemOf(stayFirst, repo))
@@ -119,10 +119,10 @@ class BurrowMailAcceptanceTest extends DesignAcceptanceSupport {
         assertFooter(soft, "계속 있는 레포가 1위인 날", stayFirst);
 
         Document noNew = withoutImages(dailyMailOn(NO_NEW));
-        assertHead(soft, "새로 들어온 레포가 0개인 날", noNew, "12월 3일 (목)", "오늘은 새 레포가 없어요");
+        assertHead(soft, "새로 들어온 레포가 0개인 날", noNew, "12월 3일 (목)", "오늘은 새 저장소가 없어요");
         soft.assertThat(noNew.body().text())
                 .as("새로 들어온 레포가 0개인 날 안내")
-                .contains("오늘은 탑10에 새로 들어온 레포가 없어요", "탑10이 어제와 비슷해요. 계속 있는 레포만 아래에 모았어요.");
+                .contains("오늘은 새로 주운 저장소가 없어요", "전에 주운 저장소들이 탑10을 지키고 있어요.");
         assertRanked(soft, "새로 들어온 레포가 0개인 날", noNew, SECOND_TOP);
         for (String repo : SECOND_TOP) {
             soft.assertThat(itemOf(noNew, repo))

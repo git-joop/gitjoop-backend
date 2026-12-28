@@ -271,8 +271,8 @@ class AdminPagesTest {
                         "<th scope=\"col\">날짜</th>",
                         "<th scope=\"col\">상태</th>",
                         "<th scope=\"col\">수집</th>",
-                        "<th scope=\"col\">새로 들어온 레포</th>",
-                        "<th scope=\"col\">계속 있는 레포</th>",
+                        "<th scope=\"col\">새로 들어온 저장소</th>",
+                        "<th scope=\"col\">계속 있는 저장소</th>",
                         "<th scope=\"col\">짧은 소개 사유</th>",
                         "<th scope=\"col\">AI 비용</th>",
                         "<th scope=\"col\">발송</th>",
@@ -307,7 +307,8 @@ class AdminPagesTest {
         assertThat(Jsoup.parse(render("runs", "list"))
                         .select("table.runs thead th")
                         .eachText())
-                .containsExactly("날짜", "상태", "수집", "새로 들어온 레포", "계속 있는 레포", "짧은 소개 사유", "AI 비용", "발송", "미리보기", "알림 기록");
+                .containsExactly(
+                        "날짜", "상태", "수집", "새로 들어온 저장소", "계속 있는 저장소", "짧은 소개 사유", "AI 비용", "발송", "미리보기", "알림 기록");
         AdminRunRowView row = samples.adminRuns("list").model().rows().getFirst();
         List<String> cells = Jsoup.parse(render("runs", "list"))
                 .select("table.runs tbody tr")
@@ -427,7 +428,7 @@ class AdminPagesTest {
         Document html = Jsoup.parse(render("run", "failed"));
         assertThat(html.select("table.repos thead th").eachText())
                 .containsExactly(
-                        "순위", "레포", "구분", "분량", "AI를 부르지 않은 이유", "짧은 소개 사유", "AI 모델", "비용", "분석 시각", "AI 입력", "다시 분석");
+                        "순위", "저장소", "구분", "분량", "AI를 부르지 않은 이유", "짧은 소개 사유", "AI 모델", "비용", "분석 시각", "AI 입력", "다시 분석");
         List<AdminRepoView> repos = samples.adminRun("failed").model().repos();
         assertThat(repos).anyMatch(r -> r.skipLabel() != null).anyMatch(r -> r.skipLabel() == null);
         for (AdminRepoView repo : repos) {
@@ -456,7 +457,7 @@ class AdminPagesTest {
         List<AdminRepoView> notAnalyzable = samples.adminRun("failed").model().repos().stream()
                 .filter(r -> r.skipLabel() != null)
                 .toList();
-        assertThat(notAnalyzable).extracting(AdminRepoView::kindLabel).contains("계속 있는 레포", "다시 돌아온 레포");
+        assertThat(notAnalyzable).extracting(AdminRepoView::kindLabel).contains("계속 있는 저장소", "다시 돌아온 저장소");
         for (AdminRepoView repo : notAnalyzable) {
             assertThat(repo.reanalyzable()).isFalse();
             assertThat(repoRow(html, repo.anchorId())).doesNotContain("다시 분석</button>", "<form");
@@ -465,8 +466,7 @@ class AdminPagesTest {
 
     @Test
     void A2_다시_분석할_수_없는_레포_안내는_서버가_준_04_10_3_문구로_나온다() throws Exception {
-        assertThat(AdminNotice.REANALYZE_NOT_ANALYZABLE.label())
-                .isEqualTo("AI 분석 대상이 아니에요(계속 있는 레포, 변화 없는 다시 돌아온 레포).");
+        assertThat(AdminNotice.REANALYZE_NOT_ANALYZABLE.label()).isEqualTo("AI 분석 대상이 아니에요(계속 있거나, 변화 없이 다시 돌아온 저장소).");
         assertThat(render("run", "failed", "notice", AdminNotice.REANALYZE_NOT_ANALYZABLE.name()))
                 .contains("<p class=\"notice notice--warning\">" + esc(AdminNotice.REANALYZE_NOT_ANALYZABLE.label())
                         + "</p>");
@@ -558,14 +558,14 @@ class AdminPagesTest {
                         "<pre class=\"prompt\">" + esc(input.systemPrompt()) + "</pre>",
                         "<pre class=\"prompt\">" + esc(input.userPrompt()) + "</pre>",
                         "지금 설정으로 다시 만든 입력이에요. 실제 분석 때와 설정이 달랐다면 다를 수 있어요.");
-        assertThat(html).doesNotContain("AI에 넘긴 입력이 없어요(그날 상세 수집 실패, 계속 있는 레포, 변화 없는 다시 돌아온 레포).");
+        assertThat(html).doesNotContain("AI에 넘긴 입력이 없어요(그날 상세 수집에 실패했거나, 계속 있거나, 변화 없이 다시 돌아온 저장소).");
     }
 
     @Test
     void A4_입력이_없으면_입력_없음_문구이고_pre가_없다() throws Exception {
         String html = render("input", "none");
         assertThat(html)
-                .contains("AI에 넘긴 입력이 없어요(그날 상세 수집 실패, 계속 있는 레포, 변화 없는 다시 돌아온 레포).")
+                .contains("AI에 넘긴 입력이 없어요(그날 상세 수집에 실패했거나, 계속 있거나, 변화 없이 다시 돌아온 저장소).")
                 .doesNotContain("<pre");
     }
 

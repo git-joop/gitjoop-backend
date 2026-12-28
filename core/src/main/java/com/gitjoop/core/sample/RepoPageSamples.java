@@ -144,7 +144,7 @@ public final class RepoPageSamples {
     }
 
     private static RepoImageView image() {
-        return new RepoImageView("/repo-images/1-0a1b2c3d.png", 1280, 640, FULL_NAME + " 레포 이미지");
+        return new RepoImageView("/repo-images/1-0a1b2c3d.png", 1280, 640, FULL_NAME + " 저장소 이미지");
     }
 
     private RepoCardView latestCard() {

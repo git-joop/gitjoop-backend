@@ -42,7 +42,7 @@ class NewEntryAdminAcceptanceTest extends AdminAcceptanceSupport {
     private static final List<String> BACK = names("back", "r", 3);
     private static final List<String> FRESH = names("fresh", "f", 2);
 
-    private static final String STAY_SKIP = "계속 있는 레포라 AI를 부르지 않아요";
+    private static final String STAY_SKIP = "계속 있는 저장소라 AI를 부르지 않아요";
     private static final String NO_CHANGE_SKIP = "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요";
 
     @Autowired
@@ -106,13 +106,13 @@ class NewEntryAdminAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(repos).extracting(AdminRepoView::fullName).containsExactlyElementsOf(concat(STAY, BACK, FRESH));
         Document doc = Jsoup.parse(page.html());
         for (String name : STAY) {
-            assertRow(doc, name, "계속 있는 레포", STAY_SKIP, false);
+            assertRow(doc, name, "계속 있는 저장소", STAY_SKIP, false);
         }
-        assertRow(doc, BACK.get(0), "다시 돌아온 레포", null, true);
-        assertRow(doc, BACK.get(1), "다시 돌아온 레포", null, true);
-        assertRow(doc, BACK.get(2), "다시 돌아온 레포", NO_CHANGE_SKIP, false);
+        assertRow(doc, BACK.get(0), "다시 돌아온 저장소", null, true);
+        assertRow(doc, BACK.get(1), "다시 돌아온 저장소", null, true);
+        assertRow(doc, BACK.get(2), "다시 돌아온 저장소", NO_CHANGE_SKIP, false);
         for (String name : FRESH) {
-            assertRow(doc, name, "처음 들어온 레포", null, true);
+            assertRow(doc, name, "처음 들어온 저장소", null, true);
         }
 
         llm.reset();
@@ -123,7 +123,7 @@ class NewEntryAdminAcceptanceTest extends AdminAcceptanceSupport {
         assertThat(redirect.location())
                 .as("계속 있는 레포 다시 분석 POST")
                 .isEqualTo("/admin/runs/" + DEC_10 + "?notice=REANALYZE_NOT_ANALYZABLE#" + staying.replace("/", "--"));
-        assertThat(follow(redirect).html()).contains("AI 분석 대상이 아니에요(계속 있는 레포, 변화 없는 다시 돌아온 레포).");
+        assertThat(follow(redirect).html()).contains("AI 분석 대상이 아니에요(계속 있거나, 변화 없이 다시 돌아온 저장소).");
         assertThat(llm.requests()).as("AI 호출 0번").isEmpty();
     }
 

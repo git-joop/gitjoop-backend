@@ -56,7 +56,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
         assertThat(main.indexOf("11월 24일 (화)")).isLessThan(main.indexOf("11월 23일 (월)"));
         assertThat(main.indexOf("11월 23일 (월)")).isLessThan(main.indexOf("11월 21일 (토)"));
         // 한 줄: 날짜 · 레포 수 · headline(1위 hook)
-        assertThat(main).contains("레포 10개", repoOf(1) + " hook " + DAY_3);
+        assertThat(main).contains("저장소 10개", repoOf(1) + " hook " + DAY_3);
     }
 
     @Test
@@ -101,7 +101,7 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.all(ARCHIVE_LINK)).isEmpty();
-        assertThat(page.main()).contains("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.");
+        assertThat(page.main()).contains("아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.");
     }
 
     // ── F-012 아카이브 날짜별 상세 ────────────────────────────────────
@@ -118,10 +118,10 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
                 .containsExactlyElementsOf(IntStream.rangeClosed(1, 10)
                         .mapToObj(WebAcceptanceSupport::anchorOf)
                         .toList());
-        assertThat(page.main()).contains("오늘 주운 레포 10개", "새로 들어온 레포");
+        assertThat(page.main()).contains("오늘 주운 저장소 10개", "새로 들어온 저장소");
         assertThat(page.html()).doesNotContain(repoOf(11));
         // 모두 처음 들어온 날이라 구역은 "새로 들어온 레포" 하나 (FE-027, 옛 "오늘의 탑10" 제목 없음)
-        assertThat(page.main()).doesNotContain("오늘의 탑10", "계속 있는 레포", "새로 등장한 레포", "계속 머무는 레포");
+        assertThat(page.main()).doesNotContain("오늘의 탑10", "계속 있는 저장소", "새로 등장한 저장소", "계속 머무는 저장소");
         // 순위 문구
         for (int rank = 1; rank <= 10; rank++) {
             assertThat(page.blockText(anchorOf(rank), anchorOf(rank + 1))).contains(rank + "위");

@@ -114,7 +114,7 @@ class ListPagesTest {
     void W8의_한_줄_소개가_없는_날은_빈_줄을_그리지_않는다() throws Exception {
         LocalDate date = LocalDate.of(2026, 12, 1);
         ArchiveItemView item =
-                new ArchiveItemView(date, "12월 1일 (화)", "/archive/" + date, "1", "화", true, null, "새 레포 없음", false);
+                new ArchiveItemView(date, "12월 1일 (화)", "/archive/" + date, "1", "화", true, null, "새 저장소 없음", false);
         Document doc =
                 dates(new ArchiveListView(List.of(new ArchiveMonthView("2026년 12월", List.of(item))), "/archive"));
 
@@ -191,7 +191,7 @@ class ListPagesTest {
         assertThat(doc.select("main h2, main .month, main .day-row")).isEmpty();
         Element empty = doc.selectFirst("main .empty-state");
         assertThat(empty.select("> .seat--wide > img").attr("src")).isEqualTo("/brand/svg/mole-04-sleepy.svg");
-        assertThat(empty.select("> p").eachText()).containsExactly("아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.");
+        assertThat(empty.select("> p").eachText()).containsExactly("아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.");
         assertThat(empty.select("> a.button").text()).isEqualTo("구독하기");
         assertThat(empty.select("> a.button").attr("href")).isEqualTo("/subscribe");
         assertThat(doc.select("main .archive-box")).hasSize(1);

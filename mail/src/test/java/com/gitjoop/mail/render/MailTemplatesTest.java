@@ -245,7 +245,7 @@ class MailTemplatesTest {
             // 머리말: 첫 섹션 제목 전, 꼬리말: "지난 메일 모아 보기" 뒤
             int first = html.indexOf(esc(UNSUBSCRIBE_URL));
             int last = html.lastIndexOf(esc(UNSUBSCRIBE_URL));
-            assertThat(first).isLessThan(html.indexOf("새로 들어온 레포"));
+            assertThat(first).isLessThan(html.indexOf("새로 들어온 저장소"));
             assertThat(last).isGreaterThan(html.indexOf("지난 메일 모아 보기"));
         }
 
@@ -255,7 +255,7 @@ class MailTemplatesTest {
             String text = daily(samples.digest(scenario), "txt");
 
             assertThat(count(text, UNSUBSCRIBE_URL)).isEqualTo(2);
-            assertThat(text.indexOf(UNSUBSCRIBE_URL)).isLessThan(text.indexOf("새로 들어온 레포"));
+            assertThat(text.indexOf(UNSUBSCRIBE_URL)).isLessThan(text.indexOf("새로 들어온 저장소"));
             assertThat(text.lastIndexOf(UNSUBSCRIBE_URL)).isGreaterThan(text.indexOf("지난 메일 모아 보기"));
         }
     }
@@ -408,7 +408,7 @@ class MailTemplatesTest {
         @Test
         void 미리보기_띠는_머리말_위에_있다() {
             String html = daily(samples.digestPreview(), "html");
-            assertThat(html.indexOf(BAND)).isLessThan(html.indexOf("오늘 주운 레포", html.indexOf("<body")));
+            assertThat(html.indexOf(BAND)).isLessThan(html.indexOf("오늘 주운 저장소", html.indexOf("<body")));
             String text = daily(samples.digestPreview(), "txt");
             assertThat(text).startsWith("[" + BAND + "]");
         }
@@ -461,7 +461,7 @@ class MailTemplatesTest {
                 assertThat(html).doesNotContain("href=\"" + esc(line.detailUrl()) + "\"");
             }
             // 레포 상세 링크가 GitHub로 가는 일은 없다
-            assertThat(Pattern.compile("<a\\s+href=\"https://github.com/[^\"]*\"[^>]*>(자세한 분석 보기|레포 보기)<")
+            assertThat(Pattern.compile("<a\\s+href=\"https://github.com/[^\"]*\"[^>]*>(자세한 분석 보기|저장소 보기)<")
                             .matcher(html)
                             .find())
                     .isFalse();
@@ -655,7 +655,7 @@ class MailTemplatesTest {
     @Nested
     class 탑10_한_목록 {
 
-        static final List<String> GONE = List.of("오늘의 탑10", "새로 등장한 레포", "계속 머무는 레포", "아직 분석하지 못한 레포");
+        static final List<String> GONE = List.of("오늘의 탑10", "새로 등장한 저장소", "계속 머무는 저장소", "아직 분석하지 못한 저장소");
 
         /**
          * 순위 행: n위가 처음 나오는 곳. DigestSamples에서 rankLabel 외의 "n위"는 "1위로", "3위로", "1위→2위"처럼 뒤에 글자가 붙어 걸리지
@@ -674,8 +674,8 @@ class MailTemplatesTest {
             // §3.1 digest=full 시나리오 (미리 보기 주소와 같은 DigestSamples 값)
             DigestView digest = samples.digest("full");
             String out = ext.equals("html") ? flatText(daily(digest, ext)) : daily(digest, ext);
-            assertThat(count(out, "새로 들어온 레포")).isEqualTo(1);
-            assertThat(count(out, "계속 있는 레포")).isEqualTo(1);
+            assertThat(count(out, "새로 들어온 저장소")).isEqualTo(1);
+            assertThat(count(out, "계속 있는 저장소")).isEqualTo(1);
             for (String gone : GONE) {
                 assertThat(out).doesNotContain(gone);
             }
@@ -690,8 +690,8 @@ class MailTemplatesTest {
             // 새로 들어온 레포 4개(1·3·5·8위)가 첫 구역에, 계속 있는 레포 6개가 둘째 구역에 순위순으로 나온다
             assertThat(digest.newRepos()).extracting(RepoCardView::rank).containsExactly(1, 3, 5, 8);
             assertThat(digest.stayRepos()).hasSize(6);
-            int prev = out.indexOf("새로 들어온 레포");
-            int stay = out.indexOf("계속 있는 레포");
+            int prev = out.indexOf("새로 들어온 저장소");
+            int stay = out.indexOf("계속 있는 저장소");
             int footer = out.indexOf("지난 메일 모아 보기");
             for (RepoCardView card : digest.newRepos()) {
                 int at = out.indexOf(ext.equals("html") ? card.fullName() : card.githubUrl(), prev);
@@ -714,17 +714,17 @@ class MailTemplatesTest {
             for (String gone : GONE) {
                 assertThat(out).doesNotContain(gone);
             }
-            int prev = out.indexOf("새로 들어온 레포");
+            int prev = out.indexOf("새로 들어온 저장소");
             for (RepoCardView card : digest.newRepos()) {
                 int at = rankAt(out, card.rankLabel());
                 assertThat(at).as(card.rankLabel()).isGreaterThan(prev);
                 prev = at;
             }
-            assertThat(prev).isLessThan(out.indexOf("계속 있는 레포"));
+            assertThat(prev).isLessThan(out.indexOf("계속 있는 저장소"));
             // 짧은 소개(8위)는 5위 카드 뒤, 그 순위 자리에 한 줄 (뒤로 모으지 않음: digest small의 3위 짧은 소개는 6위 앞)
             assertThat(card(digest, 8).kind()).isEqualTo(CardKind.SHORT);
             assertThat(out.indexOf(card(digest, 8).fullName()))
-                    .isBetween(out.indexOf(card(digest, 5).fullName()), out.indexOf("계속 있는 레포"));
+                    .isBetween(out.indexOf(card(digest, 5).fullName()), out.indexOf("계속 있는 저장소"));
             DigestView small = samples.digestSmall();
             String smallOut = ext.equals("html") ? flatText(daily(small, ext)) : daily(small, ext);
             assertThat(card(small, 3).kind()).isEqualTo(CardKind.SHORT);
@@ -738,17 +738,17 @@ class MailTemplatesTest {
         void 머리말에는_countLabel만_있고_섹션별_개수_요약이_없다() {
             DigestView digest = samples.digestFull();
             String html = flatText(daily(digest, "html"));
-            String header = html.substring(html.indexOf("수신 거부"), html.indexOf("새로 들어온 레포"))
+            String header = html.substring(html.indexOf("수신 거부"), html.indexOf("새로 들어온 저장소"))
                     .trim();
-            assertThat(header).isEqualTo("수신 거부 " + digest.dateLabel() + " 오늘 주운 레포 4개");
+            assertThat(header).isEqualTo("수신 거부 " + digest.dateLabel() + " 오늘 주운 저장소 4개");
 
             String text = daily(digest, "txt");
-            assertThat(text.substring(0, text.indexOf("━━ 새로 들어온 레포")))
-                    .isEqualTo("깃줍 · " + digest.dateLabel() + "\n오늘 주운 레포 4개\n수신 거부: " + UNSUBSCRIBE_URL + "\n\n");
+            assertThat(text.substring(0, text.indexOf("━━ 새로 들어온 저장소")))
+                    .isEqualTo("깃줍 · " + digest.dateLabel() + "\n오늘 주운 저장소 4개\n수신 거부: " + UNSUBSCRIBE_URL + "\n\n");
             // digest=small 미리 보기도 같은 모양 (countLabel)
             DigestView small = samples.digest("small");
             String smallText = daily(small, "txt");
-            assertThat(smallText.substring(smallText.indexOf("오늘 주운 레포"), smallText.indexOf("━━ 새로 들어온 레포")))
+            assertThat(smallText.substring(smallText.indexOf("오늘 주운 저장소"), smallText.indexOf("━━ 새로 들어온 저장소")))
                     .isEqualTo(small.countLabel() + "\n수신 거부: " + UNSUBSCRIBE_URL + "\n\n");
         }
 
@@ -779,8 +779,8 @@ class MailTemplatesTest {
                     .doesNotContain(muted);
             assertThat(flatText(fullHtml)).contains("자세한 분석 보기 3위 다시 왔어요 " + fullCard.hook());
             assertThat(flatText(smallHtml))
-                    .contains("총 " + lineBefore.totalStars() + " 레포 보기 8위 " + line.fullName() + " 오늘 "
-                            + line.todayStars() + " 총 " + line.totalStars() + " 레포 보기 계속 있는 레포");
+                    .contains("총 " + lineBefore.totalStars() + " 저장소 보기 8위 " + line.fullName() + " 오늘 "
+                            + line.todayStars() + " 총 " + line.totalStars() + " 저장소 보기 계속 있는 저장소");
 
             String fullText = daily(full, "txt");
             String smallText = daily(small, "txt");
@@ -806,14 +806,14 @@ class MailTemplatesTest {
             String html = daily(digest, "html");
             String flat = flatText(html);
             // 1위 카드의 링크 바로 뒤가 3위 한 줄, 그 바로 뒤가 6위 한 줄
-            assertThat(flat).contains("자세한 분석 보기 " + row + " " + stars + " 레포 보기 6위 ");
+            assertThat(flat).contains("자세한 분석 보기 " + row + " " + stars + " 저장소 보기 6위 ");
             assertThat(html)
                     .containsPattern("<a\\s+href=\"" + Pattern.quote(esc(line.githubUrl())) + "\"[^>]*>"
                             + Pattern.quote(esc(line.fullName())) + "</a>");
 
             String text = daily(digest, "txt");
             assertThat(text)
-                    .contains("\n" + row + "  " + textStars + "\n  " + line.githubUrl() + "\n  레포 보기: "
+                    .contains("\n" + row + "  " + textStars + "\n  " + line.githubUrl() + "\n  저장소 보기: "
                             + line.repoLink().url() + "\n");
             // 한 줄 레포의 나이·날짜별 상세 주소는 없다 (연속 탑10 문구는 아래 테스트)
             assertThat(line.ageLabel()).isNotNull();

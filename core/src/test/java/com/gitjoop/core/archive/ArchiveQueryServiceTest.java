@@ -213,8 +213,8 @@ class ArchiveQueryServiceTest {
         assertThat(item24.dateLabel()).isEqualTo("11월 24일 (화)");
         assertThat(item24.url()).isEqualTo("/archive/2026-11-24");
         assertThat(item24.headline()).isEqualTo("b hook 2026-11-24");
-        assertThat(item24.countLabel()).isEqualTo("새 레포 2개");
-        assertThat(days(archive).getFirst().headline()).isEqualTo("오늘의 새 레포: o/b");
+        assertThat(item24.countLabel()).isEqualTo("새 저장소 2개");
+        assertThat(days(archive).getFirst().headline()).isEqualTo("오늘의 새 저장소: o/b");
     }
 
     @Test
@@ -228,7 +228,7 @@ class ArchiveQueryServiceTest {
     @Test
     void 날짜별_digest는_그날_Trending_값과_근거_문구와_릴리스를_쓴다() {
         DigestView d24 = service.digest(nov(24)).orElseThrow();
-        assertThat(d24.subject()).isEqualTo("[깃줍] 11/24 오늘 주운 레포 2개");
+        assertThat(d24.subject()).isEqualTo("[깃줍] 11/24 오늘 주운 저장소 2개");
         RepoCardView b24 = d24.newRepos().getFirst();
         assertThat(b24.kind()).isEqualTo(CardKind.FULL);
         assertThat(b24.todayStars()).isEqualTo("+3,020");
@@ -460,12 +460,12 @@ class ArchiveQueryServiceTest {
         List<ArchiveItemView> items = days(service.archive());
 
         assertThat(items.get(0).date()).isEqualTo(nov(28));
-        assertThat(items.get(0).countLabel()).isEqualTo("새 레포 2개");
-        assertThat(items.get(0).headline()).as("최고 순위 새 레포가 짧은 소개").isEqualTo("오늘의 새 레포: o/b");
+        assertThat(items.get(0).countLabel()).isEqualTo("새 저장소 2개");
+        assertThat(items.get(0).headline()).as("최고 순위 새 레포가 짧은 소개").isEqualTo("오늘의 새 저장소: o/b");
         assertThat(items.get(1).date()).isEqualTo(nov(27));
-        assertThat(items.get(1).countLabel()).isEqualTo("새 레포 없음");
-        assertThat(items.get(1).headline()).isEqualTo("오늘 탑10은 모두 계속 있던 레포예요");
-        assertThat(items.get(2).countLabel()).isEqualTo("새 레포 3개");
+        assertThat(items.get(1).countLabel()).isEqualTo("새 저장소 없음");
+        assertThat(items.get(1).headline()).isEqualTo("오늘 탑10은 모두 계속 있던 저장소예요");
+        assertThat(items.get(2).countLabel()).isEqualTo("새 저장소 3개");
         for (ArchiveItemView item : items) {
             DigestView digest = service.digest(item.date()).orElseThrow();
             assertThat(item.headline()).as("digest와 같은 문구 %s", item.date()).isEqualTo(digest.preheader());

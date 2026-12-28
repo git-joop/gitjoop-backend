@@ -65,13 +65,14 @@ class RepoPageTest {
     void 레포_설명이_있으면_구역이_04_7_7_순서와_문구다() throws Exception {
         RepoPageView repo = samples.repoPage("repo");
         Element main = main("repo");
-        assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날", "비슷한 레포");
+        assertThat(sectionTitles(main))
+                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "저장소 정보", "소개한 날", "비슷한 저장소");
         Element head = main.selectFirst("section.repo-head > .wrap");
         assertThat(head.children())
                 .extracting(e -> e.classNames().iterator().next())
                 .containsExactly(
                         "repo-head__back", "repo-image", "repo-head__name", "repo-head__title", "repo-head__actions");
-        assertThat(head.child(0).text()).isEqualTo("레포 아카이브로");
+        assertThat(head.child(0).text()).isEqualTo("저장소 아카이브로");
         assertThat(head.selectFirst("a").attr("href")).isEqualTo("/archive");
         assertThat(head.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
         assertThat(head.select(".repo-head__name b").text()).isEqualTo(repo.name());
@@ -99,7 +100,7 @@ class RepoPageTest {
     @MethodSource("scenariosWithOldAndMissingArticles")
     void 어느_레포에도_레포_설명_구역이_없다(String scenario) throws Exception {
         Element main = main(scenario);
-        assertThat(main.select("h1, h2, h3, h4").eachText()).doesNotContain("주요 기능", "어떤 레포인가요", "무엇을 하나요");
+        assertThat(main.select("h1, h2, h3, h4").eachText()).doesNotContain("주요 기능", "어떤 저장소인가요", "무엇을 하나요");
         assertThat(main.text()).as("FE-055").doesNotContain("설명 변경 내역", "설명 고친 날", "처음 썼어요");
         assertThat(main.select("[class*=change-list]")).isEmpty();
         assertThat(main.select(".repo-body__about > *")).allMatch(e -> e.is("section.repo-intro"));
@@ -144,7 +145,8 @@ class RepoPageTest {
     void 레포_설명이_없으면_분류가_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-no-description");
         Element main = main("repo-no-description");
-        assertThat(sectionTitles(main)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날", "비슷한 레포");
+        assertThat(sectionTitles(main))
+                .containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "저장소 정보", "소개한 날", "비슷한 저장소");
         assertThat(main.text()).doesNotContain("개발 도구");
         assertThat(main.select(".repo-head__tag")).isEmpty();
         assertThat(main.select("h1").text()).isEqualTo(repo.headline());
@@ -154,7 +156,7 @@ class RepoPageTest {
     void 전체_소개도_레포_설명도_없으면_이름이_h1_하나이고_설명_구역과_소개_글이_없다() throws Exception {
         RepoPageView repo = samples.repoPage("repo-short-only");
         Element main = main("repo-short-only");
-        assertThat(sectionTitles(main)).containsExactly("깃줍 소개 기록", "레포 정보", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("깃줍 소개 기록", "저장소 정보", "비슷한 저장소");
         assertThat(main.text()).doesNotContain("가장 최근 자세한 분석", "펼치기", "접기");
         assertThat(main.select("details, .repo-head__name, .repo-intro, .repo-body__about"))
                 .isEmpty();
@@ -168,7 +170,7 @@ class RepoPageTest {
         Element main = main("description-only");
         assertThat(main.select("h1").eachText()).containsExactly(repo.summary());
         assertThat(main.selectFirst(".repo-head__name").text()).isEqualTo(repo.fullName());
-        assertThat(sectionTitles(main)).containsExactly("깃줍 소개 기록", "레포 정보", "비슷한 레포");
+        assertThat(sectionTitles(main)).containsExactly("깃줍 소개 기록", "저장소 정보", "비슷한 저장소");
     }
 
     /** 04 §7.7: 화면은 {@code intro.easyParagraphs}를 쓴다. version 2 글은 첫 문단뿐이고 그 전 글은 전부다. */
@@ -263,8 +265,8 @@ class RepoPageTest {
         Element main = main("no-similar");
         assertThat(main.select(".similar-list")).isEmpty();
         assertThat(main.select(".repo-body__side > section.repo-card > h2").eachText())
-                .containsExactly("레포 정보", "소개한 날");
-        assertThat(sectionTitles(main)).contains("레포 정보", "깃줍 소개 기록").doesNotContain("비슷한 레포");
+                .containsExactly("저장소 정보", "소개한 날");
+        assertThat(sectionTitles(main)).contains("저장소 정보", "깃줍 소개 기록").doesNotContain("비슷한 저장소");
     }
 
     @Test
@@ -299,7 +301,7 @@ class RepoPageTest {
                 .isEqualTo(repo.image().url());
         assertThat(img.attr("width")).isEqualTo(String.valueOf(repo.image().width()));
         assertThat(img.attr("height")).isEqualTo(String.valueOf(repo.image().height()));
-        assertThat(img.attr("alt")).isEqualTo("acme/turbo-lint 레포 이미지");
+        assertThat(img.attr("alt")).isEqualTo("acme/turbo-lint 저장소 이미지");
         assertThat(main.select("section.repo-head .tile")).isEmpty();
     }
 
@@ -360,7 +362,7 @@ class RepoPageTest {
     void 소개한_날_카드는_레포_정보_다음이고_비슷한_레포_앞이다(String scenario) throws Exception {
         Element main = main(scenario);
         Elements cards = main.select(".repo-body__side > section.repo-card");
-        assertThat(cards.select("> h2").eachText()).containsExactly("레포 정보", "소개한 날", "비슷한 레포");
+        assertThat(cards.select("> h2").eachText()).containsExactly("저장소 정보", "소개한 날", "비슷한 저장소");
         assertThat(cards.get(1).id()).isEqualTo("intro-days");
         assertThat(cards.get(1).classNames()).containsExactly("repo-card", "intro-days");
         assertThat(main.select("section.intro-days")).hasSize(1);

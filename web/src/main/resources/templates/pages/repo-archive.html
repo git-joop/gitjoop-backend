@@ -6,11 +6,11 @@
 <main>
     <section class="burrow-head">
         <div class="wrap">
-            <h1>깃줍이 주운 레포</h1>
-            <p class="burrow-head__lead">메일로 소개한 GitHub 레포를 레포마다 한 장씩 정리했어요.</p>
+            <h1>깃줍이 주운 저장소</h1>
+            <p class="burrow-head__lead">지금까지 주운 저장소가 다 있어요. 이름이나 하는 일로 찾아보세요.</p>
             <form class="archive-search" th:unless="${repoArchive.archiveEmpty}" method="get" th:action="@{/archive}" role="search" data-archive-form>
                 <input type="hidden" name="cat" th:value="${repoArchive.category}">
-                <input class="archive-search__input" type="search" name="q" aria-label="레포 찾기" placeholder="레포 이름이나 하는 일로 찾기 (예: PDF, 사진 백업)" autocomplete="off" th:value="${repoArchive.query}">
+                <input class="archive-search__input" type="search" name="q" aria-label="저장소 찾기" placeholder="저장소 이름이나 하는 일로 찾기 (예: PDF, 사진 백업)" autocomplete="off" th:value="${repoArchive.query}">
                 <select class="archive-search__select" name="lang" aria-label="언어" data-archive-default="">
                     <option th:each="option : ${repoArchive.languages}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">모든 언어</option>
                 </select>
@@ -25,7 +25,7 @@
     <div class="wrap">
         <div class="archive-body">
             <div class="archive-results" th:unless="${repoArchive.archiveEmpty}" data-archive-results>
-                <p class="archive-results__count" aria-live="polite" tabindex="-1" data-archive-count th:text="${repoArchive.countLabel}">레포 42개</p>
+                <p class="archive-results__count" aria-live="polite" tabindex="-1" data-archive-count th:text="${repoArchive.countLabel}">저장소 42개</p>
                 <nav class="chips" aria-label="분류">
                     <a class="chip" th:each="chip : ${repoArchive.categories}" th:href="${chip.url}" th:attr="aria-current=${chip.current} ? 'true' : null"><span th:text="${chip.label}">전체</span> <span class="chip__count" th:text="${chip.countLabel}">42</span></a>
                 </nav>
@@ -37,7 +37,7 @@
                             <span class="repo-row__body">
                                 <span class="repo-row__name"><span class="repo-row__owner"><th:block th:each="span : ${row.owner}"><mark th:if="${span.mark}" th:text="${span.text}">o</mark><th:block th:unless="${span.mark}" th:text="${span.text}">owner</th:block></th:block>/</span><span class="repo-row__repo"><th:block th:each="span : ${row.name}"><mark th:if="${span.mark}" th:text="${span.text}">n</mark><th:block th:unless="${span.mark}" th:text="${span.text}">name</th:block></th:block></span></span>
                                 <span class="repo-row__summary" th:if="${!#lists.isEmpty(row.summary)}"><th:block th:each="span : ${row.summary}"><mark th:if="${span.mark}" th:text="${span.text}">s</mark><th:block th:unless="${span.mark}" th:text="${span.text}">한 문장 설명</th:block></th:block></span>
-                                <span class="repo-row__hit" th:if="${row.hit != null}"><span class="repo-row__hit-label" th:text="${row.hit.label}">레포 설명</span> <th:block th:each="span : ${row.hit.spans}"><mark th:if="${span.mark}" th:text="${span.text}">h</mark><th:block th:unless="${span.mark}" th:text="${span.text}">걸린 곳</th:block></th:block></span>
+                                <span class="repo-row__hit" th:if="${row.hit != null}"><span class="repo-row__hit-label" th:text="${row.hit.label}">저장소 설명</span> <th:block th:each="span : ${row.hit.spans}"><mark th:if="${span.mark}" th:text="${span.text}">h</mark><th:block th:unless="${span.mark}" th:text="${span.text}">걸린 곳</th:block></th:block></span>
                                 <span class="repo-meta repo-row__meta">
                                     <span class="repo-meta__item repo-row__stars" th:if="${row.starsLabel != null}"><svg th:replace="~{fragments/icon :: star}"></svg><span th:text="${row.starsLabel}">45.2k</span></span>
                                     <span class="repo-meta__item" th:if="${row.language != null}"><span class="lang-dot" th:classappend="|lang-dot--${row.languageTone}|" aria-hidden="true"></span><span th:text="${row.language}">Go</span></span>
@@ -51,7 +51,7 @@
 
                 <div class="empty-state" th:if="${repoArchive.empty}">
                     <span th:replace="~{fragments/mascot :: seat-wide('mole-12-empty')}"></span>
-                    <p class="empty-state__title">맞는 레포가 없어요</p>
+                    <p class="empty-state__title">맞는 저장소가 없어요</p>
                     <p class="muted">다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.</p>
                 </div>
 
@@ -66,7 +66,7 @@
 
             <div class="empty-state" th:if="${repoArchive.archiveEmpty}">
                 <span th:replace="~{fragments/mascot :: seat-wide('mole-04-sleepy')}"></span>
-                <p>아직 보낸 메일이 없어요. 첫 메일이 나가면 여기에 모아 둘게요.</p>
+                <p>아직 주운 저장소가 없어요. 첫 메일을 보내면 여기에 모아 둘게요.</p>
                 <a class="button" th:href="@{/subscribe}">구독하기</a>
             </div>
 

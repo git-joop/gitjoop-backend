@@ -15,8 +15,8 @@ class MoleFaceTest {
     @ParameterizedTest
     @CsvSource({
         "CHEERING, mole-09-cheering, 오늘의 1위",
-        "SURPRISED, mole-03-surprised, 처음 들어온 레포",
-        "RELIEVED, mole-08-relieved, 다시 돌아온 레포",
+        "SURPRISED, mole-03-surprised, 처음 들어온 저장소",
+        "RELIEVED, mole-08-relieved, 다시 돌아온 저장소",
         "EMPTY_HANDED, mole-12-empty, 오늘은 빈손이에요"
     })
     void 표정마다_그림_자리와_대체_글이_있다(MoleFace face, String file, String alt) {

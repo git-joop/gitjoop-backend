@@ -1265,6 +1265,7 @@ class LlmAnalyzeStepTest {
                 });
         assertThat(alerts.sent).hasSize(1);
         assertThat(alerts.sent.getFirst().type()).isEqualTo(AlertType.AI_COST_LIMIT);
+        assertThat(alerts.sent.getFirst().message()).endsWith("를 넘었어요. 남은 저장소는 AI를 부르지 않고 짧은 소개로 넣어요.");
         assertThat(alerts.sent.getFirst().date()).isEqualTo(DAY1);
         assertThat(runs.findById(run.getId()).orElseThrow().getAiCostLimitAlertedAt())
                 .isNotNull();

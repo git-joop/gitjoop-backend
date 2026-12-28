@@ -13,7 +13,7 @@ public final class TrendingValidator {
 
     public static Optional<String> failureReason(List<TrendingItem> items) {
         if (items == null || items.size() < MIN_COUNT) {
-            return Optional.of("레포가 " + MIN_COUNT + "개 미만: " + (items == null ? 0 : items.size()) + "개");
+            return Optional.of("저장소가 " + MIN_COUNT + "개 미만: " + (items == null ? 0 : items.size()) + "개");
         }
         Set<Integer> ranks = new HashSet<>();
         Set<String> names = new HashSet<>();

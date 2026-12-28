@@ -234,11 +234,11 @@ class ArchiveQueryCostTest {
         assertThat(actual)
                 .extracting(ArchiveItemView::headline)
                 .anyMatch(h -> h == null)
-                .anyMatch(h -> h != null && h.startsWith("오늘의 새 레포: "))
-                .anyMatch("오늘 탑10은 모두 계속 있던 레포예요"::equals)
+                .anyMatch(h -> h != null && h.startsWith("오늘의 새 저장소: "))
+                .anyMatch("오늘 탑10은 모두 계속 있던 저장소예요"::equals)
                 .anyMatch(h -> h != null && h.contains(" hook "))
                 .noneMatch(h -> h != null && h.startsWith("저장된"));
-        assertThat(actual).extracting(ArchiveItemView::countLabel).contains("새 레포 없음", "새 레포 1개");
+        assertThat(actual).extracting(ArchiveItemView::countLabel).contains("새 저장소 없음", "새 저장소 1개");
     }
 
     @Test

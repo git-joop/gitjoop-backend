@@ -11,7 +11,7 @@ public final class RepoLinks {
     public static RepoLinkView of(String baseUrl, String fullName, @Nullable LocalDate fullDate) {
         String page = baseUrl + "/repos/" + fullName;
         return fullDate == null
-                ? new RepoLinkView("레포 보기", page)
+                ? new RepoLinkView("저장소 보기", page)
                 : new RepoLinkView("자세한 분석 보기", page + "?date=" + fullDate);
     }
 }

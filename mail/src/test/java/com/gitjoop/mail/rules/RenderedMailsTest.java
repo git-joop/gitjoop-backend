@@ -2,10 +2,12 @@ package com.gitjoop.mail.rules;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.theme.ThemeLoader;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.mail.alert.OperatorAlertContent;
 import com.gitjoop.mail.render.MailContentRenderer;
 import com.gitjoop.mail.render.MailTemplateRenderer;
 import com.gitjoop.mail.render.RenderedMail;
@@ -13,6 +15,7 @@ import com.gitjoop.mail.support.MailTestSupport;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -135,6 +138,36 @@ class RenderedMailsTest {
             if (mail.rendered().html() != null) {
                 violations.addAll(escaped(mail.name() + " HTML", mail.rendered().html()));
             }
+        }
+        assertThat(violations).isEmpty();
+    }
+
+    /** R-12: 모든 메일의 HTML·텍스트·제목·미리보기 문구와 모든 종류의 운영자 알림 첫 줄이 "저장소"다. */
+    @Test
+    void R_12_보이는_글자에_레포가_없다() {
+        List<String> violations = new ArrayList<>();
+        for (Mail mail : renderAll(new RecordingRenderer())) {
+            RenderedMail rendered = mail.rendered();
+            if (rendered.html() != null) {
+                violations.addAll(wording(mail.name() + " HTML", rendered.html()));
+                assertThat(Jsoup.parse(rendered.html()).body().text())
+                        .as(mail.name())
+                        .isNotBlank();
+            }
+            violations.addAll(wordingText(mail.name() + " 텍스트", rendered.text()));
+            violations.addAll(wordingText(mail.name() + " 제목", rendered.subject()));
+            assertThat(rendered.text()).as(mail.name()).isNotBlank();
+            if (mail.name().startsWith("정기 메일")) {
+                assertThat(rendered.text()).as(mail.name()).contains("저장소");
+            }
+            assertThat(rendered.subject()).as(mail.name()).isNotBlank();
+        }
+        for (String s : List.of("full", "preview", "small", "empty-handed")) {
+            violations.addAll(wordingText(s + " 미리보기 문구", samples.digest(s).preheader()));
+        }
+        for (AlertType type : AlertType.values()) {
+            violations.addAll(wordingText(
+                    "운영자 알림 " + type, OperatorAlertContent.of("깃줍", type, LocalDate.of(2026, 12, 28), "내용")));
         }
         assertThat(violations).isEmpty();
     }
@@ -281,6 +314,41 @@ class RenderedMailsTest {
 
     static String escapeMessage(String name, String element) {
         return message("R-10", name, "바깥 글자가 이스케이프되지 않아 " + element + "가 생겼습니다", "th:text로 내세요");
+    }
+
+    /** R-12: "모노레포"를 뺀 "레포"(DEC-56). */
+    static final Pattern OLD_WORD = Pattern.compile("(?<!모노)레포");
+
+    /**
+     * R-12: 보이는 글자(화면 글자, {@code <title>}, {@code meta[name=description]}, {@code alt}, {@code placeholder}, {@code
+     * aria-label})에 "레포"가 없다. 원문을 그대로 보여 주는 {@code <pre>} 안은 보지 않는다.
+     */
+    static List<String> wording(String name, String html) {
+        return visibleTexts(html).stream()
+                .flatMap(t -> wordingText(name, t).stream())
+                .toList();
+    }
+
+    static List<String> visibleTexts(String html) {
+        Document doc = Jsoup.parse(html);
+        doc.select("pre").remove();
+        List<String> texts = new ArrayList<>(List.of(doc.title(), doc.body().text()));
+        doc.select("meta[name=description]").forEach(e -> texts.add(e.attr("content")));
+        for (String key : List.of("alt", "placeholder", "aria-label")) {
+            texts.addAll(doc.select("[" + key + "]").eachAttr(key));
+        }
+        return texts;
+    }
+
+    /** R-12: 메일 텍스트·제목·미리보기 문구, 알림 글, 안내 문구. */
+    static List<String> wordingText(String name, String text) {
+        List<String> out = new ArrayList<>();
+        OLD_WORD.matcher(text).results().forEach(r -> {
+            String around = text.substring(Math.max(0, r.start() - 20), Math.min(text.length(), r.end() + 20))
+                    .replaceAll("\\s+", " ");
+            out.add(message("R-12", name, "보이는 글자에 \"레포\"가 있습니다(" + around + ")", "\"저장소\"로 쓰세요"));
+        });
+        return out;
     }
 
     static final Pattern URL_IN_TEXT = Pattern.compile("https?://\\S+");
@@ -522,6 +590,33 @@ class RenderedMailsTest {
                             + " (design/06-code-rules.md R-10)");
             assertThat(escaped("mail/example", "<p>&lt;script&gt;gitjoop-r10&lt;/script&gt;</p>"))
                     .isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(
+                strings = {
+                    "<title>레포 아카이브</title>",
+                    "<meta name=\"description\" content=\"오늘 주운 레포\">",
+                    "<p>오늘 주운 <b>레포</b> 3개</p>",
+                    "<img src=\"/a.png\" alt=\"a/b 레포 이미지\">",
+                    "<input name=\"q\" placeholder=\"레포 이름으로 찾기\">",
+                    "<nav aria-label=\"레포 메뉴\"></nav>",
+                    "<p>모노레포를 쓰는 레포</p>"
+                })
+        void R_12(String html) {
+            failsWith(wording("mail/example", html), "R-12");
+        }
+
+        @Test
+        void R_12_모노레포와_pre_안은_통과하고_메시지는_앞뒤_글을_보인다() {
+            assertThat(wording(
+                            "mail/example",
+                            "<title>저장소</title><p>모노레포 도구</p><img src=\"/a.png\" alt=\"모노레포\"><pre>레포: a/b</pre>"))
+                    .isEmpty();
+            assertThat(wordingText("mail/example", "모노레포 도구를 모은 저장소")).isEmpty();
+            assertThat(wordingText("mail/example", "오늘 주운 레포 3개"))
+                    .containsExactly("[R-12] mail/example: 보이는 글자에 \"레포\"가 있습니다(오늘 주운 레포 3개). \"저장소\"로 쓰세요."
+                            + " (design/06-code-rules.md R-12)");
         }
 
         @Test

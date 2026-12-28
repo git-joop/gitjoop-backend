@@ -28,10 +28,10 @@ import org.jspecify.annotations.Nullable;
 
 public final class AdminSamples {
 
-    private static final String FIRST_LABEL = "처음 들어온 레포";
-    private static final String STAYING_LABEL = "계속 있는 레포";
-    private static final String LINE_LABEL = "계속 있는 레포 한 줄";
-    private static final String STAYING_SKIP = "계속 있는 레포라 AI를 부르지 않아요";
+    private static final String FIRST_LABEL = "처음 들어온 저장소";
+    private static final String STAYING_LABEL = "계속 있는 저장소";
+    private static final String LINE_LABEL = "계속 있는 저장소 한 줄";
+    private static final String STAYING_SKIP = "계속 있는 저장소라 AI를 부르지 않아요";
     private static final String MAIN_MODEL = "claude-opus-5-5";
     private static final String FALLBACK_MODEL = "claude-opus-4-8";
     private static final String REFUSED_CYBER = MAIN_MODEL + " 거절 · cyber · 보안 취약점을 악용하는 방법으로 읽힐 수 있어요";
@@ -152,7 +152,7 @@ public final class AdminSamples {
                         "COLLECT_FAILED",
                         "수집 실패",
                         false,
-                        "실패: Trending에서 레포 7개만 읽었어요(10개 미만)",
+                        "실패: Trending에서 저장소 7개만 읽었어요(10개 미만)",
                         counts(0, 0, 0, 0),
                         null,
                         "$0.00",
@@ -348,7 +348,7 @@ public final class AdminSamples {
                                 7,
                                 "gram",
                                 "parser",
-                                "다시 돌아온 레포",
+                                "다시 돌아온 저장소",
                                 "다시 돌아온 소개",
                                 "마지막 소개일 이후 변화가 없어 AI를 부르지 않았어요",
                                 null,
@@ -473,11 +473,11 @@ public final class AdminSamples {
     }
 
     private static String fullOutput(int rank) {
-        return "{\n  \"hook\": \"" + rank + "위 레포의 한 줄 훅\",\n  \"one_liner\": \"무엇을 하는 레포인지 한 문장\",\n"
+        return "{\n  \"hook\": \"" + rank + "위 저장소의 한 줄 훅\",\n  \"one_liner\": \"무엇을 하는 저장소인지 한 문장\",\n"
                 + "  \"easy_explanation\": \"쉬운 설명이 여러 줄로 이어집니다. 아주 긴 줄도 화면에서 감싸져야 합니다.\",\n"
                 + "  \"reason\": null,\n  \"evidence_ids\": [],\n"
                 + "  \"detail\": {\n"
-                + "    \"overview\": {\"paragraphs\": [\"**한 줄 훅**이 붙은 레포의 첫 소제목 문단\"], \"flow\": null},\n"
+                + "    \"overview\": {\"paragraphs\": [\"**한 줄 훅**이 붙은 저장소의 첫 소제목 문단\"], \"flow\": null},\n"
                 + "    \"sections\": [{\"title\": \"어떻게 쓰나요\", \"paragraphs\": [\"`make run`으로 실행해요\"], "
                 + "\"flow\": null}],\n"
                 + "    \"recentChanges\": null,\n    \"notes\": null\n  }\n}";
@@ -607,8 +607,8 @@ public final class AdminSamples {
                                 DisplayText.dateLabel(date),
                                 "acme/turbo-lint",
                                 back + "acme--turbo-lint",
-                                "너는 GitHub 레포를 한국어로 소개하는 편집자야.\n출력은 JSON 객체 하나로만 답해.",
-                                "레포: acme/turbo-lint\n오늘 순위: 1위\n\n<readme>\n# turbo-lint\n빠른 린터\n</readme>"));
+                                "너는 GitHub 저장소를 한국어로 소개하는 편집자야.\n출력은 JSON 객체 하나로만 답해.",
+                                "저장소: acme/turbo-lint\n오늘 순위: 1위\n\n<readme>\n# turbo-lint\n빠른 린터\n</readme>"));
             case "none" ->
                 new AdminScreen<>(
                         adminHeader(RunEnvironment.DEVELOPMENT),

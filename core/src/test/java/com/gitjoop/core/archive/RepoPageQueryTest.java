@@ -254,7 +254,7 @@ class RepoPageQueryTest {
                 .endsWith(".png");
         assertThat(page.image())
                 .extracting(RepoImageView::width, RepoImageView::height, RepoImageView::alt)
-                .containsExactly(1280, 640, "acme/lint 레포 이미지");
+                .containsExactly(1280, 640, "acme/lint 저장소 이미지");
         assertThat(page.summary()).as("현재 설명 summary").isEqualTo("acme/lint 설명 " + day(3));
         assertThat(page.language()).isEqualTo("TypeScript");
         assertThat(page.languageTone()).isEqualTo("ts");

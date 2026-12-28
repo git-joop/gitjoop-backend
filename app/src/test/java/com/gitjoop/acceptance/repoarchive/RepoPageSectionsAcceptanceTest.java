@@ -51,7 +51,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page page = open("/repos/sec/main");
 
         assertThat(page.status()).isEqualTo(200);
-        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날", "비슷한 레포");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "저장소 정보", "소개한 날", "비슷한 저장소");
         Element main = page.doc().selectFirst("main");
         assertThat(main.select("h1").text()).isEqualTo("sec/main hook " + DAY_2);
         assertThat(main.select(".repo-head__name").text()).isEqualTo("sec/main");
@@ -95,7 +95,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.doc().select("main h1").text()).isEqualTo("짧게만 소개한 레포");
         assertThat(page.doc().select(".repo-body__about")).isEmpty();
-        assertThat(sections(page).subList(0, 2)).containsExactly("깃줍 소개 기록", "레포 정보");
+        assertThat(sections(page).subList(0, 2)).containsExactly("깃줍 소개 기록", "저장소 정보");
         assertThat(page.doc()
                         .selectFirst(".repo-body")
                         .child(0)
@@ -135,7 +135,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(page.doc().selectFirst("meta[name=description]").attr("content"))
                 .as("현재 판")
                 .isEqualTo("관리자가 다시 만든 한 문장");
-        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보", "소개한 날");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "저장소 정보", "소개한 날");
         assertThat(page.mainText()).doesNotContain("설명 변경 내역", "설명 고친 날", "처음 썼어요", "다시 썼어요", "추가", "11월 22일");
         assertThat(adminVersions(repo))
                 .as("A7은 저장된 변경 한 줄을 그대로 보인다")
@@ -152,7 +152,7 @@ class RepoPageSectionsAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page page = open("/repos/bare/repo");
 
         assertThat(page.status()).isEqualTo(200);
-        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "레포 정보");
+        assertThat(sections(page)).containsExactly("쉽게 설명하면", "왜 주목받나요?", "깃줍 소개 기록", "저장소 정보");
         assertThat(page.doc().select(".repo-head__tag")).as("분류 없음").isEmpty();
         assertThat(adminVersions("bare/repo")).isEmpty();
         assertThat(hasInfoRow(page, "처음 소개")).isTrue();

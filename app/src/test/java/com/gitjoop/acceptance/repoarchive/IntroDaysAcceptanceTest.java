@@ -124,13 +124,13 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
         Page latest = openLatest();
 
         Map<String, String> expected = unchangingSections(latest);
-        assertThat(expected.get("레포 정보")).contains("처음 소개 2025년 12월 21일");
+        assertThat(expected.get("저장소 정보")).contains("처음 소개 2025년 12월 21일");
         assertThat(adminVersions(REPO)).as("레포 설명이 있는 레포").containsExactly(VersionRow.first("12/18"));
         assertThat(expected.get("깃줍 소개 기록"))
                 .containsSubsequence(DAYS.stream()
                         .flatMap(day -> Stream.of(label(day), REPO + " 주목받는 이유 " + day))
                         .toList());
-        assertThat(expected.get("비슷한 레포")).contains(PEER);
+        assertThat(expected.get("비슷한 저장소")).contains(PEER);
         for (LocalDate day : DAYS.subList(1, 7)) {
             Page page = open(address(day));
             assertShows(page, day);
@@ -164,7 +164,7 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
         for (LocalDate day : List.of(LATEST, SIXTH)) {
             Page page = open(address(day));
             assertShows(page, day);
-            assertThat(page.sectionTitles()).as("모든 구역이 그려진 화면").contains("깃줍 소개 기록", "레포 정보", "비슷한 레포");
+            assertThat(page.sectionTitles()).as("모든 구역이 그려진 화면").contains("깃줍 소개 기록", "저장소 정보", "비슷한 저장소");
             List<Element> links = otherDaysLinks(page);
             assertThat(links).hasSize(1);
             String href = links.getFirst().attr("href");
@@ -182,7 +182,7 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
         Page page = openLatest();
 
-        assertThat(page.sectionTitles()).contains("레포 정보", "깃줍 소개 기록").doesNotContain("소개한 날");
+        assertThat(page.sectionTitles()).contains("저장소 정보", "깃줍 소개 기록").doesNotContain("소개한 날");
         assertThat(otherDaysLinks(page)).isEmpty();
         assertThat(page.doc().select("main [id], main details, main a[href^=#]"))
                 .isEmpty();
@@ -298,7 +298,7 @@ class IntroDaysAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     private static Map<String, String> unchangingSections(Page page) {
         Map<String, String> texts = new LinkedHashMap<>();
-        for (String title : List.of("레포 정보", "깃줍 소개 기록", "비슷한 레포")) {
+        for (String title : List.of("저장소 정보", "깃줍 소개 기록", "비슷한 저장소")) {
             texts.put(title, section(page, title).text());
         }
         return texts;
