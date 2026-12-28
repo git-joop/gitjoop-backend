@@ -1,20 +1,26 @@
 package com.gitjoop.acceptance.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.gitjoop.acceptance.support.MailLinks;
 import com.gitjoop.acceptance.support.TrendingFixtures;
 import com.gitjoop.core.run.DailyRunStatus;
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 /**
  * 아카이브 화면 인수 테스트 (TE-007): F-011 날짜별 목록(DEC-12 미리보기 포함), F-012 날짜별 상세, 없는 날짜 404.
  * 시계는 2026-11-25(수) 05:00 KST이고, 지난 날을 공개된 날로 만든다.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
     private static final LocalDate SEND_MISSED_DAY = LocalDate.of(2026, 11, 19);
@@ -208,5 +214,69 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
             assertThat(page.view()).isEqualTo("error/404");
             assertThat(page.main()).contains("주울 게 없는 곳이에요", "주소를 다시 확인해 주세요.");
         }
+    }
+
+    // ── F-011 한 달씩 (BE-142, DEC-58) ─────────────────────────────────
+
+    private static final Pattern TITLE = Pattern.compile("<title>([^<]*)</title>");
+    private static final Pattern NOINDEX = Pattern.compile("<meta name=\"robots\" content=\"(noindex)\"");
+
+    private void prepareMonths() {
+        publishedDay(LocalDate.of(2026, 7, 31), false);
+        publishedDay(LocalDate.of(2026, 9, 30), false);
+        publishedDay(LocalDate.of(2026, 10, 1), false);
+        prepareDays();
+    }
+
+    @Test
+    void F011_달을_고르면_그_달의_공개된_날만_보이고_제목에_달이_있다() throws Exception {
+        prepareMonths();
+
+        Page first = open("/archive/dates");
+        assertThat(first.all(ARCHIVE_LINK)).containsExactly("2026-11-24", "2026-11-23", "2026-11-21", "2026-10-01");
+        assertThat(first.all(TITLE)).containsExactly("날짜별 소개 · 깃줍");
+        assertThat(first.all(NOINDEX)).isEmpty();
+
+        Page november = open("/archive/dates?month=2026-11");
+        assertThat(november.status()).isEqualTo(200);
+        assertThat(november.all(ARCHIVE_LINK)).containsExactly("2026-11-24", "2026-11-23", "2026-11-21");
+        assertThat(november.all(TITLE)).containsExactly("2026년 11월 날짜별 소개 · 깃줍");
+        assertThat(november.all(NOINDEX)).isEmpty();
+
+        Page september = open("/archive/dates?month=2026-09");
+        assertThat(september.all(ARCHIVE_LINK)).containsExactly("2026-09-30");
+        assertThat(september.main()).doesNotContain("seat--lead");
+    }
+
+    @Test
+    void F011_틀린_달은_200이고_처음_화면과_내용이_같고_noindex이며_경고를_남기지_않는다(CapturedOutput output) throws Exception {
+        prepareMonths();
+        Page first = open("/archive/dates");
+        int before = output.getAll().length();
+
+        for (String month : List.of(
+                "2026-08",
+                "2026-12",
+                "2027-01",
+                "2026-13",
+                "2026-1",
+                "abc",
+                "%00",
+                "%F0%9F%90%B9",
+                "2026-11,2026-09")) {
+            Page page = open(URI.create("/archive/dates?month=" + month));
+            assertThat(page.status()).as(month).isEqualTo(200);
+            assertThat(page.main()).as(month).isEqualTo(first.main());
+            assertThat(page.all(TITLE)).as(month).isEqualTo(first.all(TITLE));
+            assertThat(page.all(NOINDEX)).as(month).containsExactly("noindex");
+        }
+        Page empty = open("/archive/dates?month=");
+        assertThat(empty.main()).isEqualTo(first.main());
+        assertThat(empty.all(NOINDEX)).isEmpty();
+        assertThat(output.getAll().substring(before)).doesNotContain("WARN", "ERROR", "Exception");
+    }
+
+    private Page open(URI uri) throws Exception {
+        return perform(get(uri));
     }
 }

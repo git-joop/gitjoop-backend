@@ -118,16 +118,25 @@ class HomePreviewsTest {
     }
 
     @Test
-    void 소개_글은_쉬운_설명이_있는_새_레포_중_순위가_가장_높은_것이다() {
-        RepoCardView easy = digest.newRepos().getFirst();
-        List<RepoCardView> withoutEasy = digest.newRepos().subList(1, 4);
+    void 소개_글은_전체_소개인_새_레포_중_순위가_가장_높은_것이다() {
+        RepoCardView full = digest.newRepos().getFirst();
+        List<RepoCardView> withoutFull = digest.newRepos().subList(1, 4);
 
         HomePreviewView first = HomePreviews.of(digest, digest.date(), Map.of());
-        assertThat(Objects.requireNonNull(first.sample()).card()).isEqualTo(easy);
+        assertThat(Objects.requireNonNull(first.sample()).card()).isEqualTo(full);
         assertThat(first.sample().repo()).isEqualTo(ranked(first, 1));
 
-        assertThat(HomePreviews.of(withNew(digest, withoutEasy), digest.date(), Map.of())
+        assertThat(HomePreviews.of(withNew(digest, withoutFull), digest.date(), Map.of())
                         .sample())
                 .isNull();
+    }
+
+    /** BE-142: 날짜는 여는 날이 아니라 기준 날짜다. */
+    @Test
+    void 소개_글의_주운_날_문구는_기준_날짜로_만든다() {
+        for (int daysAfter : List.of(0, 40)) {
+            HomePreviewView view = HomePreviews.of(digest, digest.date().plusDays(daysAfter), Map.of());
+            assertThat(Objects.requireNonNull(view.sample()).pickedNote()).isEqualTo("11월 25일 아침에 주운 저장소예요.");
+        }
     }
 }

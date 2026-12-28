@@ -98,7 +98,7 @@ public class DevPreviewController {
                 "pages/repo-archive",
                 RepoArchiveSamples.SCENARIOS,
                 (s, m) -> m.put("repoArchive", repoArchives.repoArchive(s)));
-        add("pages/archive-list", List.of("list", "empty"), (s, m) -> m.put("archive", archives.archive(s)));
+        add("pages/archive-list", ArchiveSamples.SCENARIOS, (s, m) -> m.put("archive", archives.archive(s)));
         add(
                 "pages/archive-detail",
                 List.of("full", "preview", "small", "empty-handed"),

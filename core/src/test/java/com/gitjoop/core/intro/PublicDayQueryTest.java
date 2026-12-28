@@ -95,7 +95,7 @@ class PublicDayQueryTest {
         assertThat(runs.findPublicByRunDate(nov(20))).isPresent();
         assertThat(runs.findPublicByRunDate(nov(21))).isEmpty();
         assertThat(runs.findPublicByRunDate(nov(23))).isEmpty();
-        assertThat(introductions.findPublicDaySummaries())
+        assertThat(introductions.findPublicDaySummaries(nov(1), nov(30)))
                 .extracting(PublicDaySummary::runDate)
                 .containsExactly(nov(22), nov(20));
     }
@@ -158,7 +158,7 @@ class PublicDayQueryTest {
         em.clear();
 
         assertThat(earlier.getId()).isLessThan(later.getId());
-        assertThat(introductions.findPublicDaySummaries())
+        assertThat(introductions.findPublicDaySummaries(nov(1), nov(30)))
                 .filteredOn(summary -> summary.runDate().equals(nov(25)))
                 .singleElement()
                 .satisfies(summary -> {
@@ -167,5 +167,23 @@ class PublicDayQueryTest {
                     assertThat(summary.topNewHook()).isEqualTo("먼저 넣은 hook");
                     assertThat(summary.topNewEffectiveVolume()).isEqualTo(IntroVolume.FULL);
                 });
+    }
+
+    /** BE-142 */
+    @Test
+    void 공개된_날짜만_최신순으로_읽는다() {
+        assertThat(runs.findPublicDatesNewestFirst()).containsExactly(nov(22), nov(20));
+    }
+
+    /** BE-142 */
+    @Test
+    void 아카이브_목록_집계는_양_끝을_포함한_범위의_공개된_날만_읽는다() {
+        assertThat(introductions.findPublicDaySummaries(nov(20), nov(22)))
+                .extracting(PublicDaySummary::runDate)
+                .containsExactly(nov(22), nov(20));
+        assertThat(introductions.findPublicDaySummaries(nov(21), nov(23)))
+                .extracting(PublicDaySummary::runDate)
+                .containsExactly(nov(22));
+        assertThat(introductions.findPublicDaySummaries(nov(23), nov(30))).isEmpty();
     }
 }

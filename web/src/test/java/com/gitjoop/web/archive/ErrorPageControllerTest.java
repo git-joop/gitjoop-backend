@@ -62,7 +62,7 @@ class ErrorPageControllerTest {
     @Test
     void 처리되지_않은_예외는_컨테이너로_올라가고_오류_경로가_500과_error_500을_그린다() throws Exception {
         IllegalStateException boom = new IllegalStateException("DB down");
-        given(archive.archive()).willThrow(boom);
+        given(archive.archive(null)).willThrow(boom);
 
         assertThatThrownBy(() -> mvc.perform(get("/archive/dates").accept(MediaType.TEXT_HTML)))
                 .hasRootCause(boom);

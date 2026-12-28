@@ -214,7 +214,7 @@ class RenderedPagesTest {
         repoPages = new RepoPageSamples(site.baseUrl());
         admins = new AdminSamples(site.baseUrl());
         given(archive.home()).willReturn(Optional.ofNullable(new HomeSamples(site.baseUrl()).home("latest")));
-        given(archive.archive()).willReturn(archives.archive("list"));
+        given(archive.archive(null)).willReturn(archives.archive("list"));
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
         given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repoPages.repoPage("repo")));
@@ -326,9 +326,10 @@ class RenderedPagesTest {
             given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive(s));
             out.add(render("W13 레포 아카이브(" + s + ")", "/archive", get("/archive")));
         }
-        out.add(render("W8 아카이브(list)", "/archive/dates", get("/archive/dates")));
-        given(archive.archive()).willReturn(archives.archive("empty"));
-        out.add(render("W8 아카이브(empty)", "/archive/dates", get("/archive/dates")));
+        for (String s : ArchiveSamples.SCENARIOS) {
+            given(archive.archive(null)).willReturn(archives.archive(s));
+            out.add(render("W8 아카이브(" + s + ")", "/archive/dates", get("/archive/dates")));
+        }
         for (String s : List.of("full", "preview", "small", "empty-handed")) {
             given(archive.digest(any())).willReturn(Optional.of(samples.digest(s)));
             out.add(render("W9 날짜별(" + s + ")", "/archive/{date}", get("/archive/2025-11-25")));

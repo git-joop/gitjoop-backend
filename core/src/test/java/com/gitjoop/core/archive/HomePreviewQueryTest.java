@@ -285,7 +285,7 @@ class HomePreviewQueryTest {
     }
 
     @Test
-    void 소개_글은_1위가_짧은_소개면_쉬운_설명이_있는_다음_순위다() {
+    void 소개_글은_1위가_짧은_소개면_전체_소개인_다음_순위다() {
         DailyRun day = run(DAY, DailyRunStatus.SENT);
         introWithEasy(day, "short", 1, EntryKind.FIRST, IntroVolume.SHORT, "제목", "쉬운 설명");
         introWithEasy(day, "stay", 2, EntryKind.STAYING, IntroVolume.LINE, null, null);
@@ -318,5 +318,43 @@ class HomePreviewQueryTest {
         stats.clear();
         assertThat(query(NOW).home()).isPresent();
         return stats.getPrepareStatementCount();
+    }
+
+    /** BE-142 */
+    @Test
+    void 소개_글은_1위가_다시_돌아온_소개면_전체_소개인_3위다() {
+        DailyRun day = run(DAY, DailyRunStatus.SENT);
+        introWithEasy(day, "back", 1, EntryKind.RETURNED, IntroVolume.RETURN, "제목", "쉬운 설명");
+        introWithEasy(day, "short", 2, EntryKind.FIRST, IntroVolume.SHORT, "제목 2", "쉬운 설명 2");
+        introWithEasy(day, "third", 3, EntryKind.FIRST, IntroVolume.FULL, "제목 3", "쉬운 설명 3");
+
+        HomePreviewView view = home();
+
+        assertThat(Objects.requireNonNull(view.sample()).repo()).isEqualTo(named(view, "third"));
+        assertThat(view.sample().card().full()).isTrue();
+        assertThat(view.sample().pickedNote()).isEqualTo("11월 25일 아침에 주운 저장소예요.");
+    }
+
+    /** BE-142 */
+    @Test
+    void 소개_글은_쉬운_설명이_비어_있어도_전체_소개면_고른다() {
+        DailyRun day = run(DAY, DailyRunStatus.SENT);
+        introWithEasy(day, "first", 1, EntryKind.FIRST, IntroVolume.FULL, "제목", null);
+        introWithEasy(day, "second", 2, EntryKind.FIRST, IntroVolume.FULL, "제목 2", "쉬운 설명 2");
+
+        HomePreviewView view = home();
+
+        assertThat(Objects.requireNonNull(view.sample()).repo()).isEqualTo(named(view, "first"));
+        assertThat(view.sample().card().easyParagraphs()).isEmpty();
+    }
+
+    /** BE-142 */
+    @Test
+    void 전체_소개가_없으면_소개_글이_null이다() {
+        DailyRun day = run(DAY, DailyRunStatus.SENT);
+        introWithEasy(day, "back", 1, EntryKind.RETURNED, IntroVolume.RETURN, "제목", "쉬운 설명");
+        introWithEasy(day, "short", 2, EntryKind.FIRST, IntroVolume.SHORT, "제목 2", "쉬운 설명 2");
+
+        assertThat(home().sample()).isNull();
     }
 }

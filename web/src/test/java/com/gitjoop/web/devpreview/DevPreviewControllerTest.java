@@ -85,7 +85,7 @@ class DevPreviewControllerTest {
         }) { // repoArchive (BE-071)
             b.add(Arguments.of("pages/repo-archive", s));
         }
-        for (String s : new String[] {"list", "empty"}) { // archive
+        for (String s : new String[] {"list", "empty", "many-months", "month"}) { // archive (BE-142)
             b.add(Arguments.of("pages/archive-list", s));
         }
         for (String s : new String[] {

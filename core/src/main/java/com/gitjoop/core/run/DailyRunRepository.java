@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface DailyRunRepository extends JpaRepository<DailyRun, Long> {
 
@@ -23,6 +25,13 @@ public interface DailyRunRepository extends JpaRepository<DailyRun, Long> {
     default Optional<DailyRun> findPublicByRunDate(LocalDate runDate) {
         return findByRunDateAndStatus(runDate, PUBLIC_STATUS);
     }
+
+    default List<LocalDate> findPublicDatesNewestFirst() {
+        return findRunDatesByStatus(PUBLIC_STATUS);
+    }
+
+    @Query("select r.runDate from DailyRun r where r.status = :status order by r.runDate desc")
+    List<LocalDate> findRunDatesByStatus(@Param("status") DailyRunStatus status);
 
     Optional<DailyRun> findFirstByStatusOrderByRunDateDesc(DailyRunStatus status);
 
