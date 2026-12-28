@@ -1519,7 +1519,7 @@ class LlmAnalyzeStepTest {
                 .allSatisfy(i -> assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE));
     }
 
-    // ── local 가짜 (05-tickets.md §3.2) ───────────────────
+    // ── local 가짜 (05-tickets.md) ───────────────────
 
     @Test
     void local_가짜_응답으로_분석한_레포는_전체_소개로_저장된다() {

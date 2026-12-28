@@ -40,6 +40,10 @@
 | 선별 | — | — | `select` | — |
 | 상세 수집(GitHub) | `repo` | — | `detail` | — |
 | AI 분석 | `intro` | — | `analyze` | — |
+| 레포 설명 | `describe` | — | `describe` | — |
+| LLM 호출(AI 분석·레포 설명 공용) | — | — | `llm` | — |
+| 레포 정보 갱신 | `repo` | — | `repoinfo` | — |
+| 레포 이미지 | `repoimage` | — | `repoinfo`(받기) | `repoimage` |
 | 정기 메일 발송 | `delivery` | `send`, `render` | `send` | — |
 | 반송 웹훅 | `webhook` | `bounce` | — | `webhook` |
 | 운영자 알림 | `port`(`OperatorAlertPort`) | `alert` | 보내는 쪽(`schedule`·`analyze`) | — |

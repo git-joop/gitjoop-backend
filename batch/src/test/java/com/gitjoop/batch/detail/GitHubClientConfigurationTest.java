@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * 실제 {@link GitHubClient} 빈은 local이 아닌 프로필에서만 만들어지고, 만들어질 때 GITHUB_TOKEN을 검증한다.
- * local 프로필은 토큰 없이 가짜 클라이언트를 쓴다 (01-backend-setup.md §6.2, 05-tickets.md §3.2).
+ * local 프로필은 토큰 없이 가짜 클라이언트를 쓴다 (01-backend-setup.md §6.2, 05-tickets.md).
  */
 class GitHubClientConfigurationTest {
 
