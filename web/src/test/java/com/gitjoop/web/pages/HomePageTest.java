@@ -255,27 +255,43 @@ class HomePageTest {
     }
 
     @Test
-    void 소개_글은_쉬운_설명_문단마다_p이고_reason이_없으면_상자가_없다() throws Exception {
+    void 소개_글은_제목_레포_이름_한_줄_소개_왜_주목받나요만_있고_없는_값은_자리도_없다() throws Exception {
         HomeSampleView sample = Objects.requireNonNull(
                 Objects.requireNonNull(homes.home("latest")).sample());
         Element story = one(render("latest"), ".home-story");
-        assertThat(one(story, "h2").text()).isEqualTo("메일에서는 이만큼 읽어요");
-        assertThat(story.select(".home-story__lead").text()).isEqualTo("새로 들어온 저장소는 이렇게 자세히, 계속 있는 저장소는 한 줄로 담아요.");
+        assertThat(one(story, "h2").text()).isEqualTo("메일에서는 이렇게 전달해요");
+        assertThat(story.select(".home-story__lead").text()).isEqualTo("11월 25일 아침에 주운 저장소예요.");
         assertThat(one(story, "h3 a").attr("href")).isEqualTo(sample.repo().detailUrl());
         assertThat(one(story, ".home-story__repo a").attr("href"))
                 .isEqualTo(sample.repo().githubUrl());
-        assertThat(story.select("p.home-story__easy").eachText())
-                .hasSizeGreaterThan(1)
-                .containsExactlyElementsOf(sample.card().easyParagraphs());
+        assertThat(one(story, "p.home-story__line").text())
+                .isEqualTo(sample.card().oneLiner());
+        assertThat(one(story, ".home-story__why h4").text()).isEqualTo("왜 주목받나요?");
         assertThat(one(story, ".home-story__why p").text())
                 .isEqualTo(sample.card().reason());
         assertThat(one(story, ".seat").hasClass("seat--lead")).isTrue();
+        assertThat(one(story, ".home-story__sheet").children())
+                .extracting(Element::className)
+                .containsExactly(
+                        "home-story__head", "home-story__repo", "home-story__line pre-line", "home-story__why");
+        assertThat(sample.card().easyParagraphs())
+                .hasSizeGreaterThan(1)
+                .allSatisfy(easy -> assertThat(story.text()).doesNotContain(easy));
 
         Element noReason = one(render("no-reason"), ".home-story");
-        assertThat(noReason.select("p.home-story__easy").eachText()).containsExactly("첫 문단이에요.", "둘째 문단이에요.");
-        assertThat(noReason.select(".home-story__why")).isEmpty();
+        assertThat(one(noReason, ".home-story__sheet").children())
+                .extracting(Element::className)
+                .containsExactly("home-story__head", "home-story__repo", "home-story__line pre-line");
+        assertThat(one(noReason, "p.home-story__line").text()).isEqualTo("한 줄 소개예요.");
+        assertThat(noReason.text()).doesNotContain("첫 문단이에요.", "둘째 문단이에요.", "null");
         assertThat(one(noReason, ".seat__rank").text()).isEqualTo("3위");
         assertThat(one(noReason, ".seat").hasClass("seat--lead")).isFalse();
+
+        Element noLine = one(render("no-line"), ".home-story");
+        assertThat(one(noLine, ".home-story__sheet").children())
+                .extracting(Element::className)
+                .containsExactly("home-story__head", "home-story__repo", "home-story__why");
+        assertThat(noLine.text()).doesNotContain("null");
     }
 
     @Test

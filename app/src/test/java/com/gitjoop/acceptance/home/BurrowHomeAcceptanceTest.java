@@ -60,6 +60,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
     private static final String NO_LANGUAGE = "keep/nolang";
 
     private static final String BACK_RECENT_HOOK = "두 번째로 주웠을 때의 제목";
+    private static final String ONE_LINER = "회의 녹음에서 할 일을 찾아 줘요.";
     private static final String EASY_1 = "회의를 녹음해 두면 할 일을 뽑아 주는 도구예요.";
     private static final String EASY_2 = "비유하면 회의마다 따라오는 서기와 같아요.";
     private static final String REASON = "다른 도구와 달리 한국어 문서도 그대로 읽어요.";
@@ -167,8 +168,9 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     @Test
-    @DisplayName("TE-026 기준1: 소개 글은 쉬운 설명이 있는 가장 높은 순위의 새 레포 하나이고, AI 응답의 두 문단과 이유가 그대로 있으며 제목은 그날 W9의 그 레포로 간다")
-    void storyIsTheHighestNewRepoWithEasyExplanation() throws Exception {
+    @DisplayName(
+            "TE-026 기준1: 소개 글은 전체 소개가 있는 가장 높은 순위의 새 레포 하나이고, AI 응답의 한 줄 소개와 이유가 그대로 있고 쉬운 설명은 없으며 제목은 그날 W9의 그 레포로 간다")
+    void storyIsTheHighestNewRepoWithFullIntro() throws Exception {
         publishMixedDay();
 
         Document home = open("/").doc();
@@ -181,9 +183,13 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
                 .isEqualTo(FRESH_PICK);
         soft.assertThat(story.select(".seat__rank").text()).as("소개 글 순위").isEqualTo("4위");
         soft.assertThat(story.select("h3").text()).as("소개 글 제목").isEqualTo(hookOf(FRESH_PICK));
-        soft.assertThat(story.select(".home-story__easy").eachText())
-                .as("쉬운 설명 두 문단")
-                .containsExactly(EASY_1, EASY_2);
+        soft.assertThat(home.select(".home-story__lead").text())
+                .as("설명 글: 기준 날짜만 말한다")
+                .isEqualTo("12월 13일 아침에 주운 저장소예요.");
+        soft.assertThat(story.select(".home-story__line").eachText())
+                .as("한 줄 소개")
+                .containsExactly(ONE_LINER);
+        soft.assertThat(story.text()).as("메일에 없는 쉬운 설명").doesNotContain(EASY_1, EASY_2);
         soft.assertThat(story.select(".home-story__why").text())
                 .as("왜 주목받나요? 상자")
                 .isEqualTo("왜 주목받나요? " + REASON);
@@ -238,7 +244,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
         Document home = page.doc();
         SoftAssertions soft = new SoftAssertions();
         soft.assertThat(home.select(".home-board, .home-more, .home-story"))
-                .as("판·이런 레포도 주웠어요·메일에서는 이만큼 읽어요")
+                .as("판·이런 레포도 주웠어요·메일에서는 이렇게 전달해요")
                 .isEmpty();
         soft.assertThat(home.select(".home-hero h1").text()).as("첫머리 제목").isEqualTo("매일 아침 8시, GitHub 탑10을 깃줍이 주워 드려요");
         soft.assertThat(home.select(".home-hero__lead").text())
@@ -263,7 +269,7 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
     // ── 4. 새로 들어온 레포가 모두 짧은 소개인 날 ───────────────────
 
     @Test
-    @DisplayName("TE-026 기준4: 새로 들어온 레포가 모두 짧은 소개면 판과 4~10위는 있고 '메일에서는 이만큼 읽어요' 구역만 없다")
+    @DisplayName("TE-026 기준4: 새로 들어온 레포가 모두 짧은 소개면 판과 4~10위는 있고 '메일에서는 이렇게 전달해요' 구역만 없다")
     void allNewReposAreShort() throws Exception {
         data.activeSubscriber(SUBSCRIBER);
         List<String> before = names("base", "k", 10);
@@ -394,9 +400,9 @@ class BurrowHomeAcceptanceTest extends DesignAcceptanceSupport {
 
     private static String pickAnalysis() {
         return """
-                {"hook":"%s","oneLiner":"한 줄 소개","easyExplanation":"%s\\n\\n%s","reason":"%s",\
+                {"hook":"%s","oneLiner":"%s","easyExplanation":"%s\\n\\n%s","reason":"%s",\
                 "detail":{"overview":["자세한 설명"],\
-                "sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hookOf(FRESH_PICK), EASY_1, EASY_2, REASON);
+                "sections":[{"title":"이렇게 써요","blocks":[{"type":"paragraph","text":"명령 하나로 시작해요"}]}],"extras":[],"recentChanges":[],"who":[],"notes":[]}}""".formatted(hookOf(FRESH_PICK), ONE_LINER, EASY_1, EASY_2, REASON);
     }
 
     private static TrendingItem row(

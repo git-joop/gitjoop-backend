@@ -63,8 +63,8 @@
         <section class="home-section home-story" th:if="${latest.sample != null}">
             <div class="wrap home-story__inner">
                 <div class="home-story__intro">
-                    <h2>메일에서는<br>이만큼 읽어요</h2>
-                    <p class="home-story__lead">새로 들어온 저장소는 이렇게 자세히, 계속 있는 저장소는 한 줄로 담아요.</p>
+                    <h2>메일에서는<br>이렇게 전달해요</h2>
+                    <p class="home-story__lead" th:text="${latest.sample.pickedNote}">12월 28일 아침에 주운 저장소예요.</p>
                 </div>
                 <div class="home-story__sheet">
                     <div class="home-story__head">
@@ -72,9 +72,9 @@
                         <h3 class="home-story__title"><a th:href="${latest.sample.repo.detailUrl}" th:text="${latest.sample.repo.title}">제목</a></h3>
                     </div>
                     <p class="home-story__repo"><a th:replace="~{fragments/repo-link :: repo-link(${latest.sample.repo})}"></a></p>
-                    <p class="home-story__easy pre-line" th:each="paragraph : ${latest.sample.card.easyParagraphs}" th:text="${paragraph}">쉬운 설명</p>
+                    <p class="home-story__line pre-line" th:if="${latest.sample.card.oneLiner != null}" th:text="${latest.sample.card.oneLiner}">한 줄 소개</p>
                     <div class="home-story__why" th:if="${latest.sample.card.reason != null}">
-                        <h4 th:text="${latest.sample.card.returned ? '그동안 바뀐 점' : '왜 주목받나요?'}">왜 주목받나요?</h4>
+                        <h4>왜 주목받나요?</h4>
                         <p class="pre-line" th:text="${latest.sample.card.reason}">어제 v2.0이 나오면서 …</p>
                     </div>
                 </div>
