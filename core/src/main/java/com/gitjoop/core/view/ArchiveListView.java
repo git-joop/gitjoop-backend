@@ -8,4 +8,9 @@ public record ArchiveListView(
         @Nullable String selectedMonth,
         @Nullable ArchiveMonthLinkView olderMonth,
         @Nullable ArchiveMonthLinkView newerMonth,
-        String repoArchiveUrl) {}
+        String repoArchiveUrl) {
+
+    public boolean hasMonthNav() {
+        return olderMonth != null || newerMonth != null;
+    }
+}

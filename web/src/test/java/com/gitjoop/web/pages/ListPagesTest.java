@@ -123,6 +123,92 @@ class ListPagesTest {
         assertThat(doc.select("main").text()).doesNotContain("null");
     }
 
+    /** 달 이동의 네 경우(FE-057, DEC-58). 셋째가 "다음 달만"이다. */
+    List<ArchiveListView> monthNavCases() {
+        ArchiveListView both = samples.archive("month");
+        ArchiveListView newerOnly = new ArchiveListView(
+                both.months(), both.selectedMonth(), null, both.newerMonth(), both.repoArchiveUrl());
+        return List.of(samples.archiveList(), samples.archive("many-months"), newerOnly, both);
+    }
+
+    @Test
+    void W8의_달_이동은_갈_수_있는_쪽만_달_이름과_함께_있고_둘_다_없으면_nav가_없다() throws Exception {
+        List<List<String>> expected = List.of(
+                List.of(),
+                List.of("이전 달 2026년 9월 → /archive/dates?month=2026-09"),
+                List.of("다음 달 2026년 11월 → /archive/dates?month=2026-11"),
+                List.of(
+                        "이전 달 2026년 9월 → /archive/dates?month=2026-09",
+                        "다음 달 2026년 11월 → /archive/dates?month=2026-11"));
+        List<ArchiveListView> cases = monthNavCases();
+        for (int i = 0; i < cases.size(); i++) {
+            Document doc = dates(cases.get(i));
+            assertThat(doc.select("main nav")).hasSize(expected.get(i).isEmpty() ? 0 : 1);
+            assertThat(doc.select("main .month + nav.month-nav[aria-label=달 이동] > a").stream()
+                            .map(a -> a.text() + " → " + a.attr("href")))
+                    .containsExactlyElementsOf(expected.get(i));
+            assertThat(doc.select("main .month-nav > :not(a)")).as("빈 요소").isEmpty();
+        }
+        assertThat(dates(samples.archiveEmpty()).select("main nav")).isEmpty();
+    }
+
+    @Test
+    void W8의_다음_달은_한쪽만_있어도_오른쪽_칸이다() throws Exception {
+        for (ArchiveListView list : monthNavCases()) {
+            assertThat(dates(list)
+                            .select(".month-nav__link--newer .month-nav__way")
+                            .eachText())
+                    .isEqualTo(list.newerMonth() == null ? List.of() : List.of("다음 달"));
+        }
+        String css = RenderedCss.publicPage(mvc);
+        assertThat(RenderedCss.rule(css, ".month-nav"))
+                .contains(
+                        "display: grid;",
+                        "grid-template-columns: repeat(2, minmax(0, 1fr));",
+                        "column-gap: var(--space-4);");
+        assertThat(RenderedCss.rule(css, ".month-nav__link--newer")).contains("grid-column: 2;", "text-align: right;");
+        assertThat(RenderedCss.minWidth(css, "40em"))
+                .as("좁은 화면에서도 두 칸이라 40em에서 다시 정하지 않는다")
+                .doesNotContain(".month-nav");
+    }
+
+    @Test
+    void W8의_달_이동은_선_위_48px_아래_24px_상자까지_32px이고_링크_높이가_44px_이상이다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
+        Map<String, String> vars = RenderedCss.rootVariables(css);
+        assertThat(RenderedCss.resolve(RenderedCss.declaration(css, ".month-nav", "margin-top"), vars))
+                .isEqualTo("48px");
+        assertThat(RenderedCss.resolve(RenderedCss.declaration(css, ".month-nav", "padding-top"), vars))
+                .isEqualTo("24px");
+        assertThat(RenderedCss.declaration(css, ".month-nav", "border-top"))
+                .isEqualTo("var(--border-thin) solid var(--card-line)");
+        assertThat(RenderedCss.resolve(
+                        RenderedCss.declaration(css, ".burrow .month-nav + .archive-box", "margin-top"), vars))
+                .isEqualTo("32px");
+        assertThat(RenderedCss.declaration(css, ".month-nav__link", "min-height"))
+                .isEqualTo("2.75rem");
+        assertThat(RenderedCss.rule(css, ".month-nav__way"))
+                .contains("color: var(--text-soft);", "font-size: 0.875rem;");
+        assertThat(RenderedCss.rule(css, ".month-nav__month"))
+                .contains(
+                        "color: var(--ink-link);",
+                        "font-size: 1.0625rem;",
+                        "font-weight: 700;",
+                        "text-decoration: underline;",
+                        "white-space: nowrap;");
+    }
+
+    @Test
+    void W8의_제목과_설명과_맨_아래_상자는_어느_달에서나_같다() throws Exception {
+        for (ArchiveListView list : monthNavCases()) {
+            Document doc = dates(list);
+            assertThat(doc.select("main h1").text()).isEqualTo("날짜별 소개");
+            assertThat(doc.select("main h1 + p").text()).isEqualTo("아침마다 주워서 메일로 보낸 저장소를 날짜별로 모아 뒀어요.");
+            assertThat(doc.select("main .list-column > .archive-box:last-child").text())
+                    .isEqualTo("이름이나 하는 일로 찾고 싶다면 저장소 아카이브");
+        }
+    }
+
     @Test
     void W8의_굴길은_날짜_칸_가운데의_7px_선이고_달의_마지막_날_아래에는_없다() throws Exception {
         String css = RenderedCss.publicPage(mvc);

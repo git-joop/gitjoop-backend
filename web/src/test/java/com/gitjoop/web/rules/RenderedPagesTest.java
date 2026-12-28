@@ -215,6 +215,7 @@ class RenderedPagesTest {
         admins = new AdminSamples(site.baseUrl());
         given(archive.home()).willReturn(Optional.ofNullable(new HomeSamples(site.baseUrl()).home("latest")));
         given(archive.archive(null)).willReturn(archives.archive("list"));
+        given(archive.archive(anyString())).willReturn(archives.archive("month"));
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
         given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repoPages.repoPage("repo")));

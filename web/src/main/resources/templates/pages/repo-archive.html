@@ -10,7 +10,7 @@
             <p class="burrow-head__lead">지금까지 주운 저장소가 다 있어요. 이름이나 하는 일로 찾아보세요.</p>
             <form class="archive-search" th:unless="${repoArchive.archiveEmpty}" method="get" th:action="@{/archive}" role="search" data-archive-form>
                 <input type="hidden" name="cat" th:value="${repoArchive.category}">
-                <input class="archive-search__input" type="search" name="q" aria-label="저장소 찾기" placeholder="저장소 이름이나 하는 일로 찾기 (예: PDF, 사진 백업)" autocomplete="off" th:value="${repoArchive.query}">
+                <input class="archive-search__input" type="search" name="q" aria-label="저장소 찾기" placeholder="이름이나 하는 일로 찾기 (예: PDF, 사진 백업)" autocomplete="off" th:value="${repoArchive.query}">
                 <select class="archive-search__select" name="lang" aria-label="언어" data-archive-default="">
                     <option th:each="option : ${repoArchive.languages}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">모든 언어</option>
                 </select>
