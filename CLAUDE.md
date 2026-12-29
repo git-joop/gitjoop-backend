@@ -50,6 +50,7 @@
 | 운영자 알림 | `port`(`OperatorAlertPort`) | `alert` | 보내는 쪽(`schedule`·`analyze`) | — |
 | 관리 페이지 | `admin`, `port`(`AdminBatchPort`) | — | `admin` | `admin`, `admin.access` |
 | 아카이브·레포 화면 | `archive`(조회), `digest`(내용 조립), `format`(표시 문구) | — | — | `archive` |
+| 사이트맵·robots.txt | `archive`(`SitemapQuery`) | — | — | `sitemap` |
 | 화면·메일 공용 DTO | `view` | — | — | — |
 | 테마 토큰 | `theme`(`theme/theme.yml`) | — | — | — |
 | 설정값 | `config`(`GitjoopProperties`) | — | — | — |

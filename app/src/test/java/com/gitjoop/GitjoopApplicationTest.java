@@ -2,6 +2,7 @@ package com.gitjoop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.batch.llm.AnthropicLlmClient;
@@ -68,6 +69,17 @@ class GitjoopApplicationTest {
     @Test
     void 기본_프로필에서는_실제_Claude_클라이언트가_쓰인다() {
         assertThat(llmClient).isInstanceOf(AnthropicLlmClient.class);
+    }
+
+    /** BE-154: 운영과 같은 기본 프로필에서만 사이트맵과 robots.txt가 나온다. */
+    @Test
+    void 기본_프로필에서는_사이트맵과_robots_txt가_200이다() throws Exception {
+        mvc.perform(get("/sitemap.xml"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/xml;charset=UTF-8"));
+        mvc.perform(get("/robots.txt"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/plain;charset=UTF-8"));
     }
 
     @Test
