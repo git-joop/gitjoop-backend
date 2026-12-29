@@ -114,13 +114,19 @@ public class DevPreviewController {
     }
 
     private void registerAdminPages() {
+        addAdmin("admin/overview", "overview", List.of(DEFAULT, "empty"), admins::adminOverview);
         addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), admins::adminRuns);
         addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), admins::adminRun);
         addAdmin("admin/input", "input", List.of(DEFAULT, "none"), admins::adminInput);
         addAdmin("admin/settings", "settings", List.of("production", "development"), admins::adminSettings);
         addAdmin("admin/confirm", "confirm", List.of(DEFAULT), admins::adminConfirm);
         addAdmin("admin/repos", "repos", List.of("list", "search", "empty"), admins::adminRepos);
-        addAdmin("admin/repo", "repo", List.of("described", "hidden", "none"), admins::adminRepo);
+        addAdmin(
+                "admin/repo",
+                "repo",
+                List.of("described", "hidden", "none", "corrected", "correction-error"),
+                admins::adminRepo);
+        addAdmin("admin/inquiries", "inquiries", List.of("list", "filtered", "empty"), admins::adminInquiries);
     }
 
     private void addAdmin(

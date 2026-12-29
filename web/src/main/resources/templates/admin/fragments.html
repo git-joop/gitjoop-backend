@@ -15,9 +15,16 @@
          th:classappend="${admin.bandClass}"
          th:text="|${admin.environmentLabel} · ${site.name} 관리|">개발 · 깃줍 관리</div>
     <nav class="menu">
-        <a th:href="@{/admin}">날짜별 상태</a>
+        <a th:href="@{/admin}">운영 현황</a>
+        <span class="menu__sep" aria-hidden="true">·</span>
+        <a th:href="@{/admin/runs}">날짜별 상태</a>
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/repos}">저장소</a>
+        <span class="menu__sep" aria-hidden="true">·</span>
+        <a th:href="@{/admin/inquiries}">문의<span class="menu__count" th:if="${admin.uncheckedInquiries != null}">
+            <span aria-hidden="true" th:text="${admin.uncheckedInquiries}">2</span>
+            <span class="sr-only" th:text="|확인하지 않은 문의 ${admin.uncheckedInquiries}건|">확인하지 않은 문의 2건</span>
+        </span></a>
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/settings}">설정 확인</a>
     </nav>
@@ -62,5 +69,27 @@
         </th:block>
     </tr>
 </table>
+<th:block th:fragment="chart(chart)">
+    <svg class="chart" viewBox="0 0 536 226" role="group" th:aria-label="${chart.altLabel}">
+        <g aria-hidden="true">
+            <th:block th:each="line : ${chart.lines}">
+                <line class="chart__line" x1="40" x2="520" th:y1="${line.y}" th:y2="${line.y}"/>
+                <text class="chart__label" x="36" dy="4" text-anchor="end" th:if="${line.label != null}"
+                      th:y="${line.y}" th:text="${line.label}">$1</text>
+            </th:block>
+            <text class="chart__label" y="198" text-anchor="middle" th:each="tick : ${chart.ticks}"
+                  th:x="${tick.x}" th:text="${tick.label}">11/30</text>
+        </g>
+        <g class="chart__day" tabindex="0" role="img" th:each="day : ${chart.days}" th:aria-label="${day.tip}">
+            <rect class="chart__slot" y="10" width="16" height="170" th:x="${day.x}"/>
+            <rect class="chart__bar" width="12" th:each="bar : ${day.bars}"
+                  th:classappend="|chart__bar--${bar.tone}|"
+                  th:x="${bar.x}" th:y="${bar.y}" th:height="${bar.height}"/>
+            <text class="chart__tip" x="0" y="220" th:text="${day.tip}">12/29 · 활성 128명</text>
+        </g>
+    </svg>
+    <p class="hint">막대를 가리키면 날짜별 값이 보여요.<span th:if="${chart.sinceLabel != null}"
+        th:text="| ${chart.sinceLabel}|"> 12/18부터 기록이 있어요.</span></p>
+</th:block>
 </body>
 </html>

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.SampleCommon;
+import com.gitjoop.core.view.admin.AdminInquiryFilterView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -167,6 +169,65 @@ class AdminSampleViewsTest {
                 .isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
 
+    /** BE-152: default는 기록 없는 날·비용 0인 날·놓친 날이 섞인 운영, empty는 기록이 하나도 없다 (02-architecture.md §6.5). */
+    @Test
+    void A8_시나리오() {
+        var recorded = samples.adminOverview("default");
+        assertThat(recorded.admin().environment()).isEqualTo(RunEnvironment.PRODUCTION);
+        assertThat(recorded.admin().uncheckedInquiries()).isEqualTo("2");
+        assertThat(recorded.model().costChart().days())
+                .hasSize(30)
+                .anyMatch(d -> d.tip().endsWith(" · 기록 없음"))
+                .anyMatch(d -> d.tip().endsWith(" · 합계 $0.00") && d.bars().isEmpty())
+                .anyMatch(d -> d.bars().size() == 2);
+        assertThat(recorded.model().subscriberChart().sinceLabel()).isEqualTo("11/29부터 기록이 있어요.");
+        assertThat(recorded.model().tiles())
+                .anyMatch(t -> String.valueOf(t.note()).startsWith("수집 실패·놓침 2일"));
+        assertThat(recorded.model().days()).hasSize(7).anyMatch(d -> d.active().equals("기록 없음"));
+
+        var empty = samples.adminOverview("empty").model();
+        assertThat(empty.costChart().sinceLabel()).isEqualTo("아직 기록이 없어요.");
+        assertThat(empty.costChart().days())
+                .hasSize(30)
+                .allMatch(d -> d.tip().endsWith(" · 기록 없음") && d.bars().isEmpty());
+        assertThat(empty.days()).allMatch(d -> d.totalCost().equals("기록 없음"));
+        assertThatThrownBy(() -> samples.adminOverview("nope"))
+                .isInstanceOf(SampleCommon.UnknownScenarioException.class);
+    }
+
+    /** BE-151: 문의 샘플에 확인한 것과 안 한 것, 여러 줄, HTML 글자가 있고 거르기·빈 목록이 있다 (02-architecture.md §6.5). */
+    @Test
+    void A9_시나리오() {
+        var list = samples.adminInquiries("list");
+        assertThat(list.admin().uncheckedInquiries()).isEqualTo("2");
+        assertThat(list.notice()).isEqualTo(AdminNotice.INQUIRY_CHECKED);
+        assertThat(list.model().rows())
+                .extracting(AdminInquiryRowView::checked)
+                .containsExactly(false, true, false, true);
+        assertThat(list.model().rows())
+                .extracting(AdminInquiryRowView::content)
+                .anyMatch(c -> c.contains("\n"))
+                .anyMatch(c -> c.contains("<script>"));
+        assertThat(list.model().pager()).isNotNull();
+
+        var filtered = samples.adminInquiries("filtered").model();
+        assertThat(filtered.filter()).isEqualTo("unchecked");
+        assertThat(filtered.filters())
+                .filteredOn(AdminInquiryFilterView::current)
+                .extracting(AdminInquiryFilterView::label)
+                .containsExactly("확인 안 함");
+        assertThat(filtered.rows()).noneMatch(AdminInquiryRowView::checked);
+
+        var empty = samples.adminInquiries("empty");
+        assertThat(empty.admin().uncheckedInquiries()).isNull();
+        assertThat(empty.model().rows()).isEmpty();
+        assertThat(empty.model().filters())
+                .extracting(AdminInquiryFilterView::label)
+                .containsExactly("전체", "확인 안 함", "오류 신고", "의견", "기타");
+        assertThatThrownBy(() -> samples.adminInquiries("nope"))
+                .isInstanceOf(SampleCommon.UnknownScenarioException.class);
+    }
+
     /** BE-070: A6·A7 샘플이 04-ui-design.md §10.2·§10.3 값(설명 상태 4가지, 이미지 3가지, 못 받은 날)을 모두 보인다. */
     @Test
     void A6_A7_시나리오() {
@@ -202,6 +263,16 @@ class AdminSampleViewsTest {
         assertThat(none.hasImage()).isFalse();
         assertThat(none.imageUrl()).isNull();
         assertThat(none.versions()).isEmpty();
+        assertThat(none.correction()).isNull();
+        assertThat(described.correction().corrected()).isFalse();
+        var corrected = samples.adminRepo("corrected").model().correction();
+        assertThat(corrected.corrected()).isTrue();
+        assertThat(corrected.summary()).isNotEqualTo(corrected.aiSummary());
+        assertThat(corrected.statusLabel()).isEqualTo("운영자가 고친 값: 한 문장 설명(12/3)");
+        assertThat(corrected.summaryError()).isNull();
+        var rejected = samples.adminRepo("correction-error").model().correction();
+        assertThat(rejected.summary()).hasSize(201);
+        assertThat(rejected.summaryError()).isEqualTo("한 문장 설명은 200자까지 적을 수 있어요.");
 
         assertThatThrownBy(() -> samples.adminRepos("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
         assertThatThrownBy(() -> samples.adminRepo("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);

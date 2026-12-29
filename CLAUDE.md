@@ -36,13 +36,14 @@
 | 기능 | core | mail | batch | web |
 | --- | --- | --- | --- | --- |
 | 구독(신청·인증·수신 거부) | `subscription` | `send`(인증·환영 메일) | `schedule`(미인증 정리) | `subscription` |
-| 문의(저장·개수 제한·알림) | `inquiry` | — | `schedule`(1년 지난 문의 정리) | `inquiry` |
+| 문의(저장·개수 제한·알림·관리 페이지의 확인 표시) | `inquiry` | — | `schedule`(1년 지난 문의 정리) | `inquiry`, `admin`(문의 보기) |
 | 하루 배치 흐름·상태 | `run` | — | `schedule` | — |
 | 수집(Trending) | `trending` | — | `collect` | — |
 | 선별 | — | — | `select` | — |
 | 상세 수집(GitHub) | `repo` | — | `detail` | — |
 | AI 분석 | `intro` | — | `analyze` | — |
 | 레포 설명 | `describe` | — | `describe` | — |
+| 레포 교정(운영자가 고친 분류·한 문장 설명) | `describe`(저장·쓰이는 값), `admin`(저장 규칙·A7 값) | — | `analyze`(돌아온 소개의 한 문장 설명) | `admin` |
 | LLM 호출(AI 분석·레포 설명 공용) | — | — | `llm` | — |
 | 레포 정보 갱신 | `repo` | — | `repoinfo` | — |
 | 레포 이미지 | `repoimage` | — | `repoinfo`(받기) | `repoimage` |

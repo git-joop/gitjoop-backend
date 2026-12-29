@@ -170,6 +170,18 @@ class RepoArchiveQueryTest {
         return describe(fullName, category, summary, List.of("기능"), List.of("무엇"), how(), List.of("누구"));
     }
 
+    private void correct(String fullName, @Nullable DescriptionCategory category, @Nullable String summary) {
+        em.flush();
+        jdbc.update(
+                "insert into repo_correction (repo_id, category, category_date, summary, summary_date)"
+                        + " values (?, ?, ?, ?, ?)",
+                repo(fullName).getId(),
+                category == null ? null : category.name(),
+                category == null ? null : DAY,
+                summary,
+                summary == null ? null : DAY);
+    }
+
     private static DescriptionHow how() {
         return new DescriptionHow(List.of("어떻게"), null);
     }
@@ -1284,6 +1296,123 @@ class RepoArchiveQueryTest {
         assertThat(few).isEqualTo(3);
         assertThat(statements(null)).isEqualTo(plain);
         assertThat(statements("본문말")).isEqualTo(few);
+    }
+
+    // ── 레포 교정 (BE-153, 02-architecture.md §4.9) ──────────────────
+
+    private static Map<String, String> chips(RepoArchiveView view) {
+        return view.categories().stream().collect(Collectors.toMap(ChipView::label, ChipView::countLabel));
+    }
+
+    @Test
+    void 고친_분류가_줄과_칩_개수와_거르기와_타일에_쓰이고_전_분류로는_나오지_않는다() {
+        intro("o/fixed", day(1), 1);
+        intro("o/kept", day(2), 2);
+        describe("o/fixed", DescriptionCategory.DOCS, "문서 도구");
+        describe("o/kept", DescriptionCategory.DOCS, "다른 문서 도구");
+        correct("o/fixed", DescriptionCategory.MEDIA, null);
+        flush();
+
+        RepoArchiveView all = view(null, null, null, null, null);
+
+        assertThat(chips(all)).isEqualTo(Map.of("전체", "2", "문서·글", "1", "사진·미디어", "1"));
+        RepoRowView row = all.rows().getFirst();
+        assertThat(fullName(row)).isEqualTo("o/fixed");
+        assertThat(row.categoryLabel()).isEqualTo("사진·미디어");
+        assertThat(row.tile().category()).isEqualTo("media");
+        assertThat(text(row.summary())).as("고치지 않은 칸은 AI 값").isEqualTo("문서 도구");
+        assertThat(names(view(null, "media", null, null, null))).containsExactly("o/fixed");
+        assertThat(names(view(null, "docs", null, null, null))).containsExactly("o/kept");
+    }
+
+    @Test
+    void 고친_한_문장_설명이_보이고_검색되며_고치기_전_문장에만_있던_말로는_걸리지_않는다() {
+        intro("o/fixed", day(1), 1);
+        describe("o/fixed", DescriptionCategory.DOCS, "고슴도치 문서 도구");
+        correct("o/fixed", null, "다람쥐 문서 도구");
+        flush();
+
+        RepoRowView row = search("다람쥐").rows().getFirst();
+
+        assertThat(text(row.summary())).isEqualTo("다람쥐 문서 도구");
+        assertThat(marks(row.summary())).containsExactly("다람쥐");
+        assertThat(row.hit()).as("한 문장 설명에서 찾았으므로 걸린 곳 줄이 없다").isNull();
+        assertThat(row.categoryLabel()).isEqualTo("문서·글");
+        assertThat(search("고슴도치").rows()).isEmpty();
+        assertThat(query.nothingFound("고슴도치")).isTrue();
+    }
+
+    @Test
+    void 고친_한_문장_설명은_관련도_둘째_단계다() {
+        intro("o/feature", day(0), 1);
+        describe("o/feature", DescriptionCategory.DOCS, "도구", List.of("다람쥐 기능"), List.of("무엇"), how(), List.of("누구"));
+        intro("o/fixed", day(3), 2);
+        describe("o/fixed", DescriptionCategory.DOCS, "도구");
+        correct("o/fixed", null, "다람쥐 도구");
+        flush();
+
+        assertThat(names(search("다람쥐"))).containsExactly("o/fixed", "o/feature");
+    }
+
+    @Test
+    void 고친_레포가_20개든_200개든_SQL_수는_고치지_않았을_때와_같다() {
+        IntStream.range(0, 20).forEach(this::seeded);
+        flush();
+        long plain = statements(null);
+        long plainSearch = statements("tool");
+
+        IntStream.range(20, 200).forEach(this::seeded);
+        em.flush();
+        jdbc.update("insert into repo_correction (repo_id, category, category_date, summary, summary_date)"
+                + " select repo_id, 'MEDIA', date '2026-12-09', 'tool 고침', date '2026-12-09' from repo_description");
+        flush();
+
+        assertThat(chips(view(null, null, null, null, null))).containsOnlyKeys("전체", "사진·미디어");
+        assertThat(statements(null)).isEqualTo(plain);
+        assertThat(statements("tool")).isEqualTo(plainSearch);
+    }
+
+    // ── 결과 없는 검색 (BE-150) ─────────────────────────────────
+
+    @Test
+    void 결과_없는_검색은_검색어가_있고_맞는_레포가_하나도_없을_때만이다() {
+        intro("photo/keeper", day(1), 1);
+        describe("photo/keeper", DescriptionCategory.MEDIA, "사진을 백업하는 도구");
+        body("text/ninja", day(2), "본문에만 있는 고슴도치", null);
+        flush();
+
+        assertThat(query.nothingFound("없는말")).isTrue();
+        assertThat(query.nothingFound("사진 없는말")).as("모든 단어가 맞아야 한다").isTrue();
+        assertThat(query.nothingFound("사진")).isFalse();
+        assertThat(query.nothingFound("고슴도치")).as("소개 글 본문에만 있음").isFalse();
+        for (String blank : new String[] {null, "", "   ", "\u3000\t", "\0", " \0 "}) {
+            assertThat(query.nothingFound(blank)).as("검색어 없음 [%s]", blank).isFalse();
+        }
+    }
+
+    @Test
+    void 화면의_결과_없음과_같은_판정이고_분류나_언어_때문에만_0개인_것은_아니다() {
+        intro("photo/keeper", day(1), 1);
+        describe("photo/keeper", DescriptionCategory.MEDIA, "사진을 백업하는 도구");
+        intro("text/ninja", day(2), 1, DailyRunStatus.SENT, 1, "Go", null);
+        flush();
+
+        assertThat(view("사진", "docs", null, null, null).empty()).isTrue();
+        assertThat(view("사진", null, "Go", null, null).empty()).isTrue();
+        assertThat(query.nothingFound("사진")).isFalse();
+        for (String q : List.of("사진", "없는말", "KEEPER", "%", "_", "\\")) {
+            assertThat(query.nothingFound(q)).as(q).isEqualTo(search(q).empty());
+        }
+    }
+
+    @Test
+    void 주소는_값을_그대로_담고_빈_값만_뺀다() {
+        assertThat(RepoArchiveQuery.address(null, null, null, null, null)).isEqualTo("/archive");
+        assertThat(RepoArchiveQuery.address("", "", "", "", "")).isEqualTo("/archive");
+        assertThat(RepoArchiveQuery.address("가 &#+", "docs", "C++", "recent", "1"))
+                .isEqualTo("/archive?q=%EA%B0%80%20%26%23%2B&cat=docs&lang=C%2B%2B&sort=recent&page=1");
+        assertThat(RepoArchiveQuery.address("", "없는분류", "", "x", "-3"))
+                .isEqualTo("/archive?cat=%EC%97%86%EB%8A%94%EB%B6%84%EB%A5%98&sort=x&page=-3");
     }
 
     private void seeded(int n) {

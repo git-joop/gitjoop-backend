@@ -18,9 +18,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.admin.AdminRepoCorrectionService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
+import com.gitjoop.core.admin.CorrectionResult;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.port.RepoDescriptionPort;
 import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
 import com.gitjoop.core.port.RepoDescriptionRunResult;
@@ -40,6 +43,7 @@ import org.jsoup.Jsoup;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,6 +74,9 @@ class AdminRepoControllerTest {
 
     @Autowired
     AdminRepoImageService images;
+
+    @Autowired
+    AdminRepoCorrectionService corrections;
 
     @Autowired
     RepoInfoRefreshPort repoInfo;
@@ -135,7 +142,12 @@ class AdminRepoControllerTest {
 
         assertThat(Jsoup.parse(html).select("nav.menu a"))
                 .extracting(a -> a.text() + " " + a.attr("href"))
-                .containsExactly("날짜별 상태 /admin", "저장소 /admin/repos", "설정 확인 /admin/settings");
+                .containsExactly(
+                        "운영 현황 /admin",
+                        "날짜별 상태 /admin/runs",
+                        "저장소 /admin/repos",
+                        "문의 /admin/inquiries",
+                        "설정 확인 /admin/settings");
     }
 
     @Test
@@ -279,6 +291,98 @@ class AdminRepoControllerTest {
         mvc.perform(adminPost("/admin/repos/acme/missing/image").param("hidden", "true"))
                 .andExpect(status().isNotFound());
         verify(images, never()).setHidden(anyString(), anyBoolean());
+    }
+
+    // ── 레포 교정 (BE-153) ─────────────────────────────────────
+
+    static final String CORRECTION = "/admin/repos/ACME/Turbo-Lint/correction";
+
+    private void archived() {
+        given(query.archivedFullName("ACME", "Turbo-Lint")).willReturn(Optional.of("acme/turbo-lint"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"SAVED, CORRECTION_SAVED", "NO_DESCRIPTION, CORRECTION_NO_DESCRIPTION"})
+    void 교정_저장은_보낸_값을_그대로_넘기고_A7로_303(CorrectionResult result, AdminNotice notice) throws Exception {
+        archived();
+        given(corrections.save("acme/turbo-lint", DescriptionCategory.MEDIA, " 고친\n문장 "))
+                .willReturn(result);
+
+        mvc.perform(adminPost(CORRECTION).param("category", "MEDIA").param("summary", " 고친\n문장 "))
+                .andExpect(status().isSeeOther())
+                .andExpect(
+                        header().string(HttpHeaders.LOCATION, "/admin/repos/acme/turbo-lint?notice=" + notice.name()));
+    }
+
+    @Test
+    void 교정_저장이_거절되면_400이고_A7에_보낸_값이_남는다() throws Exception {
+        archived();
+        AdminRepoPageView rejected = samples.adminRepo("correction-error").model();
+        given(corrections.save("acme/turbo-lint", DescriptionCategory.AUTOMATION, ""))
+                .willReturn(CorrectionResult.SUMMARY_BLANK);
+        given(query.rejectedPage(
+                        "ACME", "Turbo-Lint", DescriptionCategory.AUTOMATION, "", CorrectionResult.SUMMARY_BLANK))
+                .willReturn(Optional.of(rejected));
+
+        mvc.perform(adminPost(CORRECTION).param("category", "AUTOMATION"))
+                .andExpect(status().isBadRequest())
+                .andExpect(view().name("admin/repo"))
+                .andExpect(model().attribute("repo", rejected))
+                .andExpect(model().attribute("meta", meta("acme/turbo-lint")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "media", "MEDIA ", "NOPE", "0"})
+    void 교정의_분류가_8개_이름이_아니면_400이고_저장하지_않는다(String category) throws Exception {
+        archived();
+
+        mvc.perform(adminPost(CORRECTION).param("category", category).param("summary", "문장"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(adminPost(CORRECTION).param("summary", "문장")).andExpect(status().isBadRequest());
+        verifyNoInteractions(corrections);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, CORRECTION_RESET", "false, CORRECTION_NO_DESCRIPTION"})
+    void 되돌리기는_A7로_303(boolean described, AdminNotice notice) throws Exception {
+        archived();
+        given(corrections.reset("acme/turbo-lint")).willReturn(described);
+
+        mvc.perform(adminPost(CORRECTION + "/reset"))
+                .andExpect(status().isSeeOther())
+                .andExpect(
+                        header().string(HttpHeaders.LOCATION, "/admin/repos/acme/turbo-lint?notice=" + notice.name()));
+    }
+
+    @Test
+    void 교정과_되돌리기는_아카이브_레포가_아니면_404다() throws Exception {
+        given(query.archivedFullName(anyString(), anyString())).willReturn(Optional.empty());
+
+        mvc.perform(adminPost(CORRECTION).param("category", "MEDIA").param("summary", "문장"))
+                .andExpect(status().isNotFound());
+        mvc.perform(adminPost(CORRECTION + "/reset")).andExpect(status().isNotFound());
+        verifyNoInteractions(corrections);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {CORRECTION, CORRECTION + "/reset"})
+    void 교정_경로는_일반_포트면_404이고_Origin이_다르거나_없으면_403이다(String path) throws Exception {
+        archived();
+
+        mvc.perform(post(path)
+                        .param("category", "MEDIA")
+                        .param("summary", "문장")
+                        .header(HttpHeaders.HOST, "localhost:8080")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:8080"))
+                .andExpect(status().isNotFound());
+        mvc.perform(admin(post(path), HOST)
+                        .param("category", "MEDIA")
+                        .param("summary", "문장")
+                        .header(HttpHeaders.ORIGIN, "https://evil.test"))
+                .andExpect(status().isForbidden());
+        mvc.perform(admin(post(path), HOST).param("category", "MEDIA").param("summary", "문장"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(corrections);
     }
 
     // ── 접속 제한 (BE-037 필터) ───────────────────────────────

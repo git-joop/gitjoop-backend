@@ -336,6 +336,38 @@ class DescribeJobTest {
                         Tuple.tuple(DescriptionCallKind.NEW, DescriptionCallStatus.OK));
     }
 
+    /** BE-153: 운영자가 고쳐도 판단과 고쳐 쓰기의 입력은 AI 값이고, 새 판이 생겨도 고친 값이 남는다 (02 §4.9). */
+    @Test
+    void 레포를_고쳐도_판단과_고쳐_쓰기에_넘기는_글은_글자까지_같다() {
+        List<LlmRequest> plain = judgedAndRewritten(false);
+        List<LlmRequest> corrected = judgedAndRewritten(true);
+
+        assertThat(plain).hasSize(2);
+        assertThat(corrected).isEqualTo(plain);
+        assertThat(jdbc.queryForList("select category || ' ' || summary from repo_correction", String.class))
+                .containsExactly("MEDIA 운영자가 고친 설명");
+    }
+
+    private List<LlmRequest> judgedAndRewritten(boolean corrected) {
+        setUp();
+        Repo cat = describedYesterday();
+        if (corrected) {
+            jdbc.update(
+                    "insert into repo_correction (repo_id, category, category_date, summary, summary_date)"
+                            + " values (?, 'MEDIA', ?, '운영자가 고친 설명', ?)",
+                    id(cat),
+                    TODAY,
+                    TODAY);
+        }
+        llm.judge = r -> FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+        introduce(TODAY, cat, 1, README.replace("cat help", "cat help\ncat paint"));
+
+        job.run();
+
+        assertThat(descriptions.findCurrent(id(cat)).orElseThrow().getKind()).isEqualTo(DescriptionKind.REWRITE);
+        return List.copyOf(llm.requests);
+    }
+
     @Test
     void 바뀐_줄이_바탕_README_줄의_50퍼센트_이상이면_JUDGE_없이_REWRITE다() {
         Repo cat = describedYesterday();

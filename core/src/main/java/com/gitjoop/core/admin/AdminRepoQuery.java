@@ -1,6 +1,9 @@
 package com.gitjoop.core.admin;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.describe.RepoCorrection;
+import com.gitjoop.core.describe.RepoCorrectionRepository;
 import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionCall;
 import com.gitjoop.core.describe.RepoDescriptionCallRepository;
@@ -13,6 +16,8 @@ import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoRepository;
 import com.gitjoop.core.repoimage.RepoImageRepository;
 import com.gitjoop.core.repoimage.RepoImageState;
+import com.gitjoop.core.view.OptionView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -22,6 +27,7 @@ import com.gitjoop.core.view.admin.AdminRepoVersionView;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -44,6 +50,7 @@ public class AdminRepoQuery {
     private final RepoRepository repos;
     private final IntroductionRepository introductions;
     private final RepoDescriptionRepository descriptions;
+    private final RepoCorrectionRepository corrections;
     private final RepoDescriptionCallRepository calls;
     private final RepoImageRepository images;
     private final Clock clock;
@@ -52,12 +59,14 @@ public class AdminRepoQuery {
             RepoRepository repos,
             IntroductionRepository introductions,
             RepoDescriptionRepository descriptions,
+            RepoCorrectionRepository corrections,
             RepoDescriptionCallRepository calls,
             RepoImageRepository images,
             Clock clock) {
         this.repos = repos;
         this.introductions = introductions;
         this.descriptions = descriptions;
+        this.corrections = corrections;
         this.calls = calls;
         this.images = images;
         this.clock = clock;
@@ -95,13 +104,27 @@ public class AdminRepoQuery {
                     AdminText.infoFail(row.infoFailStreak())));
         }
         return new AdminRepoListView(
-                views, part.isEmpty() ? null : part, AdminText.dayCost(calls.sumCostUsdOn(today())));
+                views,
+                part.isEmpty() ? null : part,
+                AdminText.dayCost(calls.dailyAiCostOn(today()).describe()));
     }
 
     @Transactional(readOnly = true)
     public Optional<AdminRepoPageView> repoPage(String owner, String name) {
-        return archived(owner, name).map(this::page);
+        return archived(owner, name).map(repo -> page(repo, null));
     }
+
+    @Transactional(readOnly = true)
+    public Optional<AdminRepoPageView> rejectedPage(
+            String owner, String name, DescriptionCategory category, String summary, CorrectionResult result) {
+        Typed typed = new Typed(category, summary, AdminText.summaryError(result));
+        return archived(owner, name).map(repo -> page(repo, typed));
+    }
+
+    private record Typed(
+            DescriptionCategory category,
+            String summary,
+            @Nullable String error) {}
 
     @Transactional(readOnly = true)
     public Optional<String> archivedFullName(String owner, String name) {
@@ -113,7 +136,7 @@ public class AdminRepoQuery {
                 .filter(repo -> !introductions.findPublicNewEntriesByRepo(repo).isEmpty());
     }
 
-    private AdminRepoPageView page(Repo repo) {
+    private AdminRepoPageView page(Repo repo, @Nullable Typed typed) {
         long repoId = Objects.requireNonNull(repo.getId());
         String fullName = repo.getFullName();
         String base = ADMIN_REPOS + fullName;
@@ -138,6 +161,7 @@ public class AdminRepoQuery {
                                 c.getModel(), c.isRefused(), c.getRefusalCategory(), c.getRefusalExplanation()),
                         c.getAiRawOutput()))
                 .toList();
+        RepoDescription current = descriptions.findCurrent(repoId).orElse(null);
         return new AdminRepoPageView(
                 fullName,
                 "https://github.com/" + fullName,
@@ -148,12 +172,36 @@ public class AdminRepoQuery {
                 Boolean.TRUE.equals(hidden),
                 hidden == null ? null : base + "/image",
                 base + "/image",
-                descriptions
-                        .findCurrent(repoId)
-                        .map(AdminRepoQuery::description)
-                        .orElse(null),
+                current == null ? null : correction(base, current, typed),
+                current == null ? null : description(current),
                 versions,
                 callViews);
+    }
+
+    private AdminCorrectionView correction(String base, RepoDescription ai, @Nullable Typed typed) {
+        RepoCorrection stored = corrections.findById(ai.getRepoId()).orElse(null);
+        LocalDate categoryDate = stored == null ? null : stored.getCategoryDate();
+        LocalDate summaryDate = stored == null ? null : stored.getSummaryDate();
+        Typed shown = typed == null ? shown(ai, stored) : typed;
+        return new AdminCorrectionView(
+                base + "/correction",
+                base + "/correction/reset",
+                Arrays.stream(DescriptionCategory.values())
+                        .map(c -> new OptionView(c.name(), AdminText.categoryLabel(c), c == shown.category()))
+                        .toList(),
+                shown.summary(),
+                AdminText.categoryLabel(ai.getCategory()),
+                ai.getSummary(),
+                AdminText.correctionStatus(categoryDate, summaryDate),
+                categoryDate != null || summaryDate != null,
+                shown.error());
+    }
+
+    private static Typed shown(RepoDescription ai, @Nullable RepoCorrection stored) {
+        DescriptionCategory category = stored == null ? null : stored.getCategory();
+        String summary = stored == null ? null : stored.getSummary();
+        return new Typed(
+                category == null ? ai.getCategory() : category, summary == null ? ai.getSummary() : summary, null);
     }
 
     private static AdminRepoDescriptionView description(RepoDescription d) {

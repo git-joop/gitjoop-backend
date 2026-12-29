@@ -5,8 +5,11 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.delivery.DeliveryCount;
 import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.describe.DailyAiCost;
+import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroCount;
@@ -36,7 +39,6 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -71,7 +73,9 @@ public class AdminQueryService {
     private final RepoDetailSnapshotRepository details;
     private final RunAlertRepository alerts;
     private final RepoRepository repos;
+    private final RepoDescriptionCallRepository calls;
     private final DigestService digests;
+    private final InquiryAdminService inquiries;
     private final GitjoopProperties properties;
     private final RunEnvironment runEnvironment;
     private final Environment environment;
@@ -85,7 +89,9 @@ public class AdminQueryService {
             RepoDetailSnapshotRepository details,
             RunAlertRepository alerts,
             RepoRepository repos,
+            RepoDescriptionCallRepository calls,
             DigestService digests,
+            InquiryAdminService inquiries,
             GitjoopProperties properties,
             RunEnvironment runEnvironment,
             Environment environment,
@@ -97,7 +103,9 @@ public class AdminQueryService {
         this.details = details;
         this.alerts = alerts;
         this.repos = repos;
+        this.calls = calls;
         this.digests = digests;
+        this.inquiries = inquiries;
         this.properties = properties;
         this.runEnvironment = runEnvironment;
         this.environment = environment;
@@ -106,7 +114,11 @@ public class AdminQueryService {
 
     @Transactional(readOnly = true)
     public AdminHeaderView header() {
-        return new AdminHeaderView(runEnvironment, runEnvironment.label(), runEnvironment == RunEnvironment.PRODUCTION);
+        return new AdminHeaderView(
+                runEnvironment,
+                runEnvironment.label(),
+                runEnvironment == RunEnvironment.PRODUCTION,
+                inquiries.uncheckedCount());
     }
 
     @Transactional(readOnly = true)
@@ -134,7 +146,7 @@ public class AdminQueryService {
                     0,
                     0,
                     null,
-                    AdminText.ZERO_COST,
+                    AdminText.dayCost(calls.dailyAiCost(date)),
                     AdminText.NOT_SENT,
                     false,
                     List.of());
@@ -232,12 +244,15 @@ public class AdminQueryService {
                     .computeIfAbsent(a.getId().runId(), k -> new ArrayList<>())
                     .add(AdminText.alert(a.getId().alertKey(), a.getAlertedAt()));
         }
+        Map<LocalDate, DailyAiCost> costs =
+                calls.dailyAiCosts(days.getLast().getRunDate(), days.getFirst().getRunDate());
         return days.stream()
                 .map(r -> row(
                         r,
                         running.contains(r.getRunDate()),
                         snapshotByRun.get(r.getId()),
                         introsByRun.getOrDefault(r.getId(), List.of()),
+                        costs.getOrDefault(r.getRunDate(), DailyAiCost.ZERO),
                         deliveriesByRun.getOrDefault(r.getId(), List.of()),
                         alertsByRun.getOrDefault(r.getId(), List.of())))
                 .toList();
@@ -248,12 +263,12 @@ public class AdminQueryService {
             boolean running,
             @Nullable TrendingSnapshot snapshot,
             List<IntroCount> introCounts,
+            DailyAiCost cost,
             List<DeliveryCount> deliveryCounts,
             List<String> alertTexts) {
         Map<IntroVolume, Long> newByVolume = new EnumMap<>(IntroVolume.class);
         long newCount = 0;
         long stayCount = 0;
-        @Nullable BigDecimal cost = null;
         Map<ShortReason, Long> reasons = new EnumMap<>(ShortReason.class);
         for (IntroCount c : introCounts) {
             IntroVolume volume = c.effectiveVolume();
@@ -265,9 +280,6 @@ public class AdminQueryService {
             }
             if (volume == IntroVolume.SHORT && c.shortReason() != null) {
                 reasons.merge(c.shortReason(), c.count(), Long::sum);
-            }
-            if (c.costUsd() != null) {
-                cost = cost == null ? c.costUsd() : cost.add(c.costUsd());
             }
         }
         LocalDate date = run.getRunDate();
@@ -285,7 +297,7 @@ public class AdminQueryService {
                 count(newByVolume, IntroVolume.SHORT),
                 Math.toIntExact(stayCount),
                 AdminText.shortReasons(reasons),
-                AdminText.dayCost(cost),
+                AdminText.dayCost(cost.total()),
                 AdminText.sendSummary(deliveryCounts, run.getStatus(), run.isSendInterrupted()),
                 Boolean.TRUE.equals(run.getPreview()),
                 List.copyOf(alertTexts));

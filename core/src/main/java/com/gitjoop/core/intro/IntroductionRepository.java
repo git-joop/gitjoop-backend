@@ -33,7 +33,7 @@ public interface IntroductionRepository extends JpaRepository<Introduction, Long
             @Param("runId") long runId, @Param("status") AnalysisStatus status);
 
     @Query("select new com.gitjoop.core.intro.IntroCount(i.run.id, i.entryKind, i.finalVolume, i.volume,"
-            + " i.shortReason, count(i), sum(i.costUsd)) from Introduction i where i.run.id in :runIds"
+            + " i.shortReason, count(i)) from Introduction i where i.run.id in :runIds"
             + " group by i.run.id, i.entryKind, i.finalVolume, i.volume, i.shortReason")
     List<IntroCount> countByRunIds(@Param("runIds") Collection<Long> runIds);
 

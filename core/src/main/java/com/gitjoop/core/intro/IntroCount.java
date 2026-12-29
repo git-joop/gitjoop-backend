@@ -1,6 +1,5 @@
 package com.gitjoop.core.intro;
 
-import java.math.BigDecimal;
 import org.jspecify.annotations.Nullable;
 
 public record IntroCount(
@@ -9,8 +8,7 @@ public record IntroCount(
         @Nullable IntroVolume finalVolume,
         IntroVolume volume,
         @Nullable ShortReason shortReason,
-        long count,
-        @Nullable BigDecimal costUsd) {
+        long count) {
 
     public IntroVolume effectiveVolume() {
         return Introduction.effectiveVolume(finalVolume, volume);
