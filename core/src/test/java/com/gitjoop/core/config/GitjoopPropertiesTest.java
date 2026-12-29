@@ -271,6 +271,37 @@ class GitjoopPropertiesTest {
                 "gitjoop.llm.daily-cost-limit-usd=0");
     }
 
+    // ── BE-155: 네이버 소유 확인 값 (01-backend-setup.md §6.1, DEC-64) ──────────
+
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(strings = {"", "   "})
+    void 네이버_확인_값이_비었거나_공백이면_시작되고_null이다(String value) {
+        runner.withPropertyValues(TestGitjoopProperties.required())
+                .withPropertyValues("gitjoop.site.naver-verification=" + value)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(GitjoopProperties.class).site().naverVerification())
+                            .isNull();
+                });
+        assertThat(new GitjoopProperties.Site("깃줍", null, "수탁자", value).naverVerification())
+                .isNull();
+    }
+
+    @Test
+    void 네이버_확인_값은_영문_숫자_붙임표_밑줄이면_그대로_읽는다() {
+        runner.withPropertyValues(TestGitjoopProperties.required())
+                .withPropertyValues("gitjoop.site.naver-verification=test-Naver_09")
+                .run(context -> assertThat(
+                                context.getBean(GitjoopProperties.class).site().naverVerification())
+                        .isEqualTo("test-Naver_09"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"test\"value", "<meta>", "test value", "test.value", "네이버", "test/value"})
+    void 네이버_확인_값에_다른_글자가_있으면_시작되지_않는다(String value) {
+        시작되지_않는다("gitjoop.site.naver-verification", "gitjoop.site.naver-verification=" + value);
+    }
+
     // ── BE-106: 거절 시 다시 요청할 모델 (01-backend-setup.md §6.1, DEC-45) ──────
 
     @Test

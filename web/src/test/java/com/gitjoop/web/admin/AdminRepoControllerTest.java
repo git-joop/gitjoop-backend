@@ -57,7 +57,7 @@ class AdminRepoControllerTest {
 
     static final String HOST = "localhost";
     static final String ORIGIN = "http://localhost";
-    static final String DESCRIPTION = "GitHub Trending을 매일 한국어로 정리해 메일로 보내 드려요.";
+    static final String DESCRIPTION = "GitHub 탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 매일 아침 8시에 메일로 보내 드려요.";
 
     @Autowired
     MockMvc mvc;
@@ -318,6 +318,7 @@ class AdminRepoControllerTest {
     }
 
     private static PageMeta meta(String screenName) {
-        return new PageMeta(screenName + " · 관리 · 깃줍", DESCRIPTION, true);
+        String title = screenName + " · 관리 · 깃줍";
+        return new PageMeta(title, title, DESCRIPTION, true, null);
     }
 }

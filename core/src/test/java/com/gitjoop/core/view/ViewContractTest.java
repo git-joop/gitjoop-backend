@@ -66,7 +66,9 @@ class ViewContractTest {
                         "Map<String, String> light, Map<String, String> dark, "
                                 + "String fontDisplay, String fontWeb, String fontMono, String fontMail, "
                                 + "String fontMailMono, String logoText"),
-                Arguments.of(PageMeta.class, "String title, String description, boolean noindex"),
+                Arguments.of(
+                        PageMeta.class,
+                        "String title, String shareTitle, String description, boolean noindex, String canonicalUrl"),
                 Arguments.of(
                         DigestView.class,
                         "LocalDate date, String dateLabel, String shortDateLabel, "

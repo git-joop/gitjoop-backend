@@ -30,9 +30,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @WebSliceTest
 class ErrorPageControllerTest {
 
-    static final String DEFAULT_DESCRIPTION = "GitHub Trending을 매일 한국어로 정리해 메일로 보내 드려요.";
-    static final PageMeta NOT_FOUND_META = new PageMeta("주울 게 없는 곳이에요 · 깃줍", DEFAULT_DESCRIPTION, false);
-    static final PageMeta SERVER_ERROR_META = new PageMeta("잠시 문제가 생겼어요 · 깃줍", DEFAULT_DESCRIPTION, false);
+    static final String DEFAULT_DESCRIPTION = "GitHub 탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 매일 아침 8시에 메일로 보내 드려요.";
+    static final PageMeta NOT_FOUND_META =
+            new PageMeta("주울 게 없는 곳이에요 · 깃줍", "주울 게 없는 곳이에요", DEFAULT_DESCRIPTION, false, null);
+    static final PageMeta SERVER_ERROR_META =
+            new PageMeta("잠시 문제가 생겼어요 · 깃줍", "잠시 문제가 생겼어요", DEFAULT_DESCRIPTION, false, null);
 
     @Autowired
     MockMvc mvc;

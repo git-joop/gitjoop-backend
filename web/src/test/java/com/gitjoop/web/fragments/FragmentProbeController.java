@@ -85,14 +85,14 @@ class FragmentProbeController {
             model.addAttribute("errors", forms.formErrors(form));
         }
         model.addAttribute("compact", compact);
-        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 설명", noindex));
+        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 제목", "테스트 설명", noindex, null));
         return "probe/layout";
     }
 
     /** FE-037: 아직 부르는 화면이 없는 장면·아이콘 조각을 그린다. */
     @GetMapping(BURROW_PATH)
     String burrow(Model model) {
-        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 설명", false));
+        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 제목", "테스트 설명", false, null));
         return "probe/burrow";
     }
 }

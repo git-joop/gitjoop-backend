@@ -42,6 +42,8 @@ public record GitjoopProperties(
 
     static final String FROM_ADDRESS_PATTERN = "[^<>\\s@]+@[^<>\\s@]+|[^<>]*[^<>\\s]\\s*<[^<>\\s@]+@[^<>\\s@]+>";
 
+    static final String NAVER_VERIFICATION_PATTERN = "[A-Za-z0-9_-]+";
+
     static final String EFFORT_PATTERN = "low|medium|high|xhigh|max";
 
     public GitjoopProperties {
@@ -55,7 +57,16 @@ public record GitjoopProperties(
             String contact,
 
             @NotBlank @DefaultValue("Resend(Plus Five Five, Inc.)")
-            String mailProcessor) {}
+            String mailProcessor,
+
+            @Pattern(regexp = NAVER_VERIFICATION_PATTERN, message = "영문·숫자·-·_만 쓸 수 있습니다") @Nullable String naverVerification) {
+
+        public Site {
+            if (naverVerification != null && naverVerification.isBlank()) {
+                naverVerification = null;
+            }
+        }
+    }
 
     public record Mail(
             @DefaultValue("true") boolean previewMode,

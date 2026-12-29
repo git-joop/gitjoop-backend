@@ -234,13 +234,13 @@ class ArchiveAcceptanceTest extends WebAcceptanceSupport {
 
         Page first = open("/archive/dates");
         assertThat(first.all(ARCHIVE_LINK)).containsExactly("2026-11-24", "2026-11-23", "2026-11-21", "2026-10-01");
-        assertThat(first.all(TITLE)).containsExactly("날짜별 소개 · 깃줍");
+        assertThat(first.all(TITLE)).containsExactly("날짜별 GitHub 트렌딩 소개 · 깃줍");
         assertThat(first.all(NOINDEX)).isEmpty();
 
         Page november = open("/archive/dates?month=2026-11");
         assertThat(november.status()).isEqualTo(200);
         assertThat(november.all(ARCHIVE_LINK)).containsExactly("2026-11-24", "2026-11-23", "2026-11-21");
-        assertThat(november.all(TITLE)).containsExactly("2026년 11월 날짜별 소개 · 깃줍");
+        assertThat(november.all(TITLE)).containsExactly("2026년 11월 GitHub 트렌딩 소개 · 깃줍");
         assertThat(november.all(NOINDEX)).isEmpty();
 
         Page september = open("/archive/dates?month=2026-09");

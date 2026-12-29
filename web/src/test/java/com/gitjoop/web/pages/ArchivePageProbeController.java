@@ -89,7 +89,7 @@ class ArchivePageProbeController {
 
     /** 화면마다 다른 meta: 템플릿이 기본값이 아니라 모델 값을 출력하는지 본다. */
     static PageMeta meta(String page) {
-        return new PageMeta("제목 " + page + " · 깃줍", "설명 " + page, false);
+        return new PageMeta("제목 " + page + " · 깃줍", "제목 " + page, "설명 " + page, false, null);
     }
 
     /**
