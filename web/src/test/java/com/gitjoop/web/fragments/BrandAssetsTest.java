@@ -216,6 +216,12 @@ class BrandAssetsTest {
         assertThat(out).isEmpty();
     }
 
+    /** FE-061 (DEC-60): 분류 아이콘은 조각의 인라인 SVG라 static/에는 브랜드 SVG만 있다. */
+    @Test
+    void static의_SVG_파일은_브랜드_폴더에만_있다() throws IOException {
+        assertThat(staticSvgs()).allMatch(svg -> svg.startsWith(BRAND.resolve("svg")));
+    }
+
     /** 일부러 어긴 SVG는 [W-1]로 실패하고, 생성기 주석만 있는 SVG는 통과한다(06 §6-3). */
     @ParameterizedTest(name = "{0}")
     @ValueSource(

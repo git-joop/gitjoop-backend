@@ -99,7 +99,7 @@ public final class RepoArchiveSamples {
                 List.of(
                         new RepoRowView(
                                 "/repos/photoprism/photoprism",
-                                DisplayText.tile("photoprism", DescriptionCategory.MEDIA),
+                                DisplayText.tile(DescriptionCategory.MEDIA),
                                 plain("photoprism"),
                                 plain("photoprism"),
                                 List.of(
@@ -119,7 +119,7 @@ public final class RepoArchiveSamples {
                                                 new HighlightSpan(" · 얼굴로 사진 찾기 · 지도에서 보기", false)))),
                         new RepoRowView(
                                 "/repos/immich-app/immich",
-                                DisplayText.tile("immich-app", DescriptionCategory.MEDIA),
+                                DisplayText.tile(DescriptionCategory.MEDIA),
                                 plain("immich-app"),
                                 plain("immich"),
                                 List.of(
@@ -308,7 +308,7 @@ public final class RepoArchiveSamples {
             @Nullable HitView hit) {
         return new RepoRowView(
                 "/repos/" + owner + "/" + name,
-                DisplayText.tile(owner, category),
+                DisplayText.tile(category),
                 plain(owner),
                 plain(name),
                 summary == null ? List.of() : plain(summary),

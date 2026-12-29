@@ -33,7 +33,7 @@
                 <ul class="repo-list" th:unless="${repoArchive.empty}">
                     <li class="repo-row" th:each="row : ${repoArchive.rows}">
                         <a class="repo-row__link" th:href="${row.pageUrl}">
-                            <span class="tile" aria-hidden="true" th:text="${row.tile.letter}">A</span>
+                            <span th:replace="~{fragments/category-tile :: category-tile(${row.tile})}"></span>
                             <span class="repo-row__body">
                                 <span class="repo-row__name"><span class="repo-row__owner"><th:block th:each="span : ${row.owner}"><mark th:if="${span.mark}" th:text="${span.text}">o</mark><th:block th:unless="${span.mark}" th:text="${span.text}">owner</th:block></th:block>/</span><span class="repo-row__repo"><th:block th:each="span : ${row.name}"><mark th:if="${span.mark}" th:text="${span.text}">n</mark><th:block th:unless="${span.mark}" th:text="${span.text}">name</th:block></th:block></span></span>
                                 <span class="repo-row__summary" th:if="${!#lists.isEmpty(row.summary)}"><th:block th:each="span : ${row.summary}"><mark th:if="${span.mark}" th:text="${span.text}">s</mark><th:block th:unless="${span.mark}" th:text="${span.text}">한 문장 설명</th:block></th:block></span>

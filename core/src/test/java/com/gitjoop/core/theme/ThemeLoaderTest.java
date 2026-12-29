@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.view.ThemeView;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -72,7 +74,14 @@ class ThemeLoaderTest {
         "lang-c",
         "lang-kotlin",
         "lang-swift",
-        "lang-other"
+        "lang-other",
+        "cat-ai-llm",
+        "cat-docs",
+        "cat-media",
+        "cat-dev-tools",
+        "cat-automation",
+        "cat-security",
+        "cat-collab"
     };
 
     private static final String FONTS = "  display: d\n  web: w\n  mono: m\n  mail: ml\n  mailMono: mm\n";
@@ -94,6 +103,26 @@ class ThemeLoaderTest {
         assertThat(theme.fontMono()).startsWith("'JetBrains Mono', ");
         assertThat(theme.fontMailMono()).startsWith("ui-monospace, ");
         assertThat(theme.logoText()).isEqualTo("깃줍");
+    }
+
+    /** FE-061 (DEC-60, DESIGN.md §11.3): 분류 타일 바탕 7개는 lang-other 다음에 이 순서로 있고 밝은·어두운 화면의 값이 같다. */
+    @Test
+    void 분류_타일_바탕_7개는_맨_끝에_표의_순서와_값으로_있다() {
+        ThemeView theme = ThemeLoader.load(new ClassPathResource("theme/theme.yml"));
+
+        for (Map<String, String> colors : List.of(theme.light(), theme.dark())) {
+            List<Map.Entry<String, String>> entries = List.copyOf(colors.entrySet());
+            assertThat(entries.subList(entries.size() - 8, entries.size()))
+                    .containsExactly(
+                            Map.entry("lang-other", "#8b8079"),
+                            Map.entry("cat-ai-llm", "#e3d8fb"),
+                            Map.entry("cat-docs", "#c9defc"),
+                            Map.entry("cat-media", "#ffd8d2"),
+                            Map.entry("cat-dev-tools", "#d9dbdd"),
+                            Map.entry("cat-automation", "#ffe2a6"),
+                            Map.entry("cat-security", "#cdebd3"),
+                            Map.entry("cat-collab", "#bfecee"));
+        }
     }
 
     @Test

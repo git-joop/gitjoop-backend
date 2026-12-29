@@ -137,10 +137,8 @@ public final class DisplayText {
         return category.name().toLowerCase(Locale.ROOT).replace('_', '-');
     }
 
-    public static TileView tile(String owner, @Nullable DescriptionCategory category) {
-        String letter =
-                owner.isEmpty() ? "" : new String(Character.toChars(owner.codePointAt(0))).toUpperCase(Locale.ROOT);
-        return new TileView(letter, categoryCode(category == null ? DescriptionCategory.OTHER : category));
+    public static TileView tile(@Nullable DescriptionCategory category) {
+        return new TileView(categoryCode(category == null ? DescriptionCategory.OTHER : category));
     }
 
     public static String volumeLabel(IntroVolume volume) {

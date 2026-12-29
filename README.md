@@ -51,4 +51,4 @@ Java 25, Spring Boot 4.2, Thymeleaf, Spring Data JPA, PostgreSQL 18, Flyway, Cla
 
 ## 라이선스
 
-코드는 공개돼 있지만 사용을 허락하는 라이선스는 없습니다. 함께 든 글꼴은 각자의 라이선스(`web/src/main/resources/static/fonts/`의 `OFL-*.txt`)를 따릅니다.
+코드는 공개돼 있지만 사용을 허락하는 라이선스는 없습니다. 함께 든 글꼴은 각자의 라이선스(`web/src/main/resources/static/fonts/`의 `OFL-*.txt`)를 따릅니다. 분류 타일의 아이콘(GitHub Octicons)은 MIT 라이선스(`web/src/main/resources/static/licenses/MIT-Octicons.txt`)를 따릅니다.

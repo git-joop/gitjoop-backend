@@ -141,13 +141,12 @@ public final class RepoPageSamples {
                         new SimilarRepoView(
                                 "biomejs/biome",
                                 "/repos/biomejs/biome",
-                                DisplayText.tile("biomejs", DescriptionCategory.DEV_TOOLS)),
+                                DisplayText.tile(DescriptionCategory.DEV_TOOLS)),
                         new SimilarRepoView(
                                 "eslint/eslint",
                                 "/repos/eslint/eslint",
-                                DisplayText.tile("eslint", DescriptionCategory.AUTOMATION)),
-                        new SimilarRepoView(
-                                "oxc-project/oxc", "/repos/oxc-project/oxc", DisplayText.tile("oxc-project", null))));
+                                DisplayText.tile(DescriptionCategory.AUTOMATION)),
+                        new SimilarRepoView("oxc-project/oxc", "/repos/oxc-project/oxc", DisplayText.tile(null))));
     }
 
     private static RepoImageView image() {

@@ -30,7 +30,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-018·FE-036·FE-047·FE-051·FE-054·FE-055·FE-059 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
+/** FE-018·FE-036·FE-047·FE-051·FE-054·FE-055·FE-059·FE-061 수용 기준: W10 레포 상세(04 §7.7·§8.3, DESIGN.md §11.5)를 RepoPageSamples 시나리오로 그린다. */
 @WebSliceTest
 class RepoPageTest {
 
@@ -680,19 +680,20 @@ class RepoPageTest {
     }
 
     @Test
-    void 비슷한_레포는_타일과_이름_링크다() throws Exception {
+    void 비슷한_레포는_그_레포의_분류_타일과_이름_링크다() throws Exception {
         RepoPageView repo = samples.repoPage("repo");
         Elements links = main("repo").select("ul.similar-list > li > a");
         assertThat(links.eachText())
-                .containsExactlyElementsOf(repo.similar().stream()
-                        .map(s -> s.tile().letter() + s.fullName())
-                        .toList());
+                .containsExactlyElementsOf(
+                        repo.similar().stream().map(SimilarRepoView::fullName).toList());
+        assertThat(repo.similar()).extracting(s -> s.tile().category()).doesNotHaveDuplicates();
         assertThat(links.eachAttr("href"))
                 .containsExactlyElementsOf(
                         repo.similar().stream().map(SimilarRepoView::pageUrl).toList());
-        for (Element a : links) {
-            assertThat(a.selectFirst(".tile.tile--small").attr("aria-hidden")).isEqualTo("true");
-            assertThat(a.selectFirst(".tile").classNames()).containsExactly("tile", "tile--small");
+        for (int i = 0; i < links.size(); i++) {
+            Element a = links.get(i);
+            CategoryTiles.assertTile(
+                    a.selectFirst(".tile"), repo.similar().get(i).tile().category());
             assertThat(a.attr("href")).endsWith("/" + a.select("b").text());
         }
     }

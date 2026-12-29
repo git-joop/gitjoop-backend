@@ -860,8 +860,39 @@
     border-radius: var(--radius-seat);
     background: var(--seat);
     color: var(--on-paper);
-    font-size: 1.25rem;
-    font-weight: 700;
+}
+
+.tile__icon {
+    width: 50%;
+    height: 50%;
+}
+
+.tile--ai-llm {
+    background: var(--cat-ai-llm);
+}
+
+.tile--docs {
+    background: var(--cat-docs);
+}
+
+.tile--media {
+    background: var(--cat-media);
+}
+
+.tile--dev-tools {
+    background: var(--cat-dev-tools);
+}
+
+.tile--automation {
+    background: var(--cat-automation);
+}
+
+.tile--security {
+    background: var(--cat-security);
+}
+
+.tile--collab {
+    background: var(--cat-collab);
 }
 
 .pager {
@@ -1222,12 +1253,10 @@ a.intro-log__date::after {
     min-width: 0;
 }
 
-.tile--small {
+.similar-list .tile {
     flex: none;
     width: 2.125rem;
     height: 2.125rem;
-    border-radius: var(--radius-md);
-    font-size: 0.9375rem;
 }
 
 .info-list__row:last-child,
@@ -2365,7 +2394,6 @@ a.intro-log__date::after {
     .repo-row .tile {
         width: 3.25rem;
         height: 3.25rem;
-        font-size: 1.375rem;
     }
 
     .pager {

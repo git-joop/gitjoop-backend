@@ -247,7 +247,7 @@ public class RepoArchiveQuery {
         DescriptionCategory category = d.getCategory() == null ? null : DescriptionCategory.valueOf(d.getCategory());
         return new RepoRowView(
                 "/repos/" + d.getOwner() + "/" + d.getName(),
-                DisplayText.tile(d.getOwner(), category),
+                DisplayText.tile(category),
                 search.highlight(fullName, 0, slash),
                 search.highlight(fullName, slash + 1, fullName.length()),
                 search.highlight(summary),

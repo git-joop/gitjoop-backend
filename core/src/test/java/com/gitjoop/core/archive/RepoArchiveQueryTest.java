@@ -358,7 +358,7 @@ class RepoArchiveQueryTest {
 
         RepoRowView described = rows.get("Octo/described");
         assertThat(described.pageUrl()).isEqualTo("/repos/Octo/described");
-        assertThat(described.tile()).isEqualTo(new TileView("O", "docs"));
+        assertThat(described.tile()).isEqualTo(new TileView("docs"));
         assertThat(text(described.summary())).isEqualTo("레포 설명 한 문장");
         assertThat(described.categoryLabel()).isEqualTo("문서·글");
         assertThat(described.language()).as("레포 정보 칸").isEqualTo("Rust");
@@ -370,7 +370,7 @@ class RepoArchiveQueryTest {
         RepoRowView plain = rows.get("x/plain");
         assertThat(text(plain.summary())).as("가장 최근 공개 전체 소개의 oneLiner").isEqualTo("최근 전체 소개");
         assertThat(plain.categoryLabel()).isNull();
-        assertThat(plain.tile()).as("레포 설명이 없는 레포").isEqualTo(new TileView("X", "other"));
+        assertThat(plain.tile()).as("레포 설명이 없는 레포").isEqualTo(new TileView("other"));
         assertThat(plain.language()).as("마지막 공개된 날의 Trending 언어(없음)").isNull();
         assertThat(plain.languageTone()).isNull();
         assertThat(plain.starsLabel()).as("가장 최근 공개된 날의 총 스타").isEqualTo("46.0k");
