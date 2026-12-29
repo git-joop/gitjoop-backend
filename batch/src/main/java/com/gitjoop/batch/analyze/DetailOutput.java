@@ -1,6 +1,7 @@
 package com.gitjoop.batch.analyze;
 
 import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.DetailHeadings;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -21,11 +22,6 @@ public record DetailOutput(
         DetailDoc.Section who,
         DetailDoc.Section notes) {
 
-    static final String OVERVIEW_TITLE = "어떤 프로젝트인가요";
-    static final String EXTRAS_TITLE = "이런 것도 돼요";
-    static final String RECENT_CHANGES_TITLE = "최근에 바뀐 점";
-    static final String WHO_TITLE = "누구에게 맞나요";
-    static final String NOTES_TITLE = "알아 둘 점";
     static final String UNTITLED_SECTION = "더 알아보기";
 
     private static final Pattern FENCE_START = Pattern.compile("\\s*```[^`]*");
@@ -64,18 +60,19 @@ public record DetailOutput(
         String path = "detail";
         JsonNode detail = object(node, path);
         DetailDoc.Section overview =
-                new DetailDoc.Section(OVERVIEW_TITLE, paragraphs(strings(detail, path, "overview")));
+                new DetailDoc.Section(DetailHeadings.OVERVIEW, paragraphs(strings(detail, path, "overview")));
         if (overview.blocks().isEmpty()) {
             throw new FormatException(path + ".overview");
         }
         return new DetailOutput(
                 overview,
                 list(detail, path, "sections", DetailOutput::section),
-                new DetailDoc.Section(EXTRAS_TITLE, items(strings(detail, path, "extras"))),
+                new DetailDoc.Section(DetailHeadings.EXTRAS, items(strings(detail, path, "extras"))),
                 new DetailDoc.Section(
-                        RECENT_CHANGES_TITLE, newestFirst(list(detail, path, "recentChanges", DetailOutput::release))),
-                new DetailDoc.Section(WHO_TITLE, paragraphs(strings(detail, path, "who"))),
-                new DetailDoc.Section(NOTES_TITLE, items(strings(detail, path, "notes"))));
+                        DetailHeadings.RECENT_CHANGES,
+                        newestFirst(list(detail, path, "recentChanges", DetailOutput::release))),
+                new DetailDoc.Section(DetailHeadings.WHO, paragraphs(strings(detail, path, "who"))),
+                new DetailDoc.Section(DetailHeadings.NOTES, items(strings(detail, path, "notes"))));
     }
 
     private static DetailDoc.Section section(JsonNode node, String path) {

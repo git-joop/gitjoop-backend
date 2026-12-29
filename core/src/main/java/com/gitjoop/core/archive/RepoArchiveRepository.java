@@ -54,15 +54,20 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             + " left join last_entry le on le.repo_id = p.id"
             + " left join intro_log g on g.repo_id = p.id) ";
 
-    String SEARCH_TEXT = "replace(replace(concat_ws(chr(10), a.full_name, a.summary, a.description,"
-            + " a.topics, a.intro_log, a.github_description), '**', ''), '`', '')";
+    char BODY_LEVEL = '4';
+
+    String LEVEL = "case when a.full_name ilike q.p escape '\\' then '1'"
+            + " when replace(replace(concat_ws(chr(10), a.summary, a.topics), '**', ''), '`', '')"
+            + " ilike q.p escape '\\' then '2'"
+            + " when replace(replace(concat_ws(chr(10), a.description, a.intro_log, a.github_description),"
+            + " '**', ''), '`', '') ilike q.p escape '\\' then '3' else '" + BODY_LEVEL + "' end";
 
     @Query(
             value = ARCHIVE_ROWS
                     + "select a.id as \"id\", a.full_name as \"fullName\", a.last_date as \"lastDate\","
                     + " a.stars as \"stars\", a.language as \"language\", a.category as \"category\","
-                    + " not exists (select 1 from unnest(cast(:patterns as text[])) as q(p)"
-                    + " where not (" + SEARCH_TEXT + " ilike q.p escape '\\')) as \"matched\""
+                    + " coalesce((select string_agg(" + LEVEL + ", '' order by q.n)"
+                    + " from unnest(cast(:patterns as text[])) with ordinality as q(p, n)), '') as \"levels\""
                     + " from archive_row a",
             nativeQuery = true)
     List<ArchiveEntry> findArchiveEntries(@Param("patterns") String[] patterns);
@@ -78,6 +83,26 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             nativeQuery = true)
     List<ArchiveDetail> findArchiveDetails(@Param("ids") Collection<Long> ids);
 
+    @Query(
+            value = "select distinct on (i.repo_id) i.repo_id as \"repoId\", r.run_date as \"runDate\","
+                    + " i.easy_explanation as \"easyExplanation\", i.detail_doc as \"detailDoc\""
+                    + " from introduction i join daily_run r on r.id = i.run_id where r.status = 'SENT'"
+                    + " and i.entry_kind in ('FIRST', 'RETURNED')"
+                    + " and coalesce(i.final_volume, i.volume) = 'FULL' and i.repo_id in (:ids)"
+                    + " order by i.repo_id, r.run_date desc, i.id desc",
+            nativeQuery = true)
+    List<ArchiveBody> findArchiveBodies(@Param("ids") Collection<Long> ids);
+
+    interface ArchiveBody {
+        long getRepoId();
+
+        LocalDate getRunDate();
+
+        @Nullable String getEasyExplanation();
+
+        @Nullable String getDetailDoc();
+    }
+
     interface ArchiveEntry {
         long getId();
 
@@ -91,7 +116,7 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
 
         @Nullable String getCategory();
 
-        boolean getMatched();
+        String getLevels();
     }
 
     interface ArchiveDetail {

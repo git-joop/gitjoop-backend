@@ -88,15 +88,32 @@ public final class RepoArchiveSamples {
 
     public RepoArchiveView search() {
         return new RepoArchiveView(
-                "저장소 2개",
+                "저장소 3개",
                 "사진 백업",
                 "",
-                "recent",
+                "relevance",
                 "",
                 chips("q=%EC%82%AC%EC%A7%84%20%EB%B0%B1%EC%97%85", ""),
                 languages(""),
-                sorts("recent"),
+                searchSorts(),
                 List.of(
+                        new RepoRowView(
+                                "/repos/immich-app/immich",
+                                DisplayText.tile(DescriptionCategory.MEDIA),
+                                plain("immich-app"),
+                                plain("immich"),
+                                List.of(
+                                        new HighlightSpan("휴대폰 ", false),
+                                        new HighlightSpan("사진", true),
+                                        new HighlightSpan("과 동영상을 내 서버에 ", false),
+                                        new HighlightSpan("백업", true),
+                                        new HighlightSpan("해요.", false)),
+                                "TypeScript",
+                                "ts",
+                                "사진·미디어",
+                                "58.1k",
+                                "마지막 소개 2026년 11월 18일",
+                                null),
                         new RepoRowView(
                                 "/repos/photoprism/photoprism",
                                 DisplayText.tile(DescriptionCategory.MEDIA),
@@ -118,22 +135,25 @@ public final class RepoArchiveSamples {
                                                 new HighlightSpan("백업", true),
                                                 new HighlightSpan(" · 얼굴로 사진 찾기 · 지도에서 보기", false)))),
                         new RepoRowView(
-                                "/repos/immich-app/immich",
-                                DisplayText.tile(DescriptionCategory.MEDIA),
-                                plain("immich-app"),
-                                plain("immich"),
+                                "/repos/shelfie/shelfie",
+                                DisplayText.tile(DescriptionCategory.OTHER),
+                                plain("shelfie"),
+                                plain("shelfie"),
                                 List.of(
-                                        new HighlightSpan("휴대폰 ", false),
+                                        new HighlightSpan("책장 ", false),
                                         new HighlightSpan("사진", true),
-                                        new HighlightSpan("과 동영상을 내 서버에 ", false),
-                                        new HighlightSpan("백업", true),
-                                        new HighlightSpan("해요.", false)),
-                                "TypeScript",
-                                "ts",
-                                "사진·미디어",
-                                "58.1k",
-                                "마지막 소개 2026년 11월 18일",
-                                null)),
+                                        new HighlightSpan("으로 책 목록을 만들어 줘요.", false)),
+                                "Python",
+                                "python",
+                                null,
+                                "2,310",
+                                "마지막 소개 2026년 11월 24일",
+                                new HitView(
+                                        "소개 글",
+                                        List.of(
+                                                new HighlightSpan("…이렇게 만든 목록은 파일로 내려받아 ", false),
+                                                new HighlightSpan("백업", true),
+                                                new HighlightSpan("할 수 있어요. · 책 표지를 읽는 방법", false))))),
                 null,
                 false,
                 false,
@@ -145,11 +165,11 @@ public final class RepoArchiveSamples {
                 "저장소 0개",
                 "없는저장소",
                 "",
-                "recent",
+                "relevance",
                 "",
                 chips("q=%EC%97%86%EB%8A%94%EB%A0%88%ED%8F%AC", ""),
                 languages(""),
-                sorts("recent"),
+                searchSorts(),
                 List.of(),
                 null,
                 true,
@@ -354,8 +374,16 @@ public final class RepoArchiveSamples {
 
     private static List<OptionView> sorts(String selected) {
         return List.of(
-                new OptionView("recent", "최근 소개순", selected.equals("recent")),
+                new OptionView("", "최근 소개순", selected.equals("recent")),
                 new OptionView("stars", "별 많은 순", selected.equals("stars")),
                 new OptionView("name", "이름순", selected.equals("name")));
+    }
+
+    private static List<OptionView> searchSorts() {
+        return List.of(
+                new OptionView("", "관련도순", true),
+                new OptionView("recent", "최근 소개순", false),
+                new OptionView("stars", "별 많은 순", false),
+                new OptionView("name", "이름순", false));
     }
 }

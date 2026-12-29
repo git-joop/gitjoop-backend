@@ -109,8 +109,8 @@ class RepoArchiveListAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(form.select("button[type=submit]").text()).isEqualTo("찾기");
         assertThat(page.doc().select("script:not([src])")).as("인라인 스크립트 없음").isEmpty();
 
-        // 브라우저가 JS 없이 폼을 보내면 빈 칸도 붙는다 (cat=&lang=&sort=recent)
-        Page submitted = open("/archive?cat=&q=agent&lang=&sort=recent");
+        // 브라우저가 JS 없이 폼을 보내면 빈 칸도 붙는다 (cat=&lang=&sort=)
+        Page submitted = open("/archive?cat=&q=agent&lang=&sort=");
         assertThat(submitted.status()).isEqualTo(200);
         assertThat(submitted.rowNames()).containsExactly("ai/agent");
         assertThat(submitted.doc().selectFirst("input[name=q]").attr("value"))
@@ -125,7 +125,7 @@ class RepoArchiveListAcceptanceTest extends RepoArchiveAcceptanceSupport {
                         .attr("value"))
                 .isEqualTo("name");
 
-        Page java = open("/archive?cat=&q=&lang=Java&sort=recent");
+        Page java = open("/archive?cat=&q=&lang=Java&sort=");
         assertThat(java.rowNames()).as("언어로 거르기(2위 레포만 Java)").containsExactly("java/tool");
     }
 

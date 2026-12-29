@@ -9,6 +9,7 @@ import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HighlightSpan;
+import com.gitjoop.core.view.OptionView;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.RepoRowView;
 import java.util.Arrays;
@@ -52,6 +53,36 @@ class RepoArchiveSamplesTest {
         assertThat(v.rows()).anySatisfy(r -> assertThat(r.hit()).isNull());
         assertThat(v.rows()).allSatisfy(r -> assertThat(marked(r.summary())).isTrue());
         assertThat(v.empty()).isFalse();
+    }
+
+    @Test
+    void search는_관련도순이고_소개_글에서_걸린_줄이_맨_아래에_있다() {
+        RepoArchiveView v = samples.repoArchive("search");
+
+        assertThat(v.sort()).isEqualTo("relevance");
+        assertThat(v.countLabel()).isEqualTo("저장소 " + v.rows().size() + "개");
+        assertThat(v.rows())
+                .extracting(r -> r.hit() == null ? null : r.hit().label())
+                .containsExactly(null, "저장소 설명", "소개 글");
+    }
+
+    @Test
+    void 정렬_선택지는_기본_정렬의_값이_빈_글자이고_검색어가_있을_때만_관련도순이_있다() {
+        for (String scenario : RepoArchiveSamples.SCENARIOS) {
+            RepoArchiveView v = samples.repoArchive(scenario);
+            assertThat(v.sorts())
+                    .as(scenario)
+                    .extracting(OptionView::value, OptionView::label)
+                    .containsExactlyElementsOf(
+                            v.query().isEmpty()
+                                    ? List.of(tuple("", "최근 소개순"), tuple("stars", "별 많은 순"), tuple("name", "이름순"))
+                                    : List.of(
+                                            tuple("", "관련도순"),
+                                            tuple("recent", "최근 소개순"),
+                                            tuple("stars", "별 많은 순"),
+                                            tuple("name", "이름순")));
+            assertThat(v.sorts()).as(scenario).filteredOn(OptionView::selected).hasSize(1);
+        }
     }
 
     @Test

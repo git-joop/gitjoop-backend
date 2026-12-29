@@ -56,6 +56,10 @@ public record RepoCardView(
     }
 
     public List<String> easyParagraphs() {
+        return paragraphs(easyExplanation);
+    }
+
+    public static List<String> paragraphs(@Nullable String easyExplanation) {
         if (easyExplanation == null) {
             return List.of();
         }

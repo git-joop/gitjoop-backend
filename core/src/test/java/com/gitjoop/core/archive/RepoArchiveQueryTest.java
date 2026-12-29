@@ -40,6 +40,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.assertj.core.groups.Tuple;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -63,6 +64,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   <li>레포 200개에서 W13 한 번에 도는 SQL 수가 레포 20개일 때와 같다(Hibernate 통계).</li>
  *   <li>BE-081: 계속 있는 레포({@code STAYING}) 한 줄로만 공개된 레포는 목록·검색에 없고, 마지막 소개일·소개 기록은
  *       새로 들어온 날({@code FIRST}·{@code RETURNED})만 센다.</li>
+ *   <li>BE-147: 가장 최근 공개 전체 소개의 본문 가운데 레포 상세에 보이는 글만 찾고, 검색어가 있으면 관련도순이 기본이다.</li>
  * </ul>
  */
 @DataJpaTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
@@ -84,12 +86,14 @@ class RepoArchiveQueryTest {
 
     private final Map<LocalDate, DailyRun> runs = new HashMap<>();
     private final Map<String, Repo> repos = new HashMap<>();
+    private final Map<LocalDate, Integer> bodyRanks = new HashMap<>();
 
     @BeforeEach
     void setUp() {
         new DatabaseCleaner(jdbc).clean();
         runs.clear();
         repos.clear();
+        bodyRanks.clear();
     }
 
     // ── 준비 도우미 ───────────────────────────────────────────
@@ -478,7 +482,7 @@ class RepoArchiveQueryTest {
         assertThat(wrong.categories().getFirst().current()).isTrue();
         assertThat(wrong.sorts())
                 .containsExactly(
-                        new OptionView("recent", "최근 소개순", true),
+                        new OptionView("", "최근 소개순", true),
                         new OptionView("stars", "별 많은 순", false),
                         new OptionView("name", "이름순", false));
     }
@@ -924,6 +928,299 @@ class RepoArchiveQueryTest {
                 .isNull();
     }
 
+    // ── 소개 글 본문 (BE-147) ─────────────────────────────────
+
+    private static final String EVERY_BLOCK = """
+            {"version":2,"sections":[
+              {"title":"어떤 프로젝트인가요","blocks":[{"type":"paragraph","text":"**개**요말 문단"}]},
+              {"title":"소제목말 이야기","blocks":[
+                {"type":"list","items":["첫 항목","`목록말` 항목"]},
+                {"type":"flow","steps":[{"name":"단계말","description":"**설**명말로 받아요"}]},
+                {"type":"columns","style":"compare","caption":"그림말","columns":[
+                  {"name":"칸말","lines":["줄**말**"]}],"result":"결과말"},
+                {"type":"code","text":"$ codeword --run"}]},
+              {"title":"최근에 바뀐 점","blocks":[
+                {"type":"release","version":"v9.8.7","date":"2026-12-05","items":["변화말"]}]}]}""";
+
+    private void body(String fullName, LocalDate date, @Nullable String easy, @Nullable String detailDoc) {
+        IntroductionBuilder.saved(intro(fullName, date, bodyRanks.merge(date, 1, Integer::sum)))
+                .easyExplanation(easy)
+                .detailDoc(detailDoc)
+                .save(em);
+    }
+
+    private static String paragraph(String text) {
+        return "{\"version\":2,\"sections\":[{\"title\":\"기능\",\"blocks\":[{\"type\":\"paragraph\",\"text\":\"" + text
+                + "\"}]}]}";
+    }
+
+    private void bodyHit(String word) {
+        RepoArchiveView view = search(word);
+        assertThat(names(view)).as(word).containsExactly("o/body");
+        HitView hit = view.rows().getFirst().hit();
+        assertThat(hit).as(word).isNotNull();
+        assertThat(hit.label()).as(word).isEqualTo("소개 글");
+        assertThat(marks(hit.spans())).as(word).containsExactly(word);
+    }
+
+    @Test
+    void 본문에만_있는_말로_찾으면_소개_글_한_줄에_그_부분이_강조된다() {
+        body("o/body", day(1), "쉬운말 설명", EVERY_BLOCK);
+        body("o/other", day(1), "다른 글", paragraph("다른 문단"));
+        flush();
+
+        for (String word : List.of(
+                "쉬운말",
+                "개요말",
+                "소제목말",
+                "목록말",
+                "단계말",
+                "설명말",
+                "그림말",
+                "칸말",
+                "줄말",
+                "결과말",
+                "codeword",
+                "v9.8.7",
+                "12/5",
+                "변화말")) {
+            bodyHit(word);
+        }
+        assertThat(search("개요말").rows().getFirst().hit().spans())
+                .containsExactly(
+                        new HighlightSpan("쉬운말 설명 · ", false),
+                        new HighlightSpan("개요말", true),
+                        new HighlightSpan(
+                                " 문단 · 소제목말 이야기 · 첫 항목 · 목록말 항목 · 단계말 · 설명말로 받아요 · 그림말 · 칸말 · 줄말 · 결…", false));
+        assertThat(names(search("CodeWord"))).as("대소문자 무시").containsExactly("o/body");
+        assertThat(names(search("쉬운말 변화말"))).as("모든 단어 AND").containsExactly("o/body");
+        assertThat(names(search("쉬운말 없는말"))).isEmpty();
+        assertThat(names(view("변화말", "docs", null, null, null)))
+                .as("분류로 거르기와 함께")
+                .isEmpty();
+    }
+
+    @Test
+    void version_1인_글은_쉬운_설명_모두와_문단_흐름을_찾는다() {
+        body("o/body", day(1), "첫문단\n\n둘째문단", """
+                {"version":1,"sections":[{"title":"옛소제목","paragraphs":["옛**문**단"],
+                  "flow":[{"name":"옛단계","description":"옛설명"}]}]}""");
+        flush();
+
+        List.of("첫문단", "둘째문단", "옛소제목", "옛문단", "옛단계", "옛설명").forEach(this::bodyHit);
+    }
+
+    @Test
+    void 레포_상세에_보이지_않는_글로는_찾지_않는다() {
+        body("o/a", day(5), "앞선쉬운말", paragraph("앞선본문"));
+        body("o/a", day(2), "첫문단\n\n둘째문단", paragraph("지금본문"));
+        IntroductionBuilder.saved(intro("o/a", day(1), 1))
+                .finalVolume(IntroVolume.SHORT)
+                .easyExplanation("짧은날말")
+                .save(em);
+        IntroductionBuilder.saved(intro("o/a", day(0), 1, DailyRunStatus.ANALYZING, 1, null, null))
+                .easyExplanation("미공개쉬운말")
+                .detailDoc(paragraph("미공개본문"))
+                .save(em);
+        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo("o/a"), run(day(2), DailyRunStatus.SENT), true, NOW);
+        snapshot.setReadme("readmeword");
+        em.persist(snapshot);
+        flush();
+
+        assertThat(names(search("첫문단"))).containsExactly("o/a");
+        assertThat(names(search("지금본문"))).as("짧은 소개보다 앞선 가장 최근 전체 소개").containsExactly("o/a");
+        for (String hidden : List.of("둘째문단", "앞선쉬운말", "앞선본문", "짧은날말", "미공개쉬운말", "미공개본문", "readmeword")) {
+            assertThat(names(search(hidden))).as(hidden).isEmpty();
+        }
+    }
+
+    @Test
+    void 저장_형식의_말과_단계_번호와_고정_소제목으로는_찾지_않는다() {
+        body("o/a", day(1), "글", """
+                {"version":2,"sections":[
+                  {"title":"어떤 프로젝트인가요","blocks":[{"type":"paragraph","text":"가"}]},
+                  {"title":"기능","blocks":[
+                    {"type":"flow","steps":[{"name":"나","description":"다"}]},
+                    {"type":"columns","style":"compare","caption":null,"columns":[{"name":"라","lines":["마"]}],"result":null}]},
+                  {"title":"이런 것도 돼요","blocks":[{"type":"list","items":["바"]}]},
+                  {"title":"최근에 바뀐 점","blocks":[{"type":"release","version":null,"date":null,"items":["사"]}]},
+                  {"title":"누구에게 맞나요","blocks":[{"type":"paragraph","text":"아"}]},
+                  {"title":"알아 둘 점","blocks":[{"type":"list","items":["자"]}]}]}""");
+        flush();
+
+        assertThat(names(search("가 나 다 라 마"))).containsExactly("o/a");
+        assertThat(names(search("바 사 아 자"))).containsExactly("o/a");
+        for (String word : List.of(
+                "paragraph",
+                "blocks",
+                "compare",
+                "columns",
+                "version",
+                "sections",
+                "null",
+                "1",
+                "·",
+                "프로젝트인가요",
+                "이런",
+                "최근에",
+                "누구에게",
+                "알아")) {
+            assertThat(names(search(word))).as(word).isEmpty();
+        }
+    }
+
+    @Test
+    void detail_doc이_깨진_레포가_있어도_쉬운_설명으로_찾아진다() {
+        body("o/broken", day(1), "첫문단\n\n둘째문단", "{\"version\":2,\"sections\":[{깨진말");
+        body("o/none", day(2), "첫문단", null);
+        body("o/fine", day(3), null, paragraph("첫문단"));
+        flush();
+
+        assertThat(names(search("첫문단"))).containsExactly("o/broken", "o/none", "o/fine");
+        assertThat(names(search("둘째문단"))).containsExactly("o/broken");
+        assertThat(names(search("깨진말"))).isEmpty();
+    }
+
+    // ── 관련도순 (BE-147) ─────────────────────────────────────
+
+    private void describe(String fullName, String summary, String feature) {
+        describe(fullName, DescriptionCategory.DOCS, summary, List.of(feature), List.of("w"), how(), List.of("w"));
+    }
+
+    @Test
+    void 관련도는_이름_한_문장과_토픽_그_밖의_칸_본문_순서이고_같은_단계는_최근_소개순이다() {
+        intro("o/pdf", day(9), 1);
+        intro("o/summary", day(8), 1);
+        describe("o/summary", "PDF 도구", "f");
+        intro("o/topic", day(7), 1);
+        info("o/topic", 1, List.of("pdf"), null, null);
+        intro("o/feature", day(6), 1);
+        describe("o/feature", "s", "pdf 내보내기");
+        IntroductionBuilder.saved(intro("o/log", day(5), 1)).reason("pdf 이유").save(em);
+        intro("o/github", day(4), 1);
+        info("o/github", 1, List.of(), null, "a pdf tool");
+        body("o/body-old", day(3), null, paragraph("pdf 본문"));
+        body("o/body-new", day(2), "pdf 쉬운 설명", null);
+        intro("o/none", day(1), 1);
+        flush();
+
+        assertThat(names(search("pdf")))
+                .containsExactly(
+                        "o/pdf", "o/topic", "o/summary", "o/github", "o/log", "o/feature", "o/body-new", "o/body-old");
+        assertThat(names(view("pdf", null, null, "recent", null)))
+                .containsExactly(
+                        "o/body-new", "o/body-old", "o/github", "o/log", "o/feature", "o/topic", "o/summary", "o/pdf");
+    }
+
+    @Test
+    void 한_단어가_여러_칸에_있으면_가장_위_단계다() {
+        IntroductionBuilder.saved(intro("o/pdf-all", day(9), 1))
+                .reason("pdf")
+                .easyExplanation("pdf")
+                .save(em);
+        describe("o/pdf-all", "pdf", "pdf");
+        intro("o/summary", day(1), 1);
+        describe("o/summary", "pdf", "f");
+        flush();
+
+        assertThat(names(search("pdf"))).containsExactly("o/pdf-all", "o/summary");
+    }
+
+    @Test
+    void 두_단어의_단계는_가장_아래_단계이고_한_줄은_본문에만_있는_단어를_보여_준다() {
+        body("o/pdf-tool", day(1), "이름에도 있는 pdf 이야기", paragraph("오프라인 pdf 변환"));
+        intro("o/pdf-feature", day(5), 1);
+        describe("o/pdf-feature", "s", "오프라인");
+        flush();
+
+        RepoArchiveView view = search("pdf 오프라인");
+
+        assertThat(names(view)).containsExactly("o/pdf-feature", "o/pdf-tool");
+        assertThat(view.rows().getLast().hit())
+                .isEqualTo(new HitView(
+                        "소개 글",
+                        List.of(
+                                new HighlightSpan("…도 있는 ", false),
+                                new HighlightSpan("pdf", true),
+                                new HighlightSpan(" 이야기 · 기능 · ", false),
+                                new HighlightSpan("오프라인", true),
+                                new HighlightSpan(" ", false),
+                                new HighlightSpan("pdf", true),
+                                new HighlightSpan(" 변환", false))));
+    }
+
+    @Test
+    void 걸린_곳은_이름과_한_문장에_없는_단어가_든_첫_칸이다() {
+        intro("o/pdf", day(1), 1);
+        describe("o/pdf", "도구", "pdf 기능");
+        info("o/pdf", 1, List.of("offline"), null, null);
+        flush();
+
+        assertThat(search("pdf offline").rows().getFirst().hit())
+                .as("pdf는 이름에 있으므로 pdf가 든 저장소 설명이 아니라 토픽")
+                .isEqualTo(new HitView("토픽", List.of(new HighlightSpan("offline", true))));
+    }
+
+    @Test
+    void 정렬_기본값은_검색어가_있으면_관련도순_없으면_최근_소개순이다() {
+        body("o/recent", day(1), "pdf", null);
+        intro("o/pdf", day(2), 1);
+        flush();
+        List<OptionView> plain = List.of(
+                new OptionView("", "최근 소개순", true),
+                new OptionView("stars", "별 많은 순", false),
+                new OptionView("name", "이름순", false));
+
+        for (String sort : new String[] {null, "", "relevance", "popular"}) {
+            RepoArchiveView view = view("pdf", null, null, sort, null);
+            assertThat(view.sort()).as(sort).isEqualTo("relevance");
+            assertThat(names(view)).as(sort).containsExactly("o/pdf", "o/recent");
+            assertThat(view.sorts())
+                    .as(sort)
+                    .containsExactly(
+                            new OptionView("", "관련도순", true),
+                            new OptionView("recent", "최근 소개순", false),
+                            new OptionView("stars", "별 많은 순", false),
+                            new OptionView("name", "이름순", false));
+        }
+        RepoArchiveView recent = view("pdf", null, null, "recent", null);
+        assertThat(recent.sort()).isEqualTo("recent");
+        assertThat(names(recent)).containsExactly("o/recent", "o/pdf");
+        assertThat(recent.sorts())
+                .filteredOn(OptionView::selected)
+                .containsExactly(new OptionView("recent", "최근 소개순", true));
+
+        for (String q : new String[] {null, "", " "}) {
+            for (String sort : new String[] {null, "", "relevance", "recent"}) {
+                RepoArchiveView view = view(q, null, null, sort, null);
+                assertThat(view.sort()).isEqualTo("recent");
+                assertThat(names(view)).containsExactly("o/recent", "o/pdf");
+                assertThat(view.sorts()).isEqualTo(plain);
+            }
+        }
+    }
+
+    @Test
+    void 링크는_검색어가_있을_때의_recent는_남기고_relevance는_뺀다() {
+        for (int n = 0; n < 16; n++) {
+            intro("o/pdf" + n, day(1), n + 1);
+            describe("o/pdf" + n, DescriptionCategory.DOCS, "s");
+        }
+        flush();
+
+        RepoArchiveView recent = view("pdf", null, null, "recent", null);
+        assertThat(recent.categories())
+                .extracting(ChipView::url)
+                .containsExactly("/archive?q=pdf&sort=recent", "/archive?q=pdf&cat=docs&sort=recent");
+        assertThat(recent.pager().nextUrl()).isEqualTo("/archive?q=pdf&sort=recent&page=2");
+
+        RepoArchiveView relevance = view("pdf", null, null, "relevance", null);
+        assertThat(relevance.categories())
+                .extracting(ChipView::url)
+                .containsExactly("/archive?q=pdf", "/archive?q=pdf&cat=docs");
+        assertThat(relevance.pager().nextUrl()).isEqualTo("/archive?q=pdf&page=2");
+    }
+
     // ── 조회 수 ─────────────────────────────────────────────
 
     private long statements(String q) {
@@ -953,7 +1250,25 @@ class RepoArchiveQueryTest {
         long manySearch = statements("tool");
 
         assertThat(many).isEqualTo(few).isLessThanOrEqualTo(2);
-        assertThat(manySearch).isEqualTo(fewSearch).isLessThanOrEqualTo(2);
+        assertThat(manySearch).isEqualTo(fewSearch).isLessThanOrEqualTo(3);
+    }
+
+    @Test
+    void 본문까지_찾는_검색은_조회가_한_번만_늘고_레포_수와_상관없다() {
+        IntStream.range(0, 20).forEach(n -> body("o/r" + n, day(n % 30), "쉬운 설명", paragraph("본문말 " + n)));
+        flush();
+        long plain = statements(null);
+        long few = statements("본문말");
+        long inName = statements("o/r");
+
+        IntStream.range(20, 200).forEach(n -> body("o/r" + n, day(n % 30), "쉬운 설명", paragraph("본문말 " + n)));
+        flush();
+
+        assertThat(plain).isEqualTo(2);
+        assertThat(inName).as("다른 칸에서 모두 찾으면 본문을 읽지 않는다").isEqualTo(2);
+        assertThat(few).isEqualTo(3);
+        assertThat(statements(null)).isEqualTo(plain);
+        assertThat(statements("본문말")).isEqualTo(few);
     }
 
     private void seeded(int n) {
