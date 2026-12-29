@@ -115,6 +115,34 @@ class ScriptRulesTest {
         assertThat(out).isEmpty();
     }
 
+    /** FE-062: 정렬 선택지는 서버가 정하므로 {@code archive.js}에는 정렬 값과 이름이 없다. */
+    @Test
+    void archive_js에_정렬_값과_이름이_없다() throws IOException {
+        String js = Files.readString(TemplateRules.STATIC.resolve("js/archive.js"));
+
+        assertThat(sortNames(js)).isEmpty();
+        assertThat(sortNames("if (sort === 'relevance' || sort === \"name\") { label = '관련도순'; }"))
+                .containsExactly("'relevance'", "\"name\"", "'관련도순'");
+    }
+
+    /** FE-064: {@code find}는 따로 보내는 요청 한 곳에만 있고 그 요청은 303을 따라가지 않는다. */
+    @Test
+    void archive_js는_find를_따라가지_않는_요청_한_곳에서만_보낸다() throws IOException {
+        String code = ScriptSource.parse(Files.readString(TemplateRules.STATIC.resolve("js/archive.js")))
+                .code();
+
+        assertThat(code).containsOnlyOnce("find").containsOnlyOnce("redirect: 'manual'");
+        assertThat(code.substring(code.indexOf("function report()"), code.indexOf("function ask()")))
+                .contains("find: '1'", "redirect: 'manual'");
+    }
+
+    static List<String> sortNames(String js) {
+        Pattern names = Pattern.compile(".(?:relevance|recent|stars|name|관련도순|최근 소개순|별 많은 순|이름순).");
+        return ScriptSource.parse(js).strings().stream()
+                .filter(names.asMatchPredicate())
+                .toList();
+    }
+
     /** 금지 글자마다 일부러 어긴 예시가 FS-8 메시지로 실패한다 (06 §6-3). */
     @Nested
     class 어긴_예시 {
