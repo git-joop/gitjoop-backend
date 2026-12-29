@@ -16,6 +16,7 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.log.LogSafe;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunStatus;
@@ -53,6 +54,7 @@ public class DailyBatchRunner {
     private final IntroductionRepository introductions;
     private final BatchTimeRules times;
     private final BatchStartCheck startCheck;
+    private final DailyOpsStats opsStats;
     private final DailyRunLocks locks = new DailyRunLocks();
     private final StepFailureCounter failures = new StepFailureCounter();
     private final Set<Long> completedSends = ConcurrentHashMap.newKeySet();
@@ -69,13 +71,15 @@ public class DailyBatchRunner {
             DailyRunAlerts alerts,
             IntroductionRepository introductions,
             BatchTimeRules times,
-            BatchStartCheck startCheck) {
+            BatchStartCheck startCheck,
+            DailyOpsStats opsStats) {
         this.steps = steps;
         this.transitions = transitions;
         this.alerts = alerts;
         this.introductions = introductions;
         this.times = times;
         this.startCheck = startCheck;
+        this.opsStats = opsStats;
     }
 
     public boolean tryLock(LocalDate runDate, LockOwner owner) {
@@ -179,6 +183,9 @@ public class DailyBatchRunner {
             log.warn("발송 중단: {} 보내지 못한 발송 행이 남았다", run.getRunDate());
         }
         SendResultAlert.of(report).ifPresent(alert -> alerts.alert(alert.type(), run.getRunDate(), alert.message()));
+        if (report.finish() != SendFinish.NOT_SENDING) {
+            opsStats.sendFinished(run.getRunDate(), report.failures().size());
+        }
     }
 
     public void advanceToday() {

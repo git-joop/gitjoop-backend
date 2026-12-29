@@ -413,6 +413,73 @@ class BounceServiceTest {
                 .containsExactly(id);
     }
 
+    // ── BE-149: 하루 운영 숫자 (F-061) ───────────────────────────────────────
+
+    /** 활성 구독자 수, 새 구독, 해지. */
+    private void assertOpsStat(int active, int joined, int left) {
+        assertThat(jdbc.queryForList(
+                        "select stat_date || ' ' || active_subscribers || ' ' || new_subscribers || ' ' || left_subscribers"
+                                + " from daily_ops_stat",
+                        String.class))
+                .containsExactly("2026-11-30 " + active + " " + joined + " " + left);
+    }
+
+    @Test
+    void 활성_구독자가_영구_반송_스팸_신고_일시_반송_3일로_지워지면_해지가_1씩_는다() {
+        Subscriber hard = active("hard@example.com");
+        Subscriber spam = active("spam@example.com");
+        Subscriber soft = active("soft@example.com");
+        active("stay@example.com");
+
+        String hardBody = bounced(sent(hard, DAY1), "hard@example.com", "Permanent");
+        service.handle("msg_hard", hardBody);
+        assertOpsStat(3, 0, 1);
+        assertThat(service.handle("msg_hard", hardBody)).isEqualTo(WebhookResult.DUPLICATE);
+        assertThat(service.handle(nextId(), hardBody)).isEqualTo(WebhookResult.RECORDED);
+        assertOpsStat(3, 0, 1);
+
+        service.handle(nextId(), complained(sent(spam, DAY1), "spam@example.com"));
+        assertOpsStat(2, 0, 2);
+
+        service.handle(nextId(), transientBounce(sent(soft, DAY1)));
+        service.handle(nextId(), transientBounce(sent(soft, DAY1.plusDays(1))));
+        assertOpsStat(2, 0, 2);
+        assertThat(service.handle(nextId(), transientBounce(sent(soft, DAY1.plusDays(2)))))
+                .isEqualTo(WebhookResult.DELETED);
+        assertOpsStat(1, 0, 3);
+    }
+
+    @Test
+    void 인증_대기_행이_영구_반송으로_지워지면_해지를_세지_않는다() {
+        subscribers.save(new Subscriber("new@example.com", "tok-new", NOW));
+
+        assertThat(service.handle(nextId(), bounced("verify-mail-id", "new@example.com", "Permanent")))
+                .isEqualTo(WebhookResult.DELETED);
+
+        assertThat(jdbc.queryForObject("select count(*) from daily_ops_stat", Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void 숫자를_쓰지_못해도_웹훅_결과와_삭제는_같고_로그에_주소가_없다(CapturedOutput output) {
+        Subscriber a = active("ops-fail@example.com");
+        String messageId = sent(a, DAY1);
+        jdbc.execute("alter table daily_ops_stat add constraint test_ops_stat_fails check (stat_date is null)");
+        try {
+            assertThat(service.handle(nextId(), complained(messageId, "ops-fail@example.com")))
+                    .isEqualTo(WebhookResult.DELETED);
+        } finally {
+            jdbc.execute("alter table daily_ops_stat drop constraint test_ops_stat_fails");
+        }
+
+        assertThat(subscribers.findById(a.getId())).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from processed_webhook_event", Integer.class))
+                .isEqualTo(1);
+        assertThat(output.getAll())
+                .contains("하루 운영 숫자를 적지 못함(해지): DataIntegrityViolationException")
+                .doesNotContain("ops-fail@example.com");
+    }
+
     private Subscriber active(String email) {
         Subscriber s = new Subscriber(email, "tok-" + email, NOW);
         s.setStatus(SubscriberStatus.ACTIVE);

@@ -1,8 +1,10 @@
 package com.gitjoop.batch.send;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.WelcomeMailPort;
 import com.gitjoop.core.run.DailyRun;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -92,6 +94,7 @@ class WelcomeRecipientsTest {
                 welcome,
                 runs,
                 VerificationMailExecutor.sync(),
+                mock(DailyOpsStats.class),
                 transactionManager,
                 clock,
                 properties);

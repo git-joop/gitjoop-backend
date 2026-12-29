@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.subscription.SubscriberRepository;
 import com.gitjoop.core.webhook.ProcessedWebhookEventRepository;
 import jakarta.persistence.EntityManager;
@@ -46,6 +47,7 @@ class BounceServiceFailureTest {
                 mock(DeliveryRepository.class),
                 mock(SubscriberRepository.class),
                 entityManager,
+                mock(DailyOpsStats.class),
                 txManager,
                 Clock.fixed(Instant.parse("2026-11-30T00:00:00Z"), ZoneOffset.UTC),
                 properties);

@@ -3,6 +3,7 @@ package com.gitjoop.batch.schedule;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.subscription.SubscriptionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -15,18 +16,23 @@ class ScheduleConfigurationTest {
     private final ApplicationContextRunner context = new ApplicationContextRunner()
             .withUserConfiguration(ScheduleConfiguration.class)
             .withBean(DailyBatchRunner.class, () -> mock(DailyBatchRunner.class))
-            .withBean(SubscriptionService.class, () -> mock(SubscriptionService.class));
+            .withBean(SubscriptionService.class, () -> mock(SubscriptionService.class))
+            .withBean(DailyOpsStats.class, () -> mock(DailyOpsStats.class));
 
     @Test
-    void 기본값이면_tick과_미인증_정리가_등록된다() {
+    void 기본값이면_tick과_미인증_정리와_운영_숫자_기록이_등록된다() {
         context.run(ctx -> {
-            assertThat(ctx).hasSingleBean(DailyBatchScheduler.class).hasSingleBean(PendingSubscriptionCleanup.class);
+            assertThat(ctx)
+                    .hasSingleBean(DailyBatchScheduler.class)
+                    .hasSingleBean(PendingSubscriptionCleanup.class)
+                    .hasSingleBean(OpsStatSchedule.class);
             assertThat(ctx.getBeansOfType(ScheduledTaskHolder.class).values())
                     .flatMap(ScheduledTaskHolder::getScheduledTasks)
                     .map(ScheduledTask::toString)
                     .containsExactlyInAnyOrder(
                             DailyBatchScheduler.class.getName() + ".tick",
-                            PendingSubscriptionCleanup.class.getName() + ".cleanup");
+                            PendingSubscriptionCleanup.class.getName() + ".cleanup",
+                            OpsStatSchedule.class.getName() + ".refresh");
         });
     }
 
@@ -36,7 +42,7 @@ class ScheduleConfigurationTest {
                 .run(ctx -> assertThat(
                                 ctx.getBeansOfType(ScheduledTaskHolder.class).values())
                         .flatMap(ScheduledTaskHolder::getScheduledTasks)
-                        .hasSize(2));
+                        .hasSize(3));
     }
 
     @Test
@@ -44,7 +50,8 @@ class ScheduleConfigurationTest {
         context.withPropertyValues("gitjoop.schedule.enabled=false").run(ctx -> {
             assertThat(ctx)
                     .doesNotHaveBean(DailyBatchScheduler.class)
-                    .doesNotHaveBean(PendingSubscriptionCleanup.class);
+                    .doesNotHaveBean(PendingSubscriptionCleanup.class)
+                    .doesNotHaveBean(OpsStatSchedule.class);
             assertThat(ctx.getBeansOfType(ScheduledTaskHolder.class).values())
                     .flatMap(ScheduledTaskHolder::getScheduledTasks)
                     .isEmpty();
