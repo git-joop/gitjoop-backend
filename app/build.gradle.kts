@@ -15,7 +15,6 @@ dependencies {
     testImplementation(project(":batch"))
     testImplementation(project(":web"))
     testImplementation(testFixtures(project(":core")))
-    testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("com.tngtech.archunit:archunit-junit5-api:1.5.1")

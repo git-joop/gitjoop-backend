@@ -310,8 +310,8 @@ class AdminQueryServiceTest {
         for (int n = 3; n < 70; n++) {
             DailyRun run = sentDay(TODAY.minusDays(n));
             alert(run, "ALL_SHORT", LocalDateTime.of(2026, 12, 3, 7, 0));
+            flush();
         }
-        flush();
         stats = statistics();
         List<AdminRunRowView> rows = service.runList(Set.of()).rows();
         long many = stats.getPrepareStatementCount();

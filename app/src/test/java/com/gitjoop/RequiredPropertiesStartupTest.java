@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -17,8 +18,6 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -27,11 +26,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * 비밀값이 비면 그 값을 쓰는 실제 구현 빈이 만들어질 때 시작이 실패한다 (01-backend-setup.md §6.2).
  * DB는 살아 있게 두고(실패 원인이 DB가 아니도록) 실제 실행 클래스를 띄워 본다.
  */
-@Testcontainers
 class RequiredPropertiesStartupTest {
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(PostgresContainerConfiguration.IMAGE);
+    static final PostgreSQLContainer POSTGRES = new PostgresContainerConfiguration().postgresContainer();
+
+    @BeforeAll
+    static void startDatabase() {
+        POSTGRES.start();
+    }
 
     private static String[] args(Map<String, String> gitjoop) {
         List<String> args = new ArrayList<>(List.of(
@@ -66,15 +68,9 @@ class RequiredPropertiesStartupTest {
     }
 
     @Test
-    void 필수_값이_모두_있으면_뜬다() {
+    void 필수_값이_모두_있으면_뜨고_필수_값과_가짜_비밀값을_모두_받는다() {
         try (ConfigurableApplicationContext context = app().run(args(requiredAndSecrets()))) {
             assertThat(context.isActive()).isTrue();
-        }
-    }
-
-    @Test
-    void 필수_값과_가짜_비밀값을_모두_받는다() {
-        try (ConfigurableApplicationContext context = app().run(args(requiredAndSecrets()))) {
             requiredAndSecrets()
                     .forEach((key, value) -> assertThat(context.getEnvironment().getProperty(key))
                             .as(key)
