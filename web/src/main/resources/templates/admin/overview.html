@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head(false)}"></head>
+<body class="admin">
+<header th:replace="~{admin/fragments :: top}"></header>
+<main class="admin-main">
+    <h1>운영 현황</h1>
+
+    <dl>
+        <th:block th:each="tile : ${overview.tiles}">
+            <dt th:text="${tile.label}">오늘 메일</dt>
+            <dd th:text="${tile.value}">보냄</dd>
+            <dd th:if="${tile.note != null}" th:text="${tile.note}">08:00 · 128통</dd>
+        </th:block>
+    </dl>
+
+    <h2>날짜별 숫자</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">날짜</th>
+                <th scope="col">활성</th>
+                <th scope="col">합계</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="day : ${overview.days}">
+                <td class="col-date" th:text="${day.dateLabel}">12월 3일 (목)</td>
+                <td class="num" th:text="${day.active}">128</td>
+                <td class="num" th:text="${day.totalCost}">$2.89</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

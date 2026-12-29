@@ -1,13 +1,18 @@
 package com.gitjoop;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.batch.llm.AnthropicLlmClient;
 import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,6 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * 앱 전체 조립: application.yml(ddl-auto: validate) 그대로 postgres:18에 Flyway V1을 적용하고 뜬다.
@@ -68,6 +74,33 @@ class GitjoopApplicationTest {
     @Test
     void 기본_프로필에서는_실제_Claude_클라이언트가_쓰인다() {
         assertThat(llmClient).isInstanceOf(AnthropicLlmClient.class);
+    }
+
+    /** BE-154: 운영과 같은 기본 프로필에서만 사이트맵과 robots.txt가 나온다. */
+    @Test
+    void 기본_프로필에서는_사이트맵과_robots_txt가_200이다() throws Exception {
+        mvc.perform(get("/sitemap.xml"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/xml;charset=UTF-8"));
+        mvc.perform(get("/robots.txt"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/plain;charset=UTF-8"));
+    }
+
+    /** BE-148: 문의 화면은 운영에서 아직 열리지 않고, 다른 화면과 사이트맵에도 주소가 나오지 않는다. */
+    @Test
+    void 기본_프로필에서는_문의_경로가_404이고_어디에도_주소가_나오지_않는다() throws Exception {
+        for (MockHttpServletRequestBuilder request :
+                List.of(get("/contact"), get("/contact/sent"), post("/contact").param("content", "글"))) {
+            mvc.perform(request).andExpect(status().isNotFound());
+        }
+        assertThat(jdbc.queryForObject("select count(*) from inquiry", Long.class))
+                .isZero();
+        for (String path : List.of("/", "/archive", "/subscribe", "/privacy", "/sitemap.xml", "/robots.txt")) {
+            mvc.perform(get(path))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("/contact"))));
+        }
     }
 
     @Test

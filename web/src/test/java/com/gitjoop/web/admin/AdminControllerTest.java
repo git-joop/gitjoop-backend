@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import com.gitjoop.core.admin.AdminOverviewQuery;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.port.AdminBatchPort;
@@ -30,6 +31,7 @@ import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminOverviewView;
 import com.gitjoop.core.view.admin.AdminRunDetailView;
 import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
@@ -74,6 +76,9 @@ class AdminControllerTest {
     AdminQueryService query;
 
     @Autowired
+    AdminOverviewQuery overview;
+
+    @Autowired
     AdminBatchPort batch;
 
     @Autowired
@@ -90,12 +95,27 @@ class AdminControllerTest {
 
     // ── 화면 (A1·A2·A4·A5) ─────────────────────────────────────
 
+    /** BE-152: 첫 화면은 운영 현황(A8)이다. */
     @Test
-    void GET_admin은_admin_runs와_runs를_넘기고_지금_도는_날짜를_조회에_넘긴다() throws Exception {
+    void GET_admin은_admin_overview와_overview를_넘긴다() throws Exception {
+        AdminOverviewView view = samples.adminOverview("default").model();
+        given(overview.overview()).willReturn(view);
+
+        mvc.perform(adminGet("/admin"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/overview"))
+                .andExpect(model().attribute("overview", view))
+                .andExpect(model().attribute("admin", header))
+                .andExpect(model().attribute("meta", meta("운영 현황")))
+                .andExpect(model().attributeExists("site", "theme"));
+    }
+
+    @Test
+    void GET_admin_runs는_admin_runs와_runs를_넘기고_지금_도는_날짜를_조회에_넘긴다() throws Exception {
         AdminRunListView runs = samples.adminRuns("list").model();
         given(query.runList(RUNNING)).willReturn(runs);
 
-        mvc.perform(adminGet("/admin"))
+        mvc.perform(adminGet("/admin/runs"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/runs"))
                 .andExpect(model().attribute("runs", runs))
@@ -181,7 +201,7 @@ class AdminControllerTest {
     void notice_REANALYZED면_notice가_REANALYZED다() throws Exception {
         given(query.runList(RUNNING)).willReturn(samples.adminRuns("list").model());
 
-        mvc.perform(adminGet("/admin?notice=REANALYZED"))
+        mvc.perform(adminGet("/admin/runs?notice=REANALYZED"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("notice", AdminNotice.REANALYZED));
     }
@@ -190,7 +210,7 @@ class AdminControllerTest {
     void 모르는_notice와_notice_없음은_null이다() throws Exception {
         given(query.runList(RUNNING)).willReturn(samples.adminRuns("list").model());
 
-        for (String path : new String[] {"/admin?notice=nope", "/admin"}) {
+        for (String path : new String[] {"/admin/runs?notice=nope", "/admin/runs"}) {
             MvcResult result =
                     mvc.perform(adminGet(path)).andExpect(status().isOk()).andReturn();
             Map<String, Object> model = result.getModelAndView().getModel();

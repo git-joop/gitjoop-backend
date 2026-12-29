@@ -13,6 +13,9 @@ import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.FlowStepView;
 import com.gitjoop.core.view.InlineKind;
 import com.gitjoop.core.view.InlineSpan;
+import com.gitjoop.core.view.InquiryError;
+import com.gitjoop.core.view.InquiryForm;
+import com.gitjoop.core.view.InquiryKindView;
 import com.gitjoop.core.view.IntroLogView;
 import com.gitjoop.core.view.MoleFace;
 import com.gitjoop.core.view.RepoCardView;
@@ -29,6 +32,28 @@ class SampleViewsTest {
     private final ArchiveSamples archives = new ArchiveSamples("https://gitjoop.test");
     private final RepoPageSamples repoPages = new RepoPageSamples("https://gitjoop.test");
     private final FormSamples forms = new FormSamples();
+
+    /** BE-148: 02 §6.3 시나리오 표의 `inquiry`. */
+    @Test
+    void 문의_폼_시나리오가_표와_같다() {
+        InquirySamples inquiries = new InquirySamples();
+        assertThat(InquirySamples.SCENARIOS).containsExactly("blank", "empty", "too-long", "limited");
+        assertThat(inquiries.inquiry("blank")).isEqualTo(InquiryForm.blank());
+
+        InquiryForm empty = inquiries.inquiry("empty");
+        assertThat(empty.error()).isEqualTo(InquiryError.EMPTY);
+        assertThat(empty.content()).isEmpty();
+        assertThat(empty.kinds())
+                .filteredOn(InquiryKindView::checked)
+                .extracting(InquiryKindView::label)
+                .containsExactly("의견");
+
+        assertThat(inquiries.inquiry("too-long").error()).isEqualTo(InquiryError.TOO_LONG);
+        assertThat(inquiries.inquiry("too-long").content().strip()).hasSize(1_001);
+        assertThat(inquiries.inquiry("limited").error()).isEqualTo(InquiryError.LIMIT);
+        assertThat(inquiries.inquiry("limited").content()).isNotBlank();
+        assertThatThrownBy(() -> inquiries.inquiry("none")).isInstanceOf(IllegalArgumentException.class);
+    }
 
     /** 02 §6.3 표 `full`: 새로 들어온 레포 4개(1위 처음 들어온 전체 소개, 3위·5위 다시 돌아온 소개, 8위 짧은 소개)와 계속 있는 레포 6개 (BE-081). */
     @Test

@@ -135,7 +135,12 @@ class AdminRepoControllerTest {
 
         assertThat(Jsoup.parse(html).select("nav.menu a"))
                 .extracting(a -> a.text() + " " + a.attr("href"))
-                .containsExactly("날짜별 상태 /admin", "저장소 /admin/repos", "설정 확인 /admin/settings");
+                .containsExactly(
+                        "운영 현황 /admin",
+                        "날짜별 상태 /admin/runs",
+                        "저장소 /admin/repos",
+                        "문의 /admin/inquiries",
+                        "설정 확인 /admin/settings");
     }
 
     @Test

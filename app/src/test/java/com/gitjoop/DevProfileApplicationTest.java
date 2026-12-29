@@ -2,6 +2,8 @@ package com.gitjoop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gitjoop.batch.collect.JsoupTrendingClient;
 import com.gitjoop.batch.collect.TrendingClient;
@@ -34,12 +36,14 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -52,6 +56,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * Resend·웹훅·디스코드 비밀값은 개발자 셸에 export돼 있어도 "비어 있음"을 확인하도록 명시적으로 비운다.
  */
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @Import(PostgresContainerConfiguration.class)
 class DevProfileApplicationTest {
@@ -80,6 +85,24 @@ class DevProfileApplicationTest {
 
     @Autowired
     PostgreSQLContainer postgres;
+
+    @Autowired
+    MockMvc mvc;
+
+    /** BE-154: 개발 앱은 검색 로봇에게 사이트맵을 주지 않는다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/sitemap.xml", "/robots.txt"})
+    void 사이트맵과_robots_txt는_404다(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(get("/archive")).andExpect(status().isOk());
+    }
+
+    /** BE-148: 운영에서 닫힌 문의 화면이 개발 앱에서는 열린다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/contact", "/contact/sent"})
+    void 문의_화면이_열린다(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isOk());
+    }
 
     @Test
     void 필수_값과_GitHub_Anthropic_키만으로_뜬다() {
