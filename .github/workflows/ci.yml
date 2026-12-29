@@ -30,6 +30,12 @@ jobs:
         with:
           name: test-reports
           path: '**/build/reports/tests/'
+      - name: 테스트 결과 올리기 (임시)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ github.run_attempt }}
+          path: '**/build/test-results/test/*.xml'
 
   gitleaks:
     name: gitleaks
