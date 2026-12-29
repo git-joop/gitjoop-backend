@@ -1,0 +1,36 @@
+package com.gitjoop.core.ops;
+
+import java.time.LocalDate;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface DailyOpsStatRepository extends JpaRepository<DailyOpsStat, LocalDate> {
+
+    @Modifying
+    @Query(value = """
+                    insert into daily_ops_stat as stat
+                        (stat_date, active_subscribers, new_subscribers, left_subscribers, send_failures)
+                    values (:date, (select count(*) from subscriber where status = 'ACTIVE'), :joined, :left, 0)
+                    on conflict (stat_date) do update
+                    set active_subscribers = excluded.active_subscribers,
+                        new_subscribers = coalesce(stat.new_subscribers, 0) + excluded.new_subscribers,
+                        left_subscribers = coalesce(stat.left_subscribers, 0) + excluded.left_subscribers
+                    """, nativeQuery = true)
+    int addToday(@Param("date") LocalDate date, @Param("joined") int joined, @Param("left") int left);
+
+    @Modifying
+    @Query(value = """
+                    update daily_ops_stat
+                    set active_subscribers = (select count(*) from subscriber where status = 'ACTIVE'),
+                        new_subscribers = coalesce(new_subscribers, 0) + :joined,
+                        left_subscribers = coalesce(left_subscribers, 0) + :left
+                    where stat_date = :date
+                    """, nativeQuery = true)
+    int addIfPresent(@Param("date") LocalDate date, @Param("joined") int joined, @Param("left") int left);
+
+    @Modifying
+    @Query("update DailyOpsStat s set s.sendFailures = :failures where s.statDate = :date")
+    int updateSendFailures(@Param("date") LocalDate date, @Param("failures") int failures);
+}

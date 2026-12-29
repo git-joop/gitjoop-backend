@@ -28,6 +28,7 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.run.RunAlertRepository;
@@ -134,6 +135,9 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
     @Autowired
     private BatchStartCheckExecutor startCheckExecutor;
 
+    @Autowired
+    private DailyOpsStats opsStats;
+
     // ── 준비 ─────────────────────────────────────────────────
 
     /**
@@ -200,7 +204,8 @@ abstract class DailyAcceptanceTest extends AcceptanceTest {
                 new DailyRunAlerts(alerts, runAlerts, clock),
                 introductions,
                 new BatchTimeRules(clock, properties),
-                new BatchStartCheck(integrationCheck, startCheckExecutor));
+                new BatchStartCheck(integrationCheck, startCheckExecutor),
+                opsStats);
     }
 
     /** 설정의 미리보기 값만 바꾼 {@link DefaultPrepareStep}. 실제 빈처럼 한 트랜잭션에서 돈다. */

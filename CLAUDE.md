@@ -53,6 +53,7 @@
 | 화면·메일 공용 DTO | `view` | — | — | — |
 | 테마 토큰 | `theme`(`theme/theme.yml`) | — | — | — |
 | 설정값 | `config`(`GitjoopProperties`) | — | — | — |
+| 하루 운영 숫자 | `ops` | — | `schedule`(오늘 행 만들기) | — |
 | 개발용 미리 보기 | `sample`(대상별 파일) | — | — | `devpreview` |
 | 공통(예외 로그 도우미·웹 공통 모델 속성) | `log`(`LogSafe`) | — | — | `common` |
 

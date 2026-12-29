@@ -19,6 +19,7 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.repo.Repo;
@@ -790,10 +791,72 @@ class DailyBatchRunnerTest {
                         new DailyRunAlerts(port, context.getBean(RunAlertRepository.class), clock),
                         introductions,
                         context.getBean(BatchTimeRules.class),
-                        context.getBean(BatchStartCheck.class))
+                        context.getBean(BatchStartCheck.class),
+                        context.getBean(DailyOpsStats.class))
                 .finishStuckSends();
 
         assertThat(seen).containsExactly("SEND_FAILED SENT 트랜잭션 false");
+    }
+
+    // ── BE-149: 하루 운영 숫자의 발송 실패 (F-061) ─────────────────────
+
+    private List<String> opsStats() {
+        return jdbc.queryForList(
+                "select stat_date || ' ' || send_failures from daily_ops_stat order by stat_date", String.class);
+    }
+
+    @Test
+    void 발송이_끝나면_실패_수가_적히고_그_뒤_실패한_구독자가_지워져도_그대로다() {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.FAILED, DeliveryStatus.FAILED);
+
+        runner.finishStuckSends();
+        assertThat(opsStats()).containsExactly(TODAY + " 2");
+
+        subscribers.deleteAll();
+        runner.finishStuckSends();
+        assertThat(opsStats()).containsExactly(TODAY + " 2");
+    }
+
+    @Test
+    void 실패가_없으면_발송_실패는_0이다() {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.SENT);
+
+        runner.finishStuckSends();
+
+        assertThat(opsStats()).containsExactly(TODAY + " 0");
+    }
+
+    @Test
+    void 지난_날짜의_발송이_끝나면_행이_있을_때만_고치고_없으면_만들지_않는다() {
+        at("08:02");
+        LocalDate recorded = TODAY.minusDays(1);
+        LocalDate unrecorded = TODAY.minusDays(2);
+        jdbc.update("insert into daily_ops_stat (stat_date, send_failures) values (?, 0)", recorded);
+        stuckSending(recorded, DeliveryStatus.FAILED);
+        stuckSending(unrecorded, DeliveryStatus.FAILED);
+
+        runner.finishStuckSends();
+
+        assertThat(runs.findByRunDate(unrecorded).orElseThrow().getStatus()).isEqualTo(DailyRunStatus.SENT);
+        assertThat(opsStats()).containsExactly(recorded + " 1");
+    }
+
+    @Test
+    void 숫자를_쓰지_못해도_발송_끝내기와_알림은_전과_같다() {
+        at("08:02");
+        stuckSending(TODAY, DeliveryStatus.SENT, DeliveryStatus.FAILED);
+        jdbc.execute("alter table daily_ops_stat add constraint test_ops_stat_fails check (stat_date is null)");
+        try {
+            runner.finishStuckSends();
+        } finally {
+            jdbc.execute("alter table daily_ops_stat drop constraint test_ops_stat_fails");
+        }
+
+        assertFinished(TODAY, false);
+        assertThat(steps.alertTypes).containsExactly(AlertType.SEND_FAILED);
+        assertThat(opsStats()).isEmpty();
     }
 
     // ── 08:05 발송 놓침 ──────────────────────────────────────────────

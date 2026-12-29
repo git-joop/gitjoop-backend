@@ -7,6 +7,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.MailDeliveryException;
 import com.gitjoop.core.port.WelcomeMailPort;
 import com.gitjoop.core.run.DailyRun;
@@ -70,6 +71,9 @@ class SubscriptionWelcomeMailTest {
     RecordingWelcomeMail welcomeMail;
 
     @Autowired
+    DailyOpsStats opsStats;
+
+    @Autowired
     PlatformTransactionManager transactionManager;
 
     @Autowired
@@ -118,7 +122,7 @@ class SubscriptionWelcomeMailTest {
 
     private SubscriptionService serviceWith(WelcomeMailPort port, VerificationMailExecutor executor) {
         return new SubscriptionService(
-                subscribers, verificationMail, port, runs, executor, transactionManager, clock, properties);
+                subscribers, verificationMail, port, runs, executor, opsStats, transactionManager, clock, properties);
     }
 
     private void assertLogsHaveNoEmail() {

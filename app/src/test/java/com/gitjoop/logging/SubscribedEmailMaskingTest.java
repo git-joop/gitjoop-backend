@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 
 import com.gitjoop.acceptance.support.AcceptanceTest;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.port.WelcomeMailPort;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -56,6 +57,9 @@ class SubscribedEmailMaskingTest extends AcceptanceTest {
     VerificationMailExecutor mailExecutor;
 
     @Autowired
+    DailyOpsStats opsStats;
+
+    @Autowired
     PlatformTransactionManager transactionManager;
 
     @Autowired
@@ -81,7 +85,15 @@ class SubscribedEmailMaskingTest extends AcceptanceTest {
         SubscriberRepository repository = mock(SubscriberRepository.class, delegatesTo(subscribers));
         doReturn(Optional.empty()).when(repository).findForUpdateByEmail(anyString());
         return new SubscriptionService(
-                repository, verificationMail, welcomeMail, runs, mailExecutor, transactionManager, clock, properties);
+                repository,
+                verificationMail,
+                welcomeMail,
+                runs,
+                mailExecutor,
+                opsStats,
+                transactionManager,
+                clock,
+                properties);
     }
 
     @Test
