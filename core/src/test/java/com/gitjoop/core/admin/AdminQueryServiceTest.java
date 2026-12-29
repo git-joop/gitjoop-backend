@@ -7,6 +7,7 @@ import com.gitjoop.core.delivery.DeliveryStatus;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
@@ -75,6 +76,7 @@ import org.springframework.test.context.TestPropertySource;
     DigestLoader.class,
     DigestAssembler.class,
     DigestService.class,
+    InquiryAdminService.class,
     AdminQueryService.class
 })
 class AdminQueryServiceTest {
