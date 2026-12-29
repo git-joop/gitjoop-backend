@@ -227,6 +227,22 @@ class DailyOpsStatAcceptanceTest extends AcceptanceTest {
         assertNoSearchWords(output);
     }
 
+    @Test
+    @DisplayName("결과 없는 검색을 센 바로 뒤에 활성 구독자, 새 구독, 해지, 발송 실패 숫자는 그대로다")
+    void emptySearchLeavesTheOtherNumbersAlone() throws Exception {
+        List.of("ok@example.com", "bad1@example.com", "bad2@example.com").forEach(data::activeSubscriber);
+        mailSender.failFor("bad1@example.com");
+        mailSender.failFor("bad2@example.com");
+        sendDay(DAY);
+        activate("new@example.com");
+        oneClick(unsubscribeToken("bad1@example.com"));
+        assertThat(days()).containsExactly(new Day(DAY, 3, 1, 1, 2, 0));
+
+        find("q=" + NOWHERE_ENCODED);
+
+        assertThat(days()).containsExactly(new Day(DAY, 3, 1, 1, 2, 1));
+    }
+
     // ── 숫자를 쓰지 못할 때 ─────────────────────────────────────
 
     @Test
