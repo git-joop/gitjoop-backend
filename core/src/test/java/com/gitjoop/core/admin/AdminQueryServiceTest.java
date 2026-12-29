@@ -293,6 +293,11 @@ class AdminQueryServiceTest {
     }
 
     @Test
+    void daily_run이_하나도_없으면_날짜별_상태가_빈_목록이다() {
+        assertThat(service.runList(Set.of()).rows()).isEmpty();
+    }
+
+    @Test
     void daily_run이_70행이면_최신_60행이고_쿼리_수는_10개_이하로_행_수와_상관없다() {
         for (int n = 0; n < 3; n++) {
             sentDay(TODAY.minusDays(n));
