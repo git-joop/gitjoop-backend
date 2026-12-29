@@ -261,7 +261,6 @@ public final class RepoPageSamples {
                         "새 가전을 사서 콘센트만 꽂으면 켜지듯, 설치하면 바로 코드를 검사해요.\n\n규칙을 고르는 일은 나중에 필요할 때 해도 돼요.",
                         EARLIER_REASON,
                         "v1.0.0 릴리스 (" + DisplayText.shortDateLabel(date.minusDays(1)) + ")",
-                        null,
                         null),
                 new DetailDoc(
                         DetailDoc.PARAGRAPHS_AND_FLOW,

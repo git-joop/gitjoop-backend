@@ -191,7 +191,6 @@ class MailTemplatesTest {
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 
@@ -311,6 +310,10 @@ class MailTemplatesTest {
                         .filter(c -> c.kind() == CardKind.FULL)
                         .toList();
                 assertThat(full).isNotEmpty();
+                assertThat(full)
+                        .as("자세한 분석이 있는 카드 수")
+                        .filteredOn(RepoCardView::hasDetail)
+                        .hasSize(scenario.equals("small") ? 0 : 1);
                 List<String> labels = digest.newRepos().stream()
                         .map(RepoCardView::label)
                         .filter(Objects::nonNull)
@@ -326,16 +329,7 @@ class MailTemplatesTest {
                     }
                     assertThat(card.easyExplanation()).isNotNull();
                     assertThat(out).doesNotContain(card.easyExplanation());
-                    assertThat(card.detail() == null)
-                            .as("detail·detailView 중 정확히 하나")
-                            .isNotEqualTo(card.detailView() == null);
-                    if (card.detail() != null) {
-                        for (String line : Pattern.compile("\n")
-                                .splitAsStream(card.detail())
-                                .toList()) {
-                            assertThat(out).doesNotContain(line);
-                        }
-                    } else {
+                    if (card.detailView() != null) {
                         for (String text : detailViewNames(card.detailView())) {
                             assertThat(out).doesNotContain(text);
                         }

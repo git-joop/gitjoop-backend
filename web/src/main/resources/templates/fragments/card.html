@@ -52,13 +52,10 @@
 </th:block>
 
 <div class="detail-body" th:fragment="detail-body(card)">
-    <th:block th:if="${card.detailView != null}">
-        <section class="detail-section" th:each="section : ${card.detailView.sections}">
-            <h3 th:text="${section.heading}">어떤 프로젝트인가요</h3>
-            <th:block th:each="block : ${section.blocks}"><th:block th:replace="~{fragments/card :: detail-block(${block})}"></th:block></th:block>
-        </section>
-    </th:block>
-    <p class="pre-line" th:if="${card.detailView == null}" th:text="${card.detail}">자세한 분석 …</p>
+    <section class="detail-section" th:each="section : ${card.detailView.sections}">
+        <h3 th:text="${section.heading}">어떤 프로젝트인가요</h3>
+        <th:block th:each="block : ${section.blocks}"><th:block th:replace="~{fragments/card :: detail-block(${block})}"></th:block></th:block>
+    </section>
 </div>
 
 <th:block th:fragment="detail-block(block)">

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
@@ -71,7 +70,7 @@ class RepoDescriptionRepositoryTest {
         em.persist(repo);
         run = new DailyRun(DAY, DailyRunStatus.SENT, NOW);
         em.persist(run);
-        snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
+        snapshot = new RepoDetailSnapshot(repo, run, true, NOW);
         em.persist(snapshot);
         em.flush();
     }

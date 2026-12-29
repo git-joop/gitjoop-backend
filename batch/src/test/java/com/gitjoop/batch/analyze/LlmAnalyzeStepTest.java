@@ -23,7 +23,6 @@ import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.OperatorAlertPort;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -275,14 +274,12 @@ class LlmAnalyzeStepTest {
         RepoDetailSnapshot d = new RepoDetailSnapshot(
                 repo,
                 run,
-                DetailScope.FULL,
                 true,
                 ZonedDateTime.of(run.getRunDate().atTime(6, 0), KST).toInstant());
         d.setReadme("# " + fullName + "\nREADME 본문");
         detail.accept(d);
         details.save(d);
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, clock.instant());
-        intro.setTop10(true);
         intro.setPreviousRank(previousRank);
         return introductions.save(intro);
     }
@@ -461,7 +458,6 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getOneLiner()).isEqualTo("한 줄");
         assertThat(saved.getEasyExplanation()).isEqualTo("쉽게");
         assertThat(saved.getReason()).isEqualTo("v2.0에서 새 기능이 생겼어요.");
-        assertThat(saved.getDetail()).isNull();
         assertThat(DetailDocJson.read(saved.getDetailDoc()))
                 .contains(new DetailDoc(
                         DetailDoc.BLOCKS,
@@ -469,7 +465,6 @@ class LlmAnalyzeStepTest {
                                 DetailDoc.Section.of("어떤 프로젝트인가요", List.of("자세히"), null),
                                 DetailDoc.Section.of("이렇게 써요", List.of("명령 하나로 시작해요"), null))));
         assertThat(saved.getEvidenceIds()).isEqualTo("[]");
-        assertThat(saved.getEvidenceText()).isNull();
         assertThat(saved.getInputTokens()).isEqualTo(2_000);
         assertThat(saved.getOutputTokens()).isEqualTo(1_000);
         // 2000 × $4/M + 1000 × $20/M = 0.008 + 0.02
@@ -543,7 +538,6 @@ class LlmAnalyzeStepTest {
         assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(saved.getReason()).isEqualTo("검토할 파일을 정해진 로직이 골라요.");
         assertThat(saved.getEvidenceIds()).isEqualTo("[]");
-        assertThat(saved.getEvidenceText()).isNull();
     }
 
     // ── 레포 문서 (BE-123, 01-backend-setup.md §5.1) ───────
@@ -928,7 +922,7 @@ class LlmAnalyzeStepTest {
     }
 
     @Test
-    void BE_043_변화가_있는_입력의_정상_응답은_소제목과_블록_순서대로_버전_2로_detail_doc에_저장되고_detail은_null이다() {
+    void BE_043_변화가_있는_입력의_정상_응답은_소제목과_블록_순서대로_버전_2로_detail_doc에_저장된다() {
         Introduction intro = changedIntro("octo/cat");
         llm.on("octo/cat", r -> ScriptedLlmClient.ok(FULL_DETAIL));
 
@@ -937,7 +931,6 @@ class LlmAnalyzeStepTest {
         assertThat(llm.requestFor("octo/cat").userPrompt())
                 .endsWith("## 자세한 분석의 \"최근에 바뀐 점\"\n- 쓸 수 있음 (입력에 새 릴리스나 CHANGELOG 최근 항목, README·CHANGELOG 변화가 있음)\n");
         Introduction saved = reload(intro);
-        assertThat(saved.getDetail()).isNull();
         assertThat(saved.getDetailDoc()).startsWith("{\"version\":2,");
         DetailDoc doc = DetailDocJson.read(saved.getDetailDoc()).orElseThrow();
         assertThat(doc.sections())

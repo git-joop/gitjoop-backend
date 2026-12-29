@@ -39,7 +39,6 @@ public final class SampleCommon {
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
-                null,
                 detailView);
     }
 

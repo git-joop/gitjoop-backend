@@ -24,7 +24,6 @@ public record DigestRow(
         @Nullable String easyExplanation,
         @Nullable String reason,
         @Nullable String evidenceText,
-        @Nullable String detail,
         @Nullable String detailDoc,
         @Nullable String language,
         @Nullable Integer todayStars,

@@ -55,14 +55,12 @@ class IntroductionBuilderTest {
     @Test
     void 운영_메서드만_쓰면_저장하지_않은_엔티티를_만든다() {
         Introduction i = IntroductionBuilder.introduction(run, repo, 3, IntroVolume.FULL, NOW)
-                .top10(true)
                 .previousRank(5)
                 .with(x -> x.downgradeToShort(ShortReason.AI_FAILED, AnalysisStatus.FAILED, NOW))
                 .build();
 
         assertThat(i.getId()).isNull();
         assertThat(i.getRank()).isEqualTo(3);
-        assertThat(i.isTop10()).isTrue();
         assertThat(i.getPreviousRank()).isEqualTo(5);
         assertThat(i.getPlannedVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(i.getVolume()).isEqualTo(IntroVolume.SHORT);
@@ -82,48 +80,49 @@ class IntroductionBuilderTest {
     @Test
     void 칸_값은_저장_뒤_DB에_쓰고_엔티티도_그_값이다() {
         Introduction i = IntroductionBuilder.introduction(run, repo, 1, IntroVolume.FULL, NOW)
-                .top10(true)
                 .finalVolume(IntroVolume.LINE)
                 .analysisStatus(AnalysisStatus.DONE)
                 .hook("훅")
                 .reason("이유")
-                .detail("이전 줄글")
+                .detailDoc("{}")
                 .costUsd(new BigDecimal("1.5"))
                 .analyzedAt(NOW)
                 .save(em);
 
         assertThat(i.getId()).isNotNull();
-        assertThat(i.isTop10()).isTrue();
         assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.LINE);
         assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
         assertThat(i.getHook()).isEqualTo("훅");
         assertThat(i.getOneLiner()).isNull();
-        assertThat(i.getDetail()).isEqualTo("이전 줄글");
+        assertThat(i.getDetailDoc()).isEqualTo("{}");
         assertThat(i.getCostUsd()).isEqualByComparingTo("1.5");
         assertThat(i.getAnalyzedAt()).isEqualTo(NOW);
         Map<String, Object> row = jdbc.queryForMap(
-                "select is_top10, final_volume, hook, reason, detail from introduction where id = ?", i.getId());
+                "select final_volume, hook, reason, detail_doc from introduction where id = ?", i.getId());
         assertThat(row)
-                .containsEntry("is_top10", true)
                 .containsEntry("final_volume", "LINE")
                 .containsEntry("hook", "훅")
                 .containsEntry("reason", "이유")
-                .containsEntry("detail", "이전 줄글");
+                .containsEntry("detail_doc", "{}");
     }
 
     @Test
     void 저장된_행의_칸을_바꾸고_null로_비울_수_있다() {
         Introduction i = IntroductionBuilder.introduction(run, repo, 1, IntroVolume.FULL, NOW)
                 .with(x -> x.fixFinalVolume(NOW))
-                .detail("자세한 분석")
+                .detailParagraph("자세한 분석")
                 .save(em);
 
-        IntroductionBuilder.saved(i).detail(null).finalVolume(null).reason("이유").save(em);
+        IntroductionBuilder.saved(i)
+                .detailDoc(null)
+                .finalVolume(null)
+                .reason("이유")
+                .save(em);
 
-        assertThat(i.getDetail()).isNull();
+        assertThat(i.getDetailDoc()).isNull();
         assertThat(i.getFinalVolume()).isNull();
         assertThat(i.getReason()).isEqualTo("이유");
-        assertThat(jdbc.queryForObject("select detail from introduction where id = ?", String.class, i.getId()))
+        assertThat(jdbc.queryForObject("select detail_doc from introduction where id = ?", String.class, i.getId()))
                 .isNull();
     }
 }

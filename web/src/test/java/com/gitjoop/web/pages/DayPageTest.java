@@ -212,7 +212,7 @@ class DayPageTest {
             assertMoreLink(doc.getElementById(line.anchorId()), line.fullName(), line.repoLink());
         }
         assertThat(samples.digestSmall().stayRepos()).anyMatch(l -> l.repoLink() == null);
-        assertThat(render("detail").select("li.rank-item--full")).hasSize(3);
+        assertThat(render("detail").select("li.rank-item--full")).hasSize(2);
         assertThat(render("detail").select(".card__more"))
                 .as("카드의 repoLink가 null")
                 .isEmpty();

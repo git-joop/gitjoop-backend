@@ -15,7 +15,6 @@ import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoInfo;
@@ -165,12 +164,11 @@ class RepoPageQueryTest {
         em.persist(new TrendingEntry(snapshots.get(date), repo, rank, null, language, totalStars, 10));
         IntroductionBuilder i = IntroductionBuilder.introduction(run, repo, rank, volume, NOW)
                 .with(x -> x.fixFinalVolume(NOW))
-                .top10(true)
                 .previousRank(rank + 1);
         if (volume == IntroVolume.FULL) {
             i.hook(fullName + " hook " + date)
                     .oneLiner(fullName + " 한 줄 " + date)
-                    .detail(fullName + " 자세한 분석 " + date);
+                    .detailParagraph(fullName + " 자세한 분석 " + date);
         }
         return i.save(em);
     }
@@ -187,7 +185,7 @@ class RepoPageQueryTest {
                 .executeUpdate();
         RepoDetailSnapshot snapshot = detailSnapshots.computeIfAbsent(fullName, n -> {
             RepoDetailSnapshot made =
-                    new RepoDetailSnapshot(repo, runs.values().iterator().next(), DetailScope.FULL, true, NOW);
+                    new RepoDetailSnapshot(repo, runs.values().iterator().next(), true, NOW);
             em.persist(made);
             return made;
         });
@@ -408,7 +406,7 @@ class RepoPageQueryTest {
     void 가장_최근_전체_소개에_자세한_분석이_없으면_이전_전체_소개로_거슬러_가지_않고_자세한_분석이_없다() {
         intro("acme/lint", day(6), 7, IntroVolume.FULL);
         IntroductionBuilder.saved(intro("acme/lint", day(3), 2, IntroVolume.FULL))
-                .detail(null)
+                .detailDoc(null)
                 .save(em);
         flush();
 
@@ -462,7 +460,7 @@ class RepoPageQueryTest {
     @Test
     void 가장_최근_전체_소개에_이유도_자세한_분석도_없으면_쓴_날_안내와_링크만_있다() {
         IntroductionBuilder.saved(intro("acme/lint", day(3), 2, IntroVolume.FULL))
-                .detail(null)
+                .detailDoc(null)
                 .save(em);
         flush();
 
@@ -614,7 +612,9 @@ class RepoPageQueryTest {
         assertThat(page.headline()).isEqualTo("acme/lint hook " + shown);
         assertThat(page.intro()).isNotNull();
         assertThat(page.intro().card().hook()).isEqualTo("acme/lint hook " + shown);
-        assertThat(page.intro().card().detail()).isEqualTo("acme/lint 자세한 분석 " + shown);
+        assertThat(page.intro().card().detailView().sections().getFirst().blocks())
+                .extracting(b -> b.text().spans().getFirst().text())
+                .containsExactly("acme/lint 자세한 분석 " + shown);
         String day = shown.equals(NOV_20) ? "11월 20일" : "12월 18일";
         assertThat(page.intro().dayNote()).isEqualTo(day + "에 쓴 글이에요.");
         assertThat(page.intro().dayUrl()).isEqualTo("/archive/" + shown + "#acme--lint");
@@ -639,7 +639,7 @@ class RepoPageQueryTest {
     void 쉬운_설명은_version_2면_첫_문단만이고_카드에는_전부_있다(@Nullable String detailDoc, @Nullable Integer version, int easyCount) {
         IntroductionBuilder.saved(intro("acme/lint", DEC_18, 2, IntroVolume.FULL))
                 .easyExplanation("첫 문단\n\n둘째 문단")
-                .detail(null)
+                .detailDoc(null)
                 .save(em);
         flush();
         jdbc.update("update introduction set detail_doc = ?", detailDoc);

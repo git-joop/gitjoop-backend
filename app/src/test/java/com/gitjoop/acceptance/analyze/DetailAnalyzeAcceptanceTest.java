@@ -134,7 +134,7 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
         for (Map<String, Object> row : jdbc.queryForList("""
                 select r.full_name, d.run_date, i.rank, i.previous_rank, i.planned_volume, i.volume, i.final_volume,
                        i.short_reason, i.analysis_status, i.hook, i.one_liner, i.easy_explanation, i.reason,
-                       i.evidence_ids, i.detail, i.detail_doc, i.input_tokens, i.output_tokens, i.cost_usd, i.analyzed_at
+                       i.evidence_ids, i.detail_doc, i.input_tokens, i.output_tokens, i.cost_usd, i.analyzed_at
                 from introduction i
                 join repository r on r.id = i.repo_id
                 join daily_run d on d.id = i.run_id
@@ -153,7 +153,7 @@ abstract class DetailAnalyzeAcceptanceTest extends AcceptanceTest {
     /** 그날 그 레포의 상세 수집 기록. 없으면 null. */
     protected Map<String, Object> detailSnapshot(long runId, String fullName) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select s.scope, s.success, s.failure_reason, s.readme, s.changelog, s.latest_release_tag,
+                select s.success, s.failure_reason, s.readme, s.changelog,
                        s.readme_diff, s.changelog_added
                 from repo_detail_snapshot s join repository r on r.id = s.repo_id
                 where s.run_id = ? and r.full_name = ?

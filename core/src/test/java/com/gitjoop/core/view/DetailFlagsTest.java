@@ -21,16 +21,14 @@ class DetailFlagsTest {
     }
 
     @Test
-    void hasDetail은_새_형식이나_줄글_중_하나라도_있으면_참이다() {
+    void hasDetail은_detailView가_있을_때만_참이다() {
         DetailView view = new DetailView(1, List.of(new DetailSectionView("제목", List.of())));
 
-        assertThat(card(null, null).hasDetail()).isFalse();
-        assertThat(card("줄글", null).hasDetail()).isTrue();
-        assertThat(card(null, view).hasDetail()).isTrue();
-        assertThat(card("줄글", view).hasDetail()).isTrue();
+        assertThat(card(null).hasDetail()).isFalse();
+        assertThat(card(view).hasDetail()).isTrue();
     }
 
-    private static RepoCardView card(String detail, DetailView detailView) {
+    private static RepoCardView card(DetailView detailView) {
         return new RepoCardView(
                 CardKind.FULL,
                 "owner/name",
@@ -54,7 +52,6 @@ class DetailFlagsTest {
                 null,
                 null,
                 null,
-                detail,
                 detailView);
     }
 }

@@ -169,7 +169,7 @@ public class TestData {
                         .oneLiner(fullName + " 한 줄 소개")
                         .easyExplanation(fullName + " 쉬운 설명")
                         .reason(fullName + " 지금 뜨는 이유")
-                        .detail(fullName + " 자세한 설명")
+                        .detailParagraph(fullName + " 자세한 설명")
                         .analyzedAt(clock.instant()));
     }
 

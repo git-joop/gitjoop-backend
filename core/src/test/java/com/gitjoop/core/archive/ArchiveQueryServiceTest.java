@@ -131,18 +131,16 @@ class ArchiveQueryServiceTest {
             Repo repo,
             int rank,
             IntroVolume volume,
-            boolean top10,
             boolean noPreviousRank,
             int todayStars,
             int totalStars) {
         em.persist(
                 new TrendingEntry(snapshots.get(run.getRunDate()), repo, rank, "desc", "Java", totalStars, todayStars));
         IntroductionBuilder i = IntroductionBuilder.introduction(run, repo, rank, volume, NOW)
-                .top10(top10)
                 .previousRank(noPreviousRank ? null : rank + 1)
                 .with(x -> x.fixFinalVolume(NOW));
         if (volume == IntroVolume.FULL) {
-            i.hook(repo.getName() + " hook " + run.getRunDate()).oneLiner("한 줄").detail("자세한 분석");
+            i.hook(repo.getName() + " hook " + run.getRunDate()).oneLiner("한 줄").detailParagraph("자세한 분석");
         }
         return i.save(em);
     }
@@ -158,36 +156,36 @@ class ArchiveQueryServiceTest {
 
         // 11/20 미리보기로 보낸 날: 공개
         DailyRun d20 = run(20, DailyRunStatus.SENT, true);
-        intro(d20, a, 1, IntroVolume.FULL, true, true, 100, 900);
+        intro(d20, a, 1, IntroVolume.FULL, true, 100, 900);
 
         // 공개되지 않는 날들
         run(21, DailyRunStatus.COLLECT_FAILED, null);
         run(22, DailyRunStatus.MISSED, null);
         DailyRun d23 = run(23, DailyRunStatus.SEND_MISSED, false);
-        intro(d23, a, 1, IntroVolume.FULL, true, false, 1, 1);
-        intro(d23, c, 2, IntroVolume.FULL, true, true, 1, 1);
+        intro(d23, a, 1, IntroVolume.FULL, false, 1, 1);
+        intro(d23, c, 2, IntroVolume.FULL, true, 1, 1);
 
         // 11/24 정식 발송: B 전체 소개(근거 있음), A 계속 머무는 레포
         DailyRun d24 = run(24, DailyRunStatus.SENT, false);
-        Introduction b24 = intro(d24, b, 1, IntroVolume.FULL, true, false, 3020, 12_400);
+        Introduction b24 = intro(d24, b, 1, IntroVolume.FULL, false, 3020, 12_400);
         IntroductionBuilder.saved(b24)
                 .reason("v2.0이 나왔어요")
                 .evidenceIds("[\"release:v2.0.0\",\"readme\"]")
                 .save(em);
         em.persist(new Release(b, "v2.0.0", "v2.0.0", "notes", null, Instant.parse("2026-11-23T16:00:00Z"), NOW));
-        intro(d24, a, 3, IntroVolume.SHORT, true, false, 50, 950);
+        intro(d24, a, 3, IntroVolume.SHORT, false, 50, 950);
 
         // 11/25 정식 발송: B 짧은 소개(1위), A 전체 소개, D 짧은 소개. A는 final_volume 없이 현재 분량만
         DailyRun d25 = run(25, DailyRunStatus.SENT, false);
-        intro(d25, b, 1, IntroVolume.SHORT, true, false, 2000, 13_000);
-        Introduction a25 = intro(d25, a, 2, IntroVolume.FULL, true, false, 812, 45_200);
+        intro(d25, b, 1, IntroVolume.SHORT, false, 2000, 13_000);
+        Introduction a25 = intro(d25, a, 2, IntroVolume.FULL, false, 812, 45_200);
         IntroductionBuilder.saved(a25).finalVolume(null).save(em);
-        intro(d25, d, 9, IntroVolume.SHORT, true, false, 410, 5678);
+        intro(d25, d, 9, IntroVolume.SHORT, false, 410, 5678);
 
         // 11/26 진행 중: 공개 안 됨
         DailyRun d26 = run(26, DailyRunStatus.ANALYZING, null);
-        intro(d26, a, 1, IntroVolume.FULL, true, false, 1, 1);
-        intro(d26, c, 2, IntroVolume.FULL, true, false, 1, 1);
+        intro(d26, a, 1, IntroVolume.FULL, false, 1, 1);
+        intro(d26, c, 2, IntroVolume.FULL, false, 1, 1);
 
         em.flush();
         em.clear();
@@ -276,14 +274,10 @@ class ArchiveQueryServiceTest {
     /** W9 조립과 W10 "가장 최근 소개"가 같은 detailView를 낸다 (BE-044). */
     @Test
     void 자세한_분석_새_형식은_날짜별_화면과_레포_상세가_같다() {
-        jdbc.update(
-                "update introduction set detail_doc = ?, detail = ? where repo_id = ? and rank = 2",
-                """
+        jdbc.update("update introduction set detail_doc = ? where repo_id = ? and rank = 2", """
                 {"version":1,"sections":[{"title":"어떤 프로젝트인가요","paragraphs":["**a**는 `b`"],"flow":null},
                 {"title":"어떻게 쓰나요","paragraphs":["p"],"flow":[{"name":"설치","description":"`i`"},
-                {"name":"실행","description":"r"},{"name":"확인","description":"c"}]}]}""",
-                "줄글",
-                a.getId());
+                {"name":"실행","description":"r"},{"name":"확인","description":"c"}]}]}""", a.getId());
 
         RepoCardView w9 = service.digest(nov(25)).orElseThrow().newRepos().get(1);
         RepoCardView w10 =
@@ -291,18 +285,16 @@ class ArchiveQueryServiceTest {
 
         assertThat(w9.fullName()).isEqualTo("o/a");
         assertThat(w9.detailView()).isNotNull();
-        assertThat(w9.detail()).isNull();
         assertThat(w9.detailView().sections()).hasSize(2);
         assertThat(w10).isNotNull();
         assertThat(w10.detailView()).isEqualTo(w9.detailView());
-        assertThat(w10.detail()).isNull();
     }
 
     @Test
     void 레포_상세는_나이를_보여_주지_않고_카드의_나이는_그날_기준이다() {
         Repo young = repo("young", Instant.parse("2026-10-27T15:30:00Z")); // 10/28 00:30 KST
         DailyRun d27 = run(27, DailyRunStatus.SENT, false);
-        intro(d27, young, 1, IntroVolume.FULL, true, false, 10, 100);
+        intro(d27, young, 1, IntroVolume.FULL, false, 10, 100);
         em.flush();
         em.clear();
 
@@ -342,7 +334,7 @@ class ArchiveQueryServiceTest {
     void 대소문자만_다른_레포가_여럿이면_같은_이름_다음은_나중에_만든_행() {
         Repo upper = repo("A", null);
         DailyRun d27 = run(27, DailyRunStatus.SENT, false);
-        intro(d27, upper, 1, IntroVolume.FULL, true, true, 10, 46_000);
+        intro(d27, upper, 1, IntroVolume.FULL, true, 10, 46_000);
         em.flush();
         em.clear();
 
@@ -390,7 +382,6 @@ class ArchiveQueryServiceTest {
         Repo e = repo("e", null);
         DailyRun d27 = run(27, DailyRunStatus.SENT, false);
         Introduction i = new Introduction(d27, e, 3, IntroVolume.SHORT, NOW);
-        i.setTop10(true);
         em.persist(i);
         em.flush();
         em.clear();
@@ -408,7 +399,7 @@ class ArchiveQueryServiceTest {
         Repo z = repo("z", null);
         DailyRun d27 = run(27, DailyRunStatus.SENT, false);
         em.persist(new TrendingEntry(snapshots.get(d27.getRunDate()), z, 1, "desc", "Java", 10, 1));
-        intro(d27, a, 2, IntroVolume.FULL, true, false, 10, 46_000);
+        intro(d27, a, 2, IntroVolume.FULL, false, 10, 46_000);
         em.flush();
         em.clear();
 
@@ -422,8 +413,8 @@ class ArchiveQueryServiceTest {
 
     private DailyRun stayingOnlyDay(int day) {
         DailyRun run = run(day, DailyRunStatus.SENT, false);
-        intro(run, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(day - 1), null, null);
-        intro(run, b, 2, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(day - 2), null, null);
+        intro(run, a, 1, IntroVolume.LINE, false, 1, 1).recordEntry(EntryKind.STAYING, nov(day - 1), null, null);
+        intro(run, b, 2, IntroVolume.LINE, false, 1, 1).recordEntry(EntryKind.STAYING, nov(day - 2), null, null);
         return run;
     }
 
@@ -455,9 +446,9 @@ class ArchiveQueryServiceTest {
     void 날짜별_목록은_새로_들어온_레포_수와_미리보기_문구를_새_규칙으로_만든다() {
         stayingOnlyDay(27);
         DailyRun d28 = run(28, DailyRunStatus.SENT, false);
-        intro(d28, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(27), null, null);
-        intro(d28, b, 2, IntroVolume.SHORT, true, true, 1, 1);
-        Introduction back = intro(d28, c, 3, IntroVolume.FULL, true, true, 1, 1);
+        intro(d28, a, 1, IntroVolume.LINE, false, 1, 1).recordEntry(EntryKind.STAYING, nov(27), null, null);
+        intro(d28, b, 2, IntroVolume.SHORT, true, 1, 1);
+        Introduction back = intro(d28, c, 3, IntroVolume.FULL, true, 1, 1);
         back.recordEntry(EntryKind.RETURNED, nov(28), 1, null);
         em.flush();
         em.clear();
@@ -489,7 +480,7 @@ class ArchiveQueryServiceTest {
         TrendingSnapshot snapshot = new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW);
         em.persist(snapshot);
         snapshots.put(date, snapshot);
-        intro(run, a, 1, IntroVolume.LINE, true, false, 1, 1).recordEntry(kind, date, null, null);
+        intro(run, a, 1, IntroVolume.LINE, false, 1, 1).recordEntry(kind, date, null, null);
     }
 
     @Test
@@ -538,7 +529,7 @@ class ArchiveQueryServiceTest {
     void 계속_있는_레포_한_줄로만_공개된_레포는_레포_상세가_없다() {
         Repo e = repo("e", null);
         DailyRun d27 = stayingOnlyDay(27);
-        intro(d27, e, 3, IntroVolume.LINE, true, false, 1, 1).recordEntry(EntryKind.STAYING, nov(20), null, null);
+        intro(d27, e, 3, IntroVolume.LINE, false, 1, 1).recordEntry(EntryKind.STAYING, nov(20), null, null);
         em.flush();
         em.clear();
 
@@ -552,7 +543,6 @@ class ArchiveQueryServiceTest {
         em.persist(new TrendingEntry(snapshots.get(nov(28)), a, 1, "desc", "Java", 1, 1));
         Introduction saved = IntroductionBuilder.introduction(d28, a, 1, IntroVolume.FULL, NOW)
                 .with(x -> x.fixFinalVolume(NOW))
-                .top10(true)
                 .hook("**Codex** hook `plugins`")
                 .oneLiner("**Codex** 한 줄 `plugins`")
                 .easyExplanation("**Codex** 쉽게 `plugins`")

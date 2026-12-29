@@ -86,8 +86,8 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
     private static final LocalDate OLD_DAY_2 = LocalDate.of(2026, 12, 24);
     /** 소제목 형식({@code version 1})으로 저장된 레포. */
     private static final String SECTIONS = "stored/sections";
-    /** 줄글로 저장된 레포. */
-    private static final String PROSE = "stored/prose";
+    /** {@code detail_doc}이 없거나({@link #OLD_DAY_1}) 깨진({@link #OLD_DAY_2}) 레포. */
+    private static final String NO_DETAIL = "stored/no-detail";
 
     private static final String OLD_EASY_1 = "예전 쉬운 설명 첫 문단이에요.";
     private static final String OLD_EASY_2 = "예전 쉬운 설명 둘째 문단이에요.";
@@ -203,7 +203,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
     @DisplayName("F-040, DEC-52: '누구에게 맞나요'가 생기기 전에 version 2로 저장된 글은 레포 설명이 있어도 W10에 그 소제목 없이 저장된 그대로 열린다")
     void storedVersion2OpensWithoutWho() throws Exception {
         long runId = publishDay(OLD_DAY_2, SECTIONS).runId();
-        assertThat(jdbc.update("update introduction set detail = null, detail_doc = ? where run_id = ?", """
+        assertThat(jdbc.update("update introduction set detail_doc = ? where run_id = ?", """
                         {"version":2,"sections":[
                           {"title":"어떤 프로젝트인가요","blocks":[{"type":"paragraph","text":"예전 개요"}]},
                           {"title":"예전 기능","blocks":[{"type":"paragraph","text":"예전 기능 문단"}]},
@@ -222,21 +222,22 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
-    @DisplayName("F-041, DEC-51: 전에 저장된 소제목 형식과 줄글은 W10에 접히지 않고 전체 글과 근거 줄이 보이며, W9에도 근거 줄이 있다")
+    @DisplayName(
+            "F-041, DEC-51: 전에 저장된 소제목 형식은 W10에 접히지 않고 전체 글과 근거 줄이 보이고, detail_doc이 없거나 깨진 글은 자세한 분석만 없으며, W9에도 근거 줄이 있다")
     void storedArticlesAreShownWhole() throws Exception {
         storeOldDays();
 
         for (LocalDate day : List.of(OLD_DAY_1, OLD_DAY_2)) {
             assertOldSections(open("/repos/" + SECTIONS + "?date=" + day), day);
-            assertOldProse(open("/repos/" + PROSE + "?date=" + day), day);
-            for (String repo : List.of(SECTIONS, PROSE)) {
+            assertNoDetail(open("/repos/" + NO_DETAIL + "?date=" + day), day);
+            for (String repo : List.of(SECTIONS, NO_DETAIL)) {
                 assertThat(dayItem(day, repo).select(".intro-reason p").eachText())
                         .as("%s %s W9", day, repo)
                         .containsExactly(reasonOf(repo, day), "근거: README 업데이트");
             }
         }
         assertOldSections(open("/repos/" + SECTIONS), OLD_DAY_2);
-        assertOldProse(open("/repos/" + PROSE), OLD_DAY_2);
+        assertNoDetail(open("/repos/" + NO_DETAIL), OLD_DAY_2);
     }
 
     @Test
@@ -256,7 +257,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(llm.requests()).as("다시 돌린 배치의 AI 요청").isEmpty();
         assertThat(storedArticles()).as("그날 배치를 다시 돌린 뒤").isEqualTo(stored);
 
-        List<String> top = new ArrayList<>(List.of(SECTIONS, PROSE));
+        List<String> top = new ArrayList<>(List.of(SECTIONS, NO_DETAIL));
         top.addAll(names("next", "n", 8));
         days.runDay(DAY, list(top));
         assertThat(days.introduction(DAY, SECTIONS)).containsEntry("entry_kind", "STAYING");
@@ -285,7 +286,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(blocksOf(article)).contains("h3 바뀐 줄만 봐요", "p 맨 뒤 문단이에요.");
         assertThat(article.text()).doesNotContain("예전");
         assertOldSections(open("/repos/" + SECTIONS + "?date=" + OLD_DAY_1), OLD_DAY_1);
-        assertOldProse(open("/repos/" + PROSE), OLD_DAY_2);
+        assertNoDetail(open("/repos/" + NO_DETAIL), OLD_DAY_2);
     }
 
     // ── 준비 ───────────────────────────────────────────────────
@@ -316,19 +317,25 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(days.introduction(DAY, REPO)).containsEntry("volume", "FULL");
     }
 
-    /** 공개된 이틀에 {@link #SECTIONS}는 소제목 형식으로, {@link #PROSE}는 줄글로 저장돼 있다. 둘 다 근거와 두 문단 쉬운 설명이 있다. */
+    /** 공개된 이틀에 {@link #SECTIONS}는 소제목 형식으로, {@link #NO_DETAIL}은 자세한 분석 없이 저장돼 있다. 둘 다 근거와 두 문단 쉬운 설명이 있다. */
     private void storeOldDays() {
         for (LocalDate day : List.of(OLD_DAY_1, OLD_DAY_2)) {
-            long runId = publishDay(day, SECTIONS, PROSE).runId();
+            long runId = publishDay(day, SECTIONS, NO_DETAIL).runId();
             jdbc.update(
                     "update introduction set easy_explanation = ? where run_id = ?",
                     OLD_EASY_1 + "\n\n" + OLD_EASY_2,
                     runId);
             assertThat(jdbc.update(
-                            "update introduction set detail = null, detail_doc = ? where run_id = ? and repo_id = ?",
+                            "update introduction set detail_doc = ? where run_id = ? and repo_id = ?",
                             oldDetailDoc(day),
                             runId,
                             repoId(SECTIONS)))
+                    .isEqualTo(1);
+            assertThat(jdbc.update(
+                            "update introduction set detail_doc = ? where run_id = ? and repo_id = ?",
+                            day.equals(OLD_DAY_1) ? null : "{\"version\":1,\"sections\":[",
+                            runId,
+                            repoId(NO_DETAIL)))
                     .isEqualTo(1);
         }
     }
@@ -351,7 +358,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
     private List<Map<String, Object>> storedArticles() {
         return jdbc.queryForList("""
                 select d.run_date, r.full_name, i.volume, i.final_volume, i.analysis_status, i.hook, i.label, i.one_liner,
-                       i.easy_explanation, i.reason, i.evidence_ids, i.evidence_text, i.detail, i.detail_doc, i.analyzed_at
+                       i.easy_explanation, i.reason, i.evidence_ids, i.detail_doc, i.analyzed_at
                 from introduction i
                 join daily_run d on d.id = i.run_id
                 join repository r on r.id = i.repo_id
@@ -364,6 +371,7 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     private void assertOldSections(Page page, LocalDate day) {
         Element article = oldArticleOf(page, SECTIONS, day);
+        assertThat(article.select("> .detail-body")).as("자세한 분석").hasSize(1);
         assertThat(blocksOf(article))
                 .as("%s 소제목 형식", day)
                 .containsExactly(
@@ -377,19 +385,16 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
                         "p 예전 제약");
     }
 
-    private void assertOldProse(Page page, LocalDate day) {
-        Element body = oldArticleOf(page, PROSE, day).selectFirst(".detail-body");
-        assertThat(body).isNotNull();
-        assertThat(body.children()).as("%s 줄글 한 문단", day).singleElement().satisfies(p -> {
-            assertThat(p.tagName()).isEqualTo("p");
-            assertThat(p.text()).isEqualTo(PROSE + " 자세한 분석 " + day);
-        });
-        assertThat(body.select("section.detail-section")).as("소제목이 없다").isEmpty();
+    private static void assertNoDetail(Page page, LocalDate day) {
+        Element article = oldArticleOf(page, NO_DETAIL, day);
+        assertThat(article.select(".detail-body, .detail-section"))
+                .as("%s 자세한 분석", day)
+                .isEmpty();
     }
 
-    /** 예전 글의 공통 모양: 쉬운 설명 두 문단, 근거 줄, 접히지 않는 자세한 분석. */
+    /** 예전 글의 공통 모양: 쉬운 설명 두 문단, 근거 줄, 접히지 않음. */
     private static Element oldArticleOf(Page page, String repo, LocalDate day) {
-        Element article = articleOf(page);
+        Element article = introOf(page);
         SoftAssertions soft = new SoftAssertions();
         soft.assertThat(article.select(".intro-easy p").eachText())
                 .as("%s %s 쉬운 설명 전체", repo, day)
@@ -407,12 +412,16 @@ class IntroArticleAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     private static Element articleOf(Page page) {
+        Element article = introOf(page);
+        assertThat(article.select("> .detail-body")).as("자세한 분석").hasSize(1);
+        return article;
+    }
+
+    private static Element introOf(Page page) {
         assertThat(page.status()).isEqualTo(200);
         List<Element> articles = page.doc().select("section.repo-intro");
         assertThat(articles).as("소개 글").hasSize(1);
-        Element article = articles.getFirst();
-        assertThat(article.select("> .detail-body")).as("자세한 분석").hasSize(1);
-        return article;
+        return articles.getFirst();
     }
 
     private Element dayItem(LocalDate day, String repo) throws Exception {

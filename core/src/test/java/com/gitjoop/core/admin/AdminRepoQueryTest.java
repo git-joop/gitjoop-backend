@@ -16,7 +16,6 @@ import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoInfo;
@@ -133,8 +132,7 @@ class AdminRepoQueryTest {
     }
 
     private long snapshot(Repo repo, LocalDate date) {
-        RepoDetailSnapshot s =
-                new RepoDetailSnapshot(repo, run(date, DailyRunStatus.SENT), DetailScope.FULL, true, NOW);
+        RepoDetailSnapshot s = new RepoDetailSnapshot(repo, run(date, DailyRunStatus.SENT), true, NOW);
         em.persist(s);
         return s.getId();
     }

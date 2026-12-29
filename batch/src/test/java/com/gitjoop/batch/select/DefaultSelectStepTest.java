@@ -102,7 +102,6 @@ class DefaultSelectStepTest {
             assertThat(i.getVolume()).isEqualTo(IntroVolume.LINE);
             assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
             assertThat(i.getShortReason()).isNull();
-            assertThat(i.isTop10()).isTrue();
         });
         assertThat(intros.values())
                 .extracting(Introduction::getRank)

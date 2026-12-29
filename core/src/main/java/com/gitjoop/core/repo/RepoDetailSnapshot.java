@@ -21,10 +21,6 @@ public class RepoDetailSnapshot {
     @JoinColumn(name = "run_id")
     private DailyRun run;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "scope", nullable = false)
-    private DetailScope scope;
-
     @Column(name = "success", nullable = false)
     private boolean success;
 
@@ -37,9 +33,6 @@ public class RepoDetailSnapshot {
     @Column(name = "changelog")
     private @Nullable String changelog;
 
-    @Column(name = "latest_release_tag")
-    private @Nullable String latestReleaseTag;
-
     @Column(name = "readme_diff")
     private @Nullable String readmeDiff;
 
@@ -51,10 +44,9 @@ public class RepoDetailSnapshot {
 
     protected RepoDetailSnapshot() {}
 
-    public RepoDetailSnapshot(Repo repo, DailyRun run, DetailScope scope, boolean success, Instant fetchedAt) {
+    public RepoDetailSnapshot(Repo repo, DailyRun run, boolean success, Instant fetchedAt) {
         this.repo = repo;
         this.run = run;
-        this.scope = scope;
         this.success = success;
         this.fetchedAt = fetchedAt;
     }
@@ -69,10 +61,6 @@ public class RepoDetailSnapshot {
 
     public DailyRun getRun() {
         return run;
-    }
-
-    public DetailScope getScope() {
-        return scope;
     }
 
     public boolean isSuccess() {
@@ -101,14 +89,6 @@ public class RepoDetailSnapshot {
 
     public void setChangelog(@Nullable String changelog) {
         this.changelog = changelog;
-    }
-
-    public @Nullable String getLatestReleaseTag() {
-        return latestReleaseTag;
-    }
-
-    public void setLatestReleaseTag(@Nullable String latestReleaseTag) {
-        this.latestReleaseTag = latestReleaseTag;
     }
 
     public @Nullable String getReadmeDiff() {

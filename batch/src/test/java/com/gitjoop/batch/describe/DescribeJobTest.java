@@ -33,7 +33,6 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailDocument;
 import com.gitjoop.core.repo.RepoDetailDocumentRepository;
@@ -1618,7 +1617,7 @@ class DescribeJobTest {
     }
 
     void snapshot(Repo repo, DailyRun run, String readme, boolean success) {
-        RepoDetailSnapshot s = new RepoDetailSnapshot(repo, run, DetailScope.FULL, success, clock.instant());
+        RepoDetailSnapshot s = new RepoDetailSnapshot(repo, run, success, clock.instant());
         s.setReadme(readme);
         snapshots.save(s);
     }

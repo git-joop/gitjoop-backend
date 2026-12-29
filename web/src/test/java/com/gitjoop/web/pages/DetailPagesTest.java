@@ -129,11 +129,7 @@ class DetailPagesTest {
     }
 
     @Test
-    void 이전_줄글은_pre_line_문단_하나이고_둘_다_없으면_자세한_분석이_없다() throws Exception {
-        Element body = body(render("repo", "prose-detail"));
-        assertThat(body.children()).hasSize(1);
-        assertThat(body.child(0).is("p.pre-line")).isTrue();
-        assertThat(body.child(0).wholeText()).isEqualTo("줄글 자세한 분석\n둘째 줄");
+    void 자세한_분석이_없으면_빈_자리도_그리지_않는다() throws Exception {
         assertThat(Jsoup.parse(render("repo", "no-body")).select(".detail-body, .detail-section"))
                 .isEmpty();
     }

@@ -159,7 +159,6 @@ class ArchiveQueryCostTest {
                     default -> rank % 2 == 1 ? IntroVolume.FULL : IntroVolume.SHORT;
                 };
                 IntroductionBuilder i = IntroductionBuilder.introduction(run, repo, rank, volume, NOW)
-                        .top10(true)
                         .hook(shape == 2 && rank == 1 ? "  " : repo.getName() + " hook " + date);
                 if (shape == 3 && rank == 1) {
                     // final_volume 없이 현재 분량만
@@ -324,14 +323,13 @@ class ArchiveQueryCostTest {
     }
 
     @Test
-    void 근거_문구가_저장돼_있거나_릴리스_근거가_없으면_릴리스를_조회하지_않는다() {
+    void 릴리스_근거가_없으면_릴리스를_조회하지_않는다() {
         DailyRun run = new DailyRun(FIRST_DAY, DailyRunStatus.SENT, NOW);
         em.persist(run);
         em.persist(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 25, NOW));
         IntroductionBuilder.introduction(run, repos.get(0), 1, IntroVolume.FULL, NOW)
                 .reason("이유")
-                .evidenceText("저장된 근거")
-                .evidenceIds("[\"release:v9\"]")
+                .evidenceIds("[\"changelog\"]")
                 .save(em);
         IntroductionBuilder.introduction(run, repos.get(1), 2, IntroVolume.FULL, NOW)
                 .reason("이유")
@@ -343,7 +341,9 @@ class ArchiveQueryCostTest {
         SqlRecorder.SQL.clear();
         DigestView digest = digests.build(run);
 
-        assertThat(digest.newRepos()).extracting(c -> c.evidenceText()).containsExactly("저장된 근거", "README 업데이트");
+        assertThat(digest.newRepos())
+                .extracting(c -> c.evidenceText())
+                .containsExactly("CHANGELOG 업데이트", "README 업데이트");
         assertThat(SqlRecorder.SQL).noneMatch(s -> s.toLowerCase(Locale.ROOT).contains("from release"));
     }
 

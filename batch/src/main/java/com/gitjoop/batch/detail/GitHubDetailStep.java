@@ -6,7 +6,6 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.log.LogSafe;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -119,7 +118,7 @@ public class GitHubDetailStep implements DetailStep {
         DailyRun run = runs.getReferenceById(target.runId());
         Repo repo = repos.findById(target.repoId()).orElseThrow();
         Introduction intro = introductions.findById(target.introId()).orElseThrow();
-        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, false, clock.instant());
+        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, false, clock.instant());
         snapshot.setFailureReason(UNEXPECTED_PREFIX + LogSafe.describe(e) + ")");
         snapshots.save(snapshot);
         markDetailFailed(intro);
@@ -155,14 +154,13 @@ public class GitHubDetailStep implements DetailStep {
     private Fetched fetch(Target target, Optional<Instant> previousCutoff) {
         String owner = target.owner();
         String name = target.name();
-        List<GitHubRelease> formal = List.of();
         try {
-            formal = formalReleases(gitHub.fetchReleases(owner, name));
+            List<GitHubRelease> formal = formalReleases(gitHub.fetchReleases(owner, name));
             GitHubRepoInfo info = gitHub.fetchRepo(owner, name);
             Optional<String> readme = gitHub.fetchReadme(owner, name);
             Optional<String> changelog = gitHub.fetchChangelog(owner, name);
             if (readme.isEmpty()) {
-                return Fetched.failed(README_MISSING, formal, info, changelog.orElse(null), clock.instant());
+                return Fetched.failed(README_MISSING, info, changelog.orElse(null), clock.instant());
             }
             Instant fetchedAt = clock.instant();
             List<GitHubRelease> toKeep =
@@ -172,14 +170,14 @@ public class GitHubDetailStep implements DetailStep {
                     : null;
             List<FetchedRepoDoc> docs = target.fullIntro() ? docFetcher.fetch(owner, name, readme.get()) : List.of();
             return new Fetched(
-                    null, formal, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), docs, fetchedAt);
+                    null, toKeep, newReleaseTag, info, readme.get(), changelog.orElse(null), docs, fetchedAt);
         } catch (GitHubClientException e) {
             // 앱 종료 때 HTTP 클라이언트가 인터럽트를 GitHubClientException으로 바꿔 던진다.
             if (Thread.currentThread().isInterrupted()) {
                 throw cancelled(target, e);
             }
             log.warn("상세 수집 실패 {}/{}: {}", owner, name, e.getMessage());
-            return Fetched.failed(e.getMessage(), formal, null, null, clock.instant());
+            return Fetched.failed(e.getMessage(), null, null, clock.instant());
         }
     }
 
@@ -208,11 +206,9 @@ public class GitHubDetailStep implements DetailStep {
         Repo repo = repos.findById(target.repoId()).orElseThrow();
         Introduction intro = introductions.findById(target.introId()).orElseThrow();
 
-        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(
-                repo, run, DetailScope.FULL, fetched.failureReason() == null, fetched.fetchedAt());
+        RepoDetailSnapshot snapshot =
+                new RepoDetailSnapshot(repo, run, fetched.failureReason() == null, fetched.fetchedAt());
         snapshot.setFailureReason(fetched.failureReason());
-        snapshot.setLatestReleaseTag(
-                fetched.formal().isEmpty() ? null : fetched.formal().getFirst().tag());
         snapshot.setReadme(fetched.readme());
         snapshot.setChangelog(fetched.changelog());
         if (snapshot.isSuccess() && fetched.readme() != null && previousTexts.isPresent()) {
@@ -278,7 +274,6 @@ public class GitHubDetailStep implements DetailStep {
 
     private record Fetched(
             @Nullable String failureReason,
-            List<GitHubRelease> formal,
             List<GitHubRelease> toKeep,
             @Nullable String newReleaseTag,
             @Nullable GitHubRepoInfo info,
@@ -288,14 +283,9 @@ public class GitHubDetailStep implements DetailStep {
             Instant fetchedAt) {
 
         static Fetched failed(
-                @Nullable String reason,
-                List<GitHubRelease> formal,
-                @Nullable GitHubRepoInfo info,
-                @Nullable String changelog,
-                Instant at) {
+                @Nullable String reason, @Nullable GitHubRepoInfo info, @Nullable String changelog, Instant at) {
             return new Fetched(
                     reason == null || reason.isBlank() ? "상세 수집 실패" : reason,
-                    formal,
                     List.of(),
                     null,
                     info,

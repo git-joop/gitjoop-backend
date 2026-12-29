@@ -141,12 +141,11 @@ class ViewFlagsTest {
                     null,
                     null,
                     null,
-                    null,
                     null);
         }
 
         private static RepoCardView card(String label, String oneLiner, String easy) {
-            return ViewFlagsTest.card(CardKind.FULL, null, 1, label, oneLiner, easy, null, null);
+            return ViewFlagsTest.card(CardKind.FULL, null, 1, label, oneLiner, easy, null);
         }
     }
 
@@ -314,18 +313,11 @@ class ViewFlagsTest {
     }
 
     private static RepoCardView card(CardKind kind, RankTrend trend, int rank) {
-        return card(kind, trend, rank, null, null, null, null, null);
+        return card(kind, trend, rank, null, null, null, null);
     }
 
     private static RepoCardView card(
-            CardKind kind,
-            RankTrend trend,
-            int rank,
-            String label,
-            String oneLiner,
-            String easy,
-            String reason,
-            String detail) {
+            CardKind kind, RankTrend trend, int rank, String label, String oneLiner, String easy, String reason) {
         String change = trend == null ? null : "▲1";
         return new RepoCardView(
                 kind,
@@ -350,7 +342,6 @@ class ViewFlagsTest {
                 easy,
                 reason,
                 null,
-                detail,
                 null);
     }
 

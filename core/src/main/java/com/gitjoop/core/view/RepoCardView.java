@@ -27,7 +27,6 @@ public record RepoCardView(
         @Nullable String easyExplanation,
         @Nullable String reason,
         @Nullable String evidenceText,
-        @Nullable String detail,
         @Nullable DetailView detailView) {
 
     private static final Pattern BLANK_LINE = Pattern.compile("\\n\\s*\\n");
@@ -49,7 +48,7 @@ public record RepoCardView(
     }
 
     public boolean hasDetail() {
-        return detailView != null || detail != null;
+        return detailView != null;
     }
 
     public String contentsLabel() {

@@ -21,7 +21,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 수용 기준: 그날 소개 행을 순위순으로 모두 newRepos 한 목록에 싣고, 카드 종류는 최종 분량을 따른다.
@@ -57,7 +61,6 @@ class DigestAssemblerTest {
                 full ? "쉽게" : null,
                 full ? "이유" : null,
                 full ? "v1 릴리스 (11/24)" : null,
-                full ? "자세히" : null,
                 null,
                 "Java",
                 1234,
@@ -199,7 +202,7 @@ class DigestAssemblerTest {
         assertThat(shortLine.hook()).isNull();
         assertThat(shortLine.oneLiner()).isNull();
         assertThat(shortLine.reason()).isNull();
-        assertThat(shortLine.detail()).isNull();
+        assertThat(shortLine.hasDetail()).isFalse();
         assertThat(shortLine.todayStars()).isEqualTo("+1,234");
         assertThat(shortLine.rankChange()).isEqualTo("▲1");
     }
@@ -225,7 +228,6 @@ class DigestAssemblerTest {
                 base.easyExplanation(),
                 null,
                 "남은 근거",
-                base.detail(),
                 base.detailDoc(),
                 base.language(),
                 1,
@@ -319,7 +321,7 @@ class DigestAssemblerTest {
                 {"name":"실행","description":"**run**으로 실행해요"}]},
               {"title":"최근에 바뀐 점","paragraphs":["v2가 나왔어요"],"flow":null}]}""";
 
-    private static DigestRow detailRow(IntroVolume volume, String detail, String detailDoc) {
+    private static DigestRow detailRow(IntroVolume volume, @Nullable String detailDoc) {
         DigestRow base = row("x", 1, null, volume);
         return new DigestRow(
                 base.repoId(),
@@ -339,7 +341,6 @@ class DigestAssemblerTest {
                 base.easyExplanation(),
                 base.reason(),
                 base.evidenceText(),
-                detail,
                 detailDoc,
                 base.language(),
                 base.todayStars(),
@@ -357,10 +358,9 @@ class DigestAssemblerTest {
     }
 
     @Test
-    void detail_doc이_있으면_소제목과_블록으로_detailView를_만들고_줄글은_null이다() {
-        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", THREE_SECTIONS));
+    void detail_doc이_있으면_소제목과_블록으로_detailView를_만든다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, THREE_SECTIONS));
 
-        assertThat(card.detail()).isNull();
         DetailView view = card.detailView();
         assertThat(view).isNotNull();
         assertThat(view.sections())
@@ -393,52 +393,32 @@ class DigestAssemblerTest {
                 {"version":1,"sections":[{"title":"**굵게** 제목","paragraphs":["a"],
                 "flow":[{"name":"`설치`","description":"d"}]}]}""";
 
-        DetailView view = cardOf(detailRow(IntroVolume.FULL, null, doc)).detailView();
+        DetailView view = cardOf(detailRow(IntroVolume.FULL, doc)).detailView();
 
         assertThat(view).isNotNull();
         assertThat(view.sections().getFirst().heading()).isEqualTo("**굵게** 제목");
         assertThat(steps(view.sections().getFirst()).getFirst().name()).isEqualTo("`설치`");
     }
 
-    @Test
-    void detail_doc이_없으면_줄글을_쓴다() {
-        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", null));
+    /** 06 §6-2(BE-136): 옛 줄글로 대신하지 않고 자세한 분석을 숨긴다. */
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "{", "{\"version\":1,\"sections\":[]}", "{\"version\":3,\"sections\":[]}"})
+    void detail_doc이_없거나_읽을_수_없으면_자세한_분석이_없다(@Nullable String detailDoc) {
+        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, detailDoc));
 
+        assertThat(card.kind()).isEqualTo(CardKind.FULL);
         assertThat(card.detailView()).isNull();
-        assertThat(card.detail()).isEqualTo("줄글");
+        assertThat(card.hasDetail()).isFalse();
     }
 
     @Test
-    void detail_doc이_깨진_JSON이면_줄글을_쓴다() {
-        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", "{"));
-
-        assertThat(card.detailView()).isNull();
-        assertThat(card.detail()).isEqualTo("줄글");
-    }
-
-    @Test
-    void detail_doc의_소제목이_0개면_없는_것으로_보고_줄글을_쓴다() {
-        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, "줄글", "{\"version\":1,\"sections\":[]}"));
-
-        assertThat(card.detailView()).isNull();
-        assertThat(card.detail()).isEqualTo("줄글");
-    }
-
-    @Test
-    void 둘_다_없으면_둘_다_null이다() {
-        RepoCardView card = cardOf(detailRow(IntroVolume.FULL, null, null));
-
-        assertThat(card.detailView()).isNull();
-        assertThat(card.detail()).isNull();
-    }
-
-    @Test
-    void 짧은_소개는_detail_doc이_있어도_둘_다_null이다() {
-        RepoCardView card = cardOf(detailRow(IntroVolume.SHORT, "줄글", THREE_SECTIONS));
+    void 짧은_소개는_detail_doc이_있어도_자세한_분석이_없다() {
+        RepoCardView card = cardOf(detailRow(IntroVolume.SHORT, THREE_SECTIONS));
 
         assertThat(card.kind()).isEqualTo(CardKind.SHORT);
         assertThat(card.detailView()).isNull();
-        assertThat(card.detail()).isNull();
+        assertThat(card.hasDetail()).isFalse();
     }
 
     /** BE-118: W1이 쓰는 4인자 assemble과 W10이 쓰는 card는 레포 상세 링크와 제목을 만들지 않는다. */

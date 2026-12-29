@@ -45,7 +45,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * 실제 컨트롤러(BE-011)와 상관없이 템플릿만 본다.
  *
  * <p>DigestSamples에 없는 시나리오: digest {@code xss}(AI 글에 HTML이 섞인 날), {@code no-rows}(소개 행 0개), {@code long-release}(긴 릴리스 태그, FE-050), {@code detail}(자세한 분석
- * 새 형식·이전 줄글·없음 카드, FE-007), home {@code returned}·{@code no-reason}·{@code no-values}(FE-038), repo {@code prose-detail}(줄글 자세한 분석)·{@code no-meta}(별·언어·분류·토픽·라이선스
+ * 새 형식·없음 카드, FE-007), home {@code returned}·{@code no-reason}·{@code no-values}(FE-038), repo {@code no-meta}(별·언어·분류·토픽·라이선스
  * 없음)·{@code topics-only}(토픽만, FE-026)·{@code no-body}(이유도 자세한 분석도 없음)·{@code no-similar}·{@code description-only}(FE-036)·{@code new-detail}(새 형식 자세한 분석)·{@code xss-detail}·{@code digest-full}·{@code
  * digest-small}(그날 첫 카드가 가장 최근 소개, FE-046).
  */
@@ -182,7 +182,6 @@ class ArchivePageProbeController {
                 easy,
                 reason,
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 
@@ -210,21 +209,19 @@ class ArchivePageProbeController {
                 c.easyExplanation(),
                 c.reason(),
                 null,
-                c.detail(),
                 c.detailView());
     }
 
     private RepoPageView repo(String scenario) {
         RepoPageView base = repoPages.repoPage("repo");
         return switch (scenario) {
-            case "prose-detail" -> proseDetailRepo(base);
             case "no-meta" -> withHead(base, withoutInfo(base.info()), null, null, List.of());
             case "new-detail" -> withIntroCard(base, detailCard());
             case "no-evidence" ->
                 withIntroCard(
                         base,
                         withoutEvidence(Objects.requireNonNull(base.intro()).card()));
-            case "empty-blocks" -> withIntroCard(base, card(1, "empty/blocks", null, emptyBlocks()));
+            case "empty-blocks" -> withIntroCard(base, card(1, "empty/blocks", emptyBlocks()));
             case "xss-detail" -> withIntroCard(base, xssCard());
             case "digest-full" ->
                 withIntroCard(base, samples.digestFull().newRepos().getFirst());
@@ -243,11 +240,6 @@ class ArchivePageProbeController {
             case "topics-only" -> withHead(base, base.info(), null, null, List.of("linter"));
             default -> repoPages.repoPage(scenario);
         };
-    }
-
-    /** FE-026: 가장 최근 자세한 분석 카드가 줄글({@code detailView == null}, {@code detail}만 있음)인 W10. */
-    static RepoPageView proseDetailRepo(RepoPageView base) {
-        return withIntroCard(base, proseCard());
     }
 
     private static RepoPageView withIntroCard(RepoPageView base, RepoCardView card) {
@@ -357,7 +349,7 @@ class ArchivePageProbeController {
                 yield withNew(samples.digestFull(), cards.subList(1, cards.size()));
             }
             case "no-rows" -> withNew(samples.digestFull(), List.of());
-            case "detail" -> withNew(samples.digestFull(), List.of(detailCard(), proseCard(), noDetailCard()));
+            case "detail" -> withNew(samples.digestFull(), List.of(detailCard(), noDetailCard()));
             case "long-release" -> withRelease(samples.digestFull(), LONG_RELEASE);
             default -> samples.digest(scenario);
         };
@@ -527,19 +519,14 @@ class ArchivePageProbeController {
     }
 
     private static RepoCardView detailCard() {
-        return card(1, "new/form", null, detailView());
-    }
-
-    static RepoCardView proseCard() {
-        return card(2, "old/prose", "줄글 자세한 분석\n둘째 줄", null);
+        return card(1, "new/form", detailView());
     }
 
     private static RepoCardView noDetailCard() {
-        return card(3, "no/detail", null, null);
+        return card(3, "no/detail", null);
     }
 
-    private static RepoCardView card(
-            int rank, String fullName, @Nullable String detail, @Nullable DetailView detailView) {
+    private static RepoCardView card(int rank, String fullName, @Nullable DetailView detailView) {
         String anchor = fullName.replace("/", "--");
         return new RepoCardView(
                 CardKind.FULL,
@@ -564,7 +551,6 @@ class ArchivePageProbeController {
                 null,
                 null,
                 null,
-                detail,
                 detailView);
     }
 
@@ -592,8 +578,7 @@ class ArchivePageProbeController {
                 "easy " + XSS,
                 "reason " + XSS,
                 "evidence " + XSS,
-                "detail " + XSS,
-                null);
+                new DetailView(2, List.of(new DetailSectionView("소제목", List.of(text(plain("detail " + XSS)))))));
     }
 
     /** 쉬운 설명이 없어 한 문장 설명이 나오는 다시 돌아온 소개. */
@@ -618,7 +603,6 @@ class ArchivePageProbeController {
                 null,
                 "oneLiner " + XSS,
                 "돌아온 안내",
-                null,
                 null,
                 null,
                 null,

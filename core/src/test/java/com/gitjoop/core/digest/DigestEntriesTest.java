@@ -58,7 +58,6 @@ class DigestEntriesTest {
                 volume == IntroVolume.FULL ? "쉽게" : null,
                 reason,
                 reason == null ? null : "v1 릴리스",
-                volume == IntroVolume.FULL ? "자세히" : null,
                 null,
                 "Java",
                 10,
@@ -285,7 +284,6 @@ class DigestEntriesTest {
         assertThat(withReason.reason()).isEqualTo("돌아온 이유");
         assertThat(withReason.evidenceText()).isEqualTo("v1 릴리스");
         assertThat(withReason.easyExplanation()).isNull();
-        assertThat(withReason.detail()).isNull();
         assertThat(withReason.detailView()).isNull();
         assertThat(withReason.hasDetail()).isFalse();
 
@@ -329,7 +327,6 @@ class DigestEntriesTest {
                 "**Codex** 쉽게 `plugins`",
                 "**Codex** 이유 `plugins`",
                 "v1 릴리스",
-                "자세히",
                 null,
                 "Java",
                 10,
@@ -371,7 +368,6 @@ class DigestEntriesTest {
                 null,
                 null,
                 marked.label(),
-                null,
                 null,
                 null,
                 null,

@@ -85,7 +85,7 @@ class ViewContractTest {
                                 + "RankTrend trend, MoleFace face, String entryTag, String todayStars, String totalStars, "
                                 + "String ageLabel, String hook, String label, String oneLiner, String returnNote, String easyExplanation, "
                                 + "String reason, String evidenceText, "
-                                + "String detail, DetailView detailView"),
+                                + "DetailView detailView"),
                 Arguments.of(DetailView.class, "int version, List<DetailSectionView> sections"),
                 Arguments.of(DetailSectionView.class, "String heading, List<DetailBlockView> blocks"),
                 Arguments.of(

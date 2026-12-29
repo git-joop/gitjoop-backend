@@ -63,7 +63,6 @@ class EscapedTextTest {
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 
@@ -187,7 +186,6 @@ class EscapedTextTest {
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 
@@ -217,7 +215,6 @@ class EscapedTextTest {
                         c.easyExplanation(),
                         value,
                         c.evidenceText(),
-                        c.detail(),
                         c.detailView()))
                 .toList();
         List<StayLineView> stays = d.stayRepos().stream()

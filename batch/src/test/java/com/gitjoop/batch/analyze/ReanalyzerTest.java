@@ -16,7 +16,6 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -146,13 +145,11 @@ class ReanalyzerTest {
         RepoDetailSnapshot d = new RepoDetailSnapshot(
                 repo,
                 run,
-                DetailScope.FULL,
                 detailSuccess,
                 ZonedDateTime.of(DAY.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
         d.setReadme("# " + fullName);
         details.save(d);
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, clock.instant());
-        intro.setTop10(true);
         return introductions.save(intro);
     }
 
@@ -194,7 +191,6 @@ class ReanalyzerTest {
         assertThat(after.getHook()).isEqualTo("새 훅");
         assertThat(after.getOneLiner()).isEqualTo("새 한 줄");
         assertThat(after.getEasyExplanation()).isEqualTo("새 쉽게");
-        assertThat(after.getDetail()).isNull();
         assertThat(DetailDocJson.read(after.getDetailDoc()))
                 .contains(new DetailDoc(
                         DetailDoc.BLOCKS,
@@ -273,11 +269,11 @@ class ReanalyzerTest {
     }
 
     @Test
-    void BE_043_이전_줄글이_있는_행을_다시_분석하면_detail_doc만_새_형식으로_채우고_줄글은_그대로다() {
+    void BE_043_detail_doc이_없는_행을_다시_분석하면_새_형식으로_채우고_실패하면_이전_글이_그대로다() {
         Introduction intro = pending("octo/old", 1, true);
         Introduction failing = pending("octo/fail", 2, true);
         jdbc.update(
-                "update introduction set analysis_status = 'DONE', hook = '이전 훅', detail = '이전 줄글' where id in (?, ?)",
+                "update introduction set analysis_status = 'DONE', hook = '이전 훅' where id in (?, ?)",
                 intro.getId(),
                 failing.getId());
         String previousDoc =
@@ -290,7 +286,6 @@ class ReanalyzerTest {
         assertThat(reanalyzer.reanalyze(failing.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
 
         Introduction after = reload(intro);
-        assertThat(after.getDetail()).isEqualTo("이전 줄글");
         assertThat(DetailDocJson.read(after.getDetailDoc()))
                 .contains(new DetailDoc(
                         DetailDoc.BLOCKS,
@@ -298,7 +293,6 @@ class ReanalyzerTest {
                                 DetailDoc.Section.of("어떤 프로젝트인가요", List.of("새 자세히"), null),
                                 DetailDoc.Section.of("이렇게 써요", List.of("명령 하나로 시작해요"), null))));
         Introduction afterFailure = reload(failing);
-        assertThat(afterFailure.getDetail()).isEqualTo("이전 줄글");
         assertThat(afterFailure.getDetailDoc()).isEqualTo(previousDoc);
         assertThat(afterFailure.getHook()).isEqualTo("이전 훅");
     }
@@ -577,7 +571,6 @@ class ReanalyzerTest {
                         "easyExplanation",
                         "reason",
                         "evidenceIds",
-                        "detail",
                         "detailDoc",
                         "volume",
                         "finalVolume",

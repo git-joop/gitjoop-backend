@@ -166,4 +166,43 @@ class IntroductionTest {
         assertThat(i.getOutputTokens()).isEqualTo(100);
         assertThat(i.getCostUsd()).isEqualByComparingTo("0.05");
     }
+
+    @Test
+    void 분석_결과를_저장하면_DONE이고_분석_시각과_updated_at이_바뀐다() {
+        Introduction i = intro(IntroVolume.FULL);
+
+        i.recordAnalysis("hook", null, "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
+
+        assertThat(i.getHook()).isEqualTo("hook");
+        assertThat(i.getOneLiner()).isEqualTo("한 줄");
+        assertThat(i.getEasyExplanation()).isEqualTo("쉬운 설명");
+        assertThat(i.getReason()).isEqualTo("이유");
+        assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
+        assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+    }
+
+    @Test
+    void 다시_분석이_성공하면_전체_소개가_되고_사유와_실패_이유가_비워지며_최종_분량도_전체_소개다() {
+        Introduction i = intro(IntroVolume.FULL);
+        i.failAnalysis("호출 실패: timeout", CREATED);
+        i.fixFinalVolume(CREATED);
+
+        i.recordReanalysis(
+                "hook", null, "한 줄", "쉬운 설명", "이유", "[\"readme\"]", "{\"version\":1,\"sections\":[]}", LATER);
+
+        assertThat(i.getDetailDoc()).isEqualTo("{\"version\":1,\"sections\":[]}");
+        assertThat(i.getVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(i.getFinalVolume()).isEqualTo(IntroVolume.FULL);
+        assertThat(i.getShortReason()).isNull();
+        assertThat(i.getAiFailureReason()).isNull();
+        assertThat(i.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(i.getHook()).isEqualTo("hook");
+        assertThat(i.getEvidenceIds()).isEqualTo("[\"readme\"]");
+        assertThat(i.getAnalyzedAt()).isEqualTo(LATER);
+        assertThat(i.getUpdatedAt()).isEqualTo(LATER);
+    }
 }

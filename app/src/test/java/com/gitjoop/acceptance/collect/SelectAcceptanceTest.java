@@ -43,7 +43,6 @@ class SelectAcceptanceTest extends CollectSelectAcceptanceTest {
         assertThat(intros.values()).allSatisfy(r -> {
             assertThat(r.get("planned_volume")).isEqualTo("FULL");
             assertThat(r.get("volume")).isEqualTo("FULL");
-            assertThat(r.get("is_top10")).isEqualTo(true);
             assertThat(r.get("analysis_status")).as("상세 수집·AI 분석 대기").isEqualTo("PENDING");
         });
     }

@@ -9,7 +9,6 @@ import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
@@ -105,7 +104,7 @@ class DigestRepoLinkTest {
     private void describe(String summary) {
         DailyRun run = new DailyRun(LocalDate.of(2026, 12, 1), DailyRunStatus.SENT, NOW);
         em.persist(run);
-        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
+        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, true, NOW);
         em.persist(snapshot);
         em.persist(new RepoDescription(
                 Objects.requireNonNull(repo.getId()),
