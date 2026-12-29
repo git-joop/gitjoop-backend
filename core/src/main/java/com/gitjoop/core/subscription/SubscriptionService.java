@@ -3,6 +3,7 @@ package com.gitjoop.core.subscription;
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.log.LogSafe;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.port.WelcomeMailPort;
 import com.gitjoop.core.run.DailyRun;
@@ -36,6 +37,7 @@ public class SubscriptionService {
     private final WelcomeMailPort welcomeMail;
     private final DailyRunRepository runs;
     private final VerificationMailExecutor mailExecutor;
+    private final DailyOpsStats opsStats;
     private final TransactionTemplate tx;
     private final TransactionTemplate subscribeTx;
 
@@ -50,6 +52,7 @@ public class SubscriptionService {
             WelcomeMailPort welcomeMail,
             DailyRunRepository runs,
             VerificationMailExecutor mailExecutor,
+            DailyOpsStats opsStats,
             PlatformTransactionManager transactionManager,
             Clock clock,
             GitjoopProperties properties) {
@@ -58,6 +61,7 @@ public class SubscriptionService {
         this.welcomeMail = welcomeMail;
         this.runs = runs;
         this.mailExecutor = mailExecutor;
+        this.opsStats = opsStats;
         this.tx = new TransactionTemplate(transactionManager);
         this.subscribeTx = new TransactionTemplate(transactionManager);
         this.subscribeTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -185,35 +189,43 @@ public class SubscriptionService {
             return ActivationResult.INVALID;
         }
         String hash = Tokens.hash(token);
-        return tx.execute(status -> {
+        Activation activation = tx.execute(status -> {
             Instant now = clock.instant();
             Optional<Subscriber> found =
                     subscribers.findForUpdateByVerificationTokenHash(hash).filter(s -> isUnexpired(s, now));
             if (found.isEmpty()) {
-                return ActivationResult.INVALID;
+                return new Activation(ActivationResult.INVALID, null);
             }
             Subscriber subscriber = found.get();
-            if (subscriber.getStatus() != SubscriberStatus.ACTIVE) {
-                subscriber.setStatus(SubscriberStatus.ACTIVE);
-                subscriber.setActivatedAt(now);
-                Optional<DailyRun> latest = runs.findLatestPublic();
-                subscriber.setWelcomeRunId(latest.map(DailyRun::getId).orElse(null));
-                log.info("구독 활성화: subscriberId={}", subscriber.getId());
-                WelcomeMail welcome = new WelcomeMail(
-                        subscriber.getId(),
-                        subscriber.getEmail(),
-                        subscriber.getUnsubscribeToken(),
-                        latest.map(DailyRun::getRunDate).orElse(null));
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        dispatchWelcome(welcome);
-                    }
-                });
+            if (subscriber.getStatus() == SubscriberStatus.ACTIVE) {
+                return new Activation(ActivationResult.ACTIVATED, null);
             }
-            return ActivationResult.ACTIVATED;
+            subscriber.setStatus(SubscriberStatus.ACTIVE);
+            subscriber.setActivatedAt(now);
+            Optional<DailyRun> latest = runs.findLatestPublic();
+            subscriber.setWelcomeRunId(latest.map(DailyRun::getId).orElse(null));
+            log.info("구독 활성화: subscriberId={}", subscriber.getId());
+            WelcomeMail welcome = new WelcomeMail(
+                    subscriber.getId(),
+                    subscriber.getEmail(),
+                    subscriber.getUnsubscribeToken(),
+                    latest.map(DailyRun::getRunDate).orElse(null));
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    dispatchWelcome(welcome);
+                }
+            });
+            return new Activation(ActivationResult.ACTIVATED, now);
         });
+        if (activation.newlyActivatedAt() != null) {
+            opsStats.subscriberActivated(activation.newlyActivatedAt());
+        }
+        return activation.result();
     }
+
+    private record Activation(
+            ActivationResult result, @Nullable Instant newlyActivatedAt) {}
 
     private void dispatchWelcome(WelcomeMail mail) {
         try {
@@ -250,15 +262,16 @@ public class SubscriptionService {
         if (!canBeStoredToken(unsubscribeToken)) {
             return;
         }
-        Optional<Long> deletedId = tx.execute(status -> subscribers
+        Instant now = clock.instant();
+        Optional<Subscriber> deleted = tx.execute(status -> subscribers
                 .findByUnsubscribeToken(unsubscribeToken)
-                .map(subscriber -> {
-                    Long id = subscriber.getId();
-                    return subscribers.deleteByUnsubscribeToken(unsubscribeToken) > 0 ? id : null;
-                }));
-        if (deletedId != null) {
-            deletedId.ifPresent(id -> log.info("수신 거부로 구독자 삭제: subscriberId={}", id));
-        }
+                .filter(subscriber -> subscribers.deleteByUnsubscribeToken(unsubscribeToken) > 0));
+        deleted.ifPresent(subscriber -> {
+            log.info("수신 거부로 구독자 삭제: subscriberId={}", subscriber.getId());
+            if (subscriber.getStatus() == SubscriberStatus.ACTIVE) {
+                opsStats.activeSubscriberDeleted(now);
+            }
+        });
     }
 
     public int deleteExpiredPending() {

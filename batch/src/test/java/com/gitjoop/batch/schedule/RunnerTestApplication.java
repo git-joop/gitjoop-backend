@@ -4,6 +4,7 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.testsupport.MutableClock;
 import com.gitjoop.core.view.SiteView;
 import java.time.Instant;
@@ -32,6 +33,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
     BatchTimeRules.class,
     BatchStartCheck.class,
     DailyRunTransitions.class,
+    DailyOpsStats.class,
     FakeSteps.class,
     DigestService.class,
     DigestLoader.class,
