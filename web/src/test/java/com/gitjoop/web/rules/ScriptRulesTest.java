@@ -115,6 +115,23 @@ class ScriptRulesTest {
         assertThat(out).isEmpty();
     }
 
+    /** FE-062: 정렬 선택지는 서버가 정하므로 {@code archive.js}에는 정렬 값과 이름이 없다. */
+    @Test
+    void archive_js에_정렬_값과_이름이_없다() throws IOException {
+        String js = Files.readString(TemplateRules.STATIC.resolve("js/archive.js"));
+
+        assertThat(sortNames(js)).isEmpty();
+        assertThat(sortNames("if (sort === 'relevance' || sort === \"name\") { label = '관련도순'; }"))
+                .containsExactly("'relevance'", "\"name\"", "'관련도순'");
+    }
+
+    static List<String> sortNames(String js) {
+        Pattern names = Pattern.compile(".(?:relevance|recent|stars|name|관련도순|최근 소개순|별 많은 순|이름순).");
+        return ScriptSource.parse(js).strings().stream()
+                .filter(names.asMatchPredicate())
+                .toList();
+    }
+
     /** 금지 글자마다 일부러 어긴 예시가 FS-8 메시지로 실패한다 (06 §6-3). */
     @Nested
     class 어긴_예시 {

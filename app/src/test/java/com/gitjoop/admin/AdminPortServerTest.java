@@ -103,6 +103,15 @@ class AdminPortServerTest {
                     .hasValueSatisfying(type -> assertThat(type).startsWith("text/html"));
         }
 
+        /** BE-154 */
+        @Test
+        void 사이트맵과_robots_txt는_일반_포트에서만_나오고_관리_포트에서는_404다() throws Exception {
+            for (String path : new String[] {"/sitemap.xml", "/robots.txt"}) {
+                assertThat(get(webPort, path).statusCode()).as(path).isEqualTo(200);
+                assertThat(get(adminPort(), path).statusCode()).as(path).isEqualTo(404);
+            }
+        }
+
         @Test
         void 루프백이_아닌_주소로는_관리_포트에_닿지_않는다() {
             Optional<InetAddress> outside = nonLoopbackAddress();
