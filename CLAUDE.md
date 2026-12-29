@@ -36,7 +36,7 @@
 | 기능 | core | mail | batch | web |
 | --- | --- | --- | --- | --- |
 | 구독(신청·인증·수신 거부) | `subscription` | `send`(인증·환영 메일) | `schedule`(미인증 정리) | `subscription` |
-| 문의(저장·개수 제한·알림) | `inquiry` | — | `schedule`(1년 지난 문의 정리) | `inquiry` |
+| 문의(저장·개수 제한·알림·관리 페이지의 확인 표시) | `inquiry` | — | `schedule`(1년 지난 문의 정리) | `inquiry`, `admin`(문의 보기) |
 | 하루 배치 흐름·상태 | `run` | — | `schedule` | — |
 | 수집(Trending) | `trending` | — | `collect` | — |
 | 선별 | — | — | `select` | — |

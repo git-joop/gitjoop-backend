@@ -5,9 +5,15 @@ import static com.gitjoop.core.sample.SampleCommon.unknown;
 
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.view.InquiryKind;
+import com.gitjoop.core.view.PageLinkView;
+import com.gitjoop.core.view.PagerView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
+import com.gitjoop.core.view.admin.AdminInquiryFilterView;
+import com.gitjoop.core.view.admin.AdminInquiryListView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
@@ -37,6 +43,10 @@ public final class AdminSamples {
     private static final String REFUSED_CYBER = MAIN_MODEL + " 거절 · cyber · 보안 취약점을 악용하는 방법으로 읽힐 수 있어요";
     private static final String BOTH_REFUSED = MAIN_MODEL + " 거절(cyber) 뒤 " + FALLBACK_MODEL + ": 거절(분류 없음)";
 
+    private static final String INQUIRIES = "/admin/inquiries";
+    private static final String INQUIRY_LINES = "저장소 상세 화면에서 표가 넘쳐요.\n\n1. 휴대폰으로 열기\n2. 아래로 내리기";
+    private static final String INQUIRY_HTML = "<b>굵은 글씨</b>도 보이면 좋겠어요. <script>alert('문의')</script> & 끝";
+
     private final String baseUrl;
 
     public AdminSamples(String baseUrl) {
@@ -47,7 +57,12 @@ public final class AdminSamples {
             AdminHeaderView admin, @Nullable AdminNotice notice, T model) {}
 
     public static AdminHeaderView adminHeader(RunEnvironment environment) {
-        return new AdminHeaderView(environment, environment.label(), environment == RunEnvironment.PRODUCTION);
+        return adminHeader(environment, null);
+    }
+
+    private static AdminHeaderView adminHeader(RunEnvironment environment, @Nullable String uncheckedInquiries) {
+        return new AdminHeaderView(
+                environment, environment.label(), environment == RunEnvironment.PRODUCTION, uncheckedInquiries);
     }
 
     public AdminScreen<AdminRunListView> adminRuns(String scenario) {
@@ -724,6 +739,75 @@ public final class AdminSamples {
                 imageLabel,
                 infoDaysAgo == null ? null : DisplayText.shortDateLabel(ADMIN_TODAY.minusDays(infoDaysAgo)),
                 failStreak > 0 ? failStreak + "일째 못 받음" : null);
+    }
+
+    public AdminScreen<AdminInquiryListView> adminInquiries(String scenario) {
+        return switch (scenario) {
+            case "list" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION, "2"),
+                        AdminNotice.INQUIRY_CHECKED,
+                        new AdminInquiryListView(
+                                inquiryFilters(""),
+                                List.of(
+                                        inquiryRow(4, "12/3 09:12", InquiryKind.BUG, INQUIRY_LINES, false),
+                                        inquiryRow(3, "12/2 21:40", InquiryKind.OPINION, INQUIRY_HTML, true),
+                                        inquiryRow(2, "12/1 08:05", InquiryKind.OTHER, "매일 잘 보고 있어요.", false),
+                                        inquiryRow(1, "11/30 13:27", InquiryKind.BUG, "링크가 열리지 않아요.", true)),
+                                "",
+                                2,
+                                new PagerView(
+                                        INQUIRIES,
+                                        null,
+                                        List.of(
+                                                new PageLinkView("1", INQUIRIES, false),
+                                                new PageLinkView("2", INQUIRIES + "?page=2", true)))));
+            case "filtered" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT, "2"),
+                        AdminNotice.INQUIRY_UNCHECKED,
+                        new AdminInquiryListView(
+                                inquiryFilters("unchecked"),
+                                List.of(
+                                        inquiryRow(4, "12/3 09:12", InquiryKind.BUG, INQUIRY_LINES, false),
+                                        inquiryRow(2, "12/1 08:05", InquiryKind.OTHER, "매일 잘 보고 있어요.", false)),
+                                "unchecked",
+                                1,
+                                null));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL),
+                        null,
+                        new AdminInquiryListView(inquiryFilters(""), List.of(), "", 1, null));
+            default -> throw unknown("admin/inquiries", scenario);
+        };
+    }
+
+    private static List<AdminInquiryFilterView> inquiryFilters(String current) {
+        List<AdminInquiryFilterView> filters = new ArrayList<>();
+        filters.add(new AdminInquiryFilterView("전체", INQUIRIES, current.isEmpty()));
+        filters.add(inquiryFilter("확인 안 함", "unchecked", current));
+        for (InquiryKind kind : InquiryKind.values()) {
+            filters.add(inquiryFilter(kind.label(), kind.value(), current));
+        }
+        return filters;
+    }
+
+    private static AdminInquiryFilterView inquiryFilter(String label, String value, String current) {
+        return new AdminInquiryFilterView(label, INQUIRIES + "?filter=" + value, value.equals(current));
+    }
+
+    private static AdminInquiryRowView inquiryRow(
+            long id, String receivedAtLabel, InquiryKind kind, String content, boolean checked) {
+        return new AdminInquiryRowView(
+                id,
+                "inquiry-" + id,
+                receivedAtLabel,
+                kind.label(),
+                content,
+                checked,
+                checked ? "확인함" : "확인 안 함",
+                INQUIRIES + "/" + id + "/checked");
     }
 
     public AdminScreen<AdminRepoPageView> adminRepo(String scenario) {

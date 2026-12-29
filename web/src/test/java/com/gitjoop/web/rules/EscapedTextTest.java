@@ -11,6 +11,7 @@ import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.DigestSamples;
@@ -40,6 +41,8 @@ import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminInquiryListView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoPageView;
@@ -96,6 +99,9 @@ class EscapedTextTest {
 
     @Autowired
     AdminRepoQuery repoQuery;
+
+    @Autowired
+    InquiryAdminService inquiries;
 
     AdminSamples admins;
 
@@ -259,6 +265,28 @@ class EscapedTextTest {
                                 new Place("AI 모델", "table.settings tr:has(th:containsOwn(AI 모델)) td"),
                                 new Place(
                                         "거절 시 다시 요청할 모델", "table.settings tr:has(th:containsOwn(거절 시 다시 요청할 모델)) td"))))
+                .isEmpty();
+    }
+
+    @Test
+    void A9_문의_내용() throws Exception {
+        AdminInquiryListView s = admins.adminInquiries("filtered").model();
+        AdminInquiryRowView r = s.rows().getFirst();
+        AdminInquiryRowView marked = new AdminInquiryRowView(
+                r.id(),
+                r.anchorId(),
+                r.receivedAtLabel(),
+                r.kindLabel(),
+                MARKER,
+                r.checked(),
+                r.checkedLabel(),
+                r.checkUrl());
+        given(inquiries.list(any(), any()))
+                .willReturn(new AdminInquiryListView(s.filters(), List.of(marked), s.filter(), s.page(), s.pager()));
+
+        String html = render(admin(get("/admin/inquiries"), HOST));
+
+        assertThat(violations("A9 문의", html, List.of(new Place("내용", "tr#" + r.anchorId() + " pre"))))
                 .isEmpty();
     }
 

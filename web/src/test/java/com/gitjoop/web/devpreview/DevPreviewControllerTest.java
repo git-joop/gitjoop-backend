@@ -129,7 +129,10 @@ class DevPreviewControllerTest {
                 Arguments.of("admin/repos", "empty"),
                 Arguments.of("admin/repo", "described"),
                 Arguments.of("admin/repo", "hidden"),
-                Arguments.of("admin/repo", "none"));
+                Arguments.of("admin/repo", "none"),
+                Arguments.of("admin/inquiries", "list"),
+                Arguments.of("admin/inquiries", "filtered"),
+                Arguments.of("admin/inquiries", "empty"));
     }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
@@ -173,7 +176,8 @@ class DevPreviewControllerTest {
                         "admin/settings",
                         "admin/confirm",
                         "admin/repos",
-                        "admin/repo");
+                        "admin/repo",
+                        "admin/inquiries");
         for (var entry : controller.scenarios().entrySet()) {
             for (String scenario : entry.getValue()) {
                 mvc.perform(get("/_dev/preview/" + entry.getKey()).param("scenario", scenario))
@@ -210,6 +214,7 @@ class DevPreviewControllerTest {
             case "confirm" -> admins().adminConfirm(scenario);
             case "repos" -> admins().adminRepos(scenario);
             case "repo" -> admins().adminRepo(scenario);
+            case "inquiries" -> admins().adminInquiries(scenario);
             default -> throw new IllegalArgumentException(modelName);
         };
         mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
@@ -245,6 +250,9 @@ class DevPreviewControllerTest {
             case "admin/repo?described" -> "<h1>acme/turbo-lint</h1>";
             case "admin/repo?hidden" -> "<h1>byte/dance-ui</h1>";
             case "admin/repo?none" -> "<h1>edge/proxy</h1>";
+            case "admin/inquiries?list" -> "&lt;script&gt;";
+            case "admin/inquiries?filtered" -> "문의 확인을 취소했어요.";
+            case "admin/inquiries?empty" -> "<h1>문의</h1>";
             default -> throw new IllegalArgumentException(template + "?" + scenario);
         };
     }

@@ -321,7 +321,8 @@ class ViewFlagsTest {
         @ParameterizedTest // FE-013, gitjoop-docs#139
         @CsvSource({"PRODUCTION, env-band--production", "DEVELOPMENT, env-band--development", "LOCAL, env-band--local"})
         void bandClass는_실행_환경별_띠_클래스(RunEnvironment environment, String expected) {
-            assertThat(new AdminHeaderView(environment, environment.label(), environment == RunEnvironment.PRODUCTION)
+            assertThat(new AdminHeaderView(
+                                    environment, environment.label(), environment == RunEnvironment.PRODUCTION, null)
                             .bandClass())
                     .isEqualTo(expected);
         }
