@@ -16,6 +16,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -84,6 +85,14 @@ class LocalProfileApplicationTest {
                         .contentType("application/json")
                         .content("{\"type\":\"email.complained\",\"data\":{}}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    /** BE-154: local은 검색 로봇에게 사이트맵을 주지 않는다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/sitemap.xml", "/robots.txt"})
+    void 사이트맵과_robots_txt는_404다(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isNotFound());
+        mvc.perform(get("/archive")).andExpect(status().isOk());
     }
 
     @ParameterizedTest
