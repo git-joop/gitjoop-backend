@@ -7,24 +7,42 @@
     <section class="hill hill--form">
         <div class="wrap hill__copy">
             <h1>고칠 점이나 의견이<br>있으면 알려 주세요</h1>
-            <form method="post" th:action="@{/contact}">
-                <fieldset>
-                    <legend>종류</legend>
-                    <label th:each="kind : ${inquiry.kinds}">
-                        <input type="radio" name="kind" th:value="${kind.value}" th:checked="${kind.checked}">
-                        <span th:text="${kind.label}">오류 신고</span>
-                    </label>
+            <form class="contact-form" method="post" th:action="@{/contact}" data-contact-form>
+                <fieldset class="contact-kinds">
+                    <legend class="field__label contact-kinds__legend">종류</legend>
+                    <div class="contact-kinds__list">
+                        <label class="contact-kinds__item" th:each="kind : ${inquiry.kinds}">
+                            <input class="contact-kinds__input" type="radio" name="kind" th:value="${kind.value}" th:checked="${kind.checked}" th:attr="data-placeholder=${kind.placeholder}">
+                            <span class="contact-kinds__label" th:text="${kind.label}">오류 신고</span>
+                        </label>
+                    </div>
                 </fieldset>
-                <label for="inquiry-content">내용</label>
-                <textarea id="inquiry-content" name="content" th:placeholder="${inquiry.placeholder}" th:text="${inquiry.content}"></textarea>
-                <p th:if="${inquiry.emptyError}">내용을 적어 주세요.</p>
-                <p th:if="${inquiry.tooLongError}">1,000자까지 적을 수 있어요.</p>
-                <p th:if="${inquiry.limitError}">지금은 문의를 더 받을 수 없어요. 나중에 다시 보내 주세요.</p>
-                <button class="button" type="submit">보내기</button>
+                <div class="field">
+                    <label class="field__label" for="contact-content">내용</label>
+                    <textarea class="field__input contact-form__content" id="contact-content" name="content" th:placeholder="${inquiry.placeholder}"
+                              th:attr="aria-invalid=${inquiry.contentError} ? 'true' : null,
+                                       aria-describedby=${inquiry.contentError} ? 'contact-content-error contact-content-hint' : null">
+[[${inquiry.content}]]</textarea>
+                    <p class="field__error" id="contact-content-error" th:if="${inquiry.emptyError}">내용을 적어 주세요.</p>
+                    <p class="field__error" id="contact-content-error" th:if="${inquiry.tooLongError}">1,000자까지 적을 수 있어요.</p>
+                    <div class="contact-form__below">
+                        <p class="field__hint" id="contact-content-hint">이름이나 연락처 같은 개인정보는 적지 말아 주세요.</p>
+                        <p class="field__hint contact-form__count" data-contact-count>1,000자까지</p>
+                    </div>
+                </div>
+                <div class="contact-form__blank" aria-hidden="true">
+                    <label for="contact-website">이 칸은 비워 두세요</label>
+                    <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+                <p class="field__error" th:if="${inquiry.limitError}">지금은 문의를 더 받을 수 없어요. 나중에 다시 보내 주세요.</p>
+                <button class="button button--block" type="submit">보내기</button>
+                <p class="field__hint">답장은 드리지 않아요. <span th:if="${!#strings.isEmpty(site.contact)}">답이 필요하면 <span th:text="${site.contact}">hello@gitjoop.example</span>으로 메일을 보내 주세요. </span>보내 주신 내용은 1년 뒤에 지워요. <a th:href="@{/privacy}">개인정보 처리방침</a></p>
             </form>
         </div>
+        <div th:replace="~{fragments/scene :: hill('letter-star')}"></div>
     </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>
+<script th:src="@{/js/contact.js}" defer></script>
 </body>
 </html>

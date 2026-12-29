@@ -66,6 +66,7 @@ class NoExternalRequestTest {
                 "pages/repo-archive.html | <script th:src=\"@{/js/archive.js}\"></script>",
                 "pages/home.html | <script th:src=\"@{/js/archive.js}\" defer></script>",
                 "pages/archive-detail.html | <script th:src=\"@{/js/archive.js}\" defer></script>",
+                "pages/contact-sent.html | <script th:src=\"@{/js/contact.js}\" defer></script>",
                 "pages/repo.html | <script th:src=\"@{/js/detail.js}\" defer></script>",
                 "pages/repo-archive.html | <script th:src=\"@{/js/detail.js}\" defer></script>",
                 "pages/repo-archive.html | <script th:src=\"@{/js/other.js}\" defer></script>"
@@ -77,7 +78,7 @@ class NoExternalRequestTest {
     }
 
     @ParameterizedTest(name = "{0}: {1}")
-    @CsvSource("pages/repo-archive.html, archive.js")
+    @CsvSource({"pages/repo-archive.html, archive.js", "pages/contact.html, contact.js"})
     void 표의_짝은_통과한다(String path, String file) {
         assertThat(ScriptTable.violations(path, "<body><script th:src=\"@{/js/" + file + "}\" defer></script></body>"))
                 .isEmpty();
