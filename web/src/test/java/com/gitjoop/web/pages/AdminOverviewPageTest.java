@@ -99,7 +99,7 @@ class AdminOverviewPageTest {
         for (int i = 0; i < tiles.size(); i++) {
             AdminTileView tile = tiles.get(i);
             assertThat(drawn.get(i).select("dt").text()).isEqualTo(tile.label());
-            assertThat(drawn.get(i).select("dd").eachText())
+            assertThat(drawn.get(i).select("dd").stream().map(Element::text).toList())
                     .isEqualTo(Stream.of(tile.value(), tile.note())
                             .filter(text -> text != null)
                             .toList());
