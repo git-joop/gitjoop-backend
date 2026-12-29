@@ -50,6 +50,7 @@ class AdminPageProbeController {
             @RequestParam(required = false) String unchecked,
             Model model) {
         AdminSamples.AdminScreen<?> screen = switch (page) {
+            case "overview" -> samples.adminOverview(scenario);
             case "runs" -> samples.adminRuns(scenario);
             case "run" -> run(scenario);
             case "input" -> samples.adminInput(scenario);
