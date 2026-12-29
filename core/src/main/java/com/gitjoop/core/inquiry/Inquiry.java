@@ -23,6 +23,9 @@ public class Inquiry {
     @Column(name = "received_at", nullable = false)
     private Instant receivedAt;
 
+    @Column(name = "checked_at")
+    private @Nullable Instant checkedAt;
+
     protected Inquiry() {}
 
     public Inquiry(InquiryKind kind, String content, Instant receivedAt) {
@@ -45,5 +48,9 @@ public class Inquiry {
 
     public Instant getReceivedAt() {
         return receivedAt;
+    }
+
+    public @Nullable Instant getCheckedAt() {
+        return checkedAt;
     }
 }

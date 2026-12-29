@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.StringJoiner;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 final class AdminText {
@@ -34,6 +35,7 @@ final class AdminText {
     static final String NOT_SENT = "발송 전";
     static final String ZERO_COST = "$0.00";
 
+    private static final int NOT_COLLECTED_DATES = 3;
     private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter ANALYZED_AT = DateTimeFormatter.ofPattern("M/d HH:mm");
     private static final String SEPARATOR = " · ";
@@ -125,6 +127,55 @@ final class AdminText {
 
     private static String usdText(BigDecimal usd) {
         return "$" + usd.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    static String count(@Nullable Long count, String unit) {
+        return count == null ? NO_RECORD : count + unit;
+    }
+
+    static String recordedCost(@Nullable BigDecimal usd) {
+        return usd == null ? NO_RECORD : usdText(usd);
+    }
+
+    static String todayMail(@Nullable DailyRunStatus status, boolean sendInterrupted) {
+        if (status == null) {
+            return NO_RECORD;
+        }
+        if (status == DailyRunStatus.SENT) {
+            return sendInterrupted ? "보냄 (중단)" : "보냄";
+        }
+        return statusLabel(status, sendInterrupted);
+    }
+
+    static @Nullable String todayMailNote(@Nullable Instant sendStartedAt, boolean preview, long sent) {
+        if (sendStartedAt == null) {
+            return null;
+        }
+        return HOUR_MINUTE.format(sendStartedAt.atZone(CoreConfiguration.ZONE)) + SEPARATOR
+                + (preview ? kindLabel(RecipientKind.OPERATOR) + " " : "") + sent + "통";
+    }
+
+    static String subscriberNote(@Nullable Long joined, @Nullable Long left) {
+        if (joined == null && left == null) {
+            return "최근 7일 " + NO_RECORD;
+        }
+        return "최근 7일 새 구독 " + count(joined, "") + SEPARATOR + "해지 " + count(left, "");
+    }
+
+    static String costNote(@Nullable BigDecimal today, BigDecimal limit) {
+        return "오늘 " + recordedCost(today) + " / 한도 " + usdText(limit);
+    }
+
+    static String notCollectedNote(List<LocalDate> newestFirst) {
+        if (newestFirst.isEmpty()) {
+            return "수집 실패·놓침 없음";
+        }
+        String dates = newestFirst.stream()
+                .limit(NOT_COLLECTED_DATES)
+                .map(DisplayText::shortDateLabel)
+                .collect(Collectors.joining(", "));
+        String more = newestFirst.size() > NOT_COLLECTED_DATES ? " 외" : "";
+        return "수집 실패·놓침 " + newestFirst.size() + "일 (" + dates + more + ")";
     }
 
     static String sendSummary(List<DeliveryCount> counts, DailyRunStatus status, boolean sendInterrupted) {
@@ -228,6 +279,28 @@ final class AdminText {
             case SECURITY -> "보안·암호";
             case COLLAB -> "협업";
             case OTHER -> "기타";
+        };
+    }
+
+    static String correctionStatus(@Nullable LocalDate categoryDate, @Nullable LocalDate summaryDate) {
+        if (categoryDate == null && summaryDate == null) {
+            return "지금은 두 칸 모두 AI 값이에요.";
+        }
+        StringJoiner fields = new StringJoiner(", ", "운영자가 고친 값: ", "");
+        if (categoryDate != null) {
+            fields.add("분류(" + DisplayText.shortDateLabel(categoryDate) + ")");
+        }
+        if (summaryDate != null) {
+            fields.add("한 문장 설명(" + DisplayText.shortDateLabel(summaryDate) + ")");
+        }
+        return fields.toString();
+    }
+
+    static @Nullable String summaryError(CorrectionResult result) {
+        return switch (result) {
+            case SUMMARY_BLANK -> "한 문장 설명을 적어 주세요.";
+            case SUMMARY_TOO_LONG -> "한 문장 설명은 " + AdminRepoCorrectionService.SUMMARY_MAX_CHARS + "자까지 적을 수 있어요.";
+            case SAVED, NO_DESCRIPTION -> null;
         };
     }
 

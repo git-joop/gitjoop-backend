@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.delivery.DeliveryStatus;
+import com.gitjoop.core.describe.DescriptionCallKind;
+import com.gitjoop.core.describe.DescriptionCallStatus;
+import com.gitjoop.core.describe.RepoDescriptionCall;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
 import com.gitjoop.core.digest.DigestService;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
@@ -75,6 +79,7 @@ import org.springframework.test.context.TestPropertySource;
     DigestLoader.class,
     DigestAssembler.class,
     DigestService.class,
+    InquiryAdminService.class,
     AdminQueryService.class
 })
 class AdminQueryServiceTest {
@@ -288,6 +293,11 @@ class AdminQueryServiceTest {
     }
 
     @Test
+    void daily_run이_하나도_없으면_날짜별_상태가_빈_목록이다() {
+        assertThat(service.runList(Set.of()).rows()).isEmpty();
+    }
+
+    @Test
     void daily_run이_70행이면_최신_60행이고_쿼리_수는_10개_이하로_행_수와_상관없다() {
         for (int n = 0; n < 3; n++) {
             sentDay(TODAY.minusDays(n));
@@ -311,6 +321,50 @@ class AdminQueryServiceTest {
         assertThat(rows.getLast().date()).isEqualTo(TODAY.minusDays(59));
         assertThat(rows).allSatisfy(r -> assertThat(r.fullCount()).isEqualTo(7));
         assertThat(many).isLessThanOrEqualTo(10).isEqualTo(few);
+    }
+
+    // ── BE-152 하루 AI 비용은 소개와 레포 설명 호출의 합 (02-architecture.md §4.2) ──────
+
+    private void describeCall(LocalDate date, String cost) {
+        RepoDescriptionCall call = new RepoDescriptionCall(
+                repos.getFirst().getId(), DescriptionCallKind.NEW, date, DescriptionCallStatus.OK, null, NOW);
+        if (cost != null) {
+            call.recordResponse("claude-opus-5-5", 100, 200, new BigDecimal(cost), "{}");
+        }
+        em.persist(call);
+    }
+
+    @Test
+    void A1과_A2_요약의_AI_비용은_소개와_레포_설명을_합친_뒤_반올림한다() {
+        intro(run(DAY, DailyRunStatus.SENT), 1, IntroVolume.FULL, null, "0.668");
+        describeCall(DAY, "2.0");
+        describeCall(DAY, "0.221");
+        describeCall(DAY, null);
+        describeCall(DAY.plusDays(1), "9");
+        flush();
+
+        assertThat(onlyRow().aiCost()).isEqualTo("$2.89");
+        assertThat(service.runDetail(DAY, Set.of()).summary().aiCost()).isEqualTo("$2.89");
+    }
+
+    @Test
+    void 반올림은_합친_값에_한_번만_한다() {
+        intro(run(DAY, DailyRunStatus.SENT), 1, IntroVolume.FULL, null, "0.004");
+        describeCall(DAY, "0.004");
+        flush();
+
+        assertThat(onlyRow().aiCost()).isEqualTo("$0.01");
+    }
+
+    @Test
+    void daily_run이_없는_날의_A2도_레포_설명_비용을_보여_준다() {
+        describeCall(DAY, "2.221");
+        flush();
+
+        AdminRunDetailView detail = service.runDetail(DAY, Set.of());
+
+        assertThat(detail.exists()).isFalse();
+        assertThat(detail.summary().aiCost()).isEqualTo("$2.22");
     }
 
     private Statistics statistics() {

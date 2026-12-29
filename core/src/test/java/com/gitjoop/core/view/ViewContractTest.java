@@ -19,9 +19,20 @@ import com.gitjoop.core.port.RepoDescriptionRunResult;
 import com.gitjoop.core.port.RepoInfoRefreshResult;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminChartBarView;
+import com.gitjoop.core.view.admin.AdminChartDayView;
+import com.gitjoop.core.view.admin.AdminChartLineView;
+import com.gitjoop.core.view.admin.AdminChartTickView;
+import com.gitjoop.core.view.admin.AdminChartView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
+import com.gitjoop.core.view.admin.AdminDayNumbersView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
+import com.gitjoop.core.view.admin.AdminInquiryFilterView;
+import com.gitjoop.core.view.admin.AdminInquiryListView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminOverviewView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -34,6 +45,7 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
+import com.gitjoop.core.view.admin.AdminTileView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
@@ -233,7 +245,34 @@ class ViewContractTest {
         return Stream.of(
                 Arguments.of(
                         AdminHeaderView.class,
-                        "RunEnvironment environment, String environmentLabel, boolean production"),
+                        "RunEnvironment environment, String environmentLabel, boolean production, "
+                                + "String uncheckedInquiries"),
+                Arguments.of(
+                        AdminInquiryListView.class,
+                        "List<AdminInquiryFilterView> filters, List<AdminInquiryRowView> rows, String filter, int page, "
+                                + "PagerView pager"),
+                Arguments.of(AdminInquiryFilterView.class, "String label, String url, boolean current"),
+                Arguments.of(
+                        AdminInquiryRowView.class,
+                        "long id, String anchorId, String receivedAtLabel, String kindLabel, String content, "
+                                + "boolean checked, String checkedLabel, String checkUrl"),
+                Arguments.of(
+                        AdminOverviewView.class,
+                        "List<AdminTileView> tiles, AdminChartView costChart, AdminChartView subscriberChart, "
+                                + "List<AdminDayNumbersView> days"),
+                Arguments.of(AdminTileView.class, "String label, String value, String note"),
+                Arguments.of(
+                        AdminChartView.class,
+                        "String altLabel, String sinceLabel, List<AdminChartLineView> lines, "
+                                + "List<AdminChartDayView> days, List<AdminChartTickView> ticks"),
+                Arguments.of(AdminChartLineView.class, "int y, String label"),
+                Arguments.of(AdminChartDayView.class, "int x, String tip, List<AdminChartBarView> bars"),
+                Arguments.of(AdminChartBarView.class, "int x, int y, int height, String tone"),
+                Arguments.of(AdminChartTickView.class, "int x, String label"),
+                Arguments.of(
+                        AdminDayNumbersView.class,
+                        "String dateLabel, String active, String joined, String left, String sendFailures, "
+                                + "String emptySearches, String introCost, String describeCost, String totalCost"),
                 Arguments.of(AdminRunListView.class, "List<AdminRunRowView> rows, String todayValue"),
                 Arguments.of(
                         AdminRunRowView.class,
@@ -272,8 +311,13 @@ class ViewContractTest {
                         AdminRepoPageView.class,
                         "String fullName, String githubUrl, String publicUrl, String remakeUrl, String imageLabel, "
                                 + "boolean hasImage, boolean imageHidden, String imageUrl, String imageActionUrl, "
-                                + "AdminRepoDescriptionView description, List<AdminRepoVersionView> versions, "
-                                + "List<AdminRepoCallView> calls"),
+                                + "AdminCorrectionView correction, AdminRepoDescriptionView description, "
+                                + "List<AdminRepoVersionView> versions, List<AdminRepoCallView> calls"),
+                Arguments.of(
+                        AdminCorrectionView.class,
+                        "String saveUrl, String resetUrl, List<OptionView> categories, String summary, "
+                                + "String aiCategoryLabel, String aiSummary, String statusLabel, boolean corrected, "
+                                + "String summaryError"),
                 Arguments.of(
                         AdminRepoDescriptionView.class,
                         "String dateLabel, String kindLabel, String categoryLabel, String summary, List<String> features, "
@@ -329,7 +373,12 @@ class ViewContractTest {
                         "DESCRIPTION_NO_DETAIL",
                         "IMAGE_HIDDEN",
                         "IMAGE_SHOWN",
-                        "IMAGE_NONE");
+                        "IMAGE_NONE",
+                        "INQUIRY_CHECKED",
+                        "INQUIRY_UNCHECKED",
+                        "CORRECTION_SAVED",
+                        "CORRECTION_RESET",
+                        "CORRECTION_NO_DESCRIPTION");
         assertThat(names(BatchStartResult.values()))
                 .containsExactly("STARTED", "ALREADY_RUNNING", "OTHER_DATE_RUNNING", "ALREADY_SENT", "FUTURE_DATE");
         assertThat(names(ReanalyzeResult.values()))
@@ -399,7 +448,12 @@ class ViewContractTest {
                 Map.entry(AdminNotice.DESCRIPTION_NO_DETAIL, "성공한 상세 수집(README)이 없어 만들 수 없어요."),
                 Map.entry(AdminNotice.IMAGE_HIDDEN, "저장소 이미지를 숨겼어요."),
                 Map.entry(AdminNotice.IMAGE_SHOWN, "저장소 이미지를 다시 보이게 했어요."),
-                Map.entry(AdminNotice.IMAGE_NONE, "받아 둔 저장소 이미지가 없어요."));
+                Map.entry(AdminNotice.IMAGE_NONE, "받아 둔 저장소 이미지가 없어요."),
+                Map.entry(AdminNotice.INQUIRY_CHECKED, "문의를 확인함으로 표시했어요."),
+                Map.entry(AdminNotice.INQUIRY_UNCHECKED, "문의 확인을 취소했어요."),
+                Map.entry(AdminNotice.CORRECTION_SAVED, "분류와 한 문장 설명을 저장했어요."),
+                Map.entry(AdminNotice.CORRECTION_RESET, "AI 값으로 되돌렸어요."),
+                Map.entry(AdminNotice.CORRECTION_NO_DESCRIPTION, "저장소 설명이 아직 없어 고칠 수 없어요."));
         for (AdminNotice notice : AdminNotice.values()) {
             assertThat(notice.label()).as(notice.name()).isEqualTo(labels.get(notice));
         }
@@ -412,7 +466,11 @@ class ViewContractTest {
                         AdminNotice.DESCRIBE_STARTED,
                         AdminNotice.DESCRIPTION_REMADE,
                         AdminNotice.IMAGE_HIDDEN,
-                        AdminNotice.IMAGE_SHOWN);
+                        AdminNotice.IMAGE_SHOWN,
+                        AdminNotice.INQUIRY_CHECKED,
+                        AdminNotice.INQUIRY_UNCHECKED,
+                        AdminNotice.CORRECTION_SAVED,
+                        AdminNotice.CORRECTION_RESET);
     }
 
     /** 05-tickets.md §10.2: 결과 enum → AdminNotice. NOT_FOUND는 404라 바꾸지 않는다. */

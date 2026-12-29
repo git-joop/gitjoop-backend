@@ -11,6 +11,7 @@ import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.DigestSamples;
@@ -40,6 +41,9 @@ import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
+import com.gitjoop.core.view.admin.AdminInquiryListView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoPageView;
@@ -96,6 +100,9 @@ class EscapedTextTest {
 
     @Autowired
     AdminRepoQuery repoQuery;
+
+    @Autowired
+    InquiryAdminService inquiries;
 
     AdminSamples admins;
 
@@ -263,6 +270,28 @@ class EscapedTextTest {
     }
 
     @Test
+    void A9_문의_내용() throws Exception {
+        AdminInquiryListView s = admins.adminInquiries("filtered").model();
+        AdminInquiryRowView r = s.rows().getFirst();
+        AdminInquiryRowView marked = new AdminInquiryRowView(
+                r.id(),
+                r.anchorId(),
+                r.receivedAtLabel(),
+                r.kindLabel(),
+                MARKER,
+                r.checked(),
+                r.checkedLabel(),
+                r.checkUrl());
+        given(inquiries.list(any(), any()))
+                .willReturn(new AdminInquiryListView(s.filters(), List.of(marked), s.filter(), s.page(), s.pager()));
+
+        String html = render(admin(get("/admin/inquiries"), HOST));
+
+        assertThat(violations("A9 문의", html, List.of(new Place("내용", "tr#" + r.anchorId() + " pre"))))
+                .isEmpty();
+    }
+
+    @Test
     void A7_호출_모델과_거절() throws Exception {
         AdminRepoPageView s = admins.adminRepo("hidden").model();
         AdminRepoPageView marked = new AdminRepoPageView(
@@ -275,6 +304,7 @@ class EscapedTextTest {
                 s.imageHidden(),
                 s.imageUrl(),
                 s.imageActionUrl(),
+                s.correction(),
                 s.description(),
                 s.versions(),
                 List.of(new AdminRepoCallView("11/28", "새로 만들기", "실패", MARKER, null, "$0.00", "거절", MARKER, null)));
@@ -310,6 +340,8 @@ class EscapedTextTest {
         AdminRepoPageView s = admins.adminRepo("described").model();
         AdminRepoDescriptionView d = s.description();
         assertThat(d).isNotNull();
+        AdminCorrectionView c = s.correction();
+        assertThat(c).isNotNull();
         AdminRepoPageView marked = new AdminRepoPageView(
                 s.fullName(),
                 s.githubUrl(),
@@ -320,6 +352,16 @@ class EscapedTextTest {
                 s.imageHidden(),
                 s.imageUrl(),
                 s.imageActionUrl(),
+                new AdminCorrectionView(
+                        c.saveUrl(),
+                        c.resetUrl(),
+                        c.categories(),
+                        MARKER,
+                        c.aiCategoryLabel(),
+                        MARKER,
+                        c.statusLabel(),
+                        c.corrected(),
+                        c.summaryError()),
                 new AdminRepoDescriptionView(
                         d.dateLabel(),
                         d.kindLabel(),
@@ -341,6 +383,8 @@ class EscapedTextTest {
                         "A7 레포 상세",
                         html,
                         List.of(
+                                new Place("고칠 한 문장 설명", "form.correction textarea[name=summary]"),
+                                new Place("한 문장 설명의 AI 값", "form.correction textarea ~ p.hint > span"),
                                 new Place("레포 설명 한 문장", "table.description tr:has(th:containsOwn(한 문장)) td"),
                                 new Place("흐름 한 줄", "table.description tr:has(th:containsOwn(흐름)) li"),
                                 new Place("AI 원본 출력", "tr.repo-detail details pre"),

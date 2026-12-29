@@ -14,6 +14,10 @@ public interface RepoDescriptionRepository extends JpaRepository<RepoDescription
             + " from introduction i join daily_run r on r.id = i.run_id where r.status = 'SENT'"
             + " order by i.repo_id, r.run_date desc, i.rank) ";
 
+    String SHOWN = "select new com.gitjoop.core.describe.ShownDescription(d, c)"
+            + " from RepoDescription d left join RepoCorrection c on c.repoId = d.repoId"
+            + " where d.current = true and ";
+
     @Query("select d from RepoDescription d where d.repoId = :repoId and d.current = true")
     Optional<RepoDescription> findCurrent(@Param("repoId") long repoId);
 
@@ -21,6 +25,12 @@ public interface RepoDescriptionRepository extends JpaRepository<RepoDescription
 
     @Query("select d from RepoDescription d where d.repoId in :repoIds and d.current = true")
     List<RepoDescription> findCurrentIn(@Param("repoIds") Collection<Long> repoIds);
+
+    @Query(SHOWN + "d.repoId = :repoId")
+    Optional<ShownDescription> findShown(@Param("repoId") long repoId);
+
+    @Query(SHOWN + "d.repoId in :repoIds")
+    List<ShownDescription> findShownIn(@Param("repoIds") Collection<Long> repoIds);
 
     @Query(
             value = LAST_PUBLIC_INTRO + "select l.repo_id from last_intro l where l.run_date >= :since"

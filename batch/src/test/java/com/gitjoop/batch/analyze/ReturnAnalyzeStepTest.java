@@ -489,6 +489,56 @@ class ReturnAnalyzeStepTest {
         assertThat(saved.getCostUsd()).isPositive();
     }
 
+    // ── 레포 교정 (BE-153, 02-architecture.md §4.9) ──────────────────
+
+    void correct(String fullName, String summary) {
+        jdbc.update(
+                "insert into repo_correction (repo_id, category, category_date, summary, summary_date)"
+                        + " values (?, 'MEDIA', ?, ?, ?)",
+                repo(fullName).getId(),
+                F,
+                summary,
+                F);
+    }
+
+    @Test
+    void 고친_한_문장_설명은_변화_없는_행에_저장되고_이미_저장된_소개는_바뀌지_않는다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_A, CHANGELOG_A);
+        jdbc.update("update repo_detail_snapshot set readme = ?, changelog = ?", README_A, CHANGELOG_A);
+        describe("octo/cat", "AI가 쓴 설명");
+        correct("octo/cat", "운영자가 고친 설명");
+
+        runF();
+
+        assertThat(llm.requests).isEmpty();
+        assertThat(reload(returned).getOneLiner()).isEqualTo("운영자가 고친 설명");
+
+        jdbc.update("update repo_correction set summary = '나중에 또 고친 설명'");
+        assertThat(reload(returned).getOneLiner()).isEqualTo("운영자가 고친 설명");
+        assertThat(introductions.findAll())
+                .extracting(Introduction::getOneLiner)
+                .containsExactlyInAnyOrder("그때의 한 줄", null, null, "운영자가 고친 설명");
+    }
+
+    @Test
+    void 고쳐도_AI에_넘기는_글은_글자까지_같고_저장하는_한_문장_설명만_고친_값이다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
+        release("octo/cat", "v3.0.0", at(F, 1));
+        describe("octo/cat", "AI가 쓴 설명");
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(RETURN_JSON);
+        runF();
+        LlmRequest before = llm.requestFor("octo/cat");
+        assertThat(reload(returned).getOneLiner()).isEqualTo("AI가 쓴 설명");
+
+        correct("octo/cat", "운영자가 고친 설명");
+        reanalyzer.reanalyze(returned.getId());
+
+        assertThat(llm.requests).hasSize(2);
+        assertThat(llm.requestFor("octo/cat")).isEqualTo(before);
+        assertThat(before.userPrompt()).contains("AI가 쓴 설명");
+        assertThat(reload(returned).getOneLiner()).isEqualTo("운영자가 고친 설명");
+    }
+
     /** BE-108: 다시 돌아온 소개는 제목만 길이를 보고, 다시 분석도 같다. */
     @Test
     void 제목이_40자를_넘어도_그대로_저장하고_정기_분석과_다시_분석_모두_경고_한_줄을_남긴다() {

@@ -210,6 +210,18 @@ class RepoPageQueryTest {
         return d;
     }
 
+    private void correct(String fullName, @Nullable DescriptionCategory category, @Nullable String summary) {
+        em.flush();
+        jdbc.update(
+                "insert into repo_correction (repo_id, category, category_date, summary, summary_date)"
+                        + " values (?, ?, ?, ?, ?)",
+                id(fullName),
+                category == null ? null : category.name(),
+                category == null ? null : DAY,
+                summary,
+                summary == null ? null : DAY);
+    }
+
     private void info(String fullName, int stars, @Nullable String license, List<String> topics, String language) {
         repo(fullName).updateInfo(new RepoInfo(stars, license, null, topics, language, null), day(0));
     }
@@ -977,6 +989,69 @@ class RepoPageQueryTest {
         long three = statements("me/self");
 
         assertThat(three).as("비슷한 레포 3개 = 0개").isEqualTo(none).isLessThanOrEqualTo(8);
+    }
+
+    // ── 레포 교정 (BE-153, 02-architecture.md §4.9) ──────────────────
+
+    @Test
+    void 고친_분류와_한_문장_설명이_쓰이고_새_판이_생겨도_그대로다() {
+        intro("acme/lint", day(1), 2, IntroVolume.SHORT);
+        describe("acme/lint", DescriptionKind.NEW, day(3), DescriptionCategory.DEV_TOOLS, null);
+        correct("acme/lint", DescriptionCategory.SECURITY, "운영자가 쓴 `한` 문장");
+        flush();
+
+        RepoPageView page = page("acme/lint");
+        assertThat(page.summary()).isEqualTo("운영자가 쓴 한 문장");
+        assertThat(page.headline()).as("전체 소개가 없으면 큰 제목도 한 문장 설명").isEqualTo("운영자가 쓴 한 문장");
+        assertThat(page.categoryLabel()).isEqualTo("보안·암호");
+
+        describe("acme/lint", DescriptionKind.REWRITE, day(1), DescriptionCategory.DOCS, "고침");
+        flush();
+        assertThat(page("acme/lint")).isEqualTo(page);
+    }
+
+    @Test
+    void 한_칸만_고치면_다른_칸은_새_판의_AI_값이다() {
+        intro("fix/category", day(1), 2, IntroVolume.SHORT);
+        intro("fix/summary", day(1), 3, IntroVolume.SHORT);
+        for (String name : List.of("fix/category", "fix/summary")) {
+            describe(name, DescriptionKind.NEW, day(3), DescriptionCategory.DEV_TOOLS, null);
+        }
+        correct("fix/category", DescriptionCategory.SECURITY, null);
+        correct("fix/summary", null, "고친 문장");
+        for (String name : List.of("fix/category", "fix/summary")) {
+            describe(name, DescriptionKind.REWRITE, day(1), DescriptionCategory.DOCS, "고침");
+        }
+        flush();
+
+        assertThat(page("fix/category").categoryLabel()).isEqualTo("보안·암호");
+        assertThat(page("fix/category").summary()).isEqualTo("fix/category 설명 " + day(1));
+        assertThat(page("fix/summary").categoryLabel()).isEqualTo("문서·글");
+        assertThat(page("fix/summary").summary()).isEqualTo("고친 문장");
+    }
+
+    @Test
+    void 비슷한_레포는_보고_있는_레포와_후보_모두_고친_분류로_고르고_조회_수는_그대로다() {
+        intro("me/self", day(1), 1, IntroVolume.FULL);
+        describe("me/self", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        intro("was/same", day(1), 2, IntroVolume.FULL, DailyRunStatus.SENT, 1, "Go");
+        describe("was/same", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        intro("now/same", day(1), 3, IntroVolume.FULL, DailyRunStatus.SENT, 1, "Go");
+        describe("now/same", DescriptionKind.NEW, day(1), DescriptionCategory.DOCS, null);
+        flush();
+        assertThat(page("me/self").similar())
+                .extracting(SimilarRepoView::fullName)
+                .containsExactly("was/same");
+        long before = statements("me/self");
+
+        correct("me/self", DescriptionCategory.MEDIA, null);
+        correct("now/same", DescriptionCategory.MEDIA, null);
+        flush();
+
+        assertThat(page("me/self").similar())
+                .extracting(SimilarRepoView::fullName, s -> s.tile().category())
+                .containsExactly(tuple("now/same", "media"));
+        assertThat(statements("me/self")).isEqualTo(before);
     }
 
     // ── 꾸밈 기호 지우기 (BE-101, 02-architecture.md §6.3) ───────

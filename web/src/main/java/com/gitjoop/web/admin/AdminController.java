@@ -1,5 +1,6 @@
 package com.gitjoop.web.admin;
 
+import com.gitjoop.core.admin.AdminOverviewQuery;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.port.AdminBatchPort;
@@ -35,18 +36,32 @@ class AdminController {
     private static final String CONFIRMED = "yes";
 
     private final AdminQueryService admin;
+    private final AdminOverviewQuery overview;
     private final AdminBatchPort batch;
     private final DailyMailService mail;
     private final AdminPages pages;
 
-    AdminController(AdminQueryService admin, AdminBatchPort batch, DailyMailService mail, SiteView site) {
+    AdminController(
+            AdminQueryService admin,
+            AdminOverviewQuery overview,
+            AdminBatchPort batch,
+            DailyMailService mail,
+            SiteView site) {
         this.admin = admin;
+        this.overview = overview;
         this.batch = batch;
         this.mail = mail;
         this.pages = new AdminPages(site);
     }
 
     @GetMapping("/admin")
+    ModelAndView overview() {
+        return new ModelAndView(AdminPages.OVERVIEW)
+                .addObject("overview", overview.overview())
+                .addObject("meta", pages.overview());
+    }
+
+    @GetMapping("/admin/runs")
     ModelAndView runs() {
         return new ModelAndView(AdminPages.RUNS)
                 .addObject("runs", admin.runList(batch.runningDates()))

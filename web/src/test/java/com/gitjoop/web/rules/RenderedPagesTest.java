@@ -11,6 +11,7 @@ import static org.mockito.BDDMockito.willAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.gitjoop.core.admin.AdminOverviewQuery;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
@@ -18,6 +19,7 @@ import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.archive.SitemapQuery;
 import com.gitjoop.core.archive.SitemapUrl;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.inquiry.InquiryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AlertType;
@@ -86,6 +88,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -146,6 +150,7 @@ class RenderedPagesTest {
             Map.entry("/unsubscribe", Kind.PAGE),
             Map.entry("/unsubscribe/done", Kind.PAGE),
             Map.entry("/admin", Kind.PAGE),
+            Map.entry("/admin/runs", Kind.PAGE),
             Map.entry("/admin/runs/{date}", Kind.PAGE),
             Map.entry("/admin/runs/{date}/mail", Kind.PAGE),
             Map.entry("/admin/runs/{date}/repos/{owner}/{name}/input", Kind.PAGE),
@@ -153,6 +158,7 @@ class RenderedPagesTest {
             Map.entry("/admin/repos", Kind.PAGE),
             Map.entry("/admin/repos/{owner}/{name}", Kind.PAGE),
             Map.entry("/admin/repos/{owner}/{name}/image", Kind.IMAGE),
+            Map.entry("/admin/inquiries", Kind.PAGE),
             Map.entry("/_dev/preview", Kind.PAGE),
             Map.entry("/_dev/preview/**", Kind.PAGE),
             Map.entry("/error", Kind.PAGE));
@@ -194,7 +200,13 @@ class RenderedPagesTest {
     AdminQueryService query;
 
     @Autowired
+    AdminOverviewQuery overviewQuery;
+
+    @Autowired
     AdminBatchPort batch;
+
+    @Autowired
+    InquiryAdminService inquiryAdmin;
 
     @Autowired
     AdminRepoQuery repoQuery;
@@ -280,6 +292,8 @@ class RenderedPagesTest {
         given(subscriptions.subscribe(any(), anyBoolean()))
                 .willReturn(SubscribeResult.rejected(Set.of(SubscribeError.INVALID_EMAIL)));
         adminScreen(admins.adminRuns("list"));
+        given(overviewQuery.overview())
+                .willReturn(admins.adminOverview("default").model());
         given(query.runList(any())).willReturn(admins.adminRuns("list").model());
         given(query.runDetail(any(), any())).willReturn(admins.adminRun("sent").model());
         given(query.mailDigest(any())).willReturn(Optional.of(samples.digestPreview()));
@@ -300,6 +314,9 @@ class RenderedPagesTest {
         given(repoImageAdmin.image(anyString())).willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(repoQuery.archivedFullName(anyString(), anyString())).willReturn(Optional.of("acme/turbo-lint"));
         given(repoImageAdmin.setHidden(anyString(), anyBoolean())).willReturn(Optional.of(AdminNotice.IMAGE_HIDDEN));
+        given(inquiryAdmin.list(any(), any()))
+                .willReturn(admins.adminInquiries("list").model());
+        given(inquiryAdmin.setChecked(anyLong(), anyBoolean())).willReturn(true);
         given(repoInfo.refreshRepoInfoNow()).willReturn(RepoInfoRefreshResult.STARTED);
         given(repoDescriptions.runRepoDescriptionsNow()).willReturn(RepoDescriptionRunResult.STARTED);
         given(repoDescriptions.regenerateDescription(anyString())).willReturn(RepoDescriptionRegenerateResult.DONE);
@@ -439,11 +456,17 @@ class RenderedPagesTest {
         out.add(render("W12 찾을 수 없음", "/error", error(404)));
         out.add(render("W13 서버 오류", "/error", error(500)));
 
+        for (String s : List.of("default", "empty")) {
+            var screen = admins.adminOverview(s);
+            adminScreen(screen);
+            given(overviewQuery.overview()).willReturn(screen.model());
+            out.add(render("A8 운영 현황(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+        }
         for (String s : List.of("list", "list-production", "empty")) {
             var screen = admins.adminRuns(s);
             adminScreen(screen);
             given(query.runList(any())).willReturn(screen.model());
-            out.add(render("A1 날짜별 상태(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+            out.add(render("A1 날짜별 상태(" + s + ")", "/admin/runs", noticed(adminGet("/admin/runs"), screen)));
         }
         for (String s : List.of("sent", "failed", "running", "none")) {
             var screen = admins.adminRun(s);
@@ -477,7 +500,7 @@ class RenderedPagesTest {
             given(repoQuery.repoList(any())).willReturn(screen.model());
             out.add(render("A6 레포(" + s + ")", "/admin/repos", noticed(adminGet("/admin/repos"), screen)));
         }
-        for (String s : List.of("described", "hidden", "none")) {
+        for (String s : List.of("described", "hidden", "none", "corrected", "correction-error")) {
             var screen = admins.adminRepo(s);
             adminScreen(screen);
             given(repoQuery.repoPage(anyString(), anyString())).willReturn(Optional.of(screen.model()));
@@ -488,6 +511,13 @@ class RenderedPagesTest {
         }
         out.add(render(
                 "관리용 레포 이미지", "/admin/repos/{owner}/{name}/image", adminGet("/admin/repos/acme/turbo-lint/image")));
+
+        for (String s : List.of("list", "filtered", "empty")) {
+            var screen = admins.adminInquiries(s);
+            adminScreen(screen);
+            given(inquiryAdmin.list(any(), any())).willReturn(screen.model());
+            out.add(render("A9 문의(" + s + ")", "/admin/inquiries", noticed(adminGet("/admin/inquiries"), screen)));
+        }
 
         Rendered index = render("미리 보기 목록", "/_dev/preview", get("/_dev/preview"));
         out.add(index);
@@ -562,7 +592,10 @@ class RenderedPagesTest {
     void 분류_타일은_목록과_비슷한_저장소에만_있다() throws Exception {
         List<Rendered> all = renderAll();
         assertThat(all).extracting(Rendered::kind).as("메일도 그려 본다").contains(Kind.MAIL_HTML);
-        assertThat(all).extracting(Rendered::route).as("관리 화면도 그려 본다").contains("/admin", "/admin/repos");
+        assertThat(all)
+                .extracting(Rendered::route)
+                .as("관리 화면도 그려 본다")
+                .contains("/admin", "/admin/runs", "/admin/repos");
         int tiles = 0;
         for (Rendered r : all) {
             if (r.kind() == Kind.IMAGE || r.kind() == Kind.CRAWLER) {
@@ -982,6 +1015,44 @@ class RenderedPagesTest {
             failsWith(page("<h1>x</h1><img src=\"/a.png\">"), "R-4");
             failsWith(page("<h1>x</h1><svg></svg>"), "R-4");
             assertThat(page("<h1>x</h1><img src=\"/a.png\">").getFirst()).contains("[W-4]");
+        }
+
+        static final String HIDDEN_AXIS = "<g aria-hidden=\"true\"><line x1=\"0\"/><text>$1</text></g>";
+        static final String NAMED_DAY = "<g role=\"img\" aria-label=\"12/29 · 활성 128명\"><rect/><text>128명</text></g>";
+
+        static List<String> imageGroup(String attributes, String content) {
+            return page("<h1>x</h1><svg role=\"group\" " + attributes + ">" + content + "</svg>");
+        }
+
+        /** FE-066: 이름 있는 그림을 묶은 svg(06 W-4 그림 묶음)는 통과한다. */
+        @Test
+        void W_4_그림_묶음은_숨긴_눈금과_이름_있는_그림만_있으면_통과한다() {
+            assertThat(imageGroup("aria-label=\"그래프\"", HIDDEN_AXIS + NAMED_DAY + NAMED_DAY))
+                    .isEmpty();
+        }
+
+        /** FE-066: 06 W-4 그림 묶음의 어긴 예시 ①~⑥. */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("brokenImageGroups")
+        void W_4_그림_묶음의_조건을_어기면_실패한다(String why, String attributes, String content) {
+            List<String> violations = imageGroup(attributes, content);
+            failsWith(violations, "R-4");
+            assertThat(violations)
+                    .singleElement()
+                    .asString()
+                    .contains("[W-4] role=\"img\"와 aria-label, 또는 aria-hidden=\"true\"를 다세요. 그림이 여럿이면 role=\"group\"과"
+                            + " aria-label을 달고, 안의 요소는 모두 이름 있는 role=\"img\"나 aria-hidden=\"true\" 안에 두세요.");
+        }
+
+        static Stream<Arguments> brokenImageGroups() {
+            String named = "aria-label=\"그래프\"";
+            return Stream.of(
+                    Arguments.of("① 묶음 이름이 없음", "", HIDDEN_AXIS + NAMED_DAY),
+                    Arguments.of("② 묶음 이름이 공백뿐", "aria-label=\"  \"", HIDDEN_AXIS + NAMED_DAY),
+                    Arguments.of("③ 그림이 하나도 없음", named, HIDDEN_AXIS),
+                    Arguments.of("④ 그림이 숨긴 g 안에만 있음", named, "<g aria-hidden=\"true\">" + NAMED_DAY + "</g>"),
+                    Arguments.of("⑤ 이름 없는 그림이 섞임", named, NAMED_DAY + "<g role=\"img\"><rect/></g>"),
+                    Arguments.of("⑥ 숨기지 않은 도형이 따로 있음", named, NAMED_DAY + "<rect/>"));
         }
 
         @Test

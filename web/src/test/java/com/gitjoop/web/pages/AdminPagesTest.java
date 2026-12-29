@@ -102,7 +102,11 @@ class AdminPagesTest {
                 .contains("<link rel=\"stylesheet\" href=\"/admin/admin.css\">")
                 .doesNotContain("site.css", "/fonts/", "site-header", "site-footer", "<script");
         // 메뉴
-        assertThat(html).contains("<a href=\"/admin\">날짜별 상태</a>", "<a href=\"/admin/settings\">설정 확인</a>");
+        assertThat(html)
+                .contains(
+                        "<a href=\"/admin\">운영 현황</a>",
+                        "<a href=\"/admin/runs\">날짜별 상태</a>",
+                        "<a href=\"/admin/settings\">설정 확인</a>");
         // meta: 모델 값 그대로 (noindex)
         assertThat(html)
                 .contains("<title>" + page + " · 관리 · 깃줍</title>", "<meta name=\"robots\" content=\"noindex\">");
@@ -649,7 +653,7 @@ class AdminPagesTest {
         try (Stream<Path> files = Files.list(ADMIN_TEMPLATES)) {
             List<Path> templates =
                     files.filter(p -> p.toString().endsWith(".html")).toList();
-            assertThat(templates).hasSize(8);
+            assertThat(templates).hasSize(10);
             for (Path t : templates) {
                 assertThat(Files.readString(t).replaceAll("(?s)<!--.*?-->", ""))
                         .as(t.toString())

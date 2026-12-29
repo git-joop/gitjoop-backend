@@ -121,6 +121,35 @@ final class RenderedChecks {
         }
     }
 
+    private static boolean namedImage(Element e) {
+        return e.attr("role").equals("img") && !e.attr("aria-label").isBlank();
+    }
+
+    /** W-4 그림 묶음: 이름 있는 group이고, 숨기지 않은 그림이 1개 이상이며 모두 이름이 있고, 그림 밖에 숨기지 않은 도형·글자가 없다. */
+    private static boolean imageGroup(Element svg) {
+        if (!svg.attr("role").equals("group") || svg.attr("aria-label").isBlank()) {
+            return false;
+        }
+        List<Element> visible = svg.select("*").stream()
+                .filter(e -> !e.equals(svg) && !within(svg, e, "aria-hidden", "true"))
+                .toList();
+        List<Element> images =
+                visible.stream().filter(e -> e.attr("role").equals("img")).toList();
+        return !images.isEmpty()
+                && images.stream().allMatch(RenderedChecks::namedImage)
+                && visible.stream().filter(e -> e.children().isEmpty()).allMatch(e -> within(svg, e, "role", "img"));
+    }
+
+    /** {@code svg} 안에서 {@code e} 자신이나 조상의 {@code key} 속성이 {@code value}인지. */
+    private static boolean within(Element svg, Element e, String key, String value) {
+        for (Element at = e; at != null && !at.equals(svg); at = at.parent()) {
+            if (at.attr(key).equals(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** 웹 페이지 HTML: R-1~R-7(R-4는 W-4). */
     static List<String> page(String name, String html) {
         Document doc = Jsoup.parse(html);
@@ -140,14 +169,13 @@ final class RenderedChecks {
             }
         }
         for (Element svg : doc.select("svg")) {
-            boolean labelled =
-                    svg.attr("role").equals("img") && !svg.attr("aria-label").isBlank();
-            if (!labelled && !svg.attr("aria-hidden").equals("true")) {
+            if (!svg.attr("aria-hidden").equals("true") && !namedImage(svg) && !imageGroup(svg)) {
                 out.add(message(
                         "R-4",
                         name,
                         "인라인 <svg>에 대체 글이 없습니다",
-                        "[W-4] role=\"img\"와 aria-label, 또는" + " aria-hidden=\"true\"를 다세요"));
+                        "[W-4] role=\"img\"와 aria-label, 또는 aria-hidden=\"true\"를 다세요. 그림이 여럿이면 role=\"group\"과 aria-label을"
+                                + " 달고, 안의 요소는 모두 이름 있는 role=\"img\"나 aria-hidden=\"true\" 안에 두세요"));
             }
         }
         for (Element input : doc.select("input, select, textarea")) {
