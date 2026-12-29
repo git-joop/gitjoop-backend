@@ -69,12 +69,6 @@ jobs:
           name: test-reports-${{ matrix.part }}
           path: '**/build/reports/tests/'
           overwrite: true
-      - name: 테스트 결과 올리기 (임시)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: xml-${{ matrix.part }}-${{ github.run_attempt }}
-          path: '**/build/test-results/test/*.xml'
 
   check:
     name: check
