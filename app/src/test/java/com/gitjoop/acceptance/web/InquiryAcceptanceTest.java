@@ -187,10 +187,9 @@ class InquiryAcceptanceTest extends WebAcceptanceSupport {
 
         ContactForm again = assertRefused(send(newForm().write(tooLong)), 400, TOO_LONG, BUG, tooLong);
 
-        assertThat(again.doc.select("script").eachAttr("src"))
+        assertThat(again.doc.select("script").outerHtml())
                 .as("화면의 스크립트")
-                .isEqualTo(blank.select("script").eachAttr("src"));
-        assertThat(again.doc.select("script").eachText()).as("인라인 스크립트").allMatch(String::isEmpty);
+                .isEqualTo(blank.select("script").outerHtml());
         assertThat(again.doc.select("[onerror], img[src=x]")).isEmpty();
         assertReceived(send(again.write(script)));
         assertThat(contentsStored()).containsExactly(script);
