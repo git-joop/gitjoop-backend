@@ -224,6 +224,16 @@ class AdminOverviewPageTest {
     }
 
     @Test
+    void 그래프_칸은_536px보다_좁아지지_않고_720px까지만_넓어진다() throws Exception {
+        String css = css();
+        assertThat(RenderedCss.declaration(css, ".charts", "grid-template-columns"))
+                .isEqualTo("repeat(auto-fit, minmax(536px, 1fr))");
+        assertThat(RenderedCss.declaration(css, ".charts > section", "max-width"))
+                .isEqualTo("720px");
+        assertThat(RenderedCss.declaration(css, ".chart", "width")).isEqualTo("100%");
+    }
+
+    @Test
     void 색_이름표는_비용_그래프에만_있고_막대와_같은_색이다() throws Exception {
         List<Element> sections = render("default").select(".charts > section");
         assertThat(sections.get(0).select(".legend li").eachText()).containsExactly("소개 글", "저장소 설명");

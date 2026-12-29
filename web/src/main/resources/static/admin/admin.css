@@ -183,7 +183,7 @@ tr.is-unchecked td { background: var(--admin-unchecked-row-bg); }
 .stat__value { font-size: 22px; font-weight: 700; }
 .stat__note { color: var(--admin-text-muted); font-size: 12px; }
 
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); column-gap: 24px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(536px, 1fr)); column-gap: 24px; }
 .charts > section { max-width: 720px; }
 .chart-head { display: flex; align-items: baseline; justify-content: space-between; }
 .legend { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
