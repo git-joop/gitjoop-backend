@@ -67,21 +67,43 @@ public class RepoArchiveQuery {
     private record Params(ArchiveSearch search, @Nullable DescriptionCategory category, String language, String sort) {
 
         String link(@Nullable DescriptionCategory cat, int page) {
-            StringJoiner query = new StringJoiner("&", "?", "").setEmptyValue("");
-            add(query, "q", search.query());
-            add(query, "cat", cat == null ? "" : DisplayText.categoryCode(cat));
-            add(query, "lang", language);
-            add(query, "sort", sort.equals(defaultSort(search)) ? "" : sort);
-            add(query, "page", page <= 1 ? "" : Integer.toString(page));
-            return ARCHIVE_URL + query;
+            return address(
+                    search.query(),
+                    categoryCode(cat),
+                    language,
+                    sort.equals(defaultSort(search)) ? "" : sort,
+                    page <= 1 ? "" : Integer.toString(page));
         }
+    }
 
-        private static void add(StringJoiner query, String name, String value) {
-            if (!value.isEmpty()) {
-                query.add(name + "="
-                        + URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20"));
-            }
+    public static String address(
+            @Nullable String q,
+            @Nullable String cat,
+            @Nullable String lang,
+            @Nullable String sort,
+            @Nullable String page) {
+        StringJoiner query = new StringJoiner("&", "?", "").setEmptyValue("");
+        add(query, "q", q);
+        add(query, "cat", cat);
+        add(query, "lang", lang);
+        add(query, "sort", sort);
+        add(query, "page", page);
+        return ARCHIVE_URL + query;
+    }
+
+    private static void add(StringJoiner query, String name, @Nullable String value) {
+        if (value != null && !value.isEmpty()) {
+            query.add(name + "="
+                    + URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20"));
         }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean nothingFound(@Nullable String q) {
+        ArchiveSearch search = ArchiveSearch.of(q);
+        return search.active()
+                && matched(repository.findArchiveEntries(search.likePatterns()), search)
+                        .isEmpty();
     }
 
     @Transactional(readOnly = true)

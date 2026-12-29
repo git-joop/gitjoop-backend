@@ -59,6 +59,14 @@ public class DailyOpsStats {
         afterCommit("오늘 행", () -> stats.addToday(today(), 0, 0));
     }
 
+    public void emptySearchFound() {
+        try {
+            tx.executeWithoutResult(status -> stats.addEmptySearch(today()));
+        } catch (RuntimeException e) {
+            log.warn("하루 운영 숫자를 적지 못함({}): {}", "결과 없는 검색", LogSafe.describe(e));
+        }
+    }
+
     private void add(LocalDate date, int joined, int left) {
         if (date.equals(today())) {
             stats.addToday(date, joined, left);
