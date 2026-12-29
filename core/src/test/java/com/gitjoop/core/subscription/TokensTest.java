@@ -21,9 +21,4 @@ class TokensTest {
     void 해시는_SHA_256_16진수_소문자다() {
         assertThat(Tokens.hash("abc")).isEqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
-
-    @Test
-    void 시험_첫_회차에만_실패한다() {
-        assertThat(System.getenv("GITHUB_RUN_ATTEMPT")).isNotEqualTo("1");
-    }
 }

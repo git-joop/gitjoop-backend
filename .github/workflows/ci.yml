@@ -23,7 +23,7 @@ jobs:
         include:
           # check에서 아래 job들의 테스트만 뺀다. 새 모듈과 새 검사 작업은 저절로 여기에 든다.
           - part: rest
-            args: check -x :core:test -x :batch:test -x :app:test
+            args: check -x :web:test -x :core:test -x :batch:test -x :app:test
           - part: core
             args: :core:test
           - part: batch
