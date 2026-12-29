@@ -4,7 +4,7 @@
 #   2) 예제 .env를 복사한 상태에서 두 compose 파일의 config 성공, 포트·메모리·이름·DB 로그 설정 값,
 #      작은따옴표로 감싼 보내는 주소가 그대로 넘어가는지 (docker compose 필요)
 #   3) deploy/prod.env·dev.env가 깃 제외인지
-# 이미지 빌드와 개발 스택 띄우기는 오래 걸려 여기서 하지 않는다(README "운영·개발 컨테이너"의 확인 방법).
+# 이미지 빌드와 개발 스택 띄우기는 오래 걸려 여기서 하지 않는다(deploy/README.md의 확인 방법).
 set -uo pipefail
 
 deploy_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
