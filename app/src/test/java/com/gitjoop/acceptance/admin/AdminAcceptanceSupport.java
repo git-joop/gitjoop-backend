@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -54,6 +56,10 @@ abstract class AdminAcceptanceSupport extends AcceptanceTest {
 
         <T> T model(String name, Class<T> type) {
             return type.cast(model.get(name));
+        }
+
+        Document document() {
+            return Jsoup.parse(html);
         }
     }
 
