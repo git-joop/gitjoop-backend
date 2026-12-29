@@ -4,6 +4,7 @@ import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoListView;
 import com.gitjoop.core.view.admin.AdminRepoPageView;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
  * <ul>
  *   <li>{@code env}: 공통 머리의 실행 환경을 바꾼다(시나리오 값 대신). 띠 색 검사용.</li>
  *   <li>{@code notice}: 안내를 바꾼다. {@code none}이면 null.</li>
+ *   <li>{@code unchecked}: 메뉴의 확인하지 않은 문의 수를 바꾼다.</li>
  *   <li>AdminSamples에 없는 A2 시나리오: {@code xss}(AI 원본 출력·실패 이유·AI 모델·거절·레포 이름에 HTML), {@code all-buttons}(실행 버튼 둘 다 보임).</li>
  * </ul>
  */
@@ -45,8 +47,10 @@ class AdminPageProbeController {
             @RequestParam String scenario,
             @RequestParam(required = false) RunEnvironment env,
             @RequestParam(required = false) String notice,
+            @RequestParam(required = false) String unchecked,
             Model model) {
         AdminSamples.AdminScreen<?> screen = switch (page) {
+            case "overview" -> samples.adminOverview(scenario);
             case "runs" -> samples.adminRuns(scenario);
             case "run" -> run(scenario);
             case "input" -> samples.adminInput(scenario);
@@ -54,10 +58,17 @@ class AdminPageProbeController {
             case "confirm" -> samples.adminConfirm(scenario);
             case "repos" -> repos(scenario);
             case "repo" -> repo(scenario);
+            case "inquiries" -> samples.adminInquiries(scenario);
             default -> throw new IllegalArgumentException(page);
         };
         model.addAttribute("meta", meta(page));
-        model.addAttribute("admin", env == null ? screen.admin() : AdminSamples.adminHeader(env));
+        AdminHeaderView header = env == null ? screen.admin() : AdminSamples.adminHeader(env);
+        model.addAttribute(
+                "admin",
+                unchecked == null
+                        ? header
+                        : new AdminHeaderView(
+                                header.environment(), header.environmentLabel(), header.production(), unchecked));
         model.addAttribute(
                 "notice",
                 notice == null ? screen.notice() : notice.equals("none") ? null : AdminNotice.valueOf(notice));

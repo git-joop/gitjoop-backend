@@ -6,8 +6,14 @@
 <main class="admin-main">
     <h1>문의</h1>
 
+    <nav class="filters" aria-label="거르기">
+        <a class="button-link" th:each="filter : ${inquiries.filters}" th:href="@{${filter.url}}"
+           th:attr="aria-current=${filter.current} ? 'true' : null" th:text="${filter.label}">전체</a>
+    </nav>
+
+    <p class="empty" th:if="${#lists.isEmpty(inquiries.rows)}">문의가 없어요.</p>
     <div class="table-wrap" th:unless="${#lists.isEmpty(inquiries.rows)}">
-        <table>
+        <table class="inquiries">
             <thead>
             <tr>
                 <th scope="col">번호</th>
@@ -18,16 +24,36 @@
             </tr>
             </thead>
             <tbody>
-            <tr th:each="row : ${inquiries.rows}" th:id="${row.anchorId}">
+            <tr th:each="row : ${inquiries.rows}" th:id="${row.anchorId}"
+                th:classappend="${row.checked} ? '' : 'is-unchecked'">
                 <td class="num" th:text="${row.id}">37</td>
                 <td class="num" th:text="${row.receivedAtLabel}">12/29 14:20</td>
-                <td th:text="${row.kindLabel}">오류 신고</td>
-                <td><pre th:text="${row.content}">표가 화면 밖으로 넘쳐요.</pre></td>
-                <td th:text="${row.checkedLabel}">확인 안 함</td>
+                <td class="inquiries__kind" th:text="${row.kindLabel}">오류 신고</td>
+                <td class="inquiries__content"><pre th:text="${row.content}">표가 화면 밖으로 넘쳐요.</pre></td>
+                <td class="inquiries__status">
+                    <span th:text="${row.checkedLabel}">확인 안 함</span>
+                    <form method="post" th:action="@{${row.checkUrl}}">
+                        <input type="hidden" name="checked" th:value="${row.checked} ? 'false' : 'true'">
+                        <input type="hidden" name="filter" th:value="${inquiries.filter}">
+                        <input type="hidden" name="page" th:value="${inquiries.page}">
+                        <button type="submit" th:text="${row.checked} ? '확인 취소' : '확인함으로 표시'">확인함으로 표시</button>
+                    </form>
+                </td>
             </tr>
             </tbody>
         </table>
     </div>
+
+    <nav class="pager" th:if="${inquiries.pager != null}" aria-label="페이지">
+        <a class="button-link" th:if="${inquiries.pager.prevUrl != null}" th:href="@{${inquiries.pager.prevUrl}}"
+           aria-label="이전 페이지">‹</a>
+        <a class="button-link" th:each="link : ${inquiries.pager.pages}" th:href="@{${link.url}}"
+           th:attr="aria-current=${link.current} ? 'page' : null" th:text="${link.label}">1</a>
+        <a class="button-link" th:if="${inquiries.pager.nextUrl != null}" th:href="@{${inquiries.pager.nextUrl}}"
+           aria-label="다음 페이지">›</a>
+    </nav>
+
+    <p class="hint">받은 지 1년이 지나면 저절로 지워져요.</p>
 </main>
 </body>
 </html>
