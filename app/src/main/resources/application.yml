@@ -18,6 +18,10 @@ spring:
     virtual:
       enabled: true
 
+server:
+  tomcat:
+    max-http-form-post-size: 32KB
+
 gitjoop:
   public-base-url: ${GITJOOP_PUBLIC_BASE_URL:}
   site:
