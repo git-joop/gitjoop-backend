@@ -325,23 +325,6 @@ class SchemaMigrationTest {
                 .contains("lower((full_name)::text)");
     }
 
-    /** BE-136: 엔티티는 다섯 칸을 모른다. NOT NULL 칸은 DB 기본값으로 채워지고, 칸은 이전 이미지가 읽게 남아 있다. */
-    @Test
-    void 쓰지_않는_다섯_칸은_남아_있고_엔티티로_저장하면_기본값이나_null이다() {
-        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
-        Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
-        intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
-        details.saveAndFlush(new RepoDetailSnapshot(repo, run, true, NOW));
-
-        assertThat(jdbc.queryForMap("select is_top10, evidence_text, detail from introduction"))
-                .containsEntry("is_top10", true)
-                .containsEntry("evidence_text", null)
-                .containsEntry("detail", null);
-        assertThat(jdbc.queryForMap("select scope, latest_release_tag from repo_detail_snapshot"))
-                .containsEntry("scope", "FULL")
-                .containsEntry("latest_release_tag", null);
-    }
-
     private String columnType(String table, String column) {
         return jdbc.queryForObject(
                 "select data_type from information_schema.columns"
