@@ -103,7 +103,7 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(img.attr("width")).isEqualTo("1280");
         assertThat(img.attr("height")).isEqualTo("640");
         assertThat(page.doc().select("main .repo-head .tile"))
-                .as("이미지가 있으면 글자 타일이 없다")
+                .as("이미지가 있으면 분류 타일이 없다")
                 .isEmpty();
 
         MvcResult image =
@@ -160,7 +160,7 @@ class RepoInfoRefreshAcceptanceTest extends RepoArchiveAcceptanceSupport {
         assertThat(open(src).status()).as("숨긴 이미지의 공개 주소").isEqualTo(404);
         Page hidden = open("/repos/" + REPO);
         assertThat(hidden.doc().select("main img.repo-image")).isEmpty();
-        assertThat(hidden.doc().select("main .repo-head .tile")).as("글자 타일도 없다").isEmpty();
+        assertThat(hidden.doc().select("main .repo-head .tile")).as("분류 타일도 없다").isEmpty();
 
         postOnAdminPort("/admin/repos/" + REPO + "/image", "hidden", "false");
         assertThat(open("/repos/" + REPO).doc().select("main img.repo-image"))
