@@ -23,7 +23,7 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
       - name: ./gradlew check
-        run: ./gradlew check
+        run: ./gradlew check --parallel
       - name: 테스트 보고서 올리기
         if: failure()
         uses: actions/upload-artifact@v7

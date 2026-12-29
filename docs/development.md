@@ -24,7 +24,7 @@
 
 | 작업 | 하는 일 |
 | --- | --- |
-| `check` | `./gradlew check`: 테스트, 코드 규칙 검사, 마이그레이션 검사(`:core:checkMigrationsUnchanged`). 실패하면 테스트 보고서(`**/build/reports/tests/`)를 아티팩트 `test-reports`로 올립니다. |
+| `check` | `./gradlew check --parallel`(모듈끼리 동시에 돌립니다. 로컬은 그대로 `./gradlew check`): 테스트, 코드 규칙 검사, 마이그레이션 검사(`:core:checkMigrationsUnchanged`). 실패하면 테스트 보고서(`**/build/reports/tests/`)를 아티팩트 `test-reports`로 올립니다. |
 | `gitleaks` | `gitleaks git --redact`로 히스토리 전체의 비밀값을 검사합니다. 테스트용 가짜 값 3곳은 `.gitleaksignore`에 지문으로 적혀 있고, 새 탐지는 지문을 더하지 않고 값을 고칩니다. |
 
 마이그레이션 검사는 `core/src/main/resources/db/migration/`에서 이미 main에 들어간 파일을 고치거나 지우거나 이름을 바꾸면 실패합니다(새 파일 추가만 허용). PR·로컬에서는 `git merge-base HEAD origin/main`과, main 푸시에서는 `HEAD^`와 비교하고, `origin/main`이 없는 클론에서는 "비교 기준 없음"을 출력하고 넘어갑니다.
