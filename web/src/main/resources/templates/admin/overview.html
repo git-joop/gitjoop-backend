@@ -3,24 +3,54 @@
 <head th:replace="~{admin/fragments :: head(false)}"></head>
 <body class="admin">
 <header th:replace="~{admin/fragments :: top}"></header>
-<main class="admin-main">
+<main class="admin-main overview">
     <h1>운영 현황</h1>
 
-    <dl>
-        <th:block th:each="tile : ${overview.tiles}">
+    <p class="inquiry-alert" th:if="${admin.uncheckedInquiries != null}">
+        <span th:text="|확인하지 않은 문의가 ${admin.uncheckedInquiries}건 있어요.|">확인하지 않은 문의가 2건 있어요.</span>
+        <a th:href="@{/admin/inquiries(filter='unchecked')}">문의 보기</a>
+    </p>
+
+    <dl class="stats">
+        <div class="stat" th:each="tile : ${overview.tiles}">
             <dt th:text="${tile.label}">오늘 메일</dt>
-            <dd th:text="${tile.value}">보냄</dd>
-            <dd th:if="${tile.note != null}" th:text="${tile.note}">08:00 · 128통</dd>
-        </th:block>
+            <dd class="stat__value" th:text="${tile.value}">보냄</dd>
+            <dd class="stat__note" th:if="${tile.note != null}" th:text="${tile.note}">08:00 · 128통</dd>
+        </div>
     </dl>
+
+    <div class="charts">
+        <section>
+            <div class="chart-head">
+                <h2>AI 비용</h2>
+                <ul class="legend">
+                    <li><span class="legend__mark legend__mark--intro" aria-hidden="true"></span>소개 글</li>
+                    <li><span class="legend__mark legend__mark--describe" aria-hidden="true"></span>저장소 설명</li>
+                </ul>
+            </div>
+            <th:block th:replace="~{admin/fragments :: chart(${overview.costChart})}"></th:block>
+        </section>
+        <section>
+            <div class="chart-head">
+                <h2>활성 구독자</h2>
+            </div>
+            <th:block th:replace="~{admin/fragments :: chart(${overview.subscriberChart})}"></th:block>
+        </section>
+    </div>
 
     <h2>날짜별 숫자</h2>
     <div class="table-wrap">
-        <table>
+        <table class="day-numbers">
             <thead>
             <tr>
                 <th scope="col">날짜</th>
                 <th scope="col">활성</th>
+                <th scope="col">새 구독</th>
+                <th scope="col">해지</th>
+                <th scope="col">발송 실패</th>
+                <th scope="col">결과 없는 검색</th>
+                <th scope="col">소개 글 비용</th>
+                <th scope="col">저장소 설명 비용</th>
                 <th scope="col">합계</th>
             </tr>
             </thead>
@@ -28,6 +58,12 @@
             <tr th:each="day : ${overview.days}">
                 <td class="col-date" th:text="${day.dateLabel}">12월 3일 (목)</td>
                 <td class="num" th:text="${day.active}">128</td>
+                <td class="num" th:text="${day.joined}">4</td>
+                <td class="num" th:text="${day.left}">1</td>
+                <td class="num" th:text="${day.sendFailures}">0</td>
+                <td class="num" th:text="${day.emptySearches}">3</td>
+                <td class="num" th:text="${day.introCost}">$0.67</td>
+                <td class="num" th:text="${day.describeCost}">$2.22</td>
                 <td class="num" th:text="${day.totalCost}">$2.89</td>
             </tr>
             </tbody>

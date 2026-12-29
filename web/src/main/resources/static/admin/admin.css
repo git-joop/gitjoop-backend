@@ -167,3 +167,41 @@ tr.is-current td { background: var(--admin-running-row-bg); }
 .inquiries__kind, .inquiries__status { white-space: nowrap; }
 .inquiries__status form { display: block; margin-top: 4px; }
 tr.is-unchecked td { background: var(--admin-unchecked-row-bg); }
+
+.overview { box-sizing: content-box; max-width: 1100px; }
+.inquiry-alert {
+    margin: 0 0 16px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--admin-warning-bg);
+    color: var(--admin-warning-text);
+}
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.stat { padding: 12px; border: 1px solid var(--admin-border); border-radius: 6px; }
+.stat dt { color: var(--admin-text-muted); font-size: 12px; }
+.stat dd { margin: 0; }
+.stat__value { font-size: 22px; font-weight: 700; }
+.stat__note { color: var(--admin-text-muted); font-size: 12px; }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(536px, 1fr)); column-gap: 24px; }
+.charts > section { max-width: 720px; }
+.chart-head { display: flex; align-items: baseline; justify-content: space-between; }
+.legend { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.legend__mark { display: inline-block; width: 10px; height: 10px; margin-right: 4px; }
+.legend__mark--intro { background: var(--admin-chart-intro); }
+.legend__mark--describe { background: var(--admin-chart-describe); }
+
+.chart { display: block; width: 100%; overflow: visible; font-size: 11px; }
+.chart__line { stroke: var(--admin-border); }
+.chart__label { fill: var(--admin-text-muted); }
+.chart__slot { fill: transparent; }
+.chart__bar--intro, .chart__bar--subscribers { fill: var(--admin-chart-intro); }
+.chart__bar--describe { fill: var(--admin-chart-describe); }
+.chart__tip { visibility: hidden; fill: var(--admin-text); pointer-events: none; }
+.chart__day:focus { outline: none; }
+.chart__day:hover .chart__slot, .chart__day:focus .chart__slot { fill: var(--admin-chart-day-bg); }
+.chart__day:focus-visible .chart__slot { stroke: var(--admin-link); }
+.chart__day:hover .chart__tip, .chart__day:focus .chart__tip { visibility: visible; }
+.chart:has(.chart__day:hover) .chart__day:focus:not(:hover) .chart__tip { visibility: hidden; }
+
+.day-numbers { width: 100%; }
