@@ -16,6 +16,8 @@ import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
+import com.gitjoop.core.archive.SitemapQuery;
+import com.gitjoop.core.archive.SitemapUrl;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
@@ -62,6 +64,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -83,8 +86,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.support.BeanDefinitionRegistry;
+import org.springframework.context.annotation.AnnotationBeanNameGenerator;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.ImportBeanDefinitionRegistrar;
+import org.springframework.core.type.AnnotationMetadata;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.stereotype.Controller;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -101,6 +114,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 @WebSliceTest
 @ActiveProfiles("local")
+@Import(RenderedPagesTest.ProductionControllers.class)
 class RenderedPagesTest {
 
     static final Path TEMPLATES = Path.of("src/main/resources/templates");
@@ -109,7 +123,8 @@ class RenderedPagesTest {
 
     /**
      * 이 테스트가 그리는 GET 경로(운영 컨트롤러의 매핑 모양)와 응답 종류. {@link Kind#PAGE}는 HTML(메일 미리 보기는 그린 뒤 메일로 본다),
-     * {@link Kind#IMAGE}는 그림을 주는 경로다(06 §4 R 규칙 아래 그림 경로 줄, gitjoop-docs#182).
+     * {@link Kind#IMAGE}는 그림을 주는 경로다(06 §4 R 규칙 아래 그림 경로 줄, gitjoop-docs#182). {@link Kind#CRAWLER}는 검색 로봇이 읽는
+     * 경로다(그 아래 줄, BE-154).
      */
     static final Map<String, Kind> ROUTES = Map.ofEntries(
             Map.entry("/", Kind.PAGE),
@@ -118,6 +133,8 @@ class RenderedPagesTest {
             Map.entry("/archive/{date}", Kind.PAGE),
             Map.entry("/repos/{owner}/{name}", Kind.PAGE),
             Map.entry("/repo-images/{file}", Kind.IMAGE),
+            Map.entry("/sitemap.xml", Kind.CRAWLER),
+            Map.entry("/robots.txt", Kind.CRAWLER),
             Map.entry("/privacy", Kind.PAGE),
             Map.entry("/subscribe", Kind.PAGE),
             Map.entry("/subscribe/sent", Kind.PAGE),
@@ -156,6 +173,9 @@ class RenderedPagesTest {
 
     @Autowired
     RepoArchiveQuery repoArchive;
+
+    @Autowired
+    SitemapQuery sitemap;
 
     @Autowired
     RepoImageQuery repoImages;
@@ -205,7 +225,28 @@ class RenderedPagesTest {
         PAGE,
         MAIL_HTML,
         MAIL_TEXT,
-        IMAGE
+        IMAGE,
+        CRAWLER
+    }
+
+    /**
+     * {@code local}에 없는 운영 컨트롤러({@code @Profile("!local & !dev")})도 함께 띄운다. 프로필 없는 환경으로 스캔해 아직 없는 것만
+     * 더하므로, 미리 보기와 운영 전용 경로를 한 번에 그리고 경로 목록과 비교할 수 있다. 프로필별 404는 app 테스트가 본다.
+     */
+    static class ProductionControllers implements ImportBeanDefinitionRegistrar {
+
+        @Override
+        public void registerBeanDefinitions(AnnotationMetadata metadata, BeanDefinitionRegistry registry) {
+            var scanner = new ClassPathScanningCandidateComponentProvider(false, new MockEnvironment());
+            scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
+            for (BeanDefinition found : scanner.findCandidateComponents("com.gitjoop.web")) {
+                String name = AnnotationBeanNameGenerator.INSTANCE.generateBeanName(found, registry);
+                if (!String.valueOf(found.getResourceDescription()).contains("/test/")
+                        && !registry.containsBeanDefinition(name)) {
+                    registry.registerBeanDefinition(name, found);
+                }
+            }
+        }
     }
 
     @BeforeEach
@@ -220,6 +261,10 @@ class RenderedPagesTest {
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
         given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repoPages.repoPage("repo")));
+        given(sitemap.urls())
+                .willReturn(List.of(
+                        new SitemapUrl(site.baseUrl() + "/", LocalDate.of(2026, 12, 9)),
+                        new SitemapUrl(site.baseUrl() + "/archive/dates", null)));
         given(repoImages.served(anyLong(), anyString(), anyString()))
                 .willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
@@ -281,8 +326,9 @@ class RenderedPagesTest {
         var mav = result.getModelAndView();
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         String type = String.valueOf(result.getResponse().getContentType());
-        Kind kind = ROUTES.get(route) == Kind.IMAGE
-                ? Kind.IMAGE
+        Kind declared = ROUTES.get(route);
+        Kind kind = declared == Kind.IMAGE || declared == Kind.CRAWLER
+                ? declared
                 : name.contains("mail/") || route.endsWith("/mail")
                         ? (type.startsWith(MediaType.TEXT_PLAIN_VALUE) ? Kind.MAIL_TEXT : Kind.MAIL_HTML)
                         : Kind.PAGE;
@@ -345,6 +391,9 @@ class RenderedPagesTest {
         }
         out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));
         out.add(render("레포 이미지", "/repo-images/{file}", get("/repo-images/1-0a1b2c3d.png")));
+
+        out.add(render("사이트맵", "/sitemap.xml", get("/sitemap.xml")));
+        out.add(render("robots.txt", "/robots.txt", get("/robots.txt")));
 
         out.add(render("W2 구독", "/subscribe", get("/subscribe")));
         for (SubscribeError e : SubscribeError.values()) {
@@ -459,6 +508,9 @@ class RenderedPagesTest {
                     violations.addAll(RenderedChecks.page(r.name(), r.body()));
                 }
                 case IMAGE -> violations.addAll(RenderedChecks.image(r.name(), r.status(), r.contentType(), r.body()));
+                case CRAWLER ->
+                    violations.addAll(
+                            RenderedChecks.crawler(r.name(), r.route(), r.status(), r.contentType(), r.body()));
                 case MAIL_HTML -> violations.addAll(RenderedChecks.mail(r.name(), r.body(), site.baseUrl()));
                 case MAIL_TEXT -> violations.addAll(RenderedChecks.text(r.name(), r.body()));
             }
@@ -481,7 +533,7 @@ class RenderedPagesTest {
                     }
                 }
                 case MAIL_TEXT -> violations.addAll(RenderedChecks.archiveText(r.name(), r.body(), site.baseUrl()));
-                case IMAGE -> {}
+                case IMAGE, CRAWLER -> {}
             }
         }
         assertThat(violations).isEmpty();
@@ -499,7 +551,7 @@ class RenderedPagesTest {
         assertThat(all).extracting(Rendered::route).as("관리 화면도 그려 본다").contains("/admin", "/admin/repos");
         int tiles = 0;
         for (Rendered r : all) {
-            if (r.kind() == Kind.IMAGE) {
+            if (r.kind() == Kind.IMAGE || r.kind() == Kind.CRAWLER) {
                 continue;
             }
             Document doc = Jsoup.parse(r.body());
@@ -680,7 +732,7 @@ class RenderedPagesTest {
                     violations.addAll(RenderedChecks.wordingText(r.name(), r.body()));
                     assertThat(r.body()).as(r.name()).isNotBlank();
                 }
-                case IMAGE -> {}
+                case IMAGE, CRAWLER -> {}
             }
         }
         for (AdminNotice notice : AdminNotice.values()) {
@@ -861,6 +913,31 @@ class RenderedPagesTest {
         @Test
         void HTML_경로로_적었는데_그림을_주면_실패한다() {
             failsWith(RenderedChecks.notImage("pages/example", "image/png"), RenderedChecks.IMAGE_RULE);
+        }
+
+        @Test
+        void 검색_로봇_경로는_200_표의_종류_본문이_있으면_통과한다() {
+            assertThat(RenderedChecks.crawler(
+                            "pages/example", "/sitemap.xml", 200, "application/xml;charset=UTF-8", "<urlset/>"))
+                    .isEmpty();
+            assertThat(RenderedChecks.crawler(
+                            "pages/example", "/robots.txt", 200, "text/plain;charset=UTF-8", "User-agent: *"))
+                    .isEmpty();
+        }
+
+        @Test
+        void 검색_로봇_경로의_상태나_종류나_본문이_틀리면_실패한다() {
+            String xml = "application/xml;charset=UTF-8";
+            for (List<String> violations : List.of(
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 404, xml, "<urlset/>"),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, "text/html;charset=UTF-8", "<p/>"),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, "application/xml", "<urlset/>"),
+                    RenderedChecks.crawler("pages/example", "/robots.txt", 200, xml, "<urlset/>"),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, xml, ""),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, xml, "<loc>a&b</loc>"))) {
+                failsWith(violations, RenderedChecks.IMAGE_RULE);
+                assertThat(violations).hasSize(1);
+            }
         }
 
         @Test

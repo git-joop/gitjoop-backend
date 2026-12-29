@@ -1,5 +1,7 @@
 package com.gitjoop.web.rules;
 
+import java.io.IOException;
+import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -10,11 +12,17 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.springframework.http.MediaType;
 import org.springframework.validation.BindingResult;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
 
 /**
  * 렌더링 결과 검사 (06-code-rules.md §4 R-1~R-7, W-4, W-5, FS-2). 그린 HTML·텍스트를 받아 위반 메시지 목록을 돌려준다. 메시지는
@@ -70,6 +78,47 @@ final class RenderedChecks {
                     "그림을 주는 경로는 RenderedPagesTest.ROUTES에 Kind.IMAGE로 적으세요"));
         }
         return List.of();
+    }
+
+    /** 검색 로봇이 읽는 경로의 Content-Type (02-architecture.md §6.2 표). */
+    static final Map<String, MediaType> CRAWLER_TYPES = Map.of(
+            "/sitemap.xml", MediaType.parseMediaType("application/xml;charset=UTF-8"),
+            "/robots.txt", MediaType.parseMediaType("text/plain;charset=UTF-8"));
+
+    /** 검색 로봇이 읽는 경로: HTML 검사 대신 상태 200, Content-Type이 표와 같음, 본문이 비지 않음, XML이면 XML로 읽힘. */
+    static List<String> crawler(String name, String route, int status, String contentType, String body) {
+        List<String> out = new ArrayList<>();
+        if (status != 200) {
+            out.add(message(IMAGE_RULE, name, "검색 로봇 경로의 상태가 " + status + "입니다", "샘플 데이터로 200을 주세요"));
+        }
+        MediaType expected = CRAWLER_TYPES.get(route);
+        if (expected == null || contentType == null || !expected.equals(MediaType.parseMediaType(contentType))) {
+            out.add(message(
+                    IMAGE_RULE,
+                    name,
+                    "검색 로봇 경로의 Content-Type이 " + contentType + "입니다",
+                    "02-architecture.md §6.2 표의 " + expected + "로 주세요"));
+        }
+        if (body == null || body.isBlank()) {
+            out.add(message(IMAGE_RULE, name, "검색 로봇 경로의 본문이 비었습니다", "사이트맵이나 robots.txt 내용을 주세요"));
+        } else if (MediaType.APPLICATION_XML.isCompatibleWith(expected) && !isXml(body)) {
+            out.add(message(IMAGE_RULE, name, "사이트맵이 XML로 읽히지 않습니다", "XMLStreamWriter로 만드세요"));
+        }
+        return out;
+    }
+
+    private static boolean isXml(String body) {
+        try {
+            DocumentBuilder builder =
+                    DocumentBuilderFactory.newDefaultInstance().newDocumentBuilder();
+            builder.setErrorHandler(null);
+            builder.parse(new InputSource(new StringReader(body)));
+            return true;
+        } catch (SAXException e) {
+            return false;
+        } catch (ParserConfigurationException | IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** 웹 페이지 HTML: R-1~R-7(R-4는 W-4). */
