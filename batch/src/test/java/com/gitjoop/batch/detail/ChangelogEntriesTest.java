@@ -8,11 +8,14 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** BE-110(F-052): CHANGELOG 최근 항목 고르기. 규칙은 01-backend-setup.md §5.1 "CHANGELOG 최근 항목"의 표. */
+@Execution(ExecutionMode.CONCURRENT)
 class ChangelogEntriesTest {
 
     static final LocalDate TODAY = LocalDate.of(2026, 12, 25);

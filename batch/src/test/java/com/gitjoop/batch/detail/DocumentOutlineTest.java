@@ -8,6 +8,8 @@ import java.util.function.IntFunction;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -15,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** BE-129, BE-132: 소제목 찾기. 02-architecture.md §2.5 "긴 README의 뒤쪽" ①의 표와 규칙을 확인한다. */
+@Execution(ExecutionMode.CONCURRENT)
 class DocumentOutlineTest {
 
     /** 구역마다 {@code 단계 소제목}. 첫 소제목 앞 글은 {@code 0 }이다. */
