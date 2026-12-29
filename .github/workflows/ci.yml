@@ -43,12 +43,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           # main의 rest만 캐시를 저장하고 나머지 job은 그 캐시를 읽는다.
-          cache-read-only: ${{ github.ref != 'refs/heads/main' || matrix.part != 'rest' }}
+          cache-read-only: false
       - name: Gradle ${{ matrix.args }}
         shell: bash
         run: |
           mkdir -p build/ci
-          ./gradlew --console=plain ${{ matrix.args }} | tee build/ci/gradle.log
+          ./gradlew --console=plain --build-cache -I .github/ci/no-test-cache.init.gradle.kts ${{ matrix.args }} | tee build/ci/gradle.log
       - name: 전체 check의 작업 목록 적기
         if: matrix.part == 'rest'
         shell: bash
