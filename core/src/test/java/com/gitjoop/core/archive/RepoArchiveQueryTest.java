@@ -1286,6 +1286,49 @@ class RepoArchiveQueryTest {
         assertThat(statements("본문말")).isEqualTo(few);
     }
 
+    // ── 결과 없는 검색 (BE-150) ─────────────────────────────────
+
+    @Test
+    void 결과_없는_검색은_검색어가_있고_맞는_레포가_하나도_없을_때만이다() {
+        intro("photo/keeper", day(1), 1);
+        describe("photo/keeper", DescriptionCategory.MEDIA, "사진을 백업하는 도구");
+        body("text/ninja", day(2), "본문에만 있는 고슴도치", null);
+        flush();
+
+        assertThat(query.nothingFound("없는말")).isTrue();
+        assertThat(query.nothingFound("사진 없는말")).as("모든 단어가 맞아야 한다").isTrue();
+        assertThat(query.nothingFound("사진")).isFalse();
+        assertThat(query.nothingFound("고슴도치")).as("소개 글 본문에만 있음").isFalse();
+        for (String blank : new String[] {null, "", "   ", "\u3000\t", "\0", " \0 "}) {
+            assertThat(query.nothingFound(blank)).as("검색어 없음 [%s]", blank).isFalse();
+        }
+    }
+
+    @Test
+    void 화면의_결과_없음과_같은_판정이고_분류나_언어_때문에만_0개인_것은_아니다() {
+        intro("photo/keeper", day(1), 1);
+        describe("photo/keeper", DescriptionCategory.MEDIA, "사진을 백업하는 도구");
+        intro("text/ninja", day(2), 1, DailyRunStatus.SENT, 1, "Go", null);
+        flush();
+
+        assertThat(view("사진", "docs", null, null, null).empty()).isTrue();
+        assertThat(view("사진", null, "Go", null, null).empty()).isTrue();
+        assertThat(query.nothingFound("사진")).isFalse();
+        for (String q : List.of("사진", "없는말", "KEEPER", "%", "_", "\\")) {
+            assertThat(query.nothingFound(q)).as(q).isEqualTo(search(q).empty());
+        }
+    }
+
+    @Test
+    void 주소는_값을_그대로_담고_빈_값만_뺀다() {
+        assertThat(RepoArchiveQuery.address(null, null, null, null, null)).isEqualTo("/archive");
+        assertThat(RepoArchiveQuery.address("", "", "", "", "")).isEqualTo("/archive");
+        assertThat(RepoArchiveQuery.address("가 &#+", "docs", "C++", "recent", "1"))
+                .isEqualTo("/archive?q=%EA%B0%80%20%26%23%2B&cat=docs&lang=C%2B%2B&sort=recent&page=1");
+        assertThat(RepoArchiveQuery.address("", "없는분류", "", "x", "-3"))
+                .isEqualTo("/archive?cat=%EC%97%86%EB%8A%94%EB%B6%84%EB%A5%98&sort=x&page=-3");
+    }
+
     private void seeded(int n) {
         String name = String.format("o%d/r%03d", n % 7, n);
         Introduction i = intro(name, day(n % 30), 1 + n / 30);

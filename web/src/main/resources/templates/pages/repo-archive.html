@@ -17,7 +17,7 @@
                 <select class="archive-search__select" name="sort" aria-label="정렬" data-archive-default="recent">
                     <option th:each="option : ${repoArchive.sorts}" th:value="${option.value}" th:selected="${option.selected}" th:text="${option.label}">최근 소개순</option>
                 </select>
-                <button class="button" type="submit">찾기</button>
+                <button class="button" type="submit" name="find" value="1">찾기</button>
             </form>
         </div>
     </section>
@@ -49,7 +49,7 @@
                     </li>
                 </ul>
 
-                <div class="empty-state" th:if="${repoArchive.empty}">
+                <div class="empty-state" th:if="${repoArchive.empty}" data-archive-none>
                     <span th:replace="~{fragments/mascot :: seat-wide('mole-12-empty')}"></span>
                     <p class="empty-state__title">맞는 저장소가 없어요</p>
                     <p class="muted">다른 말로 찾거나 분류를 ‘전체’로 바꿔 보세요.</p>
