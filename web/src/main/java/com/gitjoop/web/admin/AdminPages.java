@@ -51,6 +51,7 @@ class AdminPages {
     }
 
     private PageMeta titled(String screenName) {
-        return new PageMeta(screenName + " · 관리 · " + site.name(), description, true);
+        String title = screenName + " · 관리 · " + site.name();
+        return new PageMeta(title, title, description, true, null);
     }
 }

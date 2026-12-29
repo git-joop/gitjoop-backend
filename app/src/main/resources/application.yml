@@ -23,6 +23,7 @@ gitjoop:
   site:
     name: 깃줍
     contact: ${GITJOOP_SITE_CONTACT:}
+    naver-verification: ${GITJOOP_NAVER_SITE_VERIFICATION:}
   mail:
     preview-mode: ${GITJOOP_PREVIEW_MODE:true}
     operator-address: ${GITJOOP_OPERATOR_ADDRESS:}

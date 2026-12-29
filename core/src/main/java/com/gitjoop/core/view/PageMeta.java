@@ -1,3 +1,10 @@
 package com.gitjoop.core.view;
 
-public record PageMeta(String title, String description, boolean noindex) {}
+import org.jspecify.annotations.Nullable;
+
+public record PageMeta(
+        String title,
+        String shareTitle,
+        String description,
+        boolean noindex,
+        @Nullable String canonicalUrl) {}

@@ -60,7 +60,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/subscribe"))
                 .andExpect(model().attribute("form", SubscribeForm.blank()))
-                .andExpect(model().attribute("meta", meta("구독하기 · 깃줍", false)))
+                .andExpect(model().attribute("meta", SUBSCRIBE_META))
                 .andExpect(model().attributeExists("site", "theme"));
     }
 
@@ -89,7 +89,7 @@ class SubscriptionControllerTest {
                 .andExpect(view().name("pages/subscribe"))
                 .andExpect(model().attribute("form", new SubscribeForm(email, consented, errors)))
                 .andExpect(model().attribute("errors", errors))
-                .andExpect(model().attribute("meta", meta("구독하기 · 깃줍", false)));
+                .andExpect(model().attribute("meta", SUBSCRIBE_META));
     }
 
     @Test
@@ -126,7 +126,7 @@ class SubscriptionControllerTest {
         mvc.perform(get("/subscribe/sent"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/subscribe-sent"))
-                .andExpect(model().attribute("meta", meta("메일함을 확인해 주세요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("메일함을 확인해 주세요")));
     }
 
     // ── /subscribe/verify (W4a, W4, W5) ──────────────────────────────
@@ -139,7 +139,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/verify"))
                 .andExpect(model().attribute("token", TOKEN))
-                .andExpect(model().attribute("meta", meta("구독을 확인해 주세요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("구독을 확인해 주세요")));
         verify(subscriptions, never()).activate(any());
     }
 
@@ -151,7 +151,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/verify-expired"))
                 .andExpect(model().attributeDoesNotExist("token"))
-                .andExpect(model().attribute("meta", meta("링크가 만료됐어요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("링크가 만료됐어요")));
         verify(subscriptions, never()).activate(any());
     }
 
@@ -169,7 +169,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/verify-done"))
                 .andExpect(model().attribute("previewMode", true)) // 기본값: 미리보기 모드 켜짐
-                .andExpect(model().attribute("meta", meta("구독이 완료됐어요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("구독이 완료됐어요")));
     }
 
     @Test
@@ -180,7 +180,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/verify-expired"))
                 .andExpect(model().attributeDoesNotExist("previewMode"))
-                .andExpect(model().attribute("meta", meta("링크가 만료됐어요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("링크가 만료됐어요")));
     }
 
     // ── /unsubscribe (W6, W7) ────────────────────────────────────────
@@ -193,7 +193,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/unsubscribe"))
                 .andExpect(model().attribute("token", TOKEN))
-                .andExpect(model().attribute("meta", meta("메일을 그만 받으시겠어요? · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("메일을 그만 받으시겠어요?")));
         verify(subscriptions, never()).unsubscribe(any());
     }
 
@@ -205,7 +205,7 @@ class SubscriptionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/unsubscribe-done"))
                 .andExpect(model().attributeDoesNotExist("token"))
-                .andExpect(model().attribute("meta", meta("수신 거부가 완료됐어요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("수신 거부가 완료됐어요")));
         verify(subscriptions, never()).unsubscribe(any());
     }
 
@@ -234,7 +234,7 @@ class SubscriptionControllerTest {
         mvc.perform(get("/unsubscribe/done"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("pages/unsubscribe-done"))
-                .andExpect(model().attribute("meta", meta("수신 거부가 완료됐어요 · 깃줍", true)));
+                .andExpect(model().attribute("meta", meta("수신 거부가 완료됐어요")));
     }
 
     // ── POST /unsubscribe/one-click ──────────────────────────────────
@@ -295,8 +295,20 @@ class SubscriptionControllerTest {
                 mvc.perform(request).andReturn().getModelAndView().getModel().get("meta");
     }
 
-    private static PageMeta meta(String title, boolean noindex) {
-        return new PageMeta(title, "GitHub Trending을 매일 한국어로 정리해 메일로 보내 드려요.", noindex);
+    static final PageMeta SUBSCRIBE_META = new PageMeta(
+            "구독하기 · 깃줍",
+            "구독하기",
+            "이메일 주소만 적으면 매일 아침 8시에 새로운 저장소를 한국어로 주워다 드려요. 무료예요.",
+            false,
+            "https://gitjoop.test/subscribe");
+
+    private static PageMeta meta(String screenTitle) {
+        return new PageMeta(
+                screenTitle + " · 깃줍",
+                screenTitle,
+                "GitHub 탑10에 새로 올라온 저장소가 뭘 하는 건지, 왜 뜨는지 한국어로 풀어 매일 아침 8시에 메일로 보내 드려요.",
+                true,
+                null);
     }
 
     /** 미리보기 모드를 끄면 인증 완료 화면의 previewMode도 false다. */

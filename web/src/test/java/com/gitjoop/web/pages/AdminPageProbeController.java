@@ -67,7 +67,7 @@ class AdminPageProbeController {
 
     /** 관리 화면 meta (02-architecture.md §6.5): noindex, 화면마다 다른 제목. */
     static PageMeta meta(String page) {
-        return new PageMeta(page + " · 관리 · 깃줍", null, true);
+        return new PageMeta(page + " · 관리 · 깃줍", page + " · 관리 · 깃줍", null, true, null);
     }
 
     /** AdminSamples에 없는 A6 시나리오: {@code empty-no-query}(찾지 않았는데 레포가 0개). */

@@ -361,7 +361,7 @@ class EscapedTextTest {
                 d.shortDateLabel(),
                 d.preview(),
                 d.subject(),
-                d.preheader(),
+                PREHEADER,
                 d.newCount(),
                 d.countLabel(),
                 newRepos,
@@ -426,7 +426,8 @@ class EscapedTextTest {
                                 new Place("카드 한 줄 소개", "article.card > p.pre-line"),
                                 new Place("쉬운 설명", ".intro-easy p"),
                                 new Place("목차 이름", ".digest-contents__label"),
-                                new Place("계속 있는 레포의 제목", ".stay-row__title"))))
+                                new Place("계속 있는 레포의 제목", ".stay-row__title"),
+                                new Place("meta description", "head > meta[name=description]", "content", PREHEADER))))
                 .isEmpty();
     }
 
@@ -517,6 +518,8 @@ class EscapedTextTest {
     /** 속성 자리는 이스케이프가 빠지면 속성이 닫히게 따옴표를 앞에 둔다. */
     static final String SUMMARY = "한 문장 설명\">" + MARKER;
 
+    static final String PREHEADER = "그날 미리보기 문구\">" + MARKER;
+
     static final String IMAGE_ALT = "이미지\">" + MARKER + " 레포 이미지";
 
     /** 비슷한 레포의 owner는 첫 빗금 앞까지라 빗금이 없는 표지를 쓴다. */
@@ -551,7 +554,7 @@ class EscapedTextTest {
                 new Place("비슷한 레포의 name", ".similar-list__name > b", mark("비슷한 레포의 name")),
                 new Place("소개 기록의 그날 한 줄", ".intro-log__line", mark("소개 기록의 그날 한 줄")),
                 new Place("레포 이미지의 alt", "img.repo-image", "alt", IMAGE_ALT),
-                new Place("title", "head > title", FULL_NAME + " · " + site.name()),
+                new Place("title", "head > title", FULL_NAME + " - " + mark("큰 제목") + " · " + site.name()),
                 new Place("meta description", "head > meta[name=description]", "content", SUMMARY));
     }
 

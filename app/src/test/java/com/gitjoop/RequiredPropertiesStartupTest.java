@@ -3,6 +3,7 @@ package com.gitjoop;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.testsupport.PostgresContainerConfiguration;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.util.ArrayList;
@@ -139,6 +140,31 @@ class RequiredPropertiesStartupTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("DISCORD_WEBHOOK_URL")
                 .hasMessageNotContaining("discord.test"); // 주소 자체는 비밀값이라 메시지에 넣지 않는다
+    }
+
+    /** BE-155: 환경 변수 이름으로 넘겨 application.yml의 연결까지 본다. */
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(strings = {"", "   ", "test-Naver_09"})
+    void 네이버_확인_값이_비었거나_허용한_글자면_뜬다(String value) {
+        Map<String, String> args = requiredAndSecrets();
+        args.put("GITJOOP_NAVER_SITE_VERIFICATION", value);
+
+        try (ConfigurableApplicationContext context = app().run(args(args))) {
+            assertThat(context.getBean(GitjoopProperties.class).site().naverVerification())
+                    .isEqualTo(value.isBlank() ? null : value);
+        }
+    }
+
+    /** BE-155 */
+    @Test
+    void 네이버_확인_값에_허용하지_않은_글자가_있으면_시작되지_않는다() {
+        Map<String, String> args = requiredAndSecrets();
+        args.put("GITJOOP_NAVER_SITE_VERIFICATION", "test<value>");
+
+        assertThatThrownBy(() -> app().run(args(args)).close())
+                .rootCause()
+                .isInstanceOf(BindValidationException.class)
+                .hasMessageContaining("naverVerification': rejected value [");
     }
 
     private static String kebab(String field) {
