@@ -132,6 +132,8 @@ class DevPreviewControllerTest {
                 Arguments.of("admin/repo", "described"),
                 Arguments.of("admin/repo", "hidden"),
                 Arguments.of("admin/repo", "none"),
+                Arguments.of("admin/repo", "corrected"),
+                Arguments.of("admin/repo", "correction-error"),
                 Arguments.of("admin/inquiries", "list"),
                 Arguments.of("admin/inquiries", "filtered"),
                 Arguments.of("admin/inquiries", "empty"));
@@ -256,6 +258,8 @@ class DevPreviewControllerTest {
             case "admin/repo?described" -> "<h1>acme/turbo-lint</h1>";
             case "admin/repo?hidden" -> "<h1>byte/dance-ui</h1>";
             case "admin/repo?none" -> "<h1>edge/proxy</h1>";
+            case "admin/repo?corrected" -> "운영자가 고친 값: 한 문장 설명(12/3)";
+            case "admin/repo?correction-error" -> "한 문장 설명은 200자까지 적을 수 있어요.";
             case "admin/inquiries?list" -> "&lt;script&gt;";
             case "admin/inquiries?filtered" -> "문의 확인을 취소했어요.";
             case "admin/inquiries?empty" -> "<h1>문의</h1>";

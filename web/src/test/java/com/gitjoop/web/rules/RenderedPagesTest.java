@@ -500,7 +500,7 @@ class RenderedPagesTest {
             given(repoQuery.repoList(any())).willReturn(screen.model());
             out.add(render("A6 레포(" + s + ")", "/admin/repos", noticed(adminGet("/admin/repos"), screen)));
         }
-        for (String s : List.of("described", "hidden", "none")) {
+        for (String s : List.of("described", "hidden", "none", "corrected", "correction-error")) {
             var screen = admins.adminRepo(s);
             adminScreen(screen);
             given(repoQuery.repoPage(anyString(), anyString())).willReturn(Optional.of(screen.model()));

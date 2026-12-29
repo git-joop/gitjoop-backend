@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** FE-015·BE-075 수용 기준: 관리 레포 화면 A6·A7 템플릿(04-ui-design.md §10.2·§10.3, 02-architecture.md §6.5). */
+/** FE-015·BE-075·FE-067 수용 기준: 관리 레포 화면 A6·A7 템플릿(04-ui-design.md §10.2·§10.3, 02-architecture.md §6.5). */
 @WebSliceTest
 class AdminRepoPagesTest {
 
@@ -47,7 +47,17 @@ class AdminRepoPagesTest {
                 Arguments.of("repos", "empty"),
                 Arguments.of("repo", "described"),
                 Arguments.of("repo", "hidden"),
-                Arguments.of("repo", "none"));
+                Arguments.of("repo", "none"),
+                Arguments.of("repo", "corrected"),
+                Arguments.of("repo", "correction-error"));
+    }
+
+    String css() throws Exception {
+        return RenderedCss.linked(mvc, html("repo", "corrected"), r -> admin(r, "localhost:19090"));
+    }
+
+    static String resolved(String css, String selector, String property) {
+        return RenderedCss.resolve(RenderedCss.declaration(css, selector, property), RenderedCss.rootVariables(css));
     }
 
     static List<String> texts(Document doc, String selector) {
@@ -170,11 +180,108 @@ class AdminRepoPagesTest {
         Document doc = render("repo", "described");
         Element main = doc.selectFirst("main");
         assertThat(main.children().stream().map(Element::tagName))
-                .containsExactly("h1", "p", "div", "section", "section", "section", "section");
+                .containsExactly("h1", "p", "section", "div", "section", "section", "section", "section");
         assertThat(main.child(0).text()).isEqualTo("acme/turbo-lint");
         assertThat(main.child(1).select("a").stream().map(a -> a.text() + " " + a.attr("href")))
                 .containsExactly("저장소 상세(공개 화면) /repos/acme/turbo-lint", "GitHub https://github.com/acme/turbo-lint");
-        assertThat(main.select("section > h2").eachText()).containsExactly("저장소 이미지", "저장소 설명", "판 목록", "AI 호출 기록");
+        assertThat(main.select("section > h2").eachText())
+                .containsExactly("분류와 한 문장 설명 고치기", "저장소 이미지", "저장소 설명", "판 목록", "AI 호출 기록");
+    }
+
+    /** BE-153: 폼이 보내는 이름·주소와 채운 값. */
+    @Test
+    void A7_교정_폼은_보낸_이름과_주소와_값이_맞고_레포_설명이_없으면_없다() throws Exception {
+        Element form = render("repo", "corrected").selectFirst("form.correction");
+        assertThat(form.attr("method") + " " + form.attr("action"))
+                .isEqualTo("post /admin/repos/acme/turbo-lint/correction");
+        assertThat(form.select("button").stream().map(b -> b.text() + " " + b.attr("formaction")))
+                .containsExactly("저장 ", "AI 값으로 되돌리기 /admin/repos/acme/turbo-lint/correction/reset");
+        assertThat(form.select("select[name=category] option")).hasSize(8);
+        assertThat(form.select("select[name=category] option[selected]").eachAttr("value"))
+                .containsExactly("DEV_TOOLS");
+        assertThat(form.selectFirst("textarea[name=summary]").wholeText())
+                .isEqualTo("코드의 실수를 저장하기 전에 찾아 주는 <b>검사 도구</b>예요.");
+        assertThat(form.select("p.hint").eachText()).containsExactly("AI 값: 개발 도구", "AI 값: 코드를 빠르게 검사하는 린터예요.");
+        assertThat(form.select(".correction-error")).isEmpty();
+
+        Element rejected = render("repo", "correction-error").selectFirst("form.correction");
+        assertThat(rejected.select(".correction-error").text()).isEqualTo("한 문장 설명은 200자까지 적을 수 있어요.");
+        assertThat(rejected.select("option[selected]").eachAttr("value")).containsExactly("AUTOMATION");
+        assertThat(rejected.selectFirst("textarea").wholeText()).hasSize(201);
+
+        assertThat(render("repo", "none").select("form.correction")).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"described", "corrected", "correction-error"})
+    void A7_교정은_링크_줄_바로_아래이고_칸마다_AI_값_버튼_상태_순서이며_안내는_폼_밖이다(String scenario) throws Exception {
+        Element section = render("repo", scenario).selectFirst("main > p.repo-links + section");
+        assertThat(section.children().stream().map(e -> e.tagName() + "." + e.className()))
+                .containsExactly("h2.", "form.correction", "p.hint");
+        assertThat(section.child(0).text()).isEqualTo("분류와 한 문장 설명 고치기");
+        assertThat(section.child(2).text())
+                .isEqualTo("고친 값은 AI가 저장소 설명을 다시 써도 그대로예요. 아카이브와 저장소 상세에 바로 보이고, 이미 보낸 메일은 바뀌지 않아요.");
+
+        Element form = section.child(1);
+        assertThat(form.children().stream().map(Element::className))
+                .startsWith("correction__field", "correction__field", "actions")
+                .hasSize(4);
+        assertThat(form.child(0).children().stream().map(Element::tagName)).containsExactly("label", "select", "p");
+        assertThat(form.child(0).selectFirst("p.hint").text()).isEqualTo("AI 값: 개발 도구");
+        assertThat(form.child(1).child(1).attr("rows")).isEqualTo("3");
+        assertThat(form.child(1).child(1).hasAttr("maxlength")).isFalse();
+        assertThat(form.child(1).selectFirst("p.hint").text()).isEqualTo("AI 값: 코드를 빠르게 검사하는 린터예요.");
+        assertThat(form.select("label").stream()
+                        .map(l -> l.text() + " "
+                                + form.getElementById(l.attr("for")).attr("name")))
+                .containsExactly("분류 category", "한 문장 설명 summary");
+        assertThat(form.child(3).hasClass("correction-status")).isTrue();
+    }
+
+    @Test
+    void A7_교정_오류는_칸_바로_아래의_빨강_글자이고_칸과_이어지며_오류가_없으면_속성도_없다() throws Exception {
+        Document rejected = render("repo", "correction-error");
+        Element summary = rejected.selectFirst("form.correction textarea");
+        Element error = summary.nextElementSibling();
+        assertThat(error.text()).isEqualTo("한 문장 설명은 200자까지 적을 수 있어요.");
+        assertThat(summary.attr("aria-describedby")).isNotEmpty().isEqualTo(error.id());
+        assertThat(summary.attr("aria-invalid")).isEqualTo("true");
+        assertThat(rejected.select("[id=" + error.id() + "]")).hasSize(1);
+        assertThat(resolved(css(), ".correction-error", "color")).isEqualTo("#b91c1c");
+
+        Element fine = render("repo", "corrected").selectFirst("form.correction textarea");
+        assertThat(fine.hasAttr("aria-describedby")).isFalse();
+        assertThat(fine.hasAttr("aria-invalid")).isFalse();
+    }
+
+    @Test
+    void A7_교정_상태는_고쳤을_때만_초록_굵은_글자다() throws Exception {
+        Element corrected = render("repo", "corrected").selectFirst(".correction-status");
+        assertThat(corrected.text()).isEqualTo("운영자가 고친 값: 한 문장 설명(12/3)");
+        assertThat(corrected.hasClass("is-corrected")).isTrue();
+        for (String scenario : List.of("described", "correction-error")) {
+            Element status = render("repo", scenario).selectFirst(".correction-status");
+            assertThat(status.text()).isEqualTo("지금은 두 칸 모두 AI 값이에요.");
+            assertThat(status.hasClass("is-corrected")).isFalse();
+        }
+        assertThat(resolved(css(), ".correction-status.is-corrected", "color")).isEqualTo("#14532d");
+        assertThat(RenderedCss.declaration(css(), ".correction-status.is-corrected", "font-weight"))
+                .isEqualTo("700");
+    }
+
+    /** Enter로 보내면 브라우저는 문서 순서로 첫 제출 버튼을 누른다. */
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"described", "corrected", "correction-error"})
+    void A7_교정_폼의_첫_제출_버튼은_채운_파랑_저장이고_주소를_바꾸지_않는다(String scenario) throws Exception {
+        Element form = render("repo", scenario).selectFirst("form.correction");
+        Element first = form.selectFirst("button:not([type=button]), input[type=submit], input[type=image]");
+        assertThat(first.text()).isEqualTo("저장");
+        assertThat(first.attr("type")).isEqualTo("submit");
+        assertThat(first.hasAttr("formaction")).isFalse();
+        assertThat(first.hasClass("primary")).isTrue();
+        assertThat(form.select("button.primary")).hasSize(1);
+        assertThat(resolved(css(), "button.primary", "background")).isEqualTo("#1d4ed8");
+        assertThat(resolved(css(), "button.primary", "color")).isEqualTo("#ffffff");
     }
 
     @Test
@@ -256,7 +363,7 @@ class AdminRepoPagesTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"described", "hidden", "none"})
+    @ValueSource(strings = {"described", "hidden", "none", "corrected", "correction-error"})
     void A7_칸_값에_종류_상태_enum_이름이_나오지_않고_흐름은_번호로_시작하지_않는다(String scenario) throws Exception {
         Document doc = render("repo", scenario);
         List<String> values = doc.select("main td, main li").stream()

@@ -88,6 +88,8 @@ button, .button-link {
 button:hover, .button-link:hover { background: var(--admin-button-hover-bg); }
 button.danger { border-color: var(--admin-danger); background: var(--admin-danger); color: var(--admin-on-danger); }
 button.danger:hover { background: var(--admin-danger-hover); }
+button.primary { border-color: var(--admin-primary); background: var(--admin-primary); color: var(--admin-on-primary); }
+button.primary:hover { background: var(--admin-primary-hover); }
 
 .table-wrap { overflow-x: auto; margin: 8px 0 16px; }
 table { border-collapse: collapse; }
@@ -149,6 +151,23 @@ pre {
 
 .search-form { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
 .repo-links { margin: 0 0 12px; }
+.correction { display: block; max-width: 720px; }
+.correction__field { margin: 0 0 12px; }
+.correction label { display: block; margin: 0 0 4px; font-weight: 700; }
+.correction select, .correction textarea {
+    padding: 4px 8px;
+    border: 1px solid var(--admin-button-border);
+    border-radius: 4px;
+    background: var(--admin-bg);
+    color: var(--admin-text);
+    font: inherit;
+}
+.correction textarea { display: block; width: 100%; resize: vertical; }
+.correction textarea[aria-invalid="true"] { border-color: var(--admin-danger); }
+.correction .hint { margin: 4px 0 0; overflow-wrap: anywhere; }
+.correction-error { margin: 4px 0 0; color: var(--admin-danger); }
+.correction-status { margin: 0 0 8px; }
+.correction-status.is-corrected { color: var(--admin-success-text); font-weight: 700; }
 .repo-image { display: block; width: 320px; height: auto; border: 1px solid var(--admin-border); }
 .description th[scope="row"] { background: var(--admin-surface); white-space: nowrap; }
 .description ul { margin: 0; padding-left: 16px; }

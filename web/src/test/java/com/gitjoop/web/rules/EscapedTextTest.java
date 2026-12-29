@@ -41,6 +41,7 @@ import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
 import com.gitjoop.core.view.admin.AdminInquiryListView;
 import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
@@ -303,6 +304,7 @@ class EscapedTextTest {
                 s.imageHidden(),
                 s.imageUrl(),
                 s.imageActionUrl(),
+                s.correction(),
                 s.description(),
                 s.versions(),
                 List.of(new AdminRepoCallView("11/28", "새로 만들기", "실패", MARKER, null, "$0.00", "거절", MARKER, null)));
@@ -338,6 +340,8 @@ class EscapedTextTest {
         AdminRepoPageView s = admins.adminRepo("described").model();
         AdminRepoDescriptionView d = s.description();
         assertThat(d).isNotNull();
+        AdminCorrectionView c = s.correction();
+        assertThat(c).isNotNull();
         AdminRepoPageView marked = new AdminRepoPageView(
                 s.fullName(),
                 s.githubUrl(),
@@ -348,6 +352,16 @@ class EscapedTextTest {
                 s.imageHidden(),
                 s.imageUrl(),
                 s.imageActionUrl(),
+                new AdminCorrectionView(
+                        c.saveUrl(),
+                        c.resetUrl(),
+                        c.categories(),
+                        MARKER,
+                        c.aiCategoryLabel(),
+                        MARKER,
+                        c.statusLabel(),
+                        c.corrected(),
+                        c.summaryError()),
                 new AdminRepoDescriptionView(
                         d.dateLabel(),
                         d.kindLabel(),
@@ -369,6 +383,8 @@ class EscapedTextTest {
                         "A7 레포 상세",
                         html,
                         List.of(
+                                new Place("고칠 한 문장 설명", "form.correction textarea[name=summary]"),
+                                new Place("한 문장 설명의 AI 값", "form.correction textarea ~ p.hint > span"),
                                 new Place("레포 설명 한 문장", "table.description tr:has(th:containsOwn(한 문장)) td"),
                                 new Place("흐름 한 줄", "table.description tr:has(th:containsOwn(흐름)) li"),
                                 new Place("AI 원본 출력", "tr.repo-detail details pre"),

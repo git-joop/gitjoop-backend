@@ -6,12 +6,15 @@ import static com.gitjoop.core.sample.SampleCommon.unknown;
 import com.gitjoop.core.admin.AdminChart;
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.describe.DailyAiCost;
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.view.InquiryKind;
+import com.gitjoop.core.view.OptionView;
 import com.gitjoop.core.view.PageLinkView;
 import com.gitjoop.core.view.PagerView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
 import com.gitjoop.core.view.admin.AdminDayNumbersView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminInquiryFilterView;
@@ -36,6 +39,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +56,8 @@ public final class AdminSamples {
     private static final String REFUSED_CYBER = MAIN_MODEL + " 거절 · cyber · 보안 취약점을 악용하는 방법으로 읽힐 수 있어요";
     private static final String BOTH_REFUSED = MAIN_MODEL + " 거절(cyber) 뒤 " + FALLBACK_MODEL + ": 거절(분류 없음)";
 
+    private static final String AI_SUMMARY = "코드를 빠르게 검사하는 린터예요.";
+    private static final String UNCORRECTED = "지금은 두 칸 모두 AI 값이에요.";
     private static final String INQUIRIES = "/admin/inquiries";
     private static final String INQUIRY_LINES = "저장소 상세 화면에서 표가 넘쳐요.\n\n1. 휴대폰으로 열기\n2. 아래로 내리기";
     private static final String INQUIRY_HTML = "<b>굵은 글씨</b>도 보이면 좋겠어요. <script>alert('문의')</script> & 끝";
@@ -921,6 +927,13 @@ public final class AdminSamples {
                                 "acme/turbo-lint",
                                 "있음",
                                 false,
+                                correction(
+                                        "acme/turbo-lint",
+                                        DescriptionCategory.DEV_TOOLS,
+                                        AI_SUMMARY,
+                                        UNCORRECTED,
+                                        false,
+                                        null),
                                 repoDescription(),
                                 List.of(
                                         new AdminRepoVersionView("12/2", "관리자 다시 만들기", "설치 방법이 추가됐어요", true),
@@ -967,6 +980,13 @@ public final class AdminSamples {
                                 "byte/dance-ui",
                                 "숨김",
                                 true,
+                                correction(
+                                        "byte/dance-ui",
+                                        DescriptionCategory.DEV_TOOLS,
+                                        AI_SUMMARY,
+                                        UNCORRECTED,
+                                        false,
+                                        null),
                                 repoDescription(),
                                 List.of(new AdminRepoVersionView("11/28", "새로 만들기", null, true)),
                                 List.of(
@@ -999,6 +1019,7 @@ public final class AdminSamples {
                                 "없음",
                                 false,
                                 null,
+                                null,
                                 List.of(),
                                 List.of(new AdminRepoCallView(
                                         "12/2",
@@ -1010,14 +1031,70 @@ public final class AdminSamples {
                                         "응답을 읽을 수 없음: JSON이 아님 (Unexpected character)",
                                         null,
                                         "죄송하지만 JSON으로 답할 수 없어요."))));
+            case "corrected" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT),
+                        AdminNotice.CORRECTION_SAVED,
+                        correctedPage(correction(
+                                "acme/turbo-lint",
+                                DescriptionCategory.DEV_TOOLS,
+                                "코드의 실수를 저장하기 전에 찾아 주는 <b>검사 도구</b>예요.",
+                                "운영자가 고친 값: 한 문장 설명(12/3)",
+                                true,
+                                null)));
+            case "correction-error" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION),
+                        null,
+                        correctedPage(correction(
+                                "acme/turbo-lint",
+                                DescriptionCategory.AUTOMATION,
+                                "가".repeat(201),
+                                UNCORRECTED,
+                                false,
+                                "한 문장 설명은 200자까지 적을 수 있어요.")));
             default -> throw unknown("admin/repo", scenario);
         };
+    }
+
+    private static AdminRepoPageView correctedPage(AdminCorrectionView correction) {
+        return repoPage(
+                "acme/turbo-lint",
+                "있음",
+                false,
+                correction,
+                repoDescription(),
+                List.of(new AdminRepoVersionView("12/2", "관리자 다시 만들기", "설치 방법이 추가됐어요", true)),
+                List.of());
+    }
+
+    private static AdminCorrectionView correction(
+            String fullName,
+            DescriptionCategory category,
+            String summary,
+            String statusLabel,
+            boolean corrected,
+            @Nullable String summaryError) {
+        String base = "/admin/repos/" + fullName + "/correction";
+        return new AdminCorrectionView(
+                base,
+                base + "/reset",
+                Arrays.stream(DescriptionCategory.values())
+                        .map(c -> new OptionView(c.name(), DisplayText.categoryLabel(c), c == category))
+                        .toList(),
+                summary,
+                DisplayText.categoryLabel(DescriptionCategory.DEV_TOOLS),
+                AI_SUMMARY,
+                statusLabel,
+                corrected,
+                summaryError);
     }
 
     private static AdminRepoPageView repoPage(
             String fullName,
             String imageLabel,
             boolean hidden,
+            @Nullable AdminCorrectionView correction,
             @Nullable AdminRepoDescriptionView description,
             List<AdminRepoVersionView> versions,
             List<AdminRepoCallView> calls) {
@@ -1033,6 +1110,7 @@ public final class AdminSamples {
                 hidden,
                 hasImage ? base + "/image" : null,
                 base + "/image",
+                correction,
                 description,
                 versions,
                 calls);
@@ -1043,7 +1121,7 @@ public final class AdminSamples {
                 "12/2",
                 "관리자 다시 만들기",
                 "개발 도구",
-                "코드를 빠르게 검사하는 린터예요.",
+                AI_SUMMARY,
                 List.of("여러 언어 검사", "자동 고침", "플러그인"),
                 List.of("코드에서 실수를 찾아 알려 주는 도구예요. **Rust**로 만들어 빨라요."),
                 List.of("파일을 읽어 규칙마다 검사하고, 고칠 수 있는 것은 `--fix`로 바로 고쳐요."),

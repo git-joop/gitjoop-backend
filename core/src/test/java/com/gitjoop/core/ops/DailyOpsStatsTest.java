@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.port.VerificationMailPort;
@@ -19,11 +21,14 @@ import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -104,6 +109,10 @@ class DailyOpsStatsTest {
         subscribers.save(s);
     }
 
+    private @Nullable Integer emptySearches(LocalDate date) {
+        return stats.findById(date).orElseThrow().getEmptySearches();
+    }
+
     private void assertStat(LocalDate date, int active, int joined, int left, int failures) {
         DailyOpsStat stat = stats.findById(date).orElseThrow();
         assertThat(stat.getStatDate()).isEqualTo(date);
@@ -111,7 +120,7 @@ class DailyOpsStatsTest {
         assertThat(stat.getNewSubscribers()).as("새 구독").isEqualTo(joined);
         assertThat(stat.getLeftSubscribers()).as("해지").isEqualTo(left);
         assertThat(stat.getSendFailures()).as("발송 실패").isEqualTo(failures);
-        assertThat(stat.getEmptySearches()).as("결과 없는 검색").isNull();
+        assertThat(stat.getEmptySearches()).as("결과 없는 검색").isZero();
     }
 
     @Test
@@ -130,7 +139,7 @@ class DailyOpsStatsTest {
     }
 
     @Test
-    void 아무_일이_없는_날에도_오늘_행을_0으로_만들고_결과_없는_검색은_null이다() {
+    void 아무_일이_없는_날에도_오늘_행을_0으로_만들고_결과_없는_검색도_0이다() {
         opsStats.refreshToday();
 
         assertStat(TODAY, 0, 0, 0, 0);
@@ -207,6 +216,109 @@ class DailyOpsStatsTest {
                     .isZero();
         });
         assertStat(TODAY, 0, 1, 0, 0);
+    }
+
+    @Test
+    void 결과_없는_검색은_한_번에_1씩_늘고_다른_숫자는_그대로이며_처음_세면_오늘_행을_만든다() {
+        active("a");
+        opsStats.emptySearchFound();
+        assertThat(stats.findById(TODAY).orElseThrow())
+                .extracting(
+                        DailyOpsStat::getActiveSubscribers,
+                        DailyOpsStat::getNewSubscribers,
+                        DailyOpsStat::getLeftSubscribers,
+                        DailyOpsStat::getSendFailures,
+                        DailyOpsStat::getEmptySearches)
+                .containsExactly(1, 0, 0, 0, 1);
+
+        opsStats.subscriberActivated(clock.instant());
+        opsStats.activeSubscriberDeleted(clock.instant());
+        opsStats.sendFinished(TODAY, 3);
+        opsStats.emptySearchFound();
+        opsStats.refreshToday();
+
+        assertThat(stats.findById(TODAY).orElseThrow())
+                .extracting(
+                        DailyOpsStat::getActiveSubscribers,
+                        DailyOpsStat::getNewSubscribers,
+                        DailyOpsStat::getLeftSubscribers,
+                        DailyOpsStat::getSendFailures,
+                        DailyOpsStat::getEmptySearches)
+                .containsExactly(1, 1, 1, 3, 2);
+    }
+
+    @Test
+    void 세기_전에_만든_null_행은_다시_써도_null이고_처음_셀_때_1이_된다() {
+        jdbc.update("insert into daily_ops_stat (stat_date, send_failures) values (?, 0), (?, 0)", YESTERDAY, TODAY);
+        opsStats.refreshToday();
+        assertThat(emptySearches(TODAY)).isNull();
+
+        opsStats.emptySearchFound();
+
+        assertThat(emptySearches(TODAY)).isEqualTo(1);
+        assertThat(emptySearches(YESTERDAY)).as("지난 날").isNull();
+    }
+
+    @Test
+    void 결과_없는_검색은_KST_자정에_다음_날로_넘어간다() {
+        clock.set(TODAY, LocalTime.of(23, 59, 59));
+        opsStats.emptySearchFound();
+        clock.set(TODAY.plusDays(1), LocalTime.MIDNIGHT);
+        opsStats.emptySearchFound();
+        opsStats.emptySearchFound();
+
+        assertThat(emptySearches(TODAY)).isEqualTo(1);
+        assertThat(emptySearches(TODAY.plusDays(1))).isEqualTo(2);
+    }
+
+    @Test
+    void 결과_없는_검색을_동시에_세어도_빠지지_않는다() throws Exception {
+        int times = 40;
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<?>> all = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(8)) {
+            for (int i = 0; i < times; i++) {
+                all.add(threads.submit(() -> {
+                    go.await();
+                    opsStats.emptySearchFound();
+                    return null;
+                }));
+            }
+            go.countDown();
+            for (Future<?> one : all) {
+                one.get(30, TimeUnit.SECONDS);
+            }
+        }
+
+        assertThat(emptySearches(TODAY)).isEqualTo(times);
+    }
+
+    @Test
+    void 결과_없는_검색을_적다가_예외가_나도_던지지_않고_클래스_이름만_남긴다(CapturedOutput output) {
+        DailyOpsStatRepository broken = mock(DailyOpsStatRepository.class);
+        when(broken.addEmptySearch(any())).thenThrow(new IllegalStateException("비밀 메시지"));
+
+        new DailyOpsStats(broken, transactionManager, clock).emptySearchFound();
+
+        verify(broken).addEmptySearch(TODAY);
+        assertThat(output.getAll())
+                .contains("하루 운영 숫자를 적지 못함(결과 없는 검색): IllegalStateException")
+                .doesNotContain("비밀 메시지");
+    }
+
+    @Test
+    void 오늘_행이_잠겨_있으면_결과_없는_검색은_정한_시간만_기다리고_돌아온다(CapturedOutput output) throws Exception {
+        opsStats.refreshToday();
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            jdbc.queryForList("select 1 from daily_ops_stat for update");
+            try (ExecutorService threads = Executors.newVirtualThreadPerTaskExecutor()) {
+                assertThat(threads.submit(opsStats::emptySearchFound))
+                        .succeedsWithin(DailyOpsStats.WRITE_TIMEOUT.plusSeconds(5));
+            }
+        });
+
+        assertThat(emptySearches(TODAY)).isZero();
+        assertThat(output.getAll()).contains("하루 운영 숫자를 적지 못함(결과 없는 검색)");
     }
 
     @Test
