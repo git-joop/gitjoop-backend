@@ -21,7 +21,10 @@
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/repos}">저장소</a>
         <span class="menu__sep" aria-hidden="true">·</span>
-        <a th:href="@{/admin/inquiries}">문의</a>
+        <a th:href="@{/admin/inquiries}">문의<span class="menu__count" th:if="${admin.uncheckedInquiries != null}">
+            <span aria-hidden="true" th:text="${admin.uncheckedInquiries}">2</span>
+            <span class="sr-only" th:text="|확인하지 않은 문의 ${admin.uncheckedInquiries}건|">확인하지 않은 문의 2건</span>
+        </span></a>
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/settings}">설정 확인</a>
     </nav>

@@ -28,6 +28,11 @@
     --admin-summary-text: #374151;
     --admin-present: #14532d;
     --admin-absent: #b91c1c;
+    --admin-count-bg: #b91c1c;
+    --admin-count-text: #ffffff;
+    --admin-chosen-bg: #1d4ed8;
+    --admin-chosen-text: #ffffff;
+    --admin-unchecked-row-bg: #eff6ff;
     --admin-warning-box-border: #b91c1c;
     --admin-warning-box-bg: #fef2f2;
     --admin-warning-box-text: #7f1d1d;
