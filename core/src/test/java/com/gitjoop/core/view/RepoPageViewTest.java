@@ -66,7 +66,9 @@ class RepoPageViewTest {
     void hasAbout은_소개_글이_있으면_참이다() {
         assertThat(about(intro("쉽게", null, null)).hasAbout()).as("쉬운 설명만").isTrue();
         assertThat(about(intro(null, "이유", null)).hasAbout()).as("이유만").isTrue();
-        assertThat(about(intro(null, null, "줄글")).hasAbout()).as("자세한 분석만").isTrue();
+        assertThat(about(intro(null, null, new DetailView(2, List.of()))).hasAbout())
+                .as("자세한 분석만")
+                .isTrue();
         assertThat(about(intro(null, null, null)).hasAbout())
                 .as("소개 글에 셋 다 없어도 쓴 날 안내가 있음")
                 .isTrue();
@@ -149,7 +151,8 @@ class RepoPageViewTest {
         return page(sample.intro(), introDays);
     }
 
-    private static IntroArticleView intro(@Nullable String easy, @Nullable String reason, @Nullable String detail) {
+    private static IntroArticleView intro(
+            @Nullable String easy, @Nullable String reason, @Nullable DetailView detailView) {
         RepoCardView card = new RepoCardView(
                 CardKind.FULL,
                 "owner/name",
@@ -173,8 +176,7 @@ class RepoPageViewTest {
                 easy,
                 reason,
                 null,
-                detail,
-                null);
+                detailView);
         return new IntroArticleView(card, card.easyParagraphs(), "안내", "/archive/2026-12-03#owner--name");
     }
 

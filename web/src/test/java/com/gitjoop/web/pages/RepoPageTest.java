@@ -91,13 +91,13 @@ class RepoPageTest {
         assertThat(github.attr("href")).isEqualTo(repo.githubUrl());
     }
 
-    static Stream<String> scenariosWithOldAndMissingArticles() {
-        return Stream.concat(scenarios(), Stream.of("prose-detail", "no-body", "description-only"));
+    static Stream<String> scenariosWithMissingArticles() {
+        return Stream.concat(scenarios(), Stream.of("no-body", "description-only"));
     }
 
-    /** FE-054 (F-013, DEC-52): 소개 글이 옛 형식이거나 줄글이거나 없어도 레포 설명 구역을 그리지 않는다. */
+    /** FE-054 (F-013, DEC-52): 소개 글이 옛 형식이거나 없어도 레포 설명 구역을 그리지 않는다. */
     @ParameterizedTest(name = "{0}")
-    @MethodSource("scenariosWithOldAndMissingArticles")
+    @MethodSource("scenariosWithMissingArticles")
     void 어느_레포에도_레포_설명_구역이_없다(String scenario) throws Exception {
         Element main = main(scenario);
         assertThat(main.select("h1, h2, h3, h4").eachText()).doesNotContain("주요 기능", "어떤 저장소인가요", "무엇을 하나요");
@@ -228,22 +228,14 @@ class RepoPageTest {
     }
 
     @Test
-    void 이유가_없는_줄글_분석이면_상자_없이_줄글과_안내만_있다() throws Exception {
-        IntroArticleView latest = ArchivePageProbeController.proseDetailRepo(samples.repoPage("repo"))
-                .intro();
-        Element section = main("prose-detail").selectFirst("section.repo-intro");
-        assertThat(latest.card().reason()).isNull();
+    void 이유가_없으면_상자_없이_자세한_분석과_안내만_있다() throws Exception {
+        Element section = main("new-detail").selectFirst("section.repo-intro");
         assertThat(section.children())
                 .extracting(e -> e.classNames().iterator().next())
                 .containsExactly("detail-body", "repo-intro__note", "repo-intro__days");
-        assertThat(latest.card().detailView()).isNull();
-        Element body = section.child(0);
-        assertThat(body.children()).hasSize(1);
-        assertThat(body.selectFirst("> p.pre-line").wholeText())
-                .isEqualTo(latest.card().detail());
-        assertThat(section.select("nav, section.detail-section, figure.detail-flow"))
-                .isEmpty();
-        assertThat(section.select(".repo-intro__note a").attr("href")).isEqualTo(latest.dayUrl());
+        assertThat(section.child(0).select("> section.detail-section")).isNotEmpty();
+        assertThat(section.select(".repo-intro__note a").attr("href"))
+                .isEqualTo(samples.repoPage("repo").intro().dayUrl());
     }
 
     @Test
@@ -331,7 +323,7 @@ class RepoPageTest {
 
     /** FE-059 (DESIGN.md §11.5 "W10 배치"): 선은 소개 글 바로 다음 구역에만 걸리고, 소개 글이 없으면 걸리는 구역이 없다. */
     @ParameterizedTest(name = "{0}")
-    @MethodSource("scenariosWithOldAndMissingArticles")
+    @MethodSource("scenariosWithMissingArticles")
     void 소개_글이_있을_때만_소개_기록_위에_구분선이_하나_있다(String scenario) throws Exception {
         Elements ruled = main(scenario).select(".repo-body__about + .section");
         if (hasArticle(scenario)) {
@@ -345,7 +337,7 @@ class RepoPageTest {
     private boolean hasArticle(String scenario) {
         return switch (scenario) {
             case "description-only" -> false;
-            case "prose-detail", "no-body" -> true;
+            case "no-body" -> true;
             default -> samples.repoPage(scenario).hasAbout();
         };
     }

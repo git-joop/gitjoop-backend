@@ -410,7 +410,6 @@ class EscapedTextTest {
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 
@@ -504,7 +503,6 @@ class EscapedTextTest {
                 MARKER,
                 MARKER,
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 
@@ -628,7 +626,6 @@ class EscapedTextTest {
                 c.easyExplanation(),
                 mark("왜 주목받나요"),
                 mark("근거 줄"),
-                c.detail(),
                 markedDetail());
     }
 

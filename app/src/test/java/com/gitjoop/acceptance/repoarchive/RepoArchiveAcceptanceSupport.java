@@ -15,7 +15,6 @@ import com.gitjoop.core.describe.RepoDescriptionCallRepository;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
@@ -171,7 +170,6 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
     /** 전체 소개 행. 소개 기록 한 줄({@code reason})은 {@code {이름} 주목받는 이유 {날짜}}. */
     void fullIntro(long runId, String fullName, int rank, LocalDate date) {
         data.introduction(runId, fullName, rank, IntroVolume.FULL, i -> {
-            i.top10(rank <= 10);
             i.finalVolume(IntroVolume.FULL);
             i.analysisStatus(AnalysisStatus.DONE);
             i.hook(fullName + " hook " + date);
@@ -179,7 +177,7 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
             i.easyExplanation(fullName + " 쉬운 설명 " + date);
             i.reason(fullName + " 주목받는 이유 " + date);
             i.evidenceIds("[\"readme\"]");
-            i.detail(fullName + " 자세한 분석 " + date);
+            i.detailParagraph(fullName + " 자세한 분석 " + date);
             i.analyzedAt(clock.instant());
         });
     }
@@ -190,7 +188,7 @@ abstract class RepoArchiveAcceptanceSupport extends AcceptanceTest {
         tx.executeWithoutResult(status -> {
             DailyRun run = runs.findById(runId).orElseThrow();
             Repo repo = repos.findByFullName(fullName).orElseThrow();
-            RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, clock.instant());
+            RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, true, clock.instant());
             snapshot.setReadme(readme);
             detailSnapshots.save(snapshot);
         });

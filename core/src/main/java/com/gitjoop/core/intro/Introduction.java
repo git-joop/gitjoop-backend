@@ -30,9 +30,6 @@ public class Introduction {
     @Column(name = "previous_rank")
     private @Nullable Integer previousRank;
 
-    @Column(name = "is_top10", nullable = false)
-    private boolean top10;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "entry_kind", nullable = false)
     private EntryKind entryKind;
@@ -86,12 +83,6 @@ public class Introduction {
 
     @Column(name = "evidence_ids")
     private @Nullable String evidenceIds;
-
-    @Column(name = "evidence_text")
-    private @Nullable String evidenceText;
-
-    @Column(name = "detail")
-    private @Nullable String detail;
 
     @Column(name = "detail_doc")
     private @Nullable String detailDoc;
@@ -337,14 +328,6 @@ public class Introduction {
         this.previousRank = previousRank;
     }
 
-    public boolean isTop10() {
-        return top10;
-    }
-
-    public void setTop10(boolean top10) {
-        this.top10 = top10;
-    }
-
     public EntryKind getEntryKind() {
         return entryKind;
     }
@@ -411,14 +394,6 @@ public class Introduction {
 
     public @Nullable String getEvidenceIds() {
         return evidenceIds;
-    }
-
-    public @Nullable String getEvidenceText() {
-        return evidenceText;
-    }
-
-    public @Nullable String getDetail() {
-        return detail;
     }
 
     public @Nullable String getDetailDoc() {

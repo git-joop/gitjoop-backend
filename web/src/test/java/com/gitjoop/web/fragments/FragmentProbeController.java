@@ -69,7 +69,6 @@ class FragmentProbeController {
                 c.easyExplanation(),
                 c.reason(),
                 c.evidenceText(),
-                c.detail(),
                 c.detailView());
     }
 

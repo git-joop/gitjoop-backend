@@ -13,7 +13,6 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.log.LogSafe;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -217,8 +216,6 @@ class GitHubDetailStepTest {
                 .containsExactlyInAnyOrder("v5.0.0", "v4.0.0", "v3.0.0");
         RepoDetailSnapshot snapshot = snapshot("octo/cat", run);
         assertThat(snapshot.isSuccess()).isTrue();
-        assertThat(snapshot.getScope()).isEqualTo(DetailScope.FULL);
-        assertThat(snapshot.getLatestReleaseTag()).isEqualTo("v5.0.0");
         assertThat(snapshot.getReadme()).isEqualTo("# 레포\n설명");
         assertThat(snapshot.getReadmeDiff()).isNull();
         assertThat(reload(intro).getVolume()).isEqualTo(IntroVolume.FULL);
@@ -228,7 +225,7 @@ class GitHubDetailStepTest {
     }
 
     @Test
-    void 어제_상세_수집한_레포도_오늘_범위_FULL로_모두_받고_변화가_계산되며_분량은_FULL_그대로다() {
+    void 어제_상세_수집한_레포도_오늘_모두_받고_변화가_계산되며_분량은_FULL_그대로다() {
         FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
         cat.readme = "# 고양이\n설치\n옛 설명";
         cat.changelog = "# Changelog\n## 1.0.0\n- 처음";
@@ -247,7 +244,7 @@ class GitHubDetailStepTest {
                         prerelease("v2.0.0-rc1", "2026-11-24T12:00:00Z"),
                         release("v1.1.0", "2026-11-24T12:00:00Z")));
         DailyRun day2 = runOn(DAY2);
-        Introduction intro = intro(day2, "octo/cat", IntroVolume.FULL, i -> i.setTop10(true));
+        Introduction intro = intro(day2, "octo/cat", IntroVolume.FULL);
         gitHub.calls.clear();
 
         step.run(day2.getId());
@@ -256,7 +253,6 @@ class GitHubDetailStepTest {
                 .containsExactlyInAnyOrder(
                         "releases octo/cat", "repo octo/cat", "readme octo/cat", "changelog octo/cat");
         RepoDetailSnapshot snapshot = snapshot("octo/cat", day2);
-        assertThat(snapshot.getScope()).isEqualTo(DetailScope.FULL);
         assertThat(snapshot.isSuccess()).isTrue();
         assertThat(snapshot.getReadmeDiff()).contains("-옛 설명", "+새 설명");
         assertThat(snapshot.getChangelogAdded()).isEqualTo("## 1.1.0\n- 빨라짐");
@@ -269,8 +265,8 @@ class GitHubDetailStepTest {
     }
 
     @Test
-    void 짧은_소개로_계획된_소개_행도_범위_FULL로_수집하고_분량은_바꾸지_않는다() {
-        // 지금 규칙은 SHORT를 계획하지 않지만, 상세 수집은 분량과 상관없이 소개 행 전부를 FULL로 수집한다(§2.5)
+    void 짧은_소개로_계획된_소개_행도_모두_수집하고_분량은_바꾸지_않는다() {
+        // 지금 규칙은 SHORT를 계획하지 않지만, 상세 수집은 분량과 상관없이 소개 행 전부를 수집한다(§2.5)
         gitHub.repo("octo/dog").releases.add(release("v1.0.0", "2026-11-01T00:00:00Z"));
         DailyRun day1 = runOn(DAY1);
         intro(day1, "octo/dog", IntroVolume.FULL);
@@ -285,7 +281,6 @@ class GitHubDetailStepTest {
         assertThat(gitHub.calls)
                 .containsExactlyInAnyOrder(
                         "releases octo/dog", "repo octo/dog", "readme octo/dog", "changelog octo/dog");
-        assertThat(snapshot("octo/dog", day2).getScope()).isEqualTo(DetailScope.FULL);
         assertThat(snapshot("octo/dog", day2).getReadme()).isNotNull();
         assertThat(reload(dog).getVolume()).isEqualTo(IntroVolume.SHORT);
         assertThat(reload(dog).getAnalysisStatus()).isEqualTo(AnalysisStatus.NOT_REQUIRED);
@@ -362,7 +357,7 @@ class GitHubDetailStepTest {
 
     @Test
     void 이전에_남은_릴리스만_확인한_기록은_건너뛰고_README를_받은_직전_수집과_비교한다() {
-        // BE-015 이후로는 RELEASES_ONLY 기록이 생기지 않지만, 이미 있는 기록은 비교 기준에서 건너뛴다(§2.5)
+        // 릴리스만 확인해 README가 없는 옛 기록은 비교 기준에서 건너뛴다(§2.5)
         FakeGitHubClient.RepoState cat = gitHub.repo("octo/cat");
         cat.readme = "옛 README";
         DailyRun day1 = runOn(DAY1);
@@ -370,11 +365,7 @@ class GitHubDetailStepTest {
         step.run(day1.getId());
         DailyRun day2 = runOn(DAY2);
         tx.executeWithoutResult(s -> snapshots.save(new RepoDetailSnapshot(
-                repo("octo/cat"),
-                runs.findById(day2.getId()).orElseThrow(),
-                DetailScope.RELEASES_ONLY,
-                true,
-                clock.instant())));
+                repo("octo/cat"), runs.findById(day2.getId()).orElseThrow(), true, clock.instant())));
 
         cat.readme = "새 README";
         DailyRun day3 = runOn(DAY2.plusDays(1));
@@ -762,7 +753,6 @@ class GitHubDetailStepTest {
         assertThat(releases.findAll()).extracting(Release::getTag).containsExactlyInAnyOrder("v8", "v7", "v6");
         assertThat(reload(first).getNewReleaseTag()).isNull();
         assertThat(snapshot("octo/cat", late).getFetchedAt()).as("실제 시각 그대로").isEqualTo(clock.instant());
-        assertThat(snapshot("octo/cat", late).getLatestReleaseTag()).isEqualTo("v9");
 
         DailyRun next = runOn(LocalDate.of(2026, 11, 30));
         Introduction second = intro(next, "octo/cat", IntroVolume.LINE);

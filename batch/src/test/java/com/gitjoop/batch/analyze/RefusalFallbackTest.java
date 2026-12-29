@@ -14,7 +14,6 @@ import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.port.AlertType;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoDetailSnapshotRepository;
@@ -138,13 +137,11 @@ class RefusalFallbackTest {
         RepoDetailSnapshot d = new RepoDetailSnapshot(
                 repo,
                 run,
-                DetailScope.FULL,
                 true,
                 ZonedDateTime.of(DAY.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
         d.setReadme("# " + fullName);
         details.save(d);
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, clock.instant());
-        intro.setTop10(true);
         return introductions.save(intro);
     }
 
@@ -186,13 +183,11 @@ class RefusalFallbackTest {
         RepoDetailSnapshot old = new RepoDetailSnapshot(
                 repo,
                 before,
-                DetailScope.FULL,
                 true,
                 ZonedDateTime.of(lastIntro.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
         old.setReadme("# " + fullName + "\n\n설치 방법\n");
         details.save(old);
         Introduction first = new Introduction(before, repo, rank, IntroVolume.FULL, clock.instant());
-        first.setTop10(true);
         first.recordEntry(EntryKind.FIRST, lastIntro, null, null);
         first.recordAnalysis("첫 소개", null, "그때의 한 줄", "쉽게", null, "[]", "{}", clock.instant());
         introductions.save(first);
@@ -202,13 +197,11 @@ class RefusalFallbackTest {
         RepoDetailSnapshot today = new RepoDetailSnapshot(
                 repo,
                 run,
-                DetailScope.FULL,
                 true,
                 ZonedDateTime.of(DAY.atTime(6, 0), CoreConfiguration.ZONE).toInstant());
         today.setReadme("# " + fullName + "\n\n설치 방법\n\n브라우저 확장 지원\n");
         details.save(today);
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.RETURN, clock.instant());
-        intro.setTop10(true);
         intro.recordEntry(EntryKind.RETURNED, DAY, 2, lastIntro);
         return introductions.save(intro);
     }

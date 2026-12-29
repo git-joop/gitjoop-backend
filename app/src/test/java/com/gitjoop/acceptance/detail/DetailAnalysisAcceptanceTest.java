@@ -98,9 +98,6 @@ class DetailAnalysisAcceptanceTest extends DetailFormatAcceptanceSupport {
                 .as("새 릴리스가 있는 레포(%s): \"최근에 바뀐 점\"을 저장한다", repo(1))
                 .containsExactly(
                         FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, WHO_HEADING, NOTES_HEADING);
-        assertThat(introColumn(d2, 1, "detail"))
-                .as("새 행의 이전 줄글 칸 detail은 비어 있다")
-                .isNull();
     }
 
     private String userPromptFor(int rank) {

@@ -80,8 +80,7 @@ public final class DigestSamples {
                                 "글을 쓰면 맞춤법 검사기가 빨간 줄을 그어 주듯, 코드에도 줄을 그어 줘요.\n\n"
                                         + "저장할 때마다 바로 알려 주니 나중에 한꺼번에 고치지 않아도 돼요.",
                                 "어제 v2.0이 나오면서 검사 속도가 10배 빨라졌어요.",
-                                "v2.0.0 릴리스 (11/24), README 업데이트",
-                                null),
+                                "v2.0.0 릴리스 (11/24), README 업데이트"),
                         turboLintDetail(),
                         DATE),
                 returned(
@@ -183,8 +182,7 @@ public final class DigestSamples {
                         "터미널에서 AI에게 코드 리뷰를 맡기는 도구예요.",
                         "동료에게 리뷰를 부탁하듯, 명령 한 줄로 AI가 바뀐 코드를 읽고 의견을 줘요.",
                         null,
-                        null,
-                        "README에 따르면 사내에서 1년 동안 쓰던 도구를 공개했어요."),
+                        null),
                 shortLine(3, "▲9", RankTrend.UP, null, "+1,120", "12.4k", "2년 차", "team/doc-gen"),
                 shortLine(6, null, null, DisplayText.ENTRY_TAG_RETURNED, "+760", "20.0k", "3년 차", "web/fast-router"),
                 shortLine(8, null, null, null, "+640", "1,250", "생긴 지 12일", "maker/pixel-art"));
@@ -380,8 +378,7 @@ public final class DigestSamples {
             @Nullable String oneLiner,
             @Nullable String easy,
             @Nullable String reason,
-            @Nullable String evidence,
-            @Nullable String detail) {
+            @Nullable String evidence) {
         return card(
                 CardKind.FULL,
                 rank,
@@ -393,7 +390,7 @@ public final class DigestSamples {
                 age,
                 fullName,
                 DATE,
-                new Texts(hook, label, oneLiner, null, easy, reason, evidence, detail));
+                new Texts(hook, label, oneLiner, null, easy, reason, evidence));
     }
 
     private RepoCardView returned(
@@ -422,7 +419,7 @@ public final class DigestSamples {
                 age,
                 fullName,
                 fullDate,
-                new Texts(hook, label, oneLiner, returnNote, null, reason, evidence, null));
+                new Texts(hook, label, oneLiner, returnNote, null, reason, evidence));
     }
 
     private RepoCardView shortLine(
@@ -445,7 +442,7 @@ public final class DigestSamples {
                 age,
                 fullName,
                 null,
-                new Texts(null, null, null, null, null, null, null, null));
+                new Texts(null, null, null, null, null, null, null));
     }
 
     private RepoCardView card(
@@ -484,7 +481,6 @@ public final class DigestSamples {
                 t.easy(),
                 t.reason(),
                 t.evidence(),
-                t.detail(),
                 null);
     }
 
@@ -495,8 +491,7 @@ public final class DigestSamples {
             @Nullable String returnNote,
             @Nullable String easy,
             @Nullable String reason,
-            @Nullable String evidence,
-            @Nullable String detail) {}
+            @Nullable String evidence) {}
 
     private record Stay(
             int rank,

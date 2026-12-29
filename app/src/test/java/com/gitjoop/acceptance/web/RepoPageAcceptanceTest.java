@@ -158,7 +158,9 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
 
         Document dated = Jsoup.parse(open("/repos/" + REPO + "?date=" + DAY_1).html());
         assertNotFolded(dated);
-        assertThat(dated.select("section.repo-intro > .detail-body").text()).isEqualTo(REPO + " 자세한 분석 " + DAY_1);
+        assertThat(dated.select("section.repo-intro > .detail-body > .detail-section > p")
+                        .text())
+                .isEqualTo(REPO + " 자세한 분석 " + DAY_1);
         assertThat(dated.select(".intro-days__row").eachText()).containsExactly("2026년 11월 24일", "2026년 11월 20일 보는 중");
         assertThat(dated.select(".intro-days__row[aria-current=true]").eachText())
                 .containsExactly("2026년 11월 20일 보는 중");
@@ -179,7 +181,7 @@ class RepoPageAcceptanceTest extends WebAcceptanceSupport {
         LocalDate introDay = LocalDate.of(2025, 12, 30);
         SnapshotRef ref = data.successfulSnapshot(introDay, DailyRunStatus.SENT, items(1));
         fullIntro(ref.runId(), REPO, 1, introDay);
-        jdbc.update("update introduction set detail = null, detail_doc = ? where run_id = ?", """
+        jdbc.update("update introduction set detail_doc = ? where run_id = ?", """
                 {"version":2,"sections":[{"title":"최근에 바뀐 점","blocks":[
                   {"type":"release","version":"v2.0.0","date":"2025-12-23","items":["올해 바뀐 점"]},
                   {"type":"release","version":"v1.9.0","date":"2024-12-20","items":["지난해 바뀐 점"]}]}]}""", ref.runId());

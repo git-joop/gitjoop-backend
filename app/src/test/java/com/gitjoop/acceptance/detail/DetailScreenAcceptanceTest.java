@@ -16,7 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 /**
- * TE-013 3~6: 자세한 분석 새 형식의 화면(F-041, W10. W9는 링크만, DEC-50), 이전 줄글 행의 다시 분석(F-038), 메일 변화 없음(DEC-2).
+ * TE-013 3~6: 자세한 분석 새 형식의 화면(F-041, W10. W9는 링크만, DEC-50), 자세한 분석이 없는 행의 다시 분석(F-038), 메일 변화 없음(DEC-2).
  * 화면은 렌더링된 HTML만 본다(03-frontend-stack.md §3, 04-ui-design.md §7.6·§7.7).
  */
 class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
@@ -30,8 +30,6 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
 
     private static final List<String> RICH_HEADINGS =
             List.of(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, RECENT_HEADING, WHO_HEADING, NOTES_HEADING);
-
-    private static final String OLD_DETAIL = "이전 줄글 자세한 분석 표식";
 
     /**
      * D1·D2 이틀을 실제 단계로 돌리고(D2에 {@link #RICH}위만 새 릴리스) D2 정기 메일을 보낸 뒤 공개한다. D1 탑10은 D2와 겹치지
@@ -136,19 +134,17 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
     // ── 5. F-038 다시 분석 ───────────────────────────────────────
 
     @Test
-    @DisplayName("F-038: 줄글 행을 관리 페이지에서 다시 분석하면 W10에 새 형식이 보이고, DB의 detail 줄글은 그대로다")
-    void reanalyzingProseRowShowsNewFormat() throws Exception {
+    @DisplayName("F-038, F-041: detail_doc이 없는 행은 W10에 자세한 분석이 없고, 관리 페이지에서 다시 분석하면 새 형식이 보인다")
+    void reanalyzingRowWithoutDetailShowsNewFormat() throws Exception {
         publishedNewFormatDay();
         int target = 3;
         String rowFilter = " where run_id = (select id from daily_run where run_date = ?)"
                 + " and repo_id = (select id from repository where full_name = ?)";
-        jdbc.update("update introduction set detail_doc = null, detail = ?" + rowFilter, OLD_DETAIL, D2, repo(target));
+        jdbc.update("update introduction set detail_doc = null" + rowFilter, D2, repo(target));
         String targetPage = "/repos/" + repo(target);
-        Element before = detailBody(page(targetPage));
-        assertThat(before.select("section.detail-section"))
-                .as("다시 분석 전: 줄글 행에는 소제목이 없다")
-                .isEmpty();
-        assertThat(before.text()).as("다시 분석 전: 줄글이 보인다").isEqualTo(OLD_DETAIL);
+        Document before = page(targetPage);
+        assertThat(before.select("section.repo-intro")).as("다시 분석 전: 소개 글은 있다").hasSize(1);
+        assertThat(before.select(".detail-body")).as("다시 분석 전: 자세한 분석이 없다").isEmpty();
         llm.reset();
         llm.defaultBehavior(Behavior.success(RICH_RESPONSE));
 
@@ -159,10 +155,6 @@ class DetailScreenAcceptanceTest extends DetailFormatAcceptanceSupport {
         assertThat(after.select("section.detail-section > h3").eachText())
                 .as("다시 분석 뒤: 소제목이 저장된 순서대로 있다(새 릴리스가 없는 레포라 최근에 바뀐 점은 없음)")
                 .containsExactly(FIRST_HEADING, MIDDLE_WITH_FLOW, MIDDLE_PLAIN, WHO_HEADING, NOTES_HEADING);
-        assertThat(after.text()).as("다시 분석 뒤: 화면에 이전 줄글이 없다").doesNotContain(OLD_DETAIL);
-        assertThat(jdbc.queryForObject("select detail from introduction" + rowFilter, String.class, D2, repo(target)))
-                .as("DB의 이전 줄글 detail은 그대로")
-                .isEqualTo(OLD_DETAIL);
         assertThat(jdbc.queryForObject(
                         "select detail_doc from introduction" + rowFilter, String.class, D2, repo(target)))
                 .as("DB의 detail_doc은 새 형식으로 채워진다")

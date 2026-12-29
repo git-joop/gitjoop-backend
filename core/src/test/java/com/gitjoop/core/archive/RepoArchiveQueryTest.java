@@ -11,7 +11,6 @@ import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.repo.RepoInfo;
@@ -150,7 +149,7 @@ class RepoArchiveQueryTest {
             List<String> who) {
         Repo repo = repo(fullName);
         DailyRun run = runs.values().iterator().next();
-        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
+        RepoDetailSnapshot snapshot = new RepoDetailSnapshot(repo, run, true, NOW);
         em.persist(snapshot);
         RepoDescription d = new RepoDescription(
                 Objects.requireNonNull(repo.getId()),

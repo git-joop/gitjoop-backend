@@ -175,7 +175,7 @@ abstract class AdminFlowTestSupport {
         analyzeStep.run(id, false);
         jdbc.update("""
                 update introduction set analysis_status = 'PENDING', hook = null, one_liner = null, easy_explanation = null,
-                       reason = null, evidence_ids = null, detail = null, input_tokens = null, output_tokens = null,
+                       reason = null, evidence_ids = null, detail_doc = null, input_tokens = null, output_tokens = null,
                        cost_usd = null, ai_raw_output = null, analyzed_at = null
                 where run_id = ? and rank > 5""", id);
         jdbc.update("update daily_run set status = 'SEND_MISSED', preview = ? where id = ?", previewFixed, id);

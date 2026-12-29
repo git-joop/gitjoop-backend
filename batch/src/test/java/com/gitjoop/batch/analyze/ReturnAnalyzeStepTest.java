@@ -18,7 +18,6 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.ShortReason;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -183,7 +182,7 @@ class ReturnAnalyzeStepTest {
         Repo repo = repo(fullName);
         entries.save(new TrendingEntry(
                 snapshots.findByRun(run).orElseThrow(), repo, rank, fullName + " 설명", "Go", 20_000 + rank, 300 + rank));
-        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, DetailScope.FULL, success, at(run.getRunDate(), 6));
+        RepoDetailSnapshot d = new RepoDetailSnapshot(repo, run, success, at(run.getRunDate(), 6));
         d.setReadme(success ? readme : null);
         d.setChangelog(success ? changelog : null);
         details.save(d);
@@ -197,7 +196,6 @@ class ReturnAnalyzeStepTest {
             EntryKind kind,
             @Nullable LocalDate lastIntro) {
         Introduction intro = new Introduction(run, repo(fullName), rank, planned, clock.instant());
-        intro.setTop10(true);
         intro.recordEntry(kind, run.getRunDate(), kind == EntryKind.RETURNED ? 2 : null, lastIntro);
         return introductions.save(intro);
     }

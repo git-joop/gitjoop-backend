@@ -45,10 +45,8 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         Map<String, Object> snapshot = detailSnapshot(runId, repo(1));
         assertThat(snapshot)
                 .containsEntry("success", true)
-                .containsEntry("scope", "FULL")
                 .containsEntry("readme", "# repo1\n\n첫 README")
-                .containsEntry("changelog", "# Changelog\n\n## 1.0.0\n- 첫 버전\n")
-                .containsEntry("latest_release_tag", "v1.0.0");
+                .containsEntry("changelog", "# Changelog\n\n## 1.0.0\n- 첫 버전\n");
         assertThat(jdbc.queryForObject(
                                 "select github_created_at from repository where full_name = ?",
                                 Timestamp.class,
@@ -75,9 +73,7 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                     .filteredOn(c -> c.fullName().equals(name))
                     .extracting(c -> c.method())
                     .contains("fetchRepo", "fetchReadme", "fetchChangelog", "fetchReleases");
-            assertThat(detailSnapshot(d2, repo(rank)))
-                    .containsEntry("scope", "FULL")
-                    .containsEntry("success", true);
+            assertThat(detailSnapshot(d2, repo(rank))).containsEntry("success", true);
         }
         assertThat(introductions(d2).values()).allSatisfy(r -> {
             assertThat(r.get("volume")).isEqualTo("LINE");
@@ -121,7 +117,6 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
         detailStep.run(runId);
 
         assertThat(releaseTags(repo(1))).containsExactly("v1.0.0");
-        assertThat(detailSnapshot(runId, repo(1))).containsEntry("latest_release_tag", "v1.0.0");
     }
 
     @Test
@@ -189,7 +184,6 @@ class DetailAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .contains("## 2.0.0")
                 .contains("- 브라우저 확장")
                 .doesNotContain("첫 버전");
-        assertThat(snapshot).containsEntry("latest_release_tag", "v2.0.0");
         assertThat(releaseTags(repo(1))).containsExactly("v2.0.0", "v1.0.0");
         // README가 바뀌지 않은 레포는 바뀐 부분이 없다
         assertThat(detailSnapshot(d2, repo(2))).containsEntry("readme_diff", null);

@@ -148,7 +148,6 @@ class PrepareStepTest {
         TrendingSnapshot snapshot = snapshots.findByRun(run).orElseThrow();
         entries.save(new TrendingEntry(snapshot, repo, rank, "설명", "Java", 1000 * rank, 100 * rank));
         Introduction intro = new Introduction(run, repo, rank, IntroVolume.FULL, EARLIER);
-        intro.setTop10(true);
         if (shortReason != null) {
             intro.downgradeToShort(shortReason, status, EARLIER);
         }

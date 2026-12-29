@@ -260,11 +260,10 @@ class ArchivePagesTest {
                 .containsExactlyElementsOf(first.detailView().sections().stream()
                         .map(s -> s.heading())
                         .toList());
-        RepoCardView prose = samples.digestSmall().newRepos().getFirst();
-        assertThat(prose.detail()).isNotNull();
+        assertThat(samples.digestSmall().newRepos().getFirst().hasDetail()).isFalse();
         Document small = Jsoup.parse(render("repo", "digest-small"));
-        assertThat(small.selectFirst(".repo-intro > .detail-body > p.pre-line").wholeText())
-                .isEqualTo(prose.detail());
+        assertThat(small.select(".repo-intro")).hasSize(1);
+        assertThat(small.select(".detail-body")).isEmpty();
         for (Document doc : List.of(full, small)) {
             assertThat(doc.select("details")).isEmpty();
             assertThat(doc.text()).doesNotContain("펼치기", "접기", "목차");

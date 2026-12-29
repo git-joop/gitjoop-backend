@@ -1,6 +1,8 @@
 package com.gitjoop.core.testsupport;
 
 import com.gitjoop.core.intro.AnalysisStatus;
+import com.gitjoop.core.intro.DetailDoc;
+import com.gitjoop.core.intro.DetailDocJson;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.ShortReason;
@@ -25,9 +27,9 @@ import org.jspecify.annotations.Nullable;
  * <p>엔티티에는 운영 코드가 부르는 변경 메서드만 있다. 이 빌더는 리플렉션을 쓰지 않고 두 가지로 행을 만든다.
  *
  * <ul>
- *   <li>공개 생성자와 운영 변경 메서드: {@link #previousRank}·{@link #top10}·{@link #newReleaseTag}와
+ *   <li>공개 생성자와 운영 변경 메서드: {@link #previousRank}·{@link #newReleaseTag}와
  *       {@link #with}({@code recordEntry}·{@code downgradeToShort}·{@code fixFinalVolume} 등).
- *   <li>운영 메서드로 만들 수 없는 칸 값(분석 글만 일부 채운 행, 예전 줄글 {@code detail} 등): 저장한 뒤
+ *   <li>운영 메서드로 만들 수 없는 칸 값(분석 글만 일부 채운 행 등): 저장한 뒤
  *       JPQL 갱신으로 DB에 쓰고 엔티티를 다시 읽는다({@link #save}).
  * </ul>
  *
@@ -91,10 +93,6 @@ public final class IntroductionBuilder {
         return with(i -> i.setPreviousRank(previousRank));
     }
 
-    public IntroductionBuilder top10(boolean top10) {
-        return with(i -> i.setTop10(top10));
-    }
-
     public IntroductionBuilder newReleaseTag(@Nullable String newReleaseTag) {
         return with(i -> i.setNewReleaseTag(newReleaseTag));
     }
@@ -135,12 +133,15 @@ public final class IntroductionBuilder {
         return column("evidenceIds", evidenceIds);
     }
 
-    public IntroductionBuilder evidenceText(@Nullable String evidenceText) {
-        return column("evidenceText", evidenceText);
+    public IntroductionBuilder detailDoc(@Nullable String detailDoc) {
+        return column("detailDoc", detailDoc);
     }
 
-    public IntroductionBuilder detail(@Nullable String detail) {
-        return column("detail", detail);
+    /** 문단 하나짜리 자세한 분석({@code detail_doc}). 화면에는 {@code text}가 한 문단으로 보인다. */
+    public IntroductionBuilder detailParagraph(String text) {
+        return detailDoc(DetailDocJson.write(new DetailDoc(
+                DetailDoc.BLOCKS,
+                List.of(new DetailDoc.Section("어떤 프로젝트인가요", List.of(new DetailDoc.Paragraph(text)))))));
     }
 
     public IntroductionBuilder costUsd(@Nullable BigDecimal costUsd) {

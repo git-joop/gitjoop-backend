@@ -9,7 +9,6 @@ import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.IntroductionRepository;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Release;
 import com.gitjoop.core.repo.ReleaseRepository;
 import com.gitjoop.core.repo.Repo;
@@ -128,7 +127,7 @@ class SchemaMigrationTest {
         TrendingSnapshot snapshot =
                 snapshots.saveAndFlush(new TrendingSnapshot(run, TrendingPeriod.DAILY, true, 1, NOW));
         entries.saveAndFlush(new TrendingEntry(snapshot, repo, 1, "A linter", "Rust", 45_200, 3_412));
-        RepoDetailSnapshot detail = new RepoDetailSnapshot(repo, run, DetailScope.FULL, true, NOW);
+        RepoDetailSnapshot detail = new RepoDetailSnapshot(repo, run, true, NOW);
         detail.setReadme("# turbo-lint");
         details.saveAndFlush(detail);
         releases.saveAndFlush(
@@ -318,13 +317,29 @@ class SchemaMigrationTest {
         assertThat(columnType("release", "tag")).isEqualTo("text");
         assertThat(columnType("release", "name")).isEqualTo("text");
         assertThat(columnType("release", "html_url")).isEqualTo("text");
-        assertThat(columnType("repo_detail_snapshot", "latest_release_tag")).isEqualTo("text");
 
         assertThat(jdbc.queryForObject(
                         "select indexdef from pg_indexes where schemaname = 'public'"
                                 + " and tablename = 'repository' and indexname = 'ix_repository_full_name_lower'",
                         String.class))
                 .contains("lower((full_name)::text)");
+    }
+
+    /** BE-136: 엔티티는 다섯 칸을 모른다. NOT NULL 칸은 DB 기본값으로 채워지고, 칸은 이전 이미지가 읽게 남아 있다. */
+    @Test
+    void 쓰지_않는_다섯_칸은_남아_있고_엔티티로_저장하면_기본값이나_null이다() {
+        DailyRun run = runs.saveAndFlush(new DailyRun(DAY, DailyRunStatus.SELECTING, NOW));
+        Repo repo = repos.saveAndFlush(new Repo("acme", "turbo-lint", DAY, NOW));
+        intros.saveAndFlush(new Introduction(run, repo, 1, IntroVolume.FULL, NOW));
+        details.saveAndFlush(new RepoDetailSnapshot(repo, run, true, NOW));
+
+        assertThat(jdbc.queryForMap("select is_top10, evidence_text, detail from introduction"))
+                .containsEntry("is_top10", true)
+                .containsEntry("evidence_text", null)
+                .containsEntry("detail", null);
+        assertThat(jdbc.queryForMap("select scope, latest_release_tag from repo_detail_snapshot"))
+                .containsEntry("scope", "FULL")
+                .containsEntry("latest_release_tag", null);
     }
 
     private String columnType(String table, String column) {

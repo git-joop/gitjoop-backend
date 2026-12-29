@@ -69,9 +69,6 @@ public class DigestLoader {
         Set<Long> repoIds = new HashSet<>();
         Set<String> tags = new HashSet<>();
         for (Introduction i : intros) {
-            if (hasStoredEvidenceText(i)) {
-                continue;
-            }
             List<String> needed = DisplayText.releaseTags(i.getEvidenceIds());
             if (!needed.isEmpty()) {
                 repoIds.add(i.getRepo().getId());
@@ -87,10 +84,6 @@ public class DigestLoader {
                     .put(r.tag(), r.publishedAt().atZone(CoreConfiguration.ZONE).toLocalDate());
         }
         return byRepo;
-    }
-
-    private static boolean hasStoredEvidenceText(Introduction i) {
-        return i.getEvidenceText() != null && !i.getEvidenceText().isBlank();
     }
 
     private static DigestRow toRow(Introduction i, @Nullable TrendingEntry entry, Map<String, LocalDate> releaseDates) {
@@ -114,7 +107,6 @@ public class DigestLoader {
                 i.getEasyExplanation(),
                 i.getReason(),
                 evidenceText(i, releaseDates),
-                i.getDetail(),
                 i.getDetailDoc(),
                 entry == null ? null : entry.getLanguage(),
                 entry == null ? null : entry.getTodayStars(),
@@ -123,9 +115,6 @@ public class DigestLoader {
     }
 
     private static @Nullable String evidenceText(Introduction i, Map<String, LocalDate> releaseDates) {
-        if (hasStoredEvidenceText(i)) {
-            return i.getEvidenceText();
-        }
         if (i.getEvidenceIds() == null) {
             return null;
         }

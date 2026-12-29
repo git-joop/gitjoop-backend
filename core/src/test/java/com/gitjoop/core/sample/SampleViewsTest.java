@@ -141,7 +141,6 @@ class SampleViewsTest {
         List<RepoCardView> cards = samples.digestFull().newRepos();
         RepoCardView first = cards.get(0);
 
-        assertThat(first.detail()).isNull();
         DetailView view = first.detailView();
         assertThat(view).isNotNull();
         assertThat(view.sections())
@@ -172,7 +171,6 @@ class SampleViewsTest {
         RepoCardView latest = repoPages.repoPage("repo").intro().card();
 
         assertThat(latest).isNotNull();
-        assertThat(latest.detail()).isNull();
         assertThat(latest.detailView()).isNotNull();
         assertThat(latest.detailView().sections())
                 .anySatisfy(s -> assertThat(steps(s)).isNotEmpty());
@@ -187,7 +185,7 @@ class SampleViewsTest {
         assertThat(preview).usingRecursiveComparison().ignoringFields("preview").isEqualTo(full);
     }
 
-    /** small: 처음 들어온 전체 소개 1개(reason 없음, 이전 줄글 자세한 분석)와 짧은 소개 3개, 계속 있는 레포 6개. */
+    /** small: 처음 들어온 전체 소개 1개(reason과 자세한 분석 없음)와 짧은 소개 3개, 계속 있는 레포 6개. */
     @Test
     void small은_전체_소개_1개와_짧은_소개_3개_계속_있는_레포_6개다() {
         DigestView d = samples.digest("small");
@@ -199,7 +197,7 @@ class SampleViewsTest {
         assertThat(full.reason()).isNull();
         assertThat(full.evidenceText()).isNull();
         assertThat(full.detailView()).isNull();
-        assertThat(full.detail()).isNotBlank();
+        assertThat(full.hasDetail()).isFalse();
         assertThat(d.newRepos().subList(1, 4))
                 .allSatisfy(c -> assertThat(c.hook()).isNull());
         assertThat(d.stayRepos()).hasSize(6);

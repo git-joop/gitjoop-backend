@@ -129,7 +129,6 @@ public class DefaultSelectStep implements SelectStep {
         RepoFacts f = pick.facts();
         Introduction intro = new Introduction(run, repo, f.rank(), pick.plannedVolume(), now);
         intro.setPreviousRank(f.previousRank());
-        intro.setTop10(SelectionRule.isTop10(f.rank()));
         intro.recordEntry(pick.entryKind(), pick.streakStartDate(), pick.returnCount(), pick.lastIntroDate());
         return intro;
     }

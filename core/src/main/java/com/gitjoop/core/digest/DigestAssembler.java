@@ -207,7 +207,6 @@ public class DigestAssembler {
                 full ? InlineMarks.strip(row.easyExplanation()) : null,
                 reason,
                 reason == null ? null : blankToNull(row.evidenceText()),
-                full && detailView == null ? blankToNull(row.detail()) : null,
                 detailView);
     }
 

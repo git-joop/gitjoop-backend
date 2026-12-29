@@ -199,7 +199,6 @@ class AnalysisInputAcceptanceTest extends DetailAnalyzeAcceptanceTest {
                 .containsEntry("easy_explanation", "회의를 녹음해 두면 할 일을 뽑아 줘요.")
                 .containsEntry("reason", "회의 앱을 바꾸지 않아도 돼요.")
                 .containsEntry("evidence_ids", "[]")
-                .containsEntry("detail", null)
                 .containsEntry("input_tokens", 2_000)
                 .containsEntry("output_tokens", 1_000);
         // 단가 입력 $4·출력 $20 / 100만 토큰 (application.yml)

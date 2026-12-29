@@ -13,7 +13,6 @@ import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
 import com.gitjoop.core.intro.ShortReason;
 import com.gitjoop.core.port.AdminPrompt;
-import com.gitjoop.core.repo.DetailScope;
 import com.gitjoop.core.repo.Repo;
 import com.gitjoop.core.repo.RepoDetailSnapshot;
 import com.gitjoop.core.run.DailyRun;
@@ -172,7 +171,7 @@ class AdminQueryServiceTest {
     }
 
     private void detail(DailyRun run, Repo repo, boolean success, String failureReason) {
-        RepoDetailSnapshot s = new RepoDetailSnapshot(repo, run, DetailScope.FULL, success, NOW);
+        RepoDetailSnapshot s = new RepoDetailSnapshot(repo, run, success, NOW);
         s.setFailureReason(failureReason);
         em.persist(s);
     }

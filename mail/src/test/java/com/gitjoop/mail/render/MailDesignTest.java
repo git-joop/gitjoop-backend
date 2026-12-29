@@ -166,7 +166,6 @@ class MailDesignTest {
                         c.easyExplanation(),
                         c.reason(),
                         c.evidenceText(),
-                        c.detail(),
                         c.detailView()))
                 .toList();
         return new DigestView(
@@ -278,7 +277,6 @@ class MailDesignTest {
                 model.easyExplanation(),
                 model.reason(),
                 model.evidenceText(),
-                model.detail(),
                 model.detailView());
     }
 

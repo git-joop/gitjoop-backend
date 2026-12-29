@@ -108,8 +108,8 @@ abstract class MailAcceptanceSupport extends AcceptanceTest {
                 i.oneLiner(ONE_LINER + r);
                 i.easyExplanation(EASY + r);
                 i.reason(REASON + r);
-                i.evidenceText(EVIDENCE + r);
-                i.detail(DETAIL + r);
+                i.evidenceIds("[\"release:" + EVIDENCE + r + "\"]");
+                i.detailParagraph(DETAIL + r);
                 i.analyzedAt(clock.instant());
             });
         }
