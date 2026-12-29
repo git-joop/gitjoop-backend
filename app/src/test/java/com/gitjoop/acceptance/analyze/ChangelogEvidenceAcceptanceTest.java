@@ -196,8 +196,8 @@ class ChangelogEvidenceAcceptanceTest extends AcceptanceTest {
     private void previousDetail(String repo, String changelog) {
         Long repoId = data.repo(repo, DAY_BEFORE).getId();
         jdbc.update(
-                "insert into repo_detail_snapshot (repo_id, run_id, scope, success, readme, changelog, fetched_at)"
-                        + " select ?, id, 'FULL', true, ?, ?, ? from daily_run where run_date = ?",
+                "insert into repo_detail_snapshot (repo_id, run_id, success, readme, changelog, fetched_at)"
+                        + " select ?, id, true, ?, ?, ? from daily_run where run_date = ?",
                 repoId,
                 RepoResponse.of(repo).readme(),
                 changelog,
