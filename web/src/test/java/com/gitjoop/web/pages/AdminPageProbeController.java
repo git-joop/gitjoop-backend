@@ -98,6 +98,7 @@ class AdminPageProbeController {
                             p.imageHidden(),
                             p.imageUrl(),
                             p.imageActionUrl(),
+                            p.correction(),
                             p.description(),
                             p.versions(),
                             List.of()));

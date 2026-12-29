@@ -466,6 +466,7 @@ class AdminRepoQueryTest {
         AdminRepoPageView page = query.repoPage("a", "empty").orElseThrow();
 
         assertThat(page.description()).isNull();
+        assertThat(page.correction()).isNull();
         assertThat(page.versions()).isEmpty();
         assertThat(page.imageLabel()).isEqualTo("없음");
         assertThat(page.hasImage()).isFalse();

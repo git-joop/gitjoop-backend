@@ -121,7 +121,11 @@ public class DevPreviewController {
         addAdmin("admin/settings", "settings", List.of("production", "development"), admins::adminSettings);
         addAdmin("admin/confirm", "confirm", List.of(DEFAULT), admins::adminConfirm);
         addAdmin("admin/repos", "repos", List.of("list", "search", "empty"), admins::adminRepos);
-        addAdmin("admin/repo", "repo", List.of("described", "hidden", "none"), admins::adminRepo);
+        addAdmin(
+                "admin/repo",
+                "repo",
+                List.of("described", "hidden", "none", "corrected", "correction-error"),
+                admins::adminRepo);
         addAdmin("admin/inquiries", "inquiries", List.of("list", "filtered", "empty"), admins::adminInquiries);
     }
 

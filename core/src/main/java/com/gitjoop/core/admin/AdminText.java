@@ -282,6 +282,28 @@ final class AdminText {
         };
     }
 
+    static String correctionStatus(@Nullable LocalDate categoryDate, @Nullable LocalDate summaryDate) {
+        if (categoryDate == null && summaryDate == null) {
+            return "지금은 두 칸 모두 AI 값이에요.";
+        }
+        StringJoiner fields = new StringJoiner(", ", "운영자가 고친 값: ", "");
+        if (categoryDate != null) {
+            fields.add("분류(" + DisplayText.shortDateLabel(categoryDate) + ")");
+        }
+        if (summaryDate != null) {
+            fields.add("한 문장 설명(" + DisplayText.shortDateLabel(summaryDate) + ")");
+        }
+        return fields.toString();
+    }
+
+    static @Nullable String summaryError(CorrectionResult result) {
+        return switch (result) {
+            case SUMMARY_BLANK -> "한 문장 설명을 적어 주세요.";
+            case SUMMARY_TOO_LONG -> "한 문장 설명은 " + AdminRepoCorrectionService.SUMMARY_MAX_CHARS + "자까지 적을 수 있어요.";
+            case SAVED, NO_DESCRIPTION -> null;
+        };
+    }
+
     static String kindLabel(DescriptionKind kind) {
         return switch (kind) {
             case NEW -> "새로 만들기";

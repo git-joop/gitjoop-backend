@@ -234,6 +234,24 @@ class DigestRepoLinkTest {
         assertThat(stay(run).repoLink()).isEqualTo(detail(DEC_18));
     }
 
+    /** BE-153: 제목으로 레포 설명을 쓸 때는 운영자가 고친 값이 먼저다 (02 §4.9, §6.3). */
+    @Test
+    void 레포_설명을_제목으로_쓰면_고친_값이_먼저이고_hook이_있으면_hook이다() {
+        describe("AI가 쓴 설명");
+        DailyRun staying = staying(DEC_20);
+        em.flush();
+        em.createNativeQuery("insert into repo_correction (repo_id, summary, summary_date) values (?1, ?2, ?3)")
+                .setParameter(1, repo.getId())
+                .setParameter(2, "**운영자**가 쓴 설명")
+                .setParameter(3, DEC_20)
+                .executeUpdate();
+
+        assertThat(stay(staying).title()).isEqualTo("운영자가 쓴 설명");
+
+        sent(DEC_18, EntryKind.FIRST, IntroVolume.FULL, "12/18 제목");
+        assertThat(stay(staying).title()).isEqualTo("12/18 제목");
+    }
+
     @Test
     void 제목에서_꾸밈_기호를_지운다() {
         sent(DEC_18, EntryKind.FIRST, IntroVolume.FULL, "**빠른** `lint` 도구");

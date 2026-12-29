@@ -11,6 +11,31 @@
         <a th:href="${repo.githubUrl}">GitHub</a>
     </p>
 
+    <section th:if="${repo.correction != null}">
+        <h2>분류와 한 문장 설명 고치기</h2>
+        <form class="correction" method="post" th:action="@{${repo.correction.saveUrl}}">
+            <p>
+                <label for="correction-category">분류</label>
+                <select id="correction-category" name="category">
+                    <option th:each="option : ${repo.correction.categories}" th:value="${option.value}"
+                            th:selected="${option.selected}" th:text="${option.label}">개발 도구</option>
+                </select>
+            </p>
+            <p class="hint">AI 값: <span th:text="${repo.correction.aiCategoryLabel}">개발 도구</span></p>
+            <p>
+                <label for="correction-summary">한 문장 설명</label>
+                <textarea id="correction-summary" name="summary" rows="3"
+                          th:text="${repo.correction.summary}">코드를 빠르게 검사하는 린터예요.</textarea>
+            </p>
+            <p class="hint">AI 값: <span th:text="${repo.correction.aiSummary}">코드를 빠르게 검사하는 린터예요.</span></p>
+            <p class="correction-error" th:if="${repo.correction.summaryError != null}"
+               th:text="${repo.correction.summaryError}">한 문장 설명을 적어 주세요.</p>
+            <button type="submit">저장</button>
+            <button type="submit" th:formaction="@{${repo.correction.resetUrl}}">AI 값으로 되돌리기</button>
+            <p class="correction-status" th:text="${repo.correction.statusLabel}">지금은 두 칸 모두 AI 값이에요.</p>
+        </form>
+    </section>
+
     <div class="actions">
         <form method="post" th:action="@{${repo.remakeUrl}}">
             <button type="submit">저장소 설명 다시 만들기</button>

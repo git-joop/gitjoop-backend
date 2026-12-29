@@ -28,8 +28,8 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             + " archive_row as (select p.id, p.owner, p.name, p.full_name, l.last_date,"
             + " coalesce(p.stars, le.total_stars) as stars,"
             + " coalesce(p.language, le.language) as language,"
-            + " d.category,"
-            + " coalesce(d.summary, lf.one_liner) as summary,"
+            + " coalesce(c.category, d.category) as category,"
+            + " coalesce(c.summary, d.summary, lf.one_liner) as summary,"
             + " (select string_agg(x.v, chr(31) order by x.part, x.n, x.k) from ("
             + " select 0 as part, f.n, 0 as k, f.v"
             + " from jsonb_array_elements_text(d.features) with ordinality as f(v, n)"
@@ -50,6 +50,7 @@ public interface RepoArchiveRepository extends Repository<Repo, Long> {
             + " coalesce(p.github_description, le.description) as github_description"
             + " from last_intro l join repository p on p.id = l.repo_id"
             + " left join repo_description d on d.repo_id = p.id and d.is_current"
+            + " left join repo_correction c on c.repo_id = d.repo_id"
             + " left join last_full lf on lf.repo_id = p.id"
             + " left join last_entry le on le.repo_id = p.id"
             + " left join intro_log g on g.repo_id = p.id) ";

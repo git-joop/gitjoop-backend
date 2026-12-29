@@ -13,6 +13,7 @@ public record AdminRepoPageView(
         boolean imageHidden,
         @Nullable String imageUrl,
         String imageActionUrl,
+        @Nullable AdminCorrectionView correction,
         @Nullable AdminRepoDescriptionView description,
         List<AdminRepoVersionView> versions,
         List<AdminRepoCallView> calls) {}
