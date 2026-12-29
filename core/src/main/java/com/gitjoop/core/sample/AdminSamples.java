@@ -3,12 +3,22 @@ package com.gitjoop.core.sample;
 import static com.gitjoop.core.sample.SampleCommon.ADMIN_TODAY;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 
+import com.gitjoop.core.admin.AdminChart;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.describe.DailyAiCost;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.view.InquiryKind;
+import com.gitjoop.core.view.PageLinkView;
+import com.gitjoop.core.view.PagerView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminDayNumbersView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
+import com.gitjoop.core.view.admin.AdminInquiryFilterView;
+import com.gitjoop.core.view.admin.AdminInquiryListView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminOverviewView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -21,9 +31,14 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
+import com.gitjoop.core.view.admin.AdminTileView;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public final class AdminSamples {
@@ -37,6 +52,10 @@ public final class AdminSamples {
     private static final String REFUSED_CYBER = MAIN_MODEL + " 거절 · cyber · 보안 취약점을 악용하는 방법으로 읽힐 수 있어요";
     private static final String BOTH_REFUSED = MAIN_MODEL + " 거절(cyber) 뒤 " + FALLBACK_MODEL + ": 거절(분류 없음)";
 
+    private static final String INQUIRIES = "/admin/inquiries";
+    private static final String INQUIRY_LINES = "저장소 상세 화면에서 표가 넘쳐요.\n\n1. 휴대폰으로 열기\n2. 아래로 내리기";
+    private static final String INQUIRY_HTML = "<b>굵은 글씨</b>도 보이면 좋겠어요. <script>alert('문의')</script> & 끝";
+
     private final String baseUrl;
 
     public AdminSamples(String baseUrl) {
@@ -47,7 +66,104 @@ public final class AdminSamples {
             AdminHeaderView admin, @Nullable AdminNotice notice, T model) {}
 
     public static AdminHeaderView adminHeader(RunEnvironment environment) {
-        return new AdminHeaderView(environment, environment.label(), environment == RunEnvironment.PRODUCTION);
+        return adminHeader(environment, null);
+    }
+
+    private static AdminHeaderView adminHeader(RunEnvironment environment, @Nullable String uncheckedInquiries) {
+        return new AdminHeaderView(
+                environment, environment.label(), environment == RunEnvironment.PRODUCTION, uncheckedInquiries);
+    }
+
+    private static final String NO_RECORD = "기록 없음";
+    private static final int OVERVIEW_DAYS = 30;
+    private static final int OVERVIEW_TABLE_DAYS = 7;
+    private static final int OVERVIEW_COST_DAYS = 24;
+    private static final int OVERVIEW_NUMBER_DAYS = 5;
+
+    public AdminScreen<AdminOverviewView> adminOverview(String scenario) {
+        List<LocalDate> dates = ADMIN_TODAY
+                .minusDays(OVERVIEW_DAYS - 1)
+                .datesUntil(ADMIN_TODAY.plusDays(1))
+                .toList();
+        return switch (scenario) {
+            case "default" ->
+                new AdminScreen<>(adminHeader(RunEnvironment.PRODUCTION, "2"), null, recordedOverview(dates));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL),
+                        null,
+                        overview(
+                                dates,
+                                List.of(
+                                        new AdminTileView("오늘 메일", NO_RECORD, null),
+                                        new AdminTileView("활성 구독자", "0명", "최근 7일 기록 없음"),
+                                        new AdminTileView("AI 비용 (30일)", NO_RECORD, "오늘 기록 없음 / 한도 $5.00"),
+                                        new AdminTileView("발송 실패 (30일)", NO_RECORD, "수집 실패·놓침 없음"),
+                                        new AdminTileView("결과 없는 검색 (7일)", NO_RECORD, "검색어는 저장하지 않아요")),
+                                Map.of(),
+                                Map.of()));
+            default -> throw unknown("admin/overview", scenario);
+        };
+    }
+
+    private static AdminOverviewView recordedOverview(List<LocalDate> dates) {
+        Map<LocalDate, DailyAiCost> costs = new HashMap<>();
+        for (int ago = 0; ago < OVERVIEW_COST_DAYS; ago++) {
+            boolean nothingSpent = ago == 3 || ago == 5 || ago == 6;
+            costs.put(
+                    ADMIN_TODAY.minusDays(ago),
+                    nothingSpent
+                            ? DailyAiCost.ZERO
+                            : new DailyAiCost(
+                                    BigDecimal.valueOf(668L + 137L * (ago % 5), 3),
+                                    BigDecimal.valueOf(ago == 7 ? 2221L : 90L * (ago % 4), 3)));
+        }
+        Map<LocalDate, Integer> subscribers = new HashMap<>();
+        for (int ago = 0; ago < OVERVIEW_NUMBER_DAYS; ago++) {
+            subscribers.put(ADMIN_TODAY.minusDays(ago), 128 - 3 * ago);
+        }
+        BigDecimal spent = costs.values().stream().map(DailyAiCost::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal spentToday =
+                costs.getOrDefault(ADMIN_TODAY, DailyAiCost.ZERO).total();
+        return overview(
+                dates,
+                List.of(
+                        new AdminTileView("오늘 메일", "보냄", "08:00 · 128통"),
+                        new AdminTileView("활성 구독자", "128명", "최근 7일 새 구독 20 · 해지 5"),
+                        new AdminTileView("AI 비용 (30일)", usd(spent), "오늘 " + usd(spentToday) + " / 한도 $5.00"),
+                        new AdminTileView("발송 실패 (30일)", "5통", "수집 실패·놓침 2일 (11/28, 11/27)"),
+                        new AdminTileView("결과 없는 검색 (7일)", NO_RECORD, "검색어는 저장하지 않아요")),
+                costs,
+                subscribers);
+    }
+
+    private static AdminOverviewView overview(
+            List<LocalDate> dates,
+            List<AdminTileView> tiles,
+            Map<LocalDate, DailyAiCost> costs,
+            Map<LocalDate, Integer> subscribers) {
+        List<AdminDayNumbersView> days = new ArrayList<>();
+        for (int ago = 0; ago < OVERVIEW_TABLE_DAYS; ago++) {
+            LocalDate date = ADMIN_TODAY.minusDays(ago);
+            DailyAiCost cost = costs.get(date);
+            Integer active = subscribers.get(date);
+            days.add(new AdminDayNumbersView(
+                    DisplayText.dateLabel(date),
+                    active == null ? NO_RECORD : active.toString(),
+                    active == null ? NO_RECORD : "4",
+                    active == null ? NO_RECORD : "1",
+                    active == null ? NO_RECORD : "1",
+                    NO_RECORD,
+                    cost == null ? NO_RECORD : usd(cost.intro()),
+                    cost == null ? NO_RECORD : usd(cost.describe()),
+                    cost == null ? NO_RECORD : usd(cost.total())));
+        }
+        return new AdminOverviewView(
+                tiles, AdminChart.costs(dates, costs), AdminChart.subscribers(dates, subscribers), List.copyOf(days));
+    }
+
+    private static String usd(BigDecimal value) {
+        return "$" + value.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     public AdminScreen<AdminRunListView> adminRuns(String scenario) {
@@ -724,6 +840,75 @@ public final class AdminSamples {
                 imageLabel,
                 infoDaysAgo == null ? null : DisplayText.shortDateLabel(ADMIN_TODAY.minusDays(infoDaysAgo)),
                 failStreak > 0 ? failStreak + "일째 못 받음" : null);
+    }
+
+    public AdminScreen<AdminInquiryListView> adminInquiries(String scenario) {
+        return switch (scenario) {
+            case "list" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.PRODUCTION, "2"),
+                        AdminNotice.INQUIRY_CHECKED,
+                        new AdminInquiryListView(
+                                inquiryFilters(""),
+                                List.of(
+                                        inquiryRow(4, "12/3 09:12", InquiryKind.BUG, INQUIRY_LINES, false),
+                                        inquiryRow(3, "12/2 21:40", InquiryKind.OPINION, INQUIRY_HTML, true),
+                                        inquiryRow(2, "12/1 08:05", InquiryKind.OTHER, "매일 잘 보고 있어요.", false),
+                                        inquiryRow(1, "11/30 13:27", InquiryKind.BUG, "링크가 열리지 않아요.", true)),
+                                "",
+                                2,
+                                new PagerView(
+                                        INQUIRIES,
+                                        null,
+                                        List.of(
+                                                new PageLinkView("1", INQUIRIES, false),
+                                                new PageLinkView("2", INQUIRIES + "?page=2", true)))));
+            case "filtered" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.DEVELOPMENT, "2"),
+                        AdminNotice.INQUIRY_UNCHECKED,
+                        new AdminInquiryListView(
+                                inquiryFilters("unchecked"),
+                                List.of(
+                                        inquiryRow(4, "12/3 09:12", InquiryKind.BUG, INQUIRY_LINES, false),
+                                        inquiryRow(2, "12/1 08:05", InquiryKind.OTHER, "매일 잘 보고 있어요.", false)),
+                                "unchecked",
+                                1,
+                                null));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL),
+                        null,
+                        new AdminInquiryListView(inquiryFilters(""), List.of(), "", 1, null));
+            default -> throw unknown("admin/inquiries", scenario);
+        };
+    }
+
+    private static List<AdminInquiryFilterView> inquiryFilters(String current) {
+        List<AdminInquiryFilterView> filters = new ArrayList<>();
+        filters.add(new AdminInquiryFilterView("전체", INQUIRIES, current.isEmpty()));
+        filters.add(inquiryFilter("확인 안 함", "unchecked", current));
+        for (InquiryKind kind : InquiryKind.values()) {
+            filters.add(inquiryFilter(kind.label(), kind.value(), current));
+        }
+        return filters;
+    }
+
+    private static AdminInquiryFilterView inquiryFilter(String label, String value, String current) {
+        return new AdminInquiryFilterView(label, INQUIRIES + "?filter=" + value, value.equals(current));
+    }
+
+    private static AdminInquiryRowView inquiryRow(
+            long id, String receivedAtLabel, InquiryKind kind, String content, boolean checked) {
+        return new AdminInquiryRowView(
+                id,
+                "inquiry-" + id,
+                receivedAtLabel,
+                kind.label(),
+                content,
+                checked,
+                checked ? "확인함" : "확인 안 함",
+                INQUIRIES + "/" + id + "/checked");
     }
 
     public AdminScreen<AdminRepoPageView> adminRepo(String scenario) {

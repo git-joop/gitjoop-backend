@@ -36,6 +36,7 @@
 | 기능 | core | mail | batch | web |
 | --- | --- | --- | --- | --- |
 | 구독(신청·인증·수신 거부) | `subscription` | `send`(인증·환영 메일) | `schedule`(미인증 정리) | `subscription` |
+| 문의(저장·개수 제한·알림·관리 페이지의 확인 표시) | `inquiry` | — | `schedule`(1년 지난 문의 정리) | `inquiry`, `admin`(문의 보기) |
 | 하루 배치 흐름·상태 | `run` | — | `schedule` | — |
 | 수집(Trending) | `trending` | — | `collect` | — |
 | 선별 | — | — | `select` | — |
@@ -47,9 +48,10 @@
 | 레포 이미지 | `repoimage` | — | `repoinfo`(받기) | `repoimage` |
 | 정기 메일 발송 | `delivery` | `send`, `render` | `send` | — |
 | 반송 웹훅 | `webhook` | `bounce` | — | `webhook` |
-| 운영자 알림 | `port`(`OperatorAlertPort`) | `alert` | 보내는 쪽(`schedule`·`analyze`) | — |
+| 운영자 알림 | `port`(`OperatorAlertPort`) | `alert` | 보내는 쪽(`schedule`·`analyze`. 새 문의는 `core`의 `inquiry`) | — |
 | 관리 페이지 | `admin`, `port`(`AdminBatchPort`) | — | `admin` | `admin`, `admin.access` |
 | 아카이브·레포 화면 | `archive`(조회), `digest`(내용 조립), `format`(표시 문구) | — | — | `archive` |
+| 사이트맵·robots.txt | `archive`(`SitemapQuery`) | — | — | `sitemap` |
 | 화면·메일 공용 DTO | `view` | — | — | — |
 | 테마 토큰 | `theme`(`theme/theme.yml`) | — | — | — |
 | 설정값 | `config`(`GitjoopProperties`) | — | — | — |

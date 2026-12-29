@@ -5,6 +5,7 @@ import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
 import com.gitjoop.core.sample.HomeSamples;
+import com.gitjoop.core.sample.InquirySamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DigestView;
@@ -48,6 +49,7 @@ public class DevPreviewController {
     private final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     private final RepoPageSamples repoPages;
     private final FormSamples forms;
+    private final InquirySamples inquiries = new InquirySamples();
     private final AdminSamples admins;
     private final SiteView site;
     private final MailContentRenderer mailRenderer;
@@ -105,11 +107,14 @@ public class DevPreviewController {
                 (s, m) -> m.put("digest", samples.digest(s)));
         add("pages/repo", RepoPageSamples.SCENARIOS, (s, m) -> m.put("repo", repoPages.repoPage(s)));
         add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
+        add("pages/contact", InquirySamples.SCENARIOS, (s, m) -> m.put("inquiry", inquiries.inquiry(s)));
+        add("pages/contact-sent", List.of(DEFAULT), (s, m) -> {});
         add("error/404", List.of(DEFAULT), (s, m) -> {});
         add("error/500", List.of(DEFAULT), (s, m) -> {});
     }
 
     private void registerAdminPages() {
+        addAdmin("admin/overview", "overview", List.of(DEFAULT, "empty"), admins::adminOverview);
         addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), admins::adminRuns);
         addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), admins::adminRun);
         addAdmin("admin/input", "input", List.of(DEFAULT, "none"), admins::adminInput);
@@ -117,6 +122,7 @@ public class DevPreviewController {
         addAdmin("admin/confirm", "confirm", List.of(DEFAULT), admins::adminConfirm);
         addAdmin("admin/repos", "repos", List.of("list", "search", "empty"), admins::adminRepos);
         addAdmin("admin/repo", "repo", List.of("described", "hidden", "none"), admins::adminRepo);
+        addAdmin("admin/inquiries", "inquiries", List.of("list", "filtered", "empty"), admins::adminInquiries);
     }
 
     private void addAdmin(

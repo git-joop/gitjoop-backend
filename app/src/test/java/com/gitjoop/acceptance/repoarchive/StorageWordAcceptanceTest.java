@@ -141,7 +141,8 @@ class StorageWordAcceptanceTest extends RepoArchiveAcceptanceSupport {
         }
 
         Map<String, String> admin = new LinkedHashMap<>();
-        admin.put("/admin", "새로 들어온 저장소");
+        admin.put("/admin", "운영 현황");
+        admin.put("/admin/runs", "새로 들어온 저장소");
         admin.put("/admin/runs/" + MIXED, FRESH_SHORT);
         admin.put("/admin/repos", "저장소 설명 작업 실행");
         admin.put("/admin/repos?notice=REPO_INFO_STARTED", "저장소 정보 갱신 실행");

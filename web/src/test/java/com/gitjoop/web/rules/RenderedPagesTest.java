@@ -11,11 +11,16 @@ import static org.mockito.BDDMockito.willAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.gitjoop.core.admin.AdminOverviewQuery;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
+import com.gitjoop.core.archive.SitemapQuery;
+import com.gitjoop.core.archive.SitemapUrl;
+import com.gitjoop.core.inquiry.InquiryAdminService;
+import com.gitjoop.core.inquiry.InquiryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
@@ -32,6 +37,7 @@ import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.HomeSamples;
+import com.gitjoop.core.sample.InquirySamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
@@ -62,6 +68,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -83,8 +90,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.beans.factory.support.BeanDefinitionRegistry;
+import org.springframework.context.annotation.AnnotationBeanNameGenerator;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.ImportBeanDefinitionRegistrar;
+import org.springframework.core.type.AnnotationMetadata;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.env.MockEnvironment;
+import org.springframework.stereotype.Controller;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -101,6 +118,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 @WebSliceTest
 @ActiveProfiles("local")
+@Import(RenderedPagesTest.ProductionControllers.class)
 class RenderedPagesTest {
 
     static final Path TEMPLATES = Path.of("src/main/resources/templates");
@@ -109,7 +127,8 @@ class RenderedPagesTest {
 
     /**
      * 이 테스트가 그리는 GET 경로(운영 컨트롤러의 매핑 모양)와 응답 종류. {@link Kind#PAGE}는 HTML(메일 미리 보기는 그린 뒤 메일로 본다),
-     * {@link Kind#IMAGE}는 그림을 주는 경로다(06 §4 R 규칙 아래 그림 경로 줄, gitjoop-docs#182).
+     * {@link Kind#IMAGE}는 그림을 주는 경로다(06 §4 R 규칙 아래 그림 경로 줄, gitjoop-docs#182). {@link Kind#CRAWLER}는 검색 로봇이 읽는
+     * 경로다(그 아래 줄, BE-154).
      */
     static final Map<String, Kind> ROUTES = Map.ofEntries(
             Map.entry("/", Kind.PAGE),
@@ -118,13 +137,18 @@ class RenderedPagesTest {
             Map.entry("/archive/{date}", Kind.PAGE),
             Map.entry("/repos/{owner}/{name}", Kind.PAGE),
             Map.entry("/repo-images/{file}", Kind.IMAGE),
+            Map.entry("/sitemap.xml", Kind.CRAWLER),
+            Map.entry("/robots.txt", Kind.CRAWLER),
             Map.entry("/privacy", Kind.PAGE),
+            Map.entry("/contact", Kind.PAGE),
+            Map.entry("/contact/sent", Kind.PAGE),
             Map.entry("/subscribe", Kind.PAGE),
             Map.entry("/subscribe/sent", Kind.PAGE),
             Map.entry("/subscribe/verify", Kind.PAGE),
             Map.entry("/unsubscribe", Kind.PAGE),
             Map.entry("/unsubscribe/done", Kind.PAGE),
             Map.entry("/admin", Kind.PAGE),
+            Map.entry("/admin/runs", Kind.PAGE),
             Map.entry("/admin/runs/{date}", Kind.PAGE),
             Map.entry("/admin/runs/{date}/mail", Kind.PAGE),
             Map.entry("/admin/runs/{date}/repos/{owner}/{name}/input", Kind.PAGE),
@@ -132,6 +156,7 @@ class RenderedPagesTest {
             Map.entry("/admin/repos", Kind.PAGE),
             Map.entry("/admin/repos/{owner}/{name}", Kind.PAGE),
             Map.entry("/admin/repos/{owner}/{name}/image", Kind.IMAGE),
+            Map.entry("/admin/inquiries", Kind.PAGE),
             Map.entry("/_dev/preview", Kind.PAGE),
             Map.entry("/_dev/preview/**", Kind.PAGE),
             Map.entry("/error", Kind.PAGE));
@@ -158,16 +183,28 @@ class RenderedPagesTest {
     RepoArchiveQuery repoArchive;
 
     @Autowired
+    SitemapQuery sitemap;
+
+    @Autowired
     RepoImageQuery repoImages;
 
     @Autowired
     SubscriptionService subscriptions;
 
     @Autowired
+    InquiryService inquiries;
+
+    @Autowired
     AdminQueryService query;
 
     @Autowired
+    AdminOverviewQuery overviewQuery;
+
+    @Autowired
     AdminBatchPort batch;
+
+    @Autowired
+    InquiryAdminService inquiryAdmin;
 
     @Autowired
     AdminRepoQuery repoQuery;
@@ -205,7 +242,28 @@ class RenderedPagesTest {
         PAGE,
         MAIL_HTML,
         MAIL_TEXT,
-        IMAGE
+        IMAGE,
+        CRAWLER
+    }
+
+    /**
+     * {@code local}에 없는 운영 컨트롤러({@code @Profile("!local & !dev")})도 함께 띄운다. 프로필 없는 환경으로 스캔해 아직 없는 것만
+     * 더하므로, 미리 보기와 운영 전용 경로를 한 번에 그리고 경로 목록과 비교할 수 있다. 프로필별 404는 app 테스트가 본다.
+     */
+    static class ProductionControllers implements ImportBeanDefinitionRegistrar {
+
+        @Override
+        public void registerBeanDefinitions(AnnotationMetadata metadata, BeanDefinitionRegistry registry) {
+            var scanner = new ClassPathScanningCandidateComponentProvider(false, new MockEnvironment());
+            scanner.addIncludeFilter(new AnnotationTypeFilter(Controller.class));
+            for (BeanDefinition found : scanner.findCandidateComponents("com.gitjoop.web")) {
+                String name = AnnotationBeanNameGenerator.INSTANCE.generateBeanName(found, registry);
+                if (!String.valueOf(found.getResourceDescription()).contains("/test/")
+                        && !registry.containsBeanDefinition(name)) {
+                    registry.registerBeanDefinition(name, found);
+                }
+            }
+        }
     }
 
     @BeforeEach
@@ -220,6 +278,10 @@ class RenderedPagesTest {
         given(repoArchive.archive(any(), any(), any(), any(), any())).willReturn(repoArchives.repoArchive("repos"));
         given(archive.digest(any())).willReturn(Optional.of(samples.digestFull()));
         given(archive.repoPage(anyString(), anyString(), any())).willReturn(Optional.of(repoPages.repoPage("repo")));
+        given(sitemap.urls())
+                .willReturn(List.of(
+                        new SitemapUrl(site.baseUrl() + "/", LocalDate.of(2026, 12, 9)),
+                        new SitemapUrl(site.baseUrl() + "/archive/dates", null)));
         given(repoImages.served(anyLong(), anyString(), anyString()))
                 .willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.VALID);
@@ -228,6 +290,8 @@ class RenderedPagesTest {
         given(subscriptions.subscribe(any(), anyBoolean()))
                 .willReturn(SubscribeResult.rejected(Set.of(SubscribeError.INVALID_EMAIL)));
         adminScreen(admins.adminRuns("list"));
+        given(overviewQuery.overview())
+                .willReturn(admins.adminOverview("default").model());
         given(query.runList(any())).willReturn(admins.adminRuns("list").model());
         given(query.runDetail(any(), any())).willReturn(admins.adminRun("sent").model());
         given(query.mailDigest(any())).willReturn(Optional.of(samples.digestPreview()));
@@ -248,6 +312,9 @@ class RenderedPagesTest {
         given(repoImageAdmin.image(anyString())).willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(repoQuery.archivedFullName(anyString(), anyString())).willReturn(Optional.of("acme/turbo-lint"));
         given(repoImageAdmin.setHidden(anyString(), anyBoolean())).willReturn(Optional.of(AdminNotice.IMAGE_HIDDEN));
+        given(inquiryAdmin.list(any(), any()))
+                .willReturn(admins.adminInquiries("list").model());
+        given(inquiryAdmin.setChecked(anyLong(), anyBoolean())).willReturn(true);
         given(repoInfo.refreshRepoInfoNow()).willReturn(RepoInfoRefreshResult.STARTED);
         given(repoDescriptions.runRepoDescriptionsNow()).willReturn(RepoDescriptionRunResult.STARTED);
         given(repoDescriptions.regenerateDescription(anyString())).willReturn(RepoDescriptionRegenerateResult.DONE);
@@ -281,8 +348,9 @@ class RenderedPagesTest {
         var mav = result.getModelAndView();
         String body = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         String type = String.valueOf(result.getResponse().getContentType());
-        Kind kind = ROUTES.get(route) == Kind.IMAGE
-                ? Kind.IMAGE
+        Kind declared = ROUTES.get(route);
+        Kind kind = declared == Kind.IMAGE || declared == Kind.CRAWLER
+                ? declared
                 : name.contains("mail/") || route.endsWith("/mail")
                         ? (type.startsWith(MediaType.TEXT_PLAIN_VALUE) ? Kind.MAIL_TEXT : Kind.MAIL_HTML)
                         : Kind.PAGE;
@@ -346,6 +414,9 @@ class RenderedPagesTest {
         out.add(render("W11 개인정보 처리방침", "/privacy", get("/privacy")));
         out.add(render("레포 이미지", "/repo-images/{file}", get("/repo-images/1-0a1b2c3d.png")));
 
+        out.add(render("사이트맵", "/sitemap.xml", get("/sitemap.xml")));
+        out.add(render("robots.txt", "/robots.txt", get("/robots.txt")));
+
         out.add(render("W2 구독", "/subscribe", get("/subscribe")));
         for (SubscribeError e : SubscribeError.values()) {
             given(subscriptions.subscribe(any(), anyBoolean())).willReturn(SubscribeResult.rejected(Set.of(e)));
@@ -373,14 +444,27 @@ class RenderedPagesTest {
         out.add(render("W7 모르는 토큰", "/unsubscribe", get("/unsubscribe").param("token", "x")));
         out.add(render("W7 수신 거부 완료", "/unsubscribe/done", get("/unsubscribe/done")));
 
+        out.add(render("W14 문의", "/contact", get("/contact")));
+        for (String s : List.of("empty", "too-long", "limited")) {
+            given(inquiries.receive(any(), any(), any())).willReturn(Optional.of(new InquirySamples().inquiry(s)));
+            out.add(render("W14 문의 오류(" + s + ")", "POST /contact", post("/contact")));
+        }
+        out.add(render("W15 문의를 보낸 뒤", "/contact/sent", get("/contact/sent")));
+
         out.add(render("W12 찾을 수 없음", "/error", error(404)));
         out.add(render("W13 서버 오류", "/error", error(500)));
 
+        for (String s : List.of("default", "empty")) {
+            var screen = admins.adminOverview(s);
+            adminScreen(screen);
+            given(overviewQuery.overview()).willReturn(screen.model());
+            out.add(render("A8 운영 현황(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+        }
         for (String s : List.of("list", "list-production", "empty")) {
             var screen = admins.adminRuns(s);
             adminScreen(screen);
             given(query.runList(any())).willReturn(screen.model());
-            out.add(render("A1 날짜별 상태(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+            out.add(render("A1 날짜별 상태(" + s + ")", "/admin/runs", noticed(adminGet("/admin/runs"), screen)));
         }
         for (String s : List.of("sent", "failed", "running", "none")) {
             var screen = admins.adminRun(s);
@@ -426,6 +510,13 @@ class RenderedPagesTest {
         out.add(render(
                 "관리용 레포 이미지", "/admin/repos/{owner}/{name}/image", adminGet("/admin/repos/acme/turbo-lint/image")));
 
+        for (String s : List.of("list", "filtered", "empty")) {
+            var screen = admins.adminInquiries(s);
+            adminScreen(screen);
+            given(inquiryAdmin.list(any(), any())).willReturn(screen.model());
+            out.add(render("A9 문의(" + s + ")", "/admin/inquiries", noticed(adminGet("/admin/inquiries"), screen)));
+        }
+
         Rendered index = render("미리 보기 목록", "/_dev/preview", get("/_dev/preview"));
         out.add(index);
         fakeData();
@@ -452,13 +543,16 @@ class RenderedPagesTest {
         List<Rendered> all = renderAll();
         List<String> violations = new ArrayList<>();
         for (Rendered r : all) {
-            assertThat(r.status()).as(r.name()).isIn(200, 400, 404, 500);
+            assertThat(r.status()).as(r.name()).isIn(200, 400, 404, 429, 500);
             switch (r.kind()) {
                 case PAGE -> {
                     violations.addAll(RenderedChecks.notImage(r.name(), r.contentType()));
                     violations.addAll(RenderedChecks.page(r.name(), r.body()));
                 }
                 case IMAGE -> violations.addAll(RenderedChecks.image(r.name(), r.status(), r.contentType(), r.body()));
+                case CRAWLER ->
+                    violations.addAll(
+                            RenderedChecks.crawler(r.name(), r.route(), r.status(), r.contentType(), r.body()));
                 case MAIL_HTML -> violations.addAll(RenderedChecks.mail(r.name(), r.body(), site.baseUrl()));
                 case MAIL_TEXT -> violations.addAll(RenderedChecks.text(r.name(), r.body()));
             }
@@ -481,7 +575,7 @@ class RenderedPagesTest {
                     }
                 }
                 case MAIL_TEXT -> violations.addAll(RenderedChecks.archiveText(r.name(), r.body(), site.baseUrl()));
-                case IMAGE -> {}
+                case IMAGE, CRAWLER -> {}
             }
         }
         assertThat(violations).isEmpty();
@@ -496,10 +590,13 @@ class RenderedPagesTest {
     void 분류_타일은_목록과_비슷한_저장소에만_있다() throws Exception {
         List<Rendered> all = renderAll();
         assertThat(all).extracting(Rendered::kind).as("메일도 그려 본다").contains(Kind.MAIL_HTML);
-        assertThat(all).extracting(Rendered::route).as("관리 화면도 그려 본다").contains("/admin", "/admin/repos");
+        assertThat(all)
+                .extracting(Rendered::route)
+                .as("관리 화면도 그려 본다")
+                .contains("/admin", "/admin/runs", "/admin/repos");
         int tiles = 0;
         for (Rendered r : all) {
-            if (r.kind() == Kind.IMAGE) {
+            if (r.kind() == Kind.IMAGE || r.kind() == Kind.CRAWLER) {
                 continue;
             }
             Document doc = Jsoup.parse(r.body());
@@ -680,7 +777,7 @@ class RenderedPagesTest {
                     violations.addAll(RenderedChecks.wordingText(r.name(), r.body()));
                     assertThat(r.body()).as(r.name()).isNotBlank();
                 }
-                case IMAGE -> {}
+                case IMAGE, CRAWLER -> {}
             }
         }
         for (AdminNotice notice : AdminNotice.values()) {
@@ -861,6 +958,31 @@ class RenderedPagesTest {
         @Test
         void HTML_경로로_적었는데_그림을_주면_실패한다() {
             failsWith(RenderedChecks.notImage("pages/example", "image/png"), RenderedChecks.IMAGE_RULE);
+        }
+
+        @Test
+        void 검색_로봇_경로는_200_표의_종류_본문이_있으면_통과한다() {
+            assertThat(RenderedChecks.crawler(
+                            "pages/example", "/sitemap.xml", 200, "application/xml;charset=UTF-8", "<urlset/>"))
+                    .isEmpty();
+            assertThat(RenderedChecks.crawler(
+                            "pages/example", "/robots.txt", 200, "text/plain;charset=UTF-8", "User-agent: *"))
+                    .isEmpty();
+        }
+
+        @Test
+        void 검색_로봇_경로의_상태나_종류나_본문이_틀리면_실패한다() {
+            String xml = "application/xml;charset=UTF-8";
+            for (List<String> violations : List.of(
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 404, xml, "<urlset/>"),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, "text/html;charset=UTF-8", "<p/>"),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, "application/xml", "<urlset/>"),
+                    RenderedChecks.crawler("pages/example", "/robots.txt", 200, xml, "<urlset/>"),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, xml, ""),
+                    RenderedChecks.crawler("pages/example", "/sitemap.xml", 200, xml, "<loc>a&b</loc>"))) {
+                failsWith(violations, RenderedChecks.IMAGE_RULE);
+                assertThat(violations).hasSize(1);
+            }
         }
 
         @Test

@@ -102,12 +102,18 @@ class DevPreviewControllerTest {
         for (String s : new String[] {"blank", "invalid-email", "consent-required"}) { // form
             b.add(Arguments.of("pages/subscribe", s));
         }
+        for (String s : new String[] {"blank", "empty", "too-long", "limited"}) { // inquiry (BE-148)
+            b.add(Arguments.of("pages/contact", s));
+        }
+        b.add(Arguments.of("pages/contact-sent", "default"));
         return Stream.concat(b.build(), 관리_화면_시나리오());
     }
 
     /** 05-tickets.md §10.2 "가짜 데이터" (BE-039). */
     static Stream<Arguments> 관리_화면_시나리오() {
         return Stream.of(
+                Arguments.of("admin/overview", "default"),
+                Arguments.of("admin/overview", "empty"),
                 Arguments.of("admin/runs", "list"),
                 Arguments.of("admin/runs", "list-production"),
                 Arguments.of("admin/runs", "empty"),
@@ -125,7 +131,10 @@ class DevPreviewControllerTest {
                 Arguments.of("admin/repos", "empty"),
                 Arguments.of("admin/repo", "described"),
                 Arguments.of("admin/repo", "hidden"),
-                Arguments.of("admin/repo", "none"));
+                Arguments.of("admin/repo", "none"),
+                Arguments.of("admin/inquiries", "list"),
+                Arguments.of("admin/inquiries", "filtered"),
+                Arguments.of("admin/inquiries", "empty"));
     }
 
     @ParameterizedTest(name = "{0}?scenario={1}")
@@ -153,6 +162,8 @@ class DevPreviewControllerTest {
                         "pages/archive-detail",
                         "pages/repo",
                         "pages/privacy",
+                        "pages/contact",
+                        "pages/contact-sent",
                         "error/404",
                         "error/500",
                         "mail/daily.html",
@@ -161,13 +172,15 @@ class DevPreviewControllerTest {
                         "mail/verify.txt",
                         "mail/welcome.html",
                         "mail/welcome.txt",
+                        "admin/overview",
                         "admin/runs",
                         "admin/run",
                         "admin/input",
                         "admin/settings",
                         "admin/confirm",
                         "admin/repos",
-                        "admin/repo");
+                        "admin/repo",
+                        "admin/inquiries");
         for (var entry : controller.scenarios().entrySet()) {
             for (String scenario : entry.getValue()) {
                 mvc.perform(get("/_dev/preview/" + entry.getKey()).param("scenario", scenario))
@@ -197,6 +210,7 @@ class DevPreviewControllerTest {
     void 관리_화면은_뷰로_렌더링되고_admin_notice와_화면_모델이_들어간다(String template, String scenario) throws Exception {
         String modelName = template.substring("admin/".length());
         var screen = switch (modelName) {
+            case "overview" -> admins().adminOverview(scenario);
             case "runs" -> admins().adminRuns(scenario);
             case "run" -> admins().adminRun(scenario);
             case "input" -> admins().adminInput(scenario);
@@ -204,6 +218,7 @@ class DevPreviewControllerTest {
             case "confirm" -> admins().adminConfirm(scenario);
             case "repos" -> admins().adminRepos(scenario);
             case "repo" -> admins().adminRepo(scenario);
+            case "inquiries" -> admins().adminInquiries(scenario);
             default -> throw new IllegalArgumentException(modelName);
         };
         mvc.perform(get("/_dev/preview/" + template).param("scenario", scenario))
@@ -223,6 +238,8 @@ class DevPreviewControllerTest {
     /** FE-006: 시나리오마다 나와야 하는 04-ui-design.md §11.2·§11.3 문구. */
     static String 관리_화면_문구(String template, String scenario) {
         return switch (template + "?" + scenario) {
+            case "admin/overview?default" -> "수집 실패·놓침 2일 (11/28, 11/27)";
+            case "admin/overview?empty" -> "오늘 기록 없음 / 한도 $5.00";
             case "admin/runs?list" -> "<span class=\"running\">실행 중</span>";
             case "admin/runs?list-production" -> "배치를 시작했어요. 끝나면 상태가 바뀝니다.";
             case "admin/runs?empty" -> "아직 기록이 없어요.";
@@ -239,6 +256,9 @@ class DevPreviewControllerTest {
             case "admin/repo?described" -> "<h1>acme/turbo-lint</h1>";
             case "admin/repo?hidden" -> "<h1>byte/dance-ui</h1>";
             case "admin/repo?none" -> "<h1>edge/proxy</h1>";
+            case "admin/inquiries?list" -> "&lt;script&gt;";
+            case "admin/inquiries?filtered" -> "문의 확인을 취소했어요.";
+            case "admin/inquiries?empty" -> "<h1>문의</h1>";
             default -> throw new IllegalArgumentException(template + "?" + scenario);
         };
     }

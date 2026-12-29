@@ -7,11 +7,10 @@ import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.format.LanguageTone;
+import com.gitjoop.core.format.Paging;
 import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HitView;
 import com.gitjoop.core.view.OptionView;
-import com.gitjoop.core.view.PageLinkView;
-import com.gitjoop.core.view.PagerView;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.RepoRowView;
 import java.net.URLEncoder;
@@ -28,7 +27,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.StringJoiner;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -54,9 +52,8 @@ public class RepoArchiveQuery {
     static final String HIT_BODY = "소개 글";
 
     private static final String PIECE = "\u001f";
-    private static final Pattern DIGITS = Pattern.compile("[0-9]+");
     private static final Map<String, String> SORT_LABELS = sortLabels();
-    private static final Comparator<String> NAME_ORDER =
+    static final Comparator<String> NAME_ORDER =
             Comparator.comparing((String s) -> s.toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder());
 
     private final RepoArchiveRepository repository;
@@ -144,8 +141,8 @@ public class RepoArchiveQuery {
                 .sorted(foundOrder(params.sort()))
                 .toList();
 
-        int lastPage = Math.max(1, (matched.size() + PAGE_SIZE - 1) / PAGE_SIZE);
-        int current = Math.min(page(page), lastPage);
+        int lastPage = Paging.lastPage(matched.size(), PAGE_SIZE);
+        int current = Math.min(Paging.requestedPage(page), lastPage);
         List<Found> shown = matched.stream()
                 .skip((long) (current - 1) * PAGE_SIZE)
                 .limit(PAGE_SIZE)
@@ -161,7 +158,7 @@ public class RepoArchiveQuery {
                 languageOptions(languages, params.language()),
                 sortOptions(params),
                 rows(shown, search),
-                pager(params, current, lastPage),
+                Paging.pager(current, lastPage, n -> params.link(params.category(), n)),
                 matched.isEmpty(),
                 all.isEmpty(),
                 DATES_URL);
@@ -210,21 +207,6 @@ public class RepoArchiveQuery {
 
     private static String categoryCode(@Nullable DescriptionCategory category) {
         return category == null ? "" : DisplayText.categoryCode(category);
-    }
-
-    private static int page(@Nullable String value) {
-        if (value == null) {
-            return 1;
-        }
-        String digits = value.strip();
-        if (!DIGITS.matcher(digits).matches()) {
-            return 1;
-        }
-        try {
-            return Math.max(1, Integer.parseInt(digits));
-        } catch (NumberFormatException e) {
-            return Integer.MAX_VALUE;
-        }
     }
 
     private static Comparator<Found> foundOrder(String sort) {
@@ -292,20 +274,6 @@ public class RepoArchiveQuery {
                         Objects.requireNonNull(SORT_LABELS.get(sort)),
                         sort.equals(params.sort())))
                 .toList();
-    }
-
-    private static @Nullable PagerView pager(Params params, int current, int lastPage) {
-        if (lastPage == 1) {
-            return null;
-        }
-        List<PageLinkView> pages = new ArrayList<>();
-        for (int n = 1; n <= lastPage; n++) {
-            pages.add(new PageLinkView(Integer.toString(n), params.link(params.category(), n), n == current));
-        }
-        return new PagerView(
-                current > 1 ? params.link(params.category(), current - 1) : null,
-                current < lastPage ? params.link(params.category(), current + 1) : null,
-                pages);
     }
 
     private List<RepoRowView> rows(List<Found> shown, ArchiveSearch search) {

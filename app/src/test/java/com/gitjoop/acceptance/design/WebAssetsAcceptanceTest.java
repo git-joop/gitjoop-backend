@@ -42,6 +42,8 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
             "W11 개인정보 처리방침",
             "W12 찾을 수 없음",
             "W13 레포 아카이브",
+            "W14 문의",
+            "W15 문의를 보낸 뒤",
             "500 서버 오류");
 
     /** DESIGN.md §3.3 서버에 올린 글꼴 파일. */

@@ -23,6 +23,7 @@ import org.jsoup.select.Elements;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * TE-026: 실제 배치·구독 흐름으로 연 모든 공개 화면의 꼬리말, 머리의 웹 아카이브 링크, {@code <body>}의 {@code burrow}
@@ -32,6 +33,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
  * {@link WebAssetsAcceptanceTest#burrowScreens()} 하나이고, 화면을 옮기는 티켓이 거기에 자기 화면을 더한다.
  */
 @DisplayName("모든 공개 화면의 머리·꼬리말·burrow")
+@ActiveProfiles("local")
 class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
@@ -139,6 +141,8 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
         screens.put("W12 찾을 수 없음", open("/archive/2020-01-01"));
         screens.put("W13 레포 아카이브", open("/archive"));
         screens.put("W13 레포 아카이브 (결과 없음)", open("/archive?q=zzz-no-such-repo"));
+        screens.put("W14 문의", open("/contact"));
+        screens.put("W15 문의를 보낸 뒤", open("/contact/sent"));
         screens.put(
                 "500 서버 오류",
                 perform(get("/error")

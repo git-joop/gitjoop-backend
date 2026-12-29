@@ -35,7 +35,9 @@ public enum AdminNotice {
     DESCRIPTION_NO_DETAIL("성공한 상세 수집(README)이 없어 만들 수 없어요.", false),
     IMAGE_HIDDEN("저장소 이미지를 숨겼어요.", true),
     IMAGE_SHOWN("저장소 이미지를 다시 보이게 했어요.", true),
-    IMAGE_NONE("받아 둔 저장소 이미지가 없어요.", false);
+    IMAGE_NONE("받아 둔 저장소 이미지가 없어요.", false),
+    INQUIRY_CHECKED("문의를 확인함으로 표시했어요.", true),
+    INQUIRY_UNCHECKED("문의 확인을 취소했어요.", true);
 
     private final String label;
     private final boolean success;
