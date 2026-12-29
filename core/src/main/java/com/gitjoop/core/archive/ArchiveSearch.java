@@ -98,13 +98,17 @@ final class ArchiveSearch {
         return marked;
     }
 
-    boolean containsAll(String text) {
-        return terms.stream().allMatch(t -> indexOf(text, t) >= 0);
+    List<String> missingFrom(String text) {
+        return terms.stream().filter(t -> indexOf(text, t) < 0).toList();
     }
 
-    int firstHit(String text) {
+    static boolean contains(List<String> texts, String term) {
+        return texts.stream().anyMatch(text -> indexOf(text, term) >= 0);
+    }
+
+    private static int firstHit(String text, List<String> wanted) {
         int first = -1;
-        for (String term : terms) {
+        for (String term : wanted) {
             int at = indexOf(text, term);
             if (at >= 0 && (first < 0 || at < first)) {
                 first = at;
@@ -113,8 +117,8 @@ final class ArchiveSearch {
         return first;
     }
 
-    @Nullable HitView hit(String label, String text) {
-        int at = firstHit(text);
+    @Nullable HitView hit(String label, String text, List<String> wanted) {
+        int at = firstHit(text, wanted);
         if (at < 0) {
             return null;
         }

@@ -4,17 +4,20 @@ import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.intro.DetailDoc;
 import com.gitjoop.core.intro.DetailDocJson;
+import com.gitjoop.core.intro.DetailHeadings;
 import com.gitjoop.core.view.DetailBlockView;
 import com.gitjoop.core.view.DetailColumnView;
 import com.gitjoop.core.view.DetailColumnsView;
 import com.gitjoop.core.view.DetailSectionView;
 import com.gitjoop.core.view.DetailView;
 import com.gitjoop.core.view.FlowStepView;
+import com.gitjoop.core.view.InlineSpan;
 import com.gitjoop.core.view.ParagraphView;
 import com.gitjoop.core.view.RepoCardView;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 public final class DetailViews {
@@ -38,8 +41,60 @@ public final class DetailViews {
     }
 
     public static List<String> easyParagraphs(RepoCardView card) {
-        List<String> all = card.easyParagraphs();
-        DetailView detail = card.detailView();
+        return easyParagraphs(card.easyParagraphs(), card.detailView());
+    }
+
+    public static List<String> shownTexts(
+            @Nullable String easyExplanation, @Nullable String detailDocJson, LocalDate introDate) {
+        DetailView detail = read(detailDocJson, introDate);
+        List<String> texts =
+                new ArrayList<>(easyParagraphs(RepoCardView.paragraphs(InlineMarks.strip(easyExplanation)), detail));
+        if (detail != null) {
+            for (DetailSectionView section : detail.sections()) {
+                if (!DetailHeadings.isFixed(section.heading())) {
+                    texts.add(section.heading());
+                }
+                section.blocks().forEach(block -> addTexts(texts, block));
+            }
+        }
+        return texts.stream().filter(text -> !text.isBlank()).toList();
+    }
+
+    private static void addTexts(List<String> texts, DetailBlockView block) {
+        addText(texts, block.text());
+        if (block.releaseLabel() != null) {
+            texts.add(block.releaseLabel());
+        }
+        block.items().forEach(item -> addText(texts, item));
+        for (FlowStepView step : block.steps()) {
+            texts.add(step.name());
+            texts.add(text(step.description()));
+        }
+        DetailColumnsView columns = block.columns();
+        if (columns != null) {
+            addText(texts, columns.caption());
+            for (DetailColumnView column : columns.columns()) {
+                texts.add(column.name());
+                column.lines().forEach(line -> addText(texts, line));
+            }
+            addText(texts, columns.result());
+        }
+        if (block.code() != null) {
+            texts.add(block.code());
+        }
+    }
+
+    private static void addText(List<String> texts, @Nullable ParagraphView paragraph) {
+        if (paragraph != null) {
+            texts.add(text(paragraph.spans()));
+        }
+    }
+
+    private static String text(List<InlineSpan> spans) {
+        return spans.stream().map(InlineSpan::text).collect(Collectors.joining());
+    }
+
+    private static List<String> easyParagraphs(List<String> all, @Nullable DetailView detail) {
         return detail != null && detail.firstParagraphOnly()
                 ? all.stream().limit(1).toList()
                 : all;

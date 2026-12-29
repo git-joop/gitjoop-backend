@@ -3,6 +3,7 @@ package com.gitjoop.core.archive;
 import com.gitjoop.core.archive.RepoArchiveRepository.ArchiveDetail;
 import com.gitjoop.core.archive.RepoArchiveRepository.ArchiveEntry;
 import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.InlineMarks;
 import com.gitjoop.core.format.LanguageTone;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +40,7 @@ public class RepoArchiveQuery {
     public static final String ARCHIVE_URL = "/archive";
     public static final String DATES_URL = "/archive/dates";
     static final int PAGE_SIZE = 15;
+    static final String SORT_RELEVANCE = "relevance";
     static final String SORT_RECENT = "recent";
     static final String SORT_STARS = "stars";
     static final String SORT_NAME = "name";
@@ -48,6 +51,7 @@ public class RepoArchiveQuery {
     static final String HIT_TOPICS = "토픽";
     static final String HIT_LOG = "소개 기록";
     static final String HIT_GITHUB = "GitHub 설명";
+    static final String HIT_BODY = "소개 글";
 
     private static final String PIECE = "\u001f";
     private static final Pattern DIGITS = Pattern.compile("[0-9]+");
@@ -61,6 +65,8 @@ public class RepoArchiveQuery {
         this.repository = repository;
     }
 
+    private record Found(ArchiveEntry entry, int level, List<String> body) {}
+
     private record Params(ArchiveSearch search, @Nullable DescriptionCategory category, String language, String sort) {
 
         String link(@Nullable DescriptionCategory cat, int page) {
@@ -68,7 +74,7 @@ public class RepoArchiveQuery {
             add(query, "q", search.query());
             add(query, "cat", cat == null ? "" : DisplayText.categoryCode(cat));
             add(query, "lang", language);
-            add(query, "sort", sort.equals(SORT_RECENT) ? "" : sort);
+            add(query, "sort", sort.equals(defaultSort(search)) ? "" : sort);
             add(query, "page", page <= 1 ? "" : Integer.toString(page));
             return ARCHIVE_URL + query;
         }
@@ -104,23 +110,23 @@ public class RepoArchiveQuery {
                         .filter(l -> l.equalsIgnoreCase(lang))
                         .findFirst()
                         .orElse("");
-        String sortKey = sort != null && SORT_LABELS.containsKey(sort) ? sort : SORT_RECENT;
+        String sortKey = sort != null && sorts(search).contains(sort) ? sort : defaultSort(search);
         Params params = new Params(search, category(cat), language, sortKey);
 
-        List<ArchiveEntry> matched = all.stream()
-                .filter(ArchiveEntry::getMatched)
+        List<ArchiveEntry> chosen = all.stream()
                 .filter(e ->
                         params.category() == null || params.category().name().equals(e.getCategory()))
                 .filter(e -> params.language().isEmpty() || params.language().equalsIgnoreCase(e.getLanguage()))
-                .sorted(order(params.sort()))
+                .toList();
+        List<Found> matched = matched(chosen, search).stream()
+                .sorted(foundOrder(params.sort()))
                 .toList();
 
         int lastPage = Math.max(1, (matched.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         int current = Math.min(page(page), lastPage);
-        List<Long> pageIds = matched.stream()
+        List<Found> shown = matched.stream()
                 .skip((long) (current - 1) * PAGE_SIZE)
                 .limit(PAGE_SIZE)
-                .map(ArchiveEntry::getId)
                 .toList();
 
         return new RepoArchiveView(
@@ -131,12 +137,46 @@ public class RepoArchiveQuery {
                 categoryCode(params.category()),
                 chips(all, params),
                 languageOptions(languages, params.language()),
-                sortOptions(params.sort()),
-                rows(pageIds, search),
+                sortOptions(params),
+                rows(shown, search),
                 pager(params, current, lastPage),
                 matched.isEmpty(),
                 all.isEmpty(),
                 DATES_URL);
+    }
+
+    private List<Found> matched(List<ArchiveEntry> entries, ArchiveSearch search) {
+        List<Long> unfound = entries.stream()
+                .filter(e -> e.getLevels().indexOf(RepoArchiveRepository.BODY_LEVEL) >= 0)
+                .map(ArchiveEntry::getId)
+                .toList();
+        Map<Long, List<String>> bodies = new HashMap<>();
+        if (!unfound.isEmpty()) {
+            repository
+                    .findArchiveBodies(unfound)
+                    .forEach(b -> bodies.put(
+                            b.getRepoId(),
+                            DetailViews.shownTexts(b.getEasyExplanation(), b.getDetailDoc(), b.getRunDate())));
+        }
+        List<Found> found = new ArrayList<>();
+        for (ArchiveEntry entry : entries) {
+            List<String> body = bodies.getOrDefault(entry.getId(), List.of());
+            if (bodyHasRest(entry.getLevels(), body, search)) {
+                int level = entry.getLevels().chars().max().orElse(0);
+                found.add(new Found(entry, level, body));
+            }
+        }
+        return found;
+    }
+
+    private static boolean bodyHasRest(String levels, List<String> body, ArchiveSearch search) {
+        for (int i = 0; i < levels.length(); i++) {
+            if (levels.charAt(i) == RepoArchiveRepository.BODY_LEVEL
+                    && !ArchiveSearch.contains(body, search.terms().get(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static @Nullable DescriptionCategory category(@Nullable String code) {
@@ -163,6 +203,12 @@ public class RepoArchiveQuery {
         } catch (NumberFormatException e) {
             return Integer.MAX_VALUE;
         }
+    }
+
+    private static Comparator<Found> foundOrder(String sort) {
+        return sort.equals(SORT_RELEVANCE)
+                ? Comparator.comparingInt(Found::level).thenComparing(Found::entry, order(SORT_RECENT))
+                : Comparator.comparing(Found::entry, order(sort));
     }
 
     private static Comparator<ArchiveEntry> order(String sort) {
@@ -206,9 +252,23 @@ public class RepoArchiveQuery {
         return options;
     }
 
-    private static List<OptionView> sortOptions(String selected) {
-        return SORT_LABELS.entrySet().stream()
-                .map(e -> new OptionView(e.getKey(), e.getValue(), e.getKey().equals(selected)))
+    private static String defaultSort(ArchiveSearch search) {
+        return search.active() ? SORT_RELEVANCE : SORT_RECENT;
+    }
+
+    private static List<String> sorts(ArchiveSearch search) {
+        return SORT_LABELS.keySet().stream()
+                .filter(sort -> search.active() || !sort.equals(SORT_RELEVANCE))
+                .toList();
+    }
+
+    private static List<OptionView> sortOptions(Params params) {
+        String defaultSort = defaultSort(params.search());
+        return sorts(params.search()).stream()
+                .map(sort -> new OptionView(
+                        sort.equals(defaultSort) ? "" : sort,
+                        Objects.requireNonNull(SORT_LABELS.get(sort)),
+                        sort.equals(params.sort())))
                 .toList();
     }
 
@@ -226,20 +286,25 @@ public class RepoArchiveQuery {
                 pages);
     }
 
-    private List<RepoRowView> rows(List<Long> ids, ArchiveSearch search) {
-        if (ids.isEmpty()) {
+    private List<RepoRowView> rows(List<Found> shown, ArchiveSearch search) {
+        if (shown.isEmpty()) {
             return List.of();
         }
         Map<Long, ArchiveDetail> details = new LinkedHashMap<>();
-        repository.findArchiveDetails(ids).forEach(d -> details.put(d.getId(), d));
-        return ids.stream()
-                .map(details::get)
-                .filter(Objects::nonNull)
-                .map(d -> row(d, search))
-                .toList();
+        repository
+                .findArchiveDetails(shown.stream().map(f -> f.entry().getId()).toList())
+                .forEach(d -> details.put(d.getId(), d));
+        List<RepoRowView> rows = new ArrayList<>();
+        for (Found found : shown) {
+            ArchiveDetail detail = details.get(found.entry().getId());
+            if (detail != null) {
+                rows.add(row(detail, found.body(), search));
+            }
+        }
+        return rows;
     }
 
-    private static RepoRowView row(ArchiveDetail d, ArchiveSearch search) {
+    private static RepoRowView row(ArchiveDetail d, List<String> body, ArchiveSearch search) {
         String summary = Objects.requireNonNullElse(InlineMarks.strip(d.getSummary()), "");
         String fullName = d.getOwner() + "/" + d.getName();
         int slash = d.getOwner().length();
@@ -256,20 +321,22 @@ public class RepoArchiveQuery {
                 category == null ? null : DisplayText.categoryLabel(category),
                 d.getStars() == null ? null : DisplayText.totalStars(d.getStars()),
                 LAST_INTRO + DisplayText.fullDateLabel(d.getLastDate()),
-                hit(d, summary, search));
+                hit(d, summary, body, search));
     }
 
-    private static @Nullable HitView hit(ArchiveDetail d, String summary, ArchiveSearch search) {
-        if (!search.active() || search.containsAll(d.getFullName() + "\n" + summary)) {
+    private static @Nullable HitView hit(ArchiveDetail d, String summary, List<String> body, ArchiveSearch search) {
+        List<String> missing = search.missingFrom(d.getFullName() + "\n" + summary);
+        if (missing.isEmpty()) {
             return null;
         }
-        Map<String, @Nullable String> places = new LinkedHashMap<>();
-        places.put(HIT_DESCRIPTION, d.getDescription());
-        places.put(HIT_TOPICS, d.getTopics());
-        places.put(HIT_LOG, d.getIntroLog());
-        places.put(HIT_GITHUB, d.getGithubDescription());
-        for (Map.Entry<String, @Nullable String> place : places.entrySet()) {
-            HitView hit = search.hit(place.getKey(), joined(place.getValue()));
+        Map<String, String> places = new LinkedHashMap<>();
+        places.put(HIT_DESCRIPTION, joined(d.getDescription()));
+        places.put(HIT_TOPICS, joined(d.getTopics()));
+        places.put(HIT_LOG, joined(d.getIntroLog()));
+        places.put(HIT_GITHUB, joined(d.getGithubDescription()));
+        places.put(HIT_BODY, String.join(ArchiveSearch.JOIN, body));
+        for (Map.Entry<String, String> place : places.entrySet()) {
+            HitView hit = search.hit(place.getKey(), place.getValue(), missing);
             if (hit != null) {
                 return hit;
             }
@@ -293,6 +360,7 @@ public class RepoArchiveQuery {
 
     private static Map<String, String> sortLabels() {
         Map<String, String> labels = new LinkedHashMap<>();
+        labels.put(SORT_RELEVANCE, "관련도순");
         labels.put(SORT_RECENT, "최근 소개순");
         labels.put(SORT_STARS, "별 많은 순");
         labels.put(SORT_NAME, "이름순");

@@ -166,6 +166,68 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
     }
 
     @Test
+    void F047_소개_글_본문의_단어로_찾으면_소개_글_한_줄이_나오고_저장_형식과_고정_소제목의_말로는_나오지_않는다() throws Exception {
+        jdbc.update(
+                "update introduction set easy_explanation = ?, detail_doc = ? where repo_id = ?",
+                "등대지기처럼 길을 비춰 줘요.\n\n둘째문단은 레포 상세에 없어요.",
+                """
+                {"version":2,"sections":[
+                  {"title":"어떤 프로젝트인가요","blocks":[{"type":"paragraph","text":"**나침반**처럼 써요"}]},
+                  {"title":"길 찾기","blocks":[{"type":"code","text":"$ lane --turbo"}]}]}""",
+                repoId("fast/lane"));
+
+        for (String word : List.of("등대지기", "나침반", "turbo")) {
+            Page page = search(word);
+            assertThat(page.rowNames()).as(word).containsExactly("fast/lane");
+            Element row = page.row("fast/lane");
+            assertThat(hit(row)[0]).as(word).isEqualTo("소개 글");
+            assertThat(Page.marks(row)).as(word).containsExactly(word);
+            assertThat(open("/repos/fast/lane").mainText()).as("레포 상세에 보이는 글").contains(word);
+        }
+        for (String word : List.of("둘째문단", "paragraph", "blocks", "프로젝트인가요")) {
+            assertThat(search(word).rowNames()).as(word).isEmpty();
+        }
+        assertThat(open("/repos/fast/lane").mainText()).doesNotContain("둘째문단");
+    }
+
+    /** 정렬 선택지 {@code 값=글자}, 고른 것은 뒤에 {@code *}. */
+    private static List<String> sortOptions(Page page) {
+        return page.doc().select("select[name=sort] option").stream()
+                .map(o -> o.attr("value") + "=" + o.text() + (o.hasAttr("selected") ? "*" : ""))
+                .toList();
+    }
+
+    @Test
+    void F047_검색어가_있으면_관련도순이_기본이고_고른_최근_소개순은_링크에_남는다() throws Exception {
+        List<String> byRelevance = List.of("snap/gallery", "photo/keeper", "fast/lane");
+        List<String> byRecent = List.of("fast/lane", "photo/keeper", "snap/gallery");
+        jdbc.update(
+                "update introduction set easy_explanation = ? where repo_id = ?", "사진도 빠르게 옮겨요.", repoId("fast/lane"));
+
+        for (String sort : List.of("", "&sort=", "&sort=relevance")) {
+            Page page = open("/archive?q=사진" + sort);
+            assertThat(page.rowNames()).as(sort).isEqualTo(byRelevance);
+            assertThat(sortOptions(page))
+                    .as(sort)
+                    .containsExactly("=관련도순*", "recent=최근 소개순", "stars=별 많은 순", "name=이름순");
+            assertThat(page.doc().select("nav.chips a").eachAttr("href"))
+                    .as(sort)
+                    .isNotEmpty()
+                    .noneMatch(href -> href.contains("sort="));
+        }
+        Page recent = open("/archive?q=사진&sort=recent");
+        assertThat(recent.rowNames()).isEqualTo(byRecent);
+        assertThat(sortOptions(recent)).containsExactly("=관련도순", "recent=최근 소개순*", "stars=별 많은 순", "name=이름순");
+        assertThat(recent.doc().select("nav.chips a").eachAttr("href"))
+                .isNotEmpty()
+                .allMatch(href -> href.contains("sort=recent"));
+
+        for (String path : List.of("/archive", "/archive?sort=relevance", "/archive?q= &sort=relevance")) {
+            assertThat(sortOptions(open(path))).as(path).containsExactly("=최근 소개순*", "stars=별 많은 순", "name=이름순");
+        }
+    }
+
+    @Test
     void F047_맞는_레포가_없으면_결과_없음_문구가_나온다() throws Exception {
         Page page = search("없는말xyz");
 
@@ -214,20 +276,20 @@ class RepoArchiveSearchAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     @Test
     void DEC38_JS_없이_폼이_보내는_주소로도_검색어와_거르기가_함께_된다() throws Exception {
-        assertThat(open("/archive?cat=docs&q=번역&lang=&sort=recent").rowNames())
+        assertThat(open("/archive?cat=docs&q=번역&lang=&sort=").rowNames())
                 .as("폼 제출 모양: 검색어 + 분류")
                 .containsExactlyInAnyOrder("mix/beta", "mix/gamma");
-        assertThat(open("/archive?cat=&q=번역&lang=Python&sort=recent").rowNames())
+        assertThat(open("/archive?cat=&q=번역&lang=Python&sort=").rowNames())
                 .as("폼 제출 모양: 검색어 + 언어")
                 .containsExactly("mix/gamma");
-        assertThat(open("/archive?cat=docs&q=번역&lang=Go&sort=recent").rowNames())
+        assertThat(open("/archive?cat=docs&q=번역&lang=Go&sort=").rowNames())
                 .as("폼 제출 모양: 검색어 + 분류 + 언어")
                 .containsExactly("mix/beta");
     }
 
     @Test
     void F047_검색어는_맞지만_거르기에서_모두_빠지면_결과_없음_문구가_나온다() throws Exception {
-        Page page = open("/archive?cat=security&q=번역&lang=&sort=recent");
+        Page page = open("/archive?cat=security&q=번역&lang=&sort=");
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.rowNames()).as("번역이 든 레포 중 보안 분류는 없다").isEmpty();
