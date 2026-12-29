@@ -489,6 +489,28 @@ class RenderedPagesTest {
                 .containsAll(RenderedChecks.ARCHIVE_LINK_TABLE.keySet());
     }
 
+    /** FE-061 (DEC-60): 분류 타일은 W13 목록과 W10 비슷한 저장소에만 있고 메일·관리 화면·W10 머리를 비롯한 다른 자리에는 없다. */
+    @Test
+    void 분류_타일은_목록과_비슷한_저장소에만_있다() throws Exception {
+        List<Rendered> all = renderAll();
+        assertThat(all).extracting(Rendered::kind).as("메일도 그려 본다").contains(Kind.MAIL_HTML);
+        assertThat(all).extracting(Rendered::route).as("관리 화면도 그려 본다").contains("/admin", "/admin/repos");
+        int tiles = 0;
+        for (Rendered r : all) {
+            if (r.kind() == Kind.IMAGE) {
+                continue;
+            }
+            Document doc = Jsoup.parse(r.body());
+            tiles += doc.select(".tile").size();
+            assertThat(
+                            doc.select(
+                                    "[class*=tile]:not(.repo-list .tile, .repo-list .tile *, .similar-list .tile, .similar-list .tile *)"))
+                    .as(r.name())
+                    .isEmpty();
+        }
+        assertThat(tiles).isPositive();
+    }
+
     /** R-10: 모든 웹 경로·화면과 메일 미리 보기 HTML에 src 없는 script와 on… 속성이 없다. */
     @Test
     void R_10_src_없는_script와_on_속성이_없다() throws Exception {

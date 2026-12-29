@@ -56,6 +56,9 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
     private static final List<String> LICENSES =
             List.of("/fonts/OFL-Jua.txt", "/fonts/OFL-Pretendard.txt", "/fonts/OFL-JetBrainsMono.txt");
 
+    /** DESIGN.md §11.3 분류 아이콘(Octicons) 라이선스 전문. */
+    private static final String ICON_LICENSE = "/licenses/MIT-Octicons.txt";
+
     /** DESIGN.md §5.1·§5.2(FE-029): 가로형 로고와 두더지 자리 9개의 웹 SVG. */
     private static final List<String> BRAND_SVG = List.of(
             "/brand/svg/logo-horizontal.svg",
@@ -95,6 +98,18 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
             soft.assertThat(file.status()).as("[기준3] GET %s", path).isEqualTo(200);
         }
         soft.assertAll();
+    }
+
+    @Test
+    void 분류_아이콘_라이선스가_200이고_저작권_표시와_허가_문구가_모두_있다() throws Exception {
+        Page file = open(ICON_LICENSE);
+        assertThat(file.status()).isEqualTo(200);
+        assertThat(file.html())
+                .startsWith(
+                        "MIT License\n\nCopyright (c) 2026 GitHub Inc.\n\nPermission is hereby granted, free of charge,")
+                .contains("The above copyright notice and this permission notice shall be included in all\ncopies")
+                .contains("THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND")
+                .endsWith("OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n");
     }
 
     @Test

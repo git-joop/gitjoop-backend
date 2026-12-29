@@ -119,7 +119,7 @@ class ViewContractTest {
                                 + "String lastIntroLabel, HitView hit"),
                 Arguments.of(HitView.class, "String label, List<HighlightSpan> spans"),
                 Arguments.of(HighlightSpan.class, "String text, boolean mark"),
-                Arguments.of(TileView.class, "String letter, String category"),
+                Arguments.of(TileView.class, "String category"),
                 Arguments.of(PagerView.class, "String prevUrl, String nextUrl, List<PageLinkView> pages"),
                 Arguments.of(PageLinkView.class, "String label, String url, boolean current"),
                 Arguments.of(

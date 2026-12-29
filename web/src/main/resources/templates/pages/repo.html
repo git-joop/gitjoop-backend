@@ -78,7 +78,7 @@
                 <section class="repo-card" th:unless="${#lists.isEmpty(repo.similar)}">
                     <h2 class="section__title">비슷한 저장소</h2>
                     <ul class="similar-list">
-                        <li th:each="similar : ${repo.similar}"><a class="similar-list__link" th:href="${similar.pageUrl}"><span class="tile tile--small" aria-hidden="true" th:text="${similar.tile.letter}">B</span><span class="similar-list__name"><span th:text="|${similar.owner}/|">biomejs/</span><b th:text="${similar.name}">biome</b></span></a></li>
+                        <li th:each="similar : ${repo.similar}"><a class="similar-list__link" th:href="${similar.pageUrl}"><span th:replace="~{fragments/category-tile :: category-tile(${similar.tile})}"></span><span class="similar-list__name"><span th:text="|${similar.owner}/|">biomejs/</span><b th:text="${similar.name}">biome</b></span></a></li>
                     </ul>
                 </section>
             </div>

@@ -805,15 +805,15 @@ class RepoPageQueryTest {
                         new SimilarRepoView(
                                 "cat/two-topics",
                                 "/repos/cat/two-topics",
-                                DisplayText.tile("cat", DescriptionCategory.DEV_TOOLS)),
+                                DisplayText.tile(DescriptionCategory.DEV_TOOLS)),
                         new SimilarRepoView(
                                 "cat/one-topic",
                                 "/repos/cat/one-topic",
-                                DisplayText.tile("cat", DescriptionCategory.DEV_TOOLS)),
+                                DisplayText.tile(DescriptionCategory.DEV_TOOLS)),
                         new SimilarRepoView(
                                 "cat/no-topic",
                                 "/repos/cat/no-topic",
-                                DisplayText.tile("cat", DescriptionCategory.DEV_TOOLS)));
+                                DisplayText.tile(DescriptionCategory.DEV_TOOLS)));
     }
 
     @Test

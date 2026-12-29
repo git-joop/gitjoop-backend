@@ -35,7 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-017·FE-041 수용 기준: W13 레포 아카이브 화면(04 §7.9·§8.3, DESIGN §11.7), W8 날짜별 소개 상자(04 §7.5), 머리·꼬리의 두 갈래 링크(04 §7.0). JS 없는 길만 본다
+ * FE-017·FE-041·FE-061 수용 기준: W13 레포 아카이브 화면(04 §7.9·§8.3, DESIGN §11.7), W8 날짜별 소개 상자(04 §7.5), 머리·꼬리의 두 갈래 링크(04 §7.0). JS 없는 길만 본다
  * (03 §2 ①). 칩·페이지 주소가 다른 매개변수를 유지하는 규칙 자체는 core {@code RepoArchiveQueryTest}가 본다.
  */
 @WebSliceTest
@@ -84,7 +84,7 @@ class RepoArchivePageTest {
                         new OptionView("name", "이름순", false)),
                 List.of(new RepoRowView(
                         "/repos/pdfmaker/paperkit",
-                        new TileView("P", "docs"),
+                        new TileView("docs"),
                         List.of(new HighlightSpan("pdf", true), new HighlightSpan("maker", false)),
                         List.of(new HighlightSpan("paperkit", false)),
                         List.of(
@@ -173,7 +173,7 @@ class RepoArchivePageTest {
         assertThat(row.select(".repo-row__hit-label").text()).isEqualTo("저장소 설명");
         assertThat(row.select(".repo-row__hit mark").eachText()).containsExactly("<b>PDF</b>");
         assertThat(row.select(".repo-row__hit b")).isEmpty();
-        assertThat(row.select(".tile[aria-hidden=true]").text()).isEqualTo("P");
+        CategoryTiles.assertTile(row.selectFirst(".tile"), "docs");
         assertThat(row.select(".repo-row__stars").text()).isEqualTo("5,678");
         assertThat(row.select(".repo-row__meta > span").eachText())
                 .containsExactly("5,678", "Go", "문서·글", "마지막 소개 2026년 11월 24일");
@@ -426,34 +426,64 @@ class RepoArchivePageTest {
         assertThat(full.select(".lang-dot").attr("class")).isEqualTo("lang-dot lang-dot--go");
         Element empty = doc.select(".repo-row").get(1);
         assertThat(empty.select(".repo-row__meta > span").eachText()).containsExactly("마지막 소개 2026년 11월 24일");
-        assertThat(empty.select("svg, .lang-dot, .repo-row__summary, .repo-row__hit"))
+        assertThat(empty.select(".repo-row__body svg, .lang-dot, .repo-row__summary, .repo-row__hit"))
                 .isEmpty();
         assertThat(doc.select(".pager")).isEmpty();
     }
 
     @Test
-    void categories는_9줄이고_타일은_첫_글자_그대로다() throws Exception {
+    void categories의_9줄은_분류마다_아이콘과_바탕이_다르고_분류_없는_줄은_기타와_같은_타일이다() throws Exception {
         Document doc = render(samples.repoArchive("categories"));
 
-        assertThat(doc.select(".repo-row")).hasSize(9);
-        assertThat(doc.select(".repo-row .tile").eachText())
-                .containsExactly("B", "P", "P", "B", "T", "K", "T", "S", "C");
-        assertThat(doc.select(".repo-row .tile"))
-                .allSatisfy(tile -> assertThat(tile.classNames()).containsExactly("tile"));
+        List<String> categories =
+                List.of("ai-llm", "docs", "media", "dev-tools", "automation", "security", "collab", "other", "other");
+        List<Element> tiles = doc.select(".repo-row .tile");
+        assertThat(tiles).hasSameSizeAs(doc.select(".repo-row")).hasSize(9);
+        for (int i = 0; i < categories.size(); i++) {
+            CategoryTiles.assertTile(tiles.get(i), categories.get(i));
+        }
+        assertThat(tiles.get(8).outerHtml()).isEqualTo(tiles.get(7).outerHtml());
+        assertThat(doc.select(".repo-row .repo-row__tag").eachText())
+                .containsExactly("AI·LLM", "문서·글", "사진·미디어", "개발 도구", "자동화", "보안·암호", "협업", "기타");
+        assertThat(doc.select(".repo-row").last().select(".repo-row__tag")).isEmpty();
+        assertThat(doc.select(".repo-row__link"))
+                .allSatisfy(link -> assertThat(link.text())
+                        .startsWith(link.select(".repo-row__name").text()));
     }
 
     @Test
-    void 첫_글자_칸은_색이_하나이고_고른_분류와_지금_쪽만_짙다() throws Exception {
+    void 분류_타일의_바탕은_분류마다_정한_토큰이고_아이콘은_칸의_절반이며_색은_on_paper다() throws Exception {
         String css = RenderedCss.publicPage(mvc);
-        assertThat(render(samples.repoArchive("repos")).select(".repo-row .tile"))
-                .isNotEmpty()
-                .allSatisfy(tile -> assertThat(tile.classNames()).containsExactly("tile"));
+        for (String category : CategoryTiles.ICON_PATHS.keySet()) {
+            if (category.equals("other")) {
+                assertThat(css).doesNotContain(".tile--other");
+            } else {
+                assertThat(RenderedCss.rule(css, ".tile--" + category).strip())
+                        .isEqualTo("background: var(--cat-" + category + ");");
+            }
+        }
         assertThat(RenderedCss.rule(css, ".tile"))
                 .contains(
+                        "width: 2.75rem;",
+                        "height: 2.75rem;",
                         "background: var(--seat);",
                         "color: var(--on-paper);",
-                        "border-radius: var(--radius-seat);",
-                        "font-weight: 700;");
+                        "border-radius: var(--radius-seat);")
+                .doesNotContain("font-");
+        assertThat(RenderedCss.rule(css, ".tile__icon").strip().split("\\s*\\n\\s*"))
+                .containsExactly("width: 50%;", "height: 50%;");
+        assertThat(RenderedCss.rule(RenderedCss.minWidth(css, "40em"), ".repo-row .tile")
+                        .strip()
+                        .split("\\s*\\n\\s*"))
+                .containsExactly("width: 3.25rem;", "height: 3.25rem;");
+        assertThat(RenderedCss.rule(css, ".similar-list .tile").strip().split("\\s*\\n\\s*"))
+                .containsExactly("flex: none;", "width: 2.125rem;", "height: 2.125rem;");
+        assertThat(css).doesNotContain(".tile--small");
+    }
+
+    @Test
+    void 고른_분류와_지금_쪽만_짙다() throws Exception {
+        String css = RenderedCss.publicPage(mvc);
         assertThat(css).doesNotContain("var(--tile-", "var(--on-tile-");
         assertThat(RenderedCss.declaration(css, ".chip", "background")).isEqualTo("var(--story)");
         assertThat(RenderedCss.rule(css, ".pager__item")).doesNotContain("background");

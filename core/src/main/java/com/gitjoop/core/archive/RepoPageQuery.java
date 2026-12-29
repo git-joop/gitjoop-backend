@@ -199,9 +199,7 @@ public class RepoPageQuery {
     private static SimilarRepoView similarRepo(SimilarRepo s) {
         DescriptionCategory category = s.getCategory() == null ? null : DescriptionCategory.valueOf(s.getCategory());
         return new SimilarRepoView(
-                s.getFullName(),
-                "/repos/" + s.getOwner() + "/" + s.getName(),
-                DisplayText.tile(s.getOwner(), category));
+                s.getFullName(), "/repos/" + s.getOwner() + "/" + s.getName(), DisplayText.tile(category));
     }
 
     private static String introUrl(Repo repo, LocalDate date) {

@@ -10,7 +10,7 @@ class SimilarRepoViewTest {
     @Test
     void owner와_name은_fullName을_빗금에서_나눈_값이다() {
         SimilarRepoView view =
-                new SimilarRepoView("oxc-project/oxc", "/repos/oxc-project/oxc", new TileView("O", "dev-tools"));
+                new SimilarRepoView("oxc-project/oxc", "/repos/oxc-project/oxc", new TileView("dev-tools"));
         assertThat(view.owner()).isEqualTo("oxc-project");
         assertThat(view.name()).isEqualTo("oxc");
     }

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
  */
 class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-17 흙과 별 20개 + 땅굴 38개, 토큰 58개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.light} (2026-12-17 흙과 별 20개 + 땅굴 38개, 2026-12-29 분류 타일 7개, 토큰 65개). */
     static final Map<String, String> DESIGN_LIGHT = ordered(
             "bg", "#fbf4ec",
             "surface", "#f4e4d2",
@@ -76,9 +76,16 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "lang-c", "#6a5a94",
             "lang-kotlin", "#8a5fc0",
             "lang-swift", "#e8793e",
-            "lang-other", "#8b8079");
+            "lang-other", "#8b8079",
+            "cat-ai-llm", "#e3d8fb",
+            "cat-docs", "#c9defc",
+            "cat-media", "#ffd8d2",
+            "cat-dev-tools", "#d9dbdd",
+            "cat-automation", "#ffe2a6",
+            "cat-security", "#cdebd3",
+            "cat-collab", "#bfecee");
 
-    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-17 흙과 별 20개 + 땅굴 38개, 토큰 58개). */
+    /** 기대값의 출처: gitjoop-docs {@code design/DESIGN.md} 맨 위 YAML {@code colors.dark} (2026-12-17 흙과 별 20개 + 땅굴 38개, 2026-12-29 분류 타일 7개, 토큰 65개). */
     static final Map<String, String> DESIGN_DARK = ordered(
             "bg", "#1c140f",
             "surface", "#2a1e16",
@@ -137,7 +144,14 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             "lang-c", "#6a5a94",
             "lang-kotlin", "#8a5fc0",
             "lang-swift", "#e8793e",
-            "lang-other", "#8b8079");
+            "lang-other", "#8b8079",
+            "cat-ai-llm", "#e3d8fb",
+            "cat-docs", "#c9defc",
+            "cat-media", "#ffd8d2",
+            "cat-dev-tools", "#d9dbdd",
+            "cat-automation", "#ffe2a6",
+            "cat-security", "#cdebd3",
+            "cat-collab", "#bfecee");
 
     /** DESIGN.md §2.2 재는 쌍: 글자 6개 × 바탕 3개. */
     private static final List<String> TEXTS = List.of("text", "text-muted", "link", "up", "down", "error");
@@ -174,6 +188,13 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
             new String[] {"on-paper", "seat-lead"},
             new String[] {"on-paper", "sheet"},
             new String[] {"on-paper", "sheet-inner"},
+            new String[] {"on-paper", "cat-ai-llm"},
+            new String[] {"on-paper", "cat-docs"},
+            new String[] {"on-paper", "cat-media"},
+            new String[] {"on-paper", "cat-dev-tools"},
+            new String[] {"on-paper", "cat-automation"},
+            new String[] {"on-paper", "cat-security"},
+            new String[] {"on-paper", "cat-collab"},
             new String[] {"on-paper-soft", "field"},
             new String[] {"on-paper-link", "sheet"});
 
@@ -181,16 +202,16 @@ class ThemeTokenAcceptanceTest extends DesignAcceptanceSupport {
     private static final double MIN_CONTRAST = 4.5;
 
     @Test
-    void 기준1_theme_yml의_라이트_색_58개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_LIGHT).hasSize(58);
+    void 기준1_theme_yml의_라이트_색_65개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_LIGHT).hasSize(65);
         assertThat(themeColors(realThemeYaml(), "light"))
                 .as("[기준1] theme.yml colors.light = DESIGN.md YAML colors.light (이름·순서·값)")
                 .containsExactlyEntriesOf(DESIGN_LIGHT);
     }
 
     @Test
-    void 기준1_theme_yml의_다크_색_58개가_DESIGN_md_YAML과_글자까지_같다() {
-        assertThat(DESIGN_DARK).hasSize(58);
+    void 기준1_theme_yml의_다크_색_65개가_DESIGN_md_YAML과_글자까지_같다() {
+        assertThat(DESIGN_DARK).hasSize(65);
         assertThat(themeColors(realThemeYaml(), "dark"))
                 .as("[기준1] theme.yml colors.dark = DESIGN.md YAML colors.dark (이름·순서·값)")
                 .containsExactlyEntriesOf(DESIGN_DARK);
