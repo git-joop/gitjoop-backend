@@ -20,14 +20,17 @@
 
 ## CI
 
-`.github/workflows/ci.yml`이 main 대상 PR과 main 푸시에서 두 작업을 돌립니다. 둘 다 통과해야 머지합니다.
+`.github/workflows/ci.yml`이 main 대상 PR과 main 푸시에서 돕니다. `check`와 `gitleaks`가 모두 통과해야 머지합니다. 로컬에서는 그대로 `./gradlew check` 하나로 같은 검사를 모두 돌립니다.
 
 | 작업 | 하는 일 |
 | --- | --- |
-| `check` | `./gradlew check`: 테스트, 코드 규칙 검사, 마이그레이션 검사(`:core:checkMigrationsUnchanged`). 실패하면 테스트 보고서(`**/build/reports/tests/`)를 아티팩트 `test-reports`로 올립니다. |
+| `part (…)` | `./gradlew check`를 러너 다섯 개에 나눠 동시에 돌립니다. `core`, `batch`는 그 모듈의 테스트, `app-acceptance`와 `app-rest`는 `app` 테스트를 `com.gitjoop.acceptance` 패키지와 그 밖으로 나눈 것(`.github/ci/app-split.init.gradle.kts`), `rest`는 `check`에서 이 테스트들만 뺀 나머지입니다. 새 모듈과 새 검사 작업은 저절로 `rest`에 듭니다. 실패하면 테스트 보고서(`**/build/reports/tests/`)를 아티팩트 `test-reports-<이름>`으로 올립니다. |
+| `check` | `part`를 모두 기다립니다. 하나라도 실패하거나 취소되거나 건너뛰면 실패합니다. 모두 통과하면 `.github/ci/verify.sh`가 돈 Gradle 작업을 `check --dry-run`의 목록과, 돈 테스트 클래스를 소스의 테스트 클래스와 비교해 빠진 것이 있으면 실패합니다. |
 | `gitleaks` | `gitleaks git --redact`로 히스토리 전체의 비밀값을 검사합니다. 테스트용 가짜 값 3곳은 `.gitleaksignore`에 지문으로 적혀 있고, 새 탐지는 지문을 더하지 않고 값을 고칩니다. |
 
-마이그레이션 검사는 `core/src/main/resources/db/migration/`에서 이미 main에 들어간 파일을 고치거나 지우거나 이름을 바꾸면 실패합니다(새 파일 추가만 허용). PR·로컬에서는 `git merge-base HEAD origin/main`과, main 푸시에서는 `HEAD^`와 비교하고, `origin/main`이 없는 클론에서는 "비교 기준 없음"을 출력하고 넘어갑니다.
+같은 PR에 새 커밋을 올리면 앞 실행은 취소됩니다. main 실행은 취소하지 않습니다.
+
+마이그레이션 검사(`:core:checkMigrationsUnchanged`, `part (rest)`)는 `core/src/main/resources/db/migration/`에서 이미 main에 들어간 파일을 고치거나 지우거나 이름을 바꾸면 실패합니다(새 파일 추가만 허용). PR·로컬에서는 `git merge-base HEAD origin/main`과, main 푸시에서는 `HEAD^`와 비교하고, `origin/main`이 없는 클론에서는 "비교 기준 없음"을 출력하고 넘어갑니다.
 
 ## 템플릿 미리 보기 (프론트엔드용)
 

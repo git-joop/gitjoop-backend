@@ -9,10 +9,29 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  check:
-    name: check
+  part:
+    name: part (${{ matrix.part }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # check에서 아래 job들의 테스트만 뺀다. 새 모듈과 새 검사 작업은 저절로 여기에 든다.
+          - part: rest
+            args: check -x :core:test -x :batch:test -x :app:test
+          - part: core
+            args: :core:test
+          - part: batch
+            args: :batch:test
+          - part: app-acceptance
+            args: :app:test -I .github/ci/app-split.init.gradle.kts -PappPart=acceptance
+          - part: app-rest
+            args: :app:test -I .github/ci/app-split.init.gradle.kts -PappPart=rest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,14 +41,54 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
-      - name: ./gradlew check
-        run: ./gradlew check
+        with:
+          # main의 rest만 캐시를 저장하고 나머지 job은 그 캐시를 읽는다.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || matrix.part != 'rest' }}
+      - name: Gradle ${{ matrix.args }}
+        shell: bash
+        run: |
+          mkdir -p build/ci
+          ./gradlew --console=plain ${{ matrix.args }} | tee build/ci/gradle.log
+      - name: 전체 check의 작업 목록 적기
+        if: matrix.part == 'rest'
+        shell: bash
+        run: ./gradlew --console=plain check --dry-run | tee build/ci/check-dry-run.txt
+      - name: 돈 작업과 테스트 목록 적기
+        run: .github/ci/collect.sh
+      - name: 목록 올리기
+        uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: build/ci/*.txt
+          retention-days: 7
+          overwrite: true
       - name: 테스트 보고서 올리기
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-reports
+          name: test-reports-${{ matrix.part }}
           path: '**/build/reports/tests/'
+          overwrite: true
+
+  check:
+    name: check
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 나눈 job이 모두 통과했는지 보기
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: |
+          echo "part: $RESULT"
+          [ "$RESULT" = success ]
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: ${{ runner.temp }}/parts
+      - name: 빠진 작업과 테스트가 없는지 보기
+        run: .github/ci/verify.sh "$RUNNER_TEMP/parts"
 
   gitleaks:
     name: gitleaks
