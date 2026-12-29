@@ -84,7 +84,7 @@ class RepoArchivePageTest {
                         new OptionView("name", "이름순", false)),
                 List.of(new RepoRowView(
                         "/repos/pdfmaker/paperkit",
-                        new TileView("P"),
+                        new TileView("P", "docs"),
                         List.of(new HighlightSpan("pdf", true), new HighlightSpan("maker", false)),
                         List.of(new HighlightSpan("paperkit", false)),
                         List.of(
@@ -206,7 +206,7 @@ class RepoArchivePageTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"repos", "search", "empty-result", "empty-archive", "no-description"})
+    @ValueSource(strings = {"repos", "search", "empty-result", "empty-archive", "no-description", "categories"})
     void W13_제목_설명과_날짜별_소개_상자가_있고_archive_js만_defer로_부른다(String scenario) throws Exception {
         Document doc = render(samples.repoArchive(scenario));
 
@@ -343,7 +343,7 @@ class RepoArchivePageTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"repos", "search", "empty-result", "empty-archive", "no-description"})
+    @ValueSource(strings = {"repos", "search", "empty-result", "empty-archive", "no-description", "categories"})
     void FE_041_땅굴_머리_띠에_폼이_있고_땅_띠_뒤에_본문이_오며_링크_글에_화살표가_없다(String scenario) throws Exception {
         Document doc = render(samples.repoArchive(scenario));
 
@@ -429,6 +429,17 @@ class RepoArchivePageTest {
         assertThat(empty.select("svg, .lang-dot, .repo-row__summary, .repo-row__hit"))
                 .isEmpty();
         assertThat(doc.select(".pager")).isEmpty();
+    }
+
+    @Test
+    void categories는_9줄이고_타일은_첫_글자_그대로다() throws Exception {
+        Document doc = render(samples.repoArchive("categories"));
+
+        assertThat(doc.select(".repo-row")).hasSize(9);
+        assertThat(doc.select(".repo-row .tile").eachText())
+                .containsExactly("B", "P", "P", "B", "T", "K", "T", "S", "C");
+        assertThat(doc.select(".repo-row .tile"))
+                .allSatisfy(tile -> assertThat(tile.classNames()).containsExactly("tile"));
     }
 
     @Test

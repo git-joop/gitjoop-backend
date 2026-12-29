@@ -81,7 +81,7 @@ class DevPreviewControllerTest {
         for (String s : new String[] {"latest", "older", "no-sample", "none"}) { // W1 (BE-104)
             b.add(Arguments.of("pages/home", s));
         }
-        for (String s : new String[] {"repos", "search", "empty-result", "empty-archive", "no-description"
+        for (String s : new String[] {"repos", "search", "empty-result", "empty-archive", "no-description", "categories"
         }) { // repoArchive (BE-071)
             b.add(Arguments.of("pages/repo-archive", s));
         }
@@ -260,6 +260,12 @@ class DevPreviewControllerTest {
 
     AdminSamples admins() {
         return new AdminSamples(site.baseUrl());
+    }
+
+    @Test
+    void 레포_아카이브_categories는_9줄로_열린다() throws Exception {
+        assertThat(Jsoup.parse(body("pages/repo-archive", "categories")).select(".repo-row"))
+                .hasSize(9);
     }
 
     @Test

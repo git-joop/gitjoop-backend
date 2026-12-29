@@ -1,6 +1,8 @@
 package com.gitjoop.core.archive;
 
 import com.gitjoop.core.archive.RepoPageRepository.LastEntry;
+import com.gitjoop.core.archive.RepoPageRepository.SimilarRepo;
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
 import com.gitjoop.core.digest.DetailViews;
@@ -190,9 +192,16 @@ public class RepoPageQuery {
                         topics.toArray(String[]::new),
                         language == null ? "" : language)
                 .stream()
-                .map(s -> new SimilarRepoView(
-                        s.getFullName(), "/repos/" + s.getOwner() + "/" + s.getName(), DisplayText.tile(s.getOwner())))
+                .map(RepoPageQuery::similarRepo)
                 .toList();
+    }
+
+    private static SimilarRepoView similarRepo(SimilarRepo s) {
+        DescriptionCategory category = s.getCategory() == null ? null : DescriptionCategory.valueOf(s.getCategory());
+        return new SimilarRepoView(
+                s.getFullName(),
+                "/repos/" + s.getOwner() + "/" + s.getName(),
+                DisplayText.tile(s.getOwner(), category));
     }
 
     private static String introUrl(Repo repo, LocalDate date) {

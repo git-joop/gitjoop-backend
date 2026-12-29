@@ -32,12 +32,20 @@ class DisplayTextArchiveTest {
     @Test
     void 타일은_owner_첫_글자_대문자다() {
         for (String owner : new String[] {"octo", "Octo", "browser-use", "a", "z", "microsoft", "vercel", "x-y_z.9"}) {
-            assertThat(DisplayText.tile(owner).letter())
+            assertThat(DisplayText.tile(owner, null).letter())
                     .as(owner)
                     .isEqualTo(owner.substring(0, 1).toUpperCase(Locale.ROOT));
         }
-        assertThat(DisplayText.tile("octo")).isEqualTo(new TileView("O"));
-        assertThat(DisplayText.tile("Octo")).isEqualTo(DisplayText.tile("octo"));
-        assertThat(DisplayText.tile("a")).isEqualTo(new TileView("A"));
+        assertThat(DisplayText.tile("octo", DescriptionCategory.DOCS)).isEqualTo(new TileView("O", "docs"));
+        assertThat(DisplayText.tile("Octo", null)).isEqualTo(DisplayText.tile("octo", null));
+        assertThat(DisplayText.tile("a", null)).isEqualTo(new TileView("A", "other"));
+    }
+
+    @Test
+    void 타일의_분류는_분류_코드이고_분류가_없으면_other다() {
+        assertThat(Arrays.stream(DescriptionCategory.values())
+                        .map(c -> DisplayText.tile("octo", c).category()))
+                .containsExactly("ai-llm", "docs", "media", "dev-tools", "automation", "security", "collab", "other");
+        assertThat(DisplayText.tile("octo", null).category()).isEqualTo("other");
     }
 }

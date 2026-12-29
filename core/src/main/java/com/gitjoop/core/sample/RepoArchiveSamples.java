@@ -2,6 +2,7 @@ package com.gitjoop.core.sample;
 
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.LanguageTone;
 import com.gitjoop.core.view.ChipView;
@@ -12,13 +13,14 @@ import com.gitjoop.core.view.PageLinkView;
 import com.gitjoop.core.view.PagerView;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.RepoRowView;
+import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public final class RepoArchiveSamples {
 
     public static final List<String> SCENARIOS =
-            List.of("repos", "search", "empty-result", "empty-archive", "no-description");
+            List.of("repos", "search", "empty-result", "empty-archive", "no-description", "categories");
 
     private static final String DATES_URL = "/archive/dates";
 
@@ -29,6 +31,7 @@ public final class RepoArchiveSamples {
             case "empty-result" -> emptyResult();
             case "empty-archive" -> emptyArchive();
             case "no-description" -> noDescription();
+            case "categories" -> categories();
             default -> throw unknown("repoArchive", scenario);
         };
     }
@@ -49,7 +52,7 @@ public final class RepoArchiveSamples {
                                 "browser-use",
                                 "AI가 웹 브라우저를 사람처럼 조작하게 해 주는 도구예요.",
                                 "Python",
-                                "AI·LLM",
+                                DescriptionCategory.AI_LLM,
                                 "45.2k",
                                 "2026년 11월 25일",
                                 null),
@@ -58,7 +61,7 @@ public final class RepoArchiveSamples {
                                 "paperkit",
                                 "마크다운 문서를 깔끔한 PDF로 바꿔 줘요.",
                                 "TypeScript",
-                                "문서·글",
+                                DescriptionCategory.DOCS,
                                 "5,678",
                                 "2026년 11월 24일",
                                 null),
@@ -67,7 +70,7 @@ public final class RepoArchiveSamples {
                                 "photoprism",
                                 "내 서버에 두는 사진 보관함이에요.",
                                 "Go",
-                                "사진·미디어",
+                                DescriptionCategory.MEDIA,
                                 "37.0k",
                                 "2026년 11월 20일",
                                 null)),
@@ -96,7 +99,7 @@ public final class RepoArchiveSamples {
                 List.of(
                         new RepoRowView(
                                 "/repos/photoprism/photoprism",
-                                DisplayText.tile("photoprism"),
+                                DisplayText.tile("photoprism", DescriptionCategory.MEDIA),
                                 plain("photoprism"),
                                 plain("photoprism"),
                                 List.of(
@@ -116,7 +119,7 @@ public final class RepoArchiveSamples {
                                                 new HighlightSpan(" · 얼굴로 사진 찾기 · 지도에서 보기", false)))),
                         new RepoRowView(
                                 "/repos/immich-app/immich",
-                                DisplayText.tile("immich-app"),
+                                DisplayText.tile("immich-app", DescriptionCategory.MEDIA),
                                 plain("immich-app"),
                                 plain("immich"),
                                 List.of(
@@ -187,7 +190,7 @@ public final class RepoArchiveSamples {
                                 "browser-use",
                                 "AI가 웹 브라우저를 사람처럼 조작하게 해 주는 도구예요.",
                                 "Python",
-                                "AI·LLM",
+                                DescriptionCategory.AI_LLM,
                                 "45.2k",
                                 "2026년 11월 25일",
                                 null),
@@ -199,24 +202,119 @@ public final class RepoArchiveSamples {
                 DATES_URL);
     }
 
+    public RepoArchiveView categories() {
+        List<ChipView> chips = new ArrayList<>();
+        chips.add(new ChipView("전체", "9", "/archive", true));
+        for (DescriptionCategory category : DescriptionCategory.values()) {
+            chips.add(chip(DisplayText.categoryLabel(category), "1", DisplayText.categoryCode(category), "", ""));
+        }
+        return new RepoArchiveView(
+                "저장소 9개",
+                "",
+                "",
+                "recent",
+                "",
+                chips,
+                languages(""),
+                sorts("recent"),
+                List.of(
+                        row(
+                                "browser-use",
+                                "browser-use",
+                                "AI가 웹 브라우저를 사람처럼 조작하게 해 주는 도구예요.",
+                                "Python",
+                                DescriptionCategory.AI_LLM,
+                                "45.2k",
+                                "2026년 11월 25일",
+                                null),
+                        row(
+                                "pdfmaker",
+                                "paperkit",
+                                "마크다운 문서를 깔끔한 PDF로 바꿔 줘요.",
+                                "TypeScript",
+                                DescriptionCategory.DOCS,
+                                "5,678",
+                                "2026년 11월 24일",
+                                null),
+                        row(
+                                "photoprism",
+                                "photoprism",
+                                "내 서버에 두는 사진 보관함이에요.",
+                                "Go",
+                                DescriptionCategory.MEDIA,
+                                "37.0k",
+                                "2026년 11월 23일",
+                                null),
+                        row(
+                                "biomejs",
+                                "biome",
+                                "코드 모양을 맞추고 실수를 찾아 줘요.",
+                                "Rust",
+                                DescriptionCategory.DEV_TOOLS,
+                                "21.4k",
+                                "2026년 11월 22일",
+                                null),
+                        row(
+                                "taskflow",
+                                "nightly",
+                                "정해 둔 시각에 할 일을 알아서 실행해요.",
+                                "Go",
+                                DescriptionCategory.AUTOMATION,
+                                "9,310",
+                                "2026년 11월 21일",
+                                null),
+                        row(
+                                "keysafe",
+                                "vaultbox",
+                                "비밀번호를 암호로 잠가 보관해요.",
+                                "Rust",
+                                DescriptionCategory.SECURITY,
+                                "14.6k",
+                                "2026년 11월 20일",
+                                null),
+                        row(
+                                "teamtalk",
+                                "roundtable",
+                                "팀이 함께 쓰는 대화방이에요.",
+                                "TypeScript",
+                                DescriptionCategory.COLLAB,
+                                "7,204",
+                                "2026년 11월 19일",
+                                null),
+                        row(
+                                "skywatch",
+                                "starmap",
+                                "밤하늘의 별자리를 그려 줘요.",
+                                "Python",
+                                DescriptionCategory.OTHER,
+                                "3,150",
+                                "2026년 11월 18일",
+                                null),
+                        row("classic", "steady", "오래 쓰인 설정 파일 도구예요.", "Rust", null, "8,812", "2026년 11월 17일", null)),
+                null,
+                false,
+                false,
+                DATES_URL);
+    }
+
     private static RepoRowView row(
             String owner,
             String name,
             @Nullable String summary,
             @Nullable String language,
-            @Nullable String categoryLabel,
+            @Nullable DescriptionCategory category,
             @Nullable String starsLabel,
             String lastIntro,
             @Nullable HitView hit) {
         return new RepoRowView(
                 "/repos/" + owner + "/" + name,
-                DisplayText.tile(owner),
+                DisplayText.tile(owner, category),
                 plain(owner),
                 plain(name),
                 summary == null ? List.of() : plain(summary),
                 language,
                 LanguageTone.of(language),
-                categoryLabel,
+                category == null ? null : DisplayText.categoryLabel(category),
                 starsLabel,
                 "마지막 소개 " + lastIntro,
                 hit);

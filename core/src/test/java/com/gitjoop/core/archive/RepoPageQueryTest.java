@@ -802,9 +802,18 @@ class RepoPageQueryTest {
 
         assertThat(page("me/self").similar())
                 .containsExactly(
-                        new SimilarRepoView("cat/two-topics", "/repos/cat/two-topics", DisplayText.tile("cat")),
-                        new SimilarRepoView("cat/one-topic", "/repos/cat/one-topic", DisplayText.tile("cat")),
-                        new SimilarRepoView("cat/no-topic", "/repos/cat/no-topic", DisplayText.tile("cat")));
+                        new SimilarRepoView(
+                                "cat/two-topics",
+                                "/repos/cat/two-topics",
+                                DisplayText.tile("cat", DescriptionCategory.DEV_TOOLS)),
+                        new SimilarRepoView(
+                                "cat/one-topic",
+                                "/repos/cat/one-topic",
+                                DisplayText.tile("cat", DescriptionCategory.DEV_TOOLS)),
+                        new SimilarRepoView(
+                                "cat/no-topic",
+                                "/repos/cat/no-topic",
+                                DisplayText.tile("cat", DescriptionCategory.DEV_TOOLS)));
     }
 
     @Test
@@ -876,6 +885,31 @@ class RepoPageQueryTest {
                 .containsExactly("topic/one");
     }
 
+    @Test
+    void 비슷한_레포_타일의_분류는_보고_있는_레포가_아니라_그_레포의_현재_분류이고_설명이_없으면_other다() {
+        intro("me/self", day(1), 1, IntroVolume.FULL);
+        describe("me/self", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("me/self", 1, null, List.of("lint", "js"), "TypeScript");
+
+        intro("topic/docs", day(1), 2, IntroVolume.FULL);
+        describe("topic/docs", DescriptionKind.NEW, day(3), DescriptionCategory.MEDIA, null);
+        describe("topic/docs", DescriptionKind.REWRITE, day(1), DescriptionCategory.DOCS, "고침");
+        info("topic/docs", 1, null, List.of("lint", "js"), "Go");
+
+        intro("topic/none", day(1), 3, IntroVolume.FULL);
+        info("topic/none", 1, null, List.of("lint"), "Go");
+
+        intro("lang/security", day(1), 4, IntroVolume.FULL);
+        describe("lang/security", DescriptionKind.NEW, day(1), DescriptionCategory.SECURITY, null);
+        info("lang/security", 1, null, List.of(), "TypeScript");
+        flush();
+
+        assertThat(page("me/self").similar())
+                .extracting(SimilarRepoView::fullName, s -> s.tile().category())
+                .containsExactly(
+                        tuple("topic/docs", "docs"), tuple("topic/none", "other"), tuple("lang/security", "security"));
+    }
+
     // ── 조회 수 ─────────────────────────────────────────────
 
     private long statements(String fullName) {
@@ -916,6 +950,33 @@ class RepoPageQueryTest {
                         "select count(*) from repo_description where repo_id = ?", Integer.class, id("o/many")))
                 .isEqualTo(9);
         assertThat(many).as("소개 30번·판 9개(%d) = 소개 3번·판 2개(%d)", many, few).isEqualTo(few);
+    }
+
+    @Test
+    void 조회_수가_비슷한_레포_수와_분류와_상관없이_일정하다() {
+        intro("alone/repo", day(1), 1, IntroVolume.FULL);
+        describe("alone/repo", DescriptionKind.NEW, day(1), DescriptionCategory.SECURITY, null);
+        info("alone/repo", 1, null, List.of("alone"), "Zig");
+
+        intro("me/self", day(1), 2, IntroVolume.FULL);
+        describe("me/self", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("me/self", 1, null, List.of("lint"), "TypeScript");
+        intro("cat/same", day(1), 3, IntroVolume.FULL);
+        describe("cat/same", DescriptionKind.NEW, day(1), DescriptionCategory.DEV_TOOLS, null);
+        info("cat/same", 1, null, List.of(), "Go");
+        intro("topic/docs", day(1), 4, IntroVolume.FULL);
+        describe("topic/docs", DescriptionKind.NEW, day(1), DescriptionCategory.DOCS, null);
+        info("topic/docs", 1, null, List.of("lint"), "Go");
+        intro("lang/none", day(1), 5, IntroVolume.FULL);
+        info("lang/none", 1, null, List.of(), "TypeScript");
+        flush();
+
+        assertThat(page("alone/repo").similar()).isEmpty();
+        assertThat(page("me/self").similar()).hasSize(3);
+        long none = statements("alone/repo");
+        long three = statements("me/self");
+
+        assertThat(three).as("비슷한 레포 3개 = 0개").isEqualTo(none).isLessThanOrEqualTo(8);
     }
 
     // ── 꾸밈 기호 지우기 (BE-101, 02-architecture.md §6.3) ───────

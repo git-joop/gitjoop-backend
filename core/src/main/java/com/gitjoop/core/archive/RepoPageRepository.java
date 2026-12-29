@@ -39,7 +39,8 @@ public interface RepoPageRepository extends Repository<Repo, Long> {
                     + " ranked as (select c.*, case when c.category = :category then 1 when c.overlap > 0 then 2"
                     + " when c.language <> '' and lower(c.language) = lower(:language) then 3 end as tier"
                     + " from candidate c)"
-                    + " select k.owner as \"owner\", k.name as \"name\", k.full_name as \"fullName\" from ranked k"
+                    + " select k.owner as \"owner\", k.name as \"name\", k.full_name as \"fullName\","
+                    + " k.category as \"category\" from ranked k"
                     + " where k.tier is not null"
                     + " order by k.tier, k.overlap desc, k.last_date desc, k.full_name, k.id limit 3",
             nativeQuery = true)
@@ -63,5 +64,7 @@ public interface RepoPageRepository extends Repository<Repo, Long> {
         String getName();
 
         String getFullName();
+
+        @Nullable String getCategory();
     }
 }
