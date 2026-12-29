@@ -6,6 +6,7 @@ import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.RepoDescriptionPort;
 import com.gitjoop.core.port.RepoInfoRefreshPort;
@@ -58,6 +59,7 @@ public @interface WebSliceTest {
     @MockitoBean(types = SubscriptionService.class)
     @MockitoBean(types = ArchiveQueryService.class)
     @MockitoBean(types = RepoArchiveQuery.class)
+    @MockitoBean(types = DailyOpsStats.class)
     @MockitoBean(types = RepoImageQuery.class)
     @MockitoBean(types = {BounceService.class, ResendWebhookVerifier.class})
     @MockitoBean(types = {AdminQueryService.class, AdminBatchPort.class, DailyMailService.class})
