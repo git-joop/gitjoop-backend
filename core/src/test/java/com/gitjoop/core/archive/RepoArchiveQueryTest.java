@@ -1070,6 +1070,21 @@ class RepoArchiveQueryTest {
     }
 
     @Test
+    void 서버가_붙인_더_알아보기로는_찾지_않고_AI가_쓴_글의_같은_말로는_찾는다() {
+        String untitled = """
+                {"version":2,"sections":[{"title":"더 알아보기","blocks":[{"type":"paragraph","text":"%s"}]}]}""";
+        body("o/server", day(1), "글", untitled.formatted("서버 소제목 아래 문단"));
+        body("o/paragraph", day(2), "글", untitled.formatted("문서에서 더 알아보기 쉬워요"));
+        body("o/heading", day(3), "글", """
+                {"version":2,"sections":[{"title":"설정을 더 알아보기","blocks":[{"type":"paragraph","text":"가"}]}]}""");
+        flush();
+
+        assertThat(names(search("더 알아보기"))).containsExactly("o/paragraph", "o/heading");
+        assertThat(names(search("알아보기"))).containsExactly("o/paragraph", "o/heading");
+        assertThat(names(search("아래"))).as("그 소제목 아래 글은 찾는다").containsExactly("o/server");
+    }
+
+    @Test
     void detail_doc이_깨진_레포가_있어도_쉬운_설명으로_찾아진다() {
         body("o/broken", day(1), "첫문단\n\n둘째문단", "{\"version\":2,\"sections\":[{깨진말");
         body("o/none", day(2), "첫문단", null);
