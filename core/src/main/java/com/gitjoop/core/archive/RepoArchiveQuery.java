@@ -56,7 +56,7 @@ public class RepoArchiveQuery {
     private static final String PIECE = "\u001f";
     private static final Pattern DIGITS = Pattern.compile("[0-9]+");
     private static final Map<String, String> SORT_LABELS = sortLabels();
-    private static final Comparator<String> NAME_ORDER =
+    static final Comparator<String> NAME_ORDER =
             Comparator.comparing((String s) -> s.toLowerCase(Locale.ROOT)).thenComparing(Comparator.naturalOrder());
 
     private final RepoArchiveRepository repository;

@@ -20,8 +20,9 @@
     function formUrl() {
         var url = new URL(form.action, window.location.href);
         var params = new URLSearchParams();
+        var searching = Boolean(input && input.value.trim());
         new FormData(form).forEach(function (value, name) {
-            if (typeof value === 'string' && value !== '' && value !== defaults[name]) {
+            if (typeof value === 'string' && value !== '' && (searching || value !== defaults[name])) {
                 params.append(name, value);
             }
         });
@@ -45,6 +46,25 @@
         });
     }
 
+    function sameChoices(select, next) {
+        return select.value === next.value && select.options.length === next.options.length
+            && Array.prototype.every.call(select.options, function (option, index) {
+                return option.value === next.options[index].value && option.text === next.options[index].text;
+            });
+    }
+
+    function syncSort(nextForm) {
+        var select = form.querySelector('select[name="sort"]');
+        var next = nextForm && nextForm.querySelector('select[name="sort"]');
+        if (!select || !next || sameChoices(select, next)) {
+            return;
+        }
+        select.replaceChildren.apply(select, Array.prototype.map.call(next.options, function (option) {
+            return document.importNode(option, true);
+        }));
+        select.selectedIndex = next.selectedIndex;
+    }
+
     function swap(doc) {
         var next = doc.querySelector('[data-archive-results]');
         if (!next) {
@@ -60,7 +80,9 @@
             return document.importNode(node, true);
         });
         results.replaceChildren.apply(results, nodes);
-        syncHidden(doc.querySelector('[data-archive-form]'));
+        var nextForm = doc.querySelector('[data-archive-form]');
+        syncHidden(nextForm);
+        syncSort(nextForm);
         return true;
     }
 
