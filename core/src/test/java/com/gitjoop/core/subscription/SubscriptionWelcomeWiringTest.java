@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.port.WelcomeMailPort;
 import com.gitjoop.core.run.DailyRunRepository;
@@ -22,6 +23,7 @@ class SubscriptionWelcomeWiringTest {
             .withBean(SubscriberRepository.class, () -> mock(SubscriberRepository.class))
             .withBean(DailyRunRepository.class, () -> mock(DailyRunRepository.class))
             .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
+            .withBean(DailyOpsStats.class, () -> mock(DailyOpsStats.class))
             .withBean(VerificationMailPort.class, () -> (email, url) -> {})
             .withBean(SubscriptionService.class);
 

@@ -179,8 +179,8 @@ abstract class DetailFormatAcceptanceSupport extends AcceptanceTest {
     void previousDetail(long runId, int rank) {
         long repoId = Objects.requireNonNull(data.repo(repo(rank), D1).getId());
         jdbc.update(
-                "insert into repo_detail_snapshot (repo_id, run_id, scope, success, readme, fetched_at)"
-                        + " values (?, ?, 'FULL', true, ?, ?)",
+                "insert into repo_detail_snapshot (repo_id, run_id, success, readme, fetched_at)"
+                        + " values (?, ?, true, ?, ?)",
                 repoId,
                 runId,
                 RepoResponse.of(repo(rank)).readme(),

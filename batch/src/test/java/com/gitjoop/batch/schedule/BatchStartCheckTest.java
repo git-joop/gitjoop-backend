@@ -25,6 +25,7 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.intro.IntroductionRepository;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.BatchStartResult;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.repo.RepoRepository;
@@ -140,7 +141,8 @@ class BatchStartCheckTest {
                         context.getBean(OperatorAlertPort.class), context.getBean(RunAlertRepository.class), clock),
                 context.getBean(IntroductionRepository.class),
                 new BatchTimeRules(clock, context.getBean(GitjoopProperties.class)),
-                new BatchStartCheck(integrationCheck, executor));
+                new BatchStartCheck(integrationCheck, executor),
+                context.getBean(DailyOpsStats.class));
     }
 
     private DailyBatchRunner runnerWith(BatchStartCheckExecutor executor) {

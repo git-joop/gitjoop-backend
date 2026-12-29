@@ -13,6 +13,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.gitjoop.core.CoreTestApplication;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.port.VerificationMailPort;
 import com.gitjoop.core.run.DailyRunRepository;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
@@ -76,6 +77,9 @@ class SubscriptionLogSafetyTest {
     SubscriberRepository subscribers;
 
     @Autowired
+    DailyOpsStats opsStats;
+
+    @Autowired
     PlatformTransactionManager transactionManager;
 
     @Autowired
@@ -120,6 +124,7 @@ class SubscriptionLogSafetyTest {
                 new RecordingWelcomeMail(),
                 runs,
                 VerificationMailExecutor.sync(),
+                opsStats,
                 transactionManager,
                 clock,
                 properties);

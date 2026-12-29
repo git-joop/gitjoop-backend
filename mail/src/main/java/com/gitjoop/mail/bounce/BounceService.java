@@ -3,8 +3,10 @@ package com.gitjoop.mail.bounce;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.delivery.Delivery;
 import com.gitjoop.core.delivery.DeliveryRepository;
+import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.subscription.Subscriber;
 import com.gitjoop.core.subscription.SubscriberRepository;
+import com.gitjoop.core.subscription.SubscriberStatus;
 import com.gitjoop.core.webhook.ProcessedWebhookEvent;
 import com.gitjoop.core.webhook.ProcessedWebhookEventRepository;
 import jakarta.persistence.EntityManager;
@@ -49,6 +51,7 @@ public class BounceService {
     private final DeliveryRepository deliveries;
     private final SubscriberRepository subscribers;
     private final EntityManager entityManager;
+    private final DailyOpsStats opsStats;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final int softBounceThreshold;
@@ -58,6 +61,7 @@ public class BounceService {
             DeliveryRepository deliveries,
             SubscriberRepository subscribers,
             EntityManager entityManager,
+            DailyOpsStats opsStats,
             PlatformTransactionManager transactionManager,
             Clock clock,
             GitjoopProperties properties) {
@@ -65,6 +69,7 @@ public class BounceService {
         this.deliveries = deliveries;
         this.subscribers = subscribers;
         this.entityManager = entityManager;
+        this.opsStats = opsStats;
         this.tx = new TransactionTemplate(transactionManager);
         this.clock = clock;
         this.softBounceThreshold = properties.bounce().softBounceDeleteThreshold();
@@ -72,6 +77,14 @@ public class BounceService {
 
     public WebhookResult handle(String eventId, String body) {
         Event event = parse(body);
+        Handled handled = handleOnce(eventId, event);
+        if (handled.activeDeletedAt() != null) {
+            opsStats.activeSubscriberDeleted(handled.activeDeletedAt());
+        }
+        return handled.result();
+    }
+
+    private Handled handleOnce(String eventId, Event event) {
         try {
             return tx.execute(status -> process(eventId, event));
         } catch (RuntimeException e) {
@@ -84,70 +97,70 @@ public class BounceService {
             }
             if (duplicate) {
                 log.info("반송 웹훅 이벤트 중복(동시 요청): {}", eventId);
-                return WebhookResult.DUPLICATE;
+                return Handled.of(WebhookResult.DUPLICATE);
             }
             throw e;
         }
     }
 
-    private WebhookResult process(String eventId, Event event) {
+    private Handled process(String eventId, Event event) {
         if (processed.existsById(eventId)) {
             log.info("반송 웹훅 이벤트 중복: {} ({})", eventId, event.type());
-            return WebhookResult.DUPLICATE;
+            return Handled.of(WebhookResult.DUPLICATE);
         }
         entityManager.persist(new ProcessedWebhookEvent(eventId, event.type(), clock.instant()));
         entityManager.flush();
 
-        WebhookResult result = switch (event.kind()) {
+        Handled handled = switch (event.kind()) {
             case HARD -> deleteNow(event);
             case SOFT -> countSoftBounce(event);
             case DELIVERED -> resetStreak(event);
-            case OTHER -> WebhookResult.RECORDED;
+            case OTHER -> Handled.of(WebhookResult.RECORDED);
         };
-        log.info("반송 웹훅 처리: {} {} → {}", eventId, event.type(), result);
-        return result;
+        log.info("반송 웹훅 처리: {} {} → {}", eventId, event.type(), handled.result());
+        return handled;
     }
 
-    private WebhookResult deleteNow(Event event) {
+    private Handled deleteNow(Event event) {
         Optional<Delivery> row = findDelivery(event);
         if (row.isPresent()) {
             return row.flatMap(this::sentTo)
                     .map(SentTo::subscriberId)
                     .flatMap(this::lock)
                     .map(this::delete)
-                    .orElse(WebhookResult.RECORDED);
+                    .orElse(Handled.of(WebhookResult.RECORDED));
         }
         Optional<Subscriber> found = event.to()
                 .flatMap(subscribers::findByEmail)
                 .map(Subscriber::getId)
                 .flatMap(this::lock);
         if (found.isEmpty()) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         Subscriber subscriber = found.get();
         if (event.createdAt()
                 .filter(at -> at.isBefore(subscriber.getCreatedAt()))
                 .isPresent()) {
             log.info("다시 구독하기 전의 영구 반송이라 삭제하지 않음: subscriberId={}", subscriber.getId());
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         return delete(subscriber);
     }
 
-    private WebhookResult countSoftBounce(Event event) {
+    private Handled countSoftBounce(Event event) {
         Optional<SentTo> sent = sentDay(event);
         if (sent.isEmpty()) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         Optional<Subscriber> found = lock(sent.get().subscriberId());
         if (found.isEmpty()) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         Subscriber subscriber = found.get();
         LocalDate day = sent.get().day();
         LocalDate last = subscriber.getLastSoftBounceDate();
         if (last != null && !day.isAfter(last)) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         int streak = subscriber.getSoftBounceStreak() + 1;
         if (streak >= softBounceThreshold) {
@@ -155,31 +168,39 @@ public class BounceService {
         }
         subscriber.setSoftBounceStreak(streak);
         subscriber.setLastSoftBounceDate(day);
-        return WebhookResult.SOFT_BOUNCE_COUNTED;
+        return Handled.of(WebhookResult.SOFT_BOUNCE_COUNTED);
     }
 
-    private WebhookResult resetStreak(Event event) {
+    private Handled resetStreak(Event event) {
         Optional<SentTo> sent = sentDay(event);
         if (sent.isEmpty()) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         Optional<Subscriber> found = lock(sent.get().subscriberId());
         if (found.isEmpty()) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         Subscriber subscriber = found.get();
         LocalDate last = subscriber.getLastSoftBounceDate();
         if (last != null && sent.get().day().isBefore(last)) {
-            return WebhookResult.RECORDED;
+            return Handled.of(WebhookResult.RECORDED);
         }
         subscriber.setSoftBounceStreak(0);
-        return WebhookResult.STREAK_RESET;
+        return Handled.of(WebhookResult.STREAK_RESET);
     }
 
-    private WebhookResult delete(Subscriber subscriber) {
+    private Handled delete(Subscriber subscriber) {
         log.info("반송으로 구독자 삭제: subscriberId={}", subscriber.getId());
         entityManager.remove(subscriber);
-        return WebhookResult.DELETED;
+        return new Handled(
+                WebhookResult.DELETED, subscriber.getStatus() == SubscriberStatus.ACTIVE ? clock.instant() : null);
+    }
+
+    private record Handled(WebhookResult result, @Nullable Instant activeDeletedAt) {
+
+        static Handled of(WebhookResult result) {
+            return new Handled(result, null);
+        }
     }
 
     private Optional<Delivery> findDelivery(Event event) {
