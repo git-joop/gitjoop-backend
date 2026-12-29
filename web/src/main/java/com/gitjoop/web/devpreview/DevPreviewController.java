@@ -114,6 +114,7 @@ public class DevPreviewController {
     }
 
     private void registerAdminPages() {
+        addAdmin("admin/overview", "overview", List.of(DEFAULT, "empty"), admins::adminOverview);
         addAdmin("admin/runs", "runs", List.of("list", "list-production", "empty"), admins::adminRuns);
         addAdmin("admin/run", "run", List.of("sent", "failed", "running", "none"), admins::adminRun);
         addAdmin("admin/input", "input", List.of(DEFAULT, "none"), admins::adminInput);

@@ -3,18 +3,22 @@ package com.gitjoop.core.sample;
 import static com.gitjoop.core.sample.SampleCommon.ADMIN_TODAY;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 
+import com.gitjoop.core.admin.AdminChart;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.describe.DailyAiCost;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.view.InquiryKind;
 import com.gitjoop.core.view.PageLinkView;
 import com.gitjoop.core.view.PagerView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminDayNumbersView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminInquiryFilterView;
 import com.gitjoop.core.view.admin.AdminInquiryListView;
 import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminOverviewView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -27,9 +31,14 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
+import com.gitjoop.core.view.admin.AdminTileView;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public final class AdminSamples {
@@ -63,6 +72,98 @@ public final class AdminSamples {
     private static AdminHeaderView adminHeader(RunEnvironment environment, @Nullable String uncheckedInquiries) {
         return new AdminHeaderView(
                 environment, environment.label(), environment == RunEnvironment.PRODUCTION, uncheckedInquiries);
+    }
+
+    private static final String NO_RECORD = "기록 없음";
+    private static final int OVERVIEW_DAYS = 30;
+    private static final int OVERVIEW_TABLE_DAYS = 7;
+    private static final int OVERVIEW_COST_DAYS = 24;
+    private static final int OVERVIEW_NUMBER_DAYS = 5;
+
+    public AdminScreen<AdminOverviewView> adminOverview(String scenario) {
+        List<LocalDate> dates = ADMIN_TODAY
+                .minusDays(OVERVIEW_DAYS - 1)
+                .datesUntil(ADMIN_TODAY.plusDays(1))
+                .toList();
+        return switch (scenario) {
+            case "default" ->
+                new AdminScreen<>(adminHeader(RunEnvironment.PRODUCTION, "2"), null, recordedOverview(dates));
+            case "empty" ->
+                new AdminScreen<>(
+                        adminHeader(RunEnvironment.LOCAL),
+                        null,
+                        overview(
+                                dates,
+                                List.of(
+                                        new AdminTileView("오늘 메일", NO_RECORD, null),
+                                        new AdminTileView("활성 구독자", "0명", "최근 7일 기록 없음"),
+                                        new AdminTileView("AI 비용 (30일)", NO_RECORD, "오늘 기록 없음 / 한도 $5.00"),
+                                        new AdminTileView("발송 실패 (30일)", NO_RECORD, "수집 실패·놓침 없음"),
+                                        new AdminTileView("결과 없는 검색 (7일)", NO_RECORD, "검색어는 저장하지 않아요")),
+                                Map.of(),
+                                Map.of()));
+            default -> throw unknown("admin/overview", scenario);
+        };
+    }
+
+    private static AdminOverviewView recordedOverview(List<LocalDate> dates) {
+        Map<LocalDate, DailyAiCost> costs = new HashMap<>();
+        for (int ago = 0; ago < OVERVIEW_COST_DAYS; ago++) {
+            boolean nothingSpent = ago == 3 || ago == 5 || ago == 6;
+            costs.put(
+                    ADMIN_TODAY.minusDays(ago),
+                    nothingSpent
+                            ? DailyAiCost.ZERO
+                            : new DailyAiCost(
+                                    BigDecimal.valueOf(668L + 137L * (ago % 5), 3),
+                                    BigDecimal.valueOf(ago == 7 ? 2221L : 90L * (ago % 4), 3)));
+        }
+        Map<LocalDate, Integer> subscribers = new HashMap<>();
+        for (int ago = 0; ago < OVERVIEW_NUMBER_DAYS; ago++) {
+            subscribers.put(ADMIN_TODAY.minusDays(ago), 128 - 3 * ago);
+        }
+        BigDecimal spent = costs.values().stream().map(DailyAiCost::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal spentToday =
+                costs.getOrDefault(ADMIN_TODAY, DailyAiCost.ZERO).total();
+        return overview(
+                dates,
+                List.of(
+                        new AdminTileView("오늘 메일", "보냄", "08:00 · 128통"),
+                        new AdminTileView("활성 구독자", "128명", "최근 7일 새 구독 20 · 해지 5"),
+                        new AdminTileView("AI 비용 (30일)", usd(spent), "오늘 " + usd(spentToday) + " / 한도 $5.00"),
+                        new AdminTileView("발송 실패 (30일)", "5통", "수집 실패·놓침 2일 (11/28, 11/27)"),
+                        new AdminTileView("결과 없는 검색 (7일)", NO_RECORD, "검색어는 저장하지 않아요")),
+                costs,
+                subscribers);
+    }
+
+    private static AdminOverviewView overview(
+            List<LocalDate> dates,
+            List<AdminTileView> tiles,
+            Map<LocalDate, DailyAiCost> costs,
+            Map<LocalDate, Integer> subscribers) {
+        List<AdminDayNumbersView> days = new ArrayList<>();
+        for (int ago = 0; ago < OVERVIEW_TABLE_DAYS; ago++) {
+            LocalDate date = ADMIN_TODAY.minusDays(ago);
+            DailyAiCost cost = costs.get(date);
+            Integer active = subscribers.get(date);
+            days.add(new AdminDayNumbersView(
+                    DisplayText.dateLabel(date),
+                    active == null ? NO_RECORD : active.toString(),
+                    active == null ? NO_RECORD : "4",
+                    active == null ? NO_RECORD : "1",
+                    active == null ? NO_RECORD : "1",
+                    NO_RECORD,
+                    cost == null ? NO_RECORD : usd(cost.intro()),
+                    cost == null ? NO_RECORD : usd(cost.describe()),
+                    cost == null ? NO_RECORD : usd(cost.total())));
+        }
+        return new AdminOverviewView(
+                tiles, AdminChart.costs(dates, costs), AdminChart.subscribers(dates, subscribers), List.copyOf(days));
+    }
+
+    private static String usd(BigDecimal value) {
+        return "$" + value.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 
     public AdminScreen<AdminRunListView> adminRuns(String scenario) {
