@@ -6,6 +6,19 @@
     <title th:text="${meta.title}">깃줍</title>
     <meta name="description" th:if="${meta.description != null}" th:content="${meta.description}">
     <meta name="robots" content="noindex" th:if="${meta.noindex}">
+    <link rel="canonical" th:href="${meta.canonicalUrl}" th:if="${meta.canonicalUrl != null}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" th:content="${site.name}">
+    <meta property="og:locale" content="ko_KR">
+    <meta property="og:title" th:content="${meta.shareTitle}">
+    <meta property="og:description" th:content="${meta.description}">
+    <meta property="og:url" th:content="${meta.canonicalUrl}" th:if="${meta.canonicalUrl != null}">
+    <meta property="og:image" th:content="|${site.baseUrl}/brand/png/share-card.png|">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="응원하는 줍더지와 &quot;매일 아침 8시, GitHub 탑10을 주워 드려요&quot;">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="naver-site-verification" th:content="${naverSiteVerification}" th:if="${naverSiteVerification != null}">
     <meta name="color-scheme" content="light dark">
     <style th:inline="css">
         @font-face { font-family: [(${theme.displayFace})]; font-style: normal; font-weight: 400; font-display: swap; src: url("[(@{/fonts/display-regular.woff2})]") format("woff2"); }

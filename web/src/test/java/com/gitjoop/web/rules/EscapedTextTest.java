@@ -427,7 +427,12 @@ class EscapedTextTest {
                                 new Place("쉬운 설명", ".intro-easy p"),
                                 new Place("목차 이름", ".digest-contents__label"),
                                 new Place("계속 있는 레포의 제목", ".stay-row__title"),
-                                new Place("meta description", "head > meta[name=description]", "content", PREHEADER))))
+                                new Place("meta description", "head > meta[name=description]", "content", PREHEADER),
+                                new Place(
+                                        "og:description",
+                                        "head > meta[property=og:description]",
+                                        "content",
+                                        PREHEADER))))
                 .isEmpty();
     }
 
@@ -512,8 +517,11 @@ class EscapedTextTest {
         return place + MARKER;
     }
 
-    /** 레포 이름은 title에도 나온다. title 안에서는 태그가 요소가 되지 않으므로, 이스케이프가 빠지면 title이 닫히게 한다. */
-    static final String FULL_NAME = "레포 이름</title>" + MARKER;
+    /**
+     * 레포 이름은 title과 og:title에도 나온다. title 안에서는 태그가 요소가 되지 않으므로 이스케이프가 빠지면 title이 닫히게 하고, 속성에서는
+     * 따옴표로 속성이 닫히게 한다.
+     */
+    static final String FULL_NAME = "레포 '이름'\"></title>" + MARKER;
 
     /** 속성 자리는 이스케이프가 빠지면 속성이 닫히게 따옴표를 앞에 둔다. */
     static final String SUMMARY = "한 문장 설명\">" + MARKER;
@@ -555,7 +563,9 @@ class EscapedTextTest {
                 new Place("소개 기록의 그날 한 줄", ".intro-log__line", mark("소개 기록의 그날 한 줄")),
                 new Place("레포 이미지의 alt", "img.repo-image", "alt", IMAGE_ALT),
                 new Place("title", "head > title", FULL_NAME + " - " + mark("큰 제목") + " · " + site.name()),
-                new Place("meta description", "head > meta[name=description]", "content", SUMMARY));
+                new Place("meta description", "head > meta[name=description]", "content", SUMMARY),
+                new Place("og:title", "head > meta[property=og:title]", "content", FULL_NAME + " - " + mark("큰 제목")),
+                new Place("og:description", "head > meta[property=og:description]", "content", SUMMARY));
     }
 
     static ParagraphView paragraph(InlineKind kind, String text) {
@@ -713,7 +723,8 @@ class EscapedTextTest {
                         html,
                         List.of(
                                 new Place("owner/name 큰 제목", "h1.repo-head__title", FULL_NAME),
-                                new Place("title", "head > title", FULL_NAME + " · " + site.name()))))
+                                new Place("title", "head > title", FULL_NAME + " · " + site.name()),
+                                new Place("og:title", "head > meta[property=og:title]", "content", FULL_NAME))))
                 .isEmpty();
     }
 
@@ -795,6 +806,13 @@ class EscapedTextTest {
 
             assertThat(violations(name, "<head><title>" + FULL_NAME + "</title></head>", List.of(title)))
                     .anySatisfy(v -> assertThat(v).contains("title에 바깥 글자가"))
+                    .anySatisfy(v -> assertThat(v).contains("<script>가 생겼습니다"));
+            Place ogTitle = new Place("og:title", "head > meta[property=og:title]", "content", FULL_NAME);
+            assertThat(violations(
+                            name,
+                            "<head><meta property=\"og:title\" content=\"" + FULL_NAME + "\"></head>",
+                            List.of(ogTitle)))
+                    .anySatisfy(v -> assertThat(v).contains("og:title에 바깥 글자가"))
                     .anySatisfy(v -> assertThat(v).contains("<script>가 생겼습니다"));
             assertThat(violations(name, "<body><img alt=\"" + IMAGE_ALT + "\"></body>", List.of(alt)))
                     .anySatisfy(v -> assertThat(v).contains("alt에 바깥 글자가"))

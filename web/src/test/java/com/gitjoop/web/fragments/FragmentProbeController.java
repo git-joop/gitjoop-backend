@@ -7,6 +7,7 @@ import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
 import com.gitjoop.core.view.SiteView;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -78,6 +79,7 @@ class FragmentProbeController {
             @RequestParam(defaultValue = "false") boolean compact,
             @RequestParam(defaultValue = "false") boolean noindex,
             @RequestParam(defaultValue = "true") boolean withErrors,
+            @RequestParam(required = false) @Nullable String canonical,
             Model model) {
         model.addAttribute("cards", cards(samples));
         model.addAttribute("form", forms.form(form));
@@ -85,7 +87,7 @@ class FragmentProbeController {
             model.addAttribute("errors", forms.formErrors(form));
         }
         model.addAttribute("compact", compact);
-        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 제목", "테스트 설명", noindex, null));
+        model.addAttribute("meta", new PageMeta("테스트 제목", "테스트 제목", "테스트 설명", noindex, canonical));
         return "probe/layout";
     }
 

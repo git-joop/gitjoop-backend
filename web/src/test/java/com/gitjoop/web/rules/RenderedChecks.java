@@ -403,10 +403,14 @@ final class RenderedChecks {
         return out;
     }
 
-    /** R-6: 불러오는 자원이 앱 안 주소다. {@code publicBaseUrl}이 있으면(메일) 공개 기준 주소의 PNG 그림만 허용한다(M-2). */
+    /**
+     * R-6: 불러오는 자원이 앱 안 주소다. {@code publicBaseUrl}이 있으면(메일) 공개 기준 주소의 PNG 그림만 허용한다(M-2). {@code
+     * link[rel=canonical]}은 불러오는 자원이 아니라 보지 않는다.
+     */
     private static List<String> resources(String name, Document doc, String publicBaseUrl) {
         List<String> out = new ArrayList<>();
-        for (Element e : doc.select("link[href], script[src], img[src], source[src], source[srcset], iframe[src]")) {
+        for (Element e : doc.select(
+                "link[href]:not([rel=canonical]), script[src], img[src], source[src], source[srcset], iframe[src]")) {
             String url = e.hasAttr("href") ? e.attr("href") : e.hasAttr("src") ? e.attr("src") : e.attr("srcset");
             boolean internal = (url.startsWith("/") && !url.startsWith("//")) || url.startsWith("data:");
             boolean mailImage = publicBaseUrl != null

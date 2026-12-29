@@ -40,6 +40,7 @@ import com.gitjoop.core.subscription.SubscribeResult;
 import com.gitjoop.core.subscription.SubscriptionService;
 import com.gitjoop.core.subscription.VerificationCheck;
 import com.gitjoop.core.view.DigestView;
+import com.gitjoop.core.view.PageMeta;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.SubscribeError;
 import com.gitjoop.core.view.ThemeView;
@@ -328,8 +329,9 @@ class RenderedPagesTest {
             out.add(render("W13 레포 아카이브(" + s + ")", "/archive", get("/archive")));
         }
         for (String s : ArchiveSamples.SCENARIOS) {
-            given(archive.archive(null)).willReturn(archives.archive(s));
-            out.add(render("W8 아카이브(" + s + ")", "/archive/dates", get("/archive/dates")));
+            given(archive.archive(any())).willReturn(archives.archive(s));
+            String url = s.equals("month") ? "/archive/dates?month=2026-10" : "/archive/dates";
+            out.add(render("W8 아카이브(" + s + ")", "/archive/dates", get(url)));
         }
         for (String s : List.of("full", "preview", "small", "empty-handed")) {
             given(archive.digest(any())).willReturn(Optional.of(samples.digest(s)));
@@ -521,6 +523,106 @@ class RenderedPagesTest {
             }
         }
         assertThat(violations).isEmpty();
+    }
+
+    static final String SHARE_TAGS =
+            "link[rel=canonical], meta[property^=og:], meta[name^=twitter:]," + " meta[name=naver-site-verification]";
+
+    static String content(Document doc, String selector) {
+        return doc.select("head > " + selector).attr("content");
+    }
+
+    /** FE-068 (F-065): 모든 공개 화면에 링크 미리 보기 태그가 하나씩 있고 값이 meta와 같다. 관리 화면에는 하나도 없다. */
+    @Test
+    void 공개_화면에만_링크_미리_보기_태그가_있다() throws Exception {
+        Set<String> publicViews = new TreeSet<>();
+        Set<Boolean> canonicals = new TreeSet<>();
+        int adminPages = 0;
+        for (Rendered r : renderAll()) {
+            if (r.kind() != Kind.PAGE || r.view() == null) {
+                continue;
+            }
+            Document doc = Jsoup.parse(r.body());
+            if (r.view().startsWith("admin/")) {
+                adminPages++;
+                assertThat(doc.select(SHARE_TAGS)).as(r.name()).isEmpty();
+                continue;
+            }
+            if (!r.view().startsWith("pages/") && !r.view().startsWith("error/")) {
+                continue;
+            }
+            publicViews.add(r.view());
+            PageMeta meta = (PageMeta) r.model().get("meta");
+            for (String tag : List.of(
+                    "meta[property=og:type]",
+                    "meta[property=og:site_name]",
+                    "meta[property=og:locale]",
+                    "meta[property=og:title]",
+                    "meta[property=og:description]",
+                    "meta[property=og:image]",
+                    "meta[property=og:image:width]",
+                    "meta[property=og:image:height]",
+                    "meta[property=og:image:alt]",
+                    "meta[name=twitter:card]",
+                    "meta[name=description]")) {
+                assertThat(doc.select(tag)).as(r.name() + " " + tag).hasSize(1);
+                assertThat(content(doc, tag)).as(r.name() + " " + tag).isNotBlank();
+            }
+            assertThat(content(doc, "meta[property=og:title]")).as(r.name()).isEqualTo(meta.shareTitle());
+            assertThat(content(doc, "meta[property=og:description]"))
+                    .as(r.name())
+                    .isEqualTo(meta.description())
+                    .isEqualTo(content(doc, "meta[name=description]"));
+            String image = content(doc, "meta[property=og:image]");
+            assertThat(image).as(r.name()).startsWith(site.baseUrl() + "/");
+            assertThat(TemplateRules.STATIC.resolve(
+                            image.substring(site.baseUrl().length() + 1)))
+                    .as(r.name())
+                    .isRegularFile();
+            List<String> address = meta.canonicalUrl() == null ? List.of() : List.of(meta.canonicalUrl());
+            canonicals.add(address.isEmpty());
+            assertThat(doc.select("link[rel=canonical]").eachAttr("href"))
+                    .as(r.name())
+                    .isEqualTo(address);
+            assertThat(doc.select("meta[property=og:url]").eachAttr("content"))
+                    .as(r.name())
+                    .isEqualTo(address);
+        }
+        assertThat(adminPages).isPositive();
+        assertThat(canonicals).as("기준 주소가 있는 화면과 없는 화면을 모두 본다").containsExactly(false, true);
+        for (String folder : List.of("pages", "error")) {
+            try (Stream<Path> files = Files.list(TEMPLATES.resolve(folder))) {
+                assertThat(publicViews)
+                        .containsAll(files.map(p -> folder + "/"
+                                        + p.getFileName().toString().replace(".html", ""))
+                                .toList());
+            }
+        }
+    }
+
+    /** FE-068: 인증·수신 거부 주소의 토큰이 {@code <head>}에 실리지 않는다. */
+    @Test
+    void 인증과_수신_거부_화면의_head에_토큰이_없다() throws Exception {
+        String token = "secret-token-7f3a";
+        Map<String, MockHttpServletRequestBuilder> requests = new LinkedHashMap<>();
+        requests.put("pages/verify", get("/subscribe/verify?token=" + token));
+        requests.put("pages/verify-done", post("/subscribe/verify").param("token", token));
+        requests.put("pages/unsubscribe", get("/unsubscribe?token=" + token));
+        for (var request : requests.entrySet()) {
+            assertTokenFreeHead(request.getKey(), request.getValue(), token);
+        }
+        given(subscriptions.checkVerification(any())).willReturn(VerificationCheck.INVALID);
+        given(subscriptions.hasSubscriberFor(any())).willReturn(false);
+        assertTokenFreeHead("pages/verify-expired", get("/subscribe/verify?token=" + token), token);
+        assertTokenFreeHead("pages/unsubscribe-done", get("/unsubscribe?token=" + token), token);
+    }
+
+    void assertTokenFreeHead(String view, MockHttpServletRequestBuilder request, String token) throws Exception {
+        Rendered r = render(view, "", request);
+        assertThat(r.view()).isEqualTo(view);
+        Document doc = Jsoup.parse(r.body());
+        assertThat(doc.select("head > meta[property=og:title]")).as(view).hasSize(1);
+        assertThat(doc.head().outerHtml()).as(view).doesNotContain(token);
     }
 
     /** R-11: 공개 웹 화면(POST 응답·오류 화면 포함)의 꼬리말이 1개이고 W1과 같으며, 그 화면들이 pages/·error/ 템플릿을 모두 덮는다. */
@@ -802,6 +904,21 @@ class RenderedPagesTest {
             failsWith(page("<h1>x</h1><img src=\"https://cdn.example.com/a.png\" alt=\"\">"), "R-6");
             failsWith(page("<h1>x</h1><script src=\"//cdn.example.com/a.js\"></script>"), "R-6");
             failsWith(page("<h1>x</h1><iframe src=\"https://example.com\" title=\"x\"></iframe>"), "R-6");
+        }
+
+        /** FE-068: {@code link[rel=canonical]}만 풀린다. 다른 link는 rel에 canonical이 섞여 있어도 바깥 주소면 실패한다. */
+        @Test
+        void R_6_canonical만_바깥_주소여도_된다() {
+            assertThat(page("<h1>x</h1><link rel=\"canonical\" href=\"https://gitjoop.test/archive\">"))
+                    .isEmpty();
+            for (String rel : List.of("stylesheet", "icon", "preload", "manifest", "canonical stylesheet")) {
+                failsWith(page("<h1>x</h1><link rel=\"" + rel + "\" href=\"https://cdn.example.com/a.css\">"), "R-6");
+            }
+            failsWith(page("<h1>x</h1><link href=\"//cdn.example.com/a.css\">"), "R-6");
+            failsWith(
+                    page("<h1>x</h1><link rel=\"canonical\" href=\"https://gitjoop.test/\">"
+                            + "<link rel=\"stylesheet\" href=\"https://cdn.example.com/a.css\">"),
+                    "R-6");
         }
 
         /** FE-029: 없는 자리 이름, 지운 옛 파일, 웹 <img>의 PNG는 실패하고 있는 SVG·파비콘 PNG는 통과한다(06 W-5 ②③). */
