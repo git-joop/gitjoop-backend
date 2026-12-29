@@ -29,14 +29,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.server.ResponseStatusException;
 
 /** BE-148 수용 기준: 문의 경로의 응답 코드와 meta (02-architecture.md §4.7·§6.1·§6.2). */
 @WebSliceTest
-@ActiveProfiles("dev")
 @ExtendWith(OutputCaptureExtension.class)
 class InquiryControllerTest {
 

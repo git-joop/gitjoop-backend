@@ -94,6 +94,27 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
     }
 
     @Test
+    @DisplayName("FE-063 (F-059): 꼬리말의 문의하기 → 문의 폼 → 보내기 → 보낸 뒤 화면. 고른 종류와 내용이 저장된다")
+    void sendAnInquiryFromTheFooter() throws Exception {
+        String link = open("/").doc().select("footer a:contains(문의하기)").attr("href");
+        Page w14 = open(link);
+        assertScreen("W14", w14, "고칠 점이나 의견이 있으면 알려 주세요", LETTER_STAR, "보내기 → post /contact");
+
+        MvcResult sent = mvc.perform(post("/contact")
+                        .param("kind", "opinion")
+                        .param("content", "목록이 더 길면 좋겠어요.")
+                        .param("website", ""))
+                .andReturn();
+
+        assertThat(sent.getResponse().getStatus()).isEqualTo(303);
+        String location = sent.getResponse().getHeader("Location");
+        assertThat(location).isEqualTo("/contact/sent");
+        assertScreen("W15", open(location), "잘 받았어요", CHEERING, "아카이브 둘러보기 → /archive");
+        assertThat(jdbc.queryForList("select kind || ' ' || content from inquiry", String.class))
+                .containsExactly("OPINION 목록이 더 길면 좋겠어요.");
+    }
+
+    @Test
     @DisplayName(
             "TE-028 기준3 (F-001, F-030): 구독 폼의 동의 안내는 처리방침의 수집 항목·이용 목적(구독 줄)·보관 기간·만 14세 미만과 어긋나지 않고, 첫 화면의 두 폼과 오류 화면에도 있다")
     void consentSummaryAgreesWithThePrivacyPolicy() throws Exception {
@@ -109,7 +130,7 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
         List<String> items = values(summary.get(0));
         assertThat(items).as("요약의 수집 항목 수").hasSize(3);
         List<String> policyItems =
-                Arrays.asList(subscribeLine(privacy, "수집 항목", 3).split(", "));
+                Arrays.asList(subscribeLine(privacy, "수집 항목", 4).split(", "));
         assertThat(policyItems).as("처리방침의 구독할 때 항목 수 = 요약의 앞 두 항목").hasSize(2);
         for (int i = 0; i < policyItems.size(); i++) {
             assertThat(policyItems.get(i)).as("수집 항목 %d", i + 1).endsWith(items.get(i));
@@ -117,7 +138,7 @@ class ShortScreensAcceptanceTest extends DesignAcceptanceSupport {
         assertThat(policyLines(privacy, "수집 항목").get(1))
                 .as("수집 항목 3: 처리방침 둘째 줄의 이름")
                 .startsWith("구독하는 동안 생기는 " + items.get(2) + ": ");
-        assertThat(subscribeLine(privacy, "이용 목적", 2).replaceAll("\\(.*?\\)", ""))
+        assertThat(subscribeLine(privacy, "이용 목적", 3).replaceAll("\\(.*?\\)", ""))
                 .as("이용 목적(메일 종류를 적은 괄호를 뺌)")
                 .endsWith(values(summary.get(1)).getFirst());
         assertThat(policy(privacy, "보관 기간"))

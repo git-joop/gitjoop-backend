@@ -7,7 +7,12 @@
     <section class="hill">
         <div class="wrap hill__copy">
             <h1>잘 받았어요</h1>
+            <p class="hill__text">알려 주셔서 고마워요. 하나씩 읽고 <span th:text="${site.name}">깃줍</span>을 고치는 데 쓸게요.</p>
+            <div class="hill__actions">
+                <a class="button" th:href="@{/archive}">아카이브 둘러보기</a>
+            </div>
         </div>
+        <div th:replace="~{fragments/scene :: hill-mole('mole-09-cheering', '')}"></div>
     </section>
 </main>
 <footer th:replace="~{fragments/footer :: footer}"></footer>

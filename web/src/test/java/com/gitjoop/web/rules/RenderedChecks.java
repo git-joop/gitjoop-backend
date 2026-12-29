@@ -373,8 +373,8 @@ final class RenderedChecks {
     }
 
     /** R-11 기준인 W1 꼬리말의 링크(문구, 경로) 차례(04-ui-design.md §7.0). */
-    static final List<String> FOOTER_LINKS =
-            List.of("저장소 아카이브 /archive", "날짜별 소개 /archive/dates", "구독하기 /subscribe", "개인정보 처리방침 /privacy");
+    static final List<String> FOOTER_LINKS = List.of(
+            "저장소 아카이브 /archive", "날짜별 소개 /archive/dates", "구독하기 /subscribe", "문의하기 /contact", "개인정보 처리방침 /privacy");
 
     /** R-11: 화면의 {@code footer.site-footer}가 정확히 1개이고 그 {@code outerHtml}이 기준(W1) 꼬리말과 같다. */
     static List<String> footer(String name, String html, String expectedFooter) {

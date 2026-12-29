@@ -23,7 +23,6 @@ import org.jsoup.select.Elements;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-import org.springframework.test.context.ActiveProfiles;
 
 /**
  * TE-026: 실제 배치·구독 흐름으로 연 모든 공개 화면의 꼬리말, 머리의 웹 아카이브 링크, {@code <body>}의 {@code burrow}
@@ -33,7 +32,6 @@ import org.springframework.test.context.ActiveProfiles;
  * {@link WebAssetsAcceptanceTest#burrowScreens()} 하나이고, 화면을 옮기는 티켓이 거기에 자기 화면을 더한다.
  */
 @DisplayName("모든 공개 화면의 머리·꼬리말·burrow")
-@ActiveProfiles("local")
 class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
 
     private static final LocalDate DAY = LocalDate.of(2026, 12, 1);
@@ -42,11 +40,15 @@ class PublicScreensAcceptanceTest extends DesignAcceptanceSupport {
     private static final String FOOTER_TEXT =
             "깃줍은 GitHub Trending에서 주운 저장소를 아침 8시에 한국어 메일로 보내 드려요. 수신 거부는 받으신 메일의 링크에서 할 수 있어요.";
 
-    private static final List<String> FOOTER_LINKS =
-            List.of("저장소 아카이브 → /archive", "날짜별 소개 → /archive/dates", "구독하기 → /subscribe", "개인정보 처리방침 → /privacy");
+    private static final List<String> FOOTER_LINKS = List.of(
+            "저장소 아카이브 → /archive",
+            "날짜별 소개 → /archive/dates",
+            "구독하기 → /subscribe",
+            "문의하기 → /contact",
+            "개인정보 처리방침 → /privacy");
 
     @Test
-    @DisplayName("TE-026 (F-030): 모든 공개 화면의 꼬리말은 하나이고 안내 문구와 링크 4개가 같다")
+    @DisplayName("TE-026 (F-030): 모든 공개 화면의 꼬리말은 하나이고 안내 문구와 링크 5개가 같다")
     void footerIsTheSameEverywhere() throws Exception {
         SoftAssertions soft = new SoftAssertions();
         publicScreens().forEach((name, page) -> {
