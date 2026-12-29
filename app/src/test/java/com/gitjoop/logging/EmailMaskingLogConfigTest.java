@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
@@ -161,6 +162,33 @@ class EmailMaskingLogConfigTest {
         log.info("구독자someone@example.com에게 보냄, 객체 java.lang.Object@1a2b3c, 레포 @owner/name");
 
         assertThat(output.getAll()).contains(": 구독자<email>에게 보냄, 객체 java.lang.Object@1a2b3c, 레포 @owner/name");
+    }
+
+    // ── BE-156: Tomcat이 인코딩을 풀지 않고 찍는 주소 ─────────────────────
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "Invalid chunk starting at byte [0] and ending at byte [24] with a value of [=someone%40example.test] ignored",
+                "Parameter [%zz] with value [someone%40example.test] has been ignored",
+                "Invalid character found in the request target [/subscribe?email=someone%40example.test&q={]"
+            })
+    void 골뱅이가_인코딩된_주소도_로그_메시지와_원인_예외에서_가린다(String message, CapturedOutput output) {
+        log.error(message, new IllegalStateException("wrap", new RuntimeException(message)));
+
+        assertThat(output.getAll()).doesNotContain("someone").doesNotContain("example.test");
+        assertThat(output.getAll().lines().filter(line -> line.contains("<email>")))
+                .hasSize(2)
+                .satisfiesExactly(
+                        line -> assertThat(line).contains(" ERROR "),
+                        line -> assertThat(line).startsWith("Caused by: java.lang.RuntimeException: "));
+    }
+
+    @Test
+    void 이메일이_아닌_인코딩된_골뱅이는_그대로_둔다(CapturedOutput output) {
+        log.info("주소 /@scope%40x, /%40owner/name, 100%40");
+
+        assertThat(output.getAll()).contains(" : 주소 /@scope%40x, /%40owner/name, 100%40");
     }
 
     private void logDuplicateKey(String email) {
