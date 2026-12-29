@@ -336,6 +336,35 @@ class AnalysisPromptContentTest {
                 .doesNotContain("- 짧은 해요체로 써. 예: \"새 버전이 나왔어요.\" (합니다체·반말 금지)");
     }
 
+    /** BE-144(DEC-59): 동작 순서가 입력에 3단계 이상 있으면 흐름 그림을 1개 넣으라고 한다. 새 소개에만 있다 (02-architecture.md §6.6 ②). */
+    @Test
+    void BE_144_새_소개_프롬프트에만_흐름_그림을_1개_넣으라는_두_줄이_한_번씩_있다() {
+        String flow = "- flow: 흐름 그림. "
+                + "이 프로젝트가 일을 처리하는 순서(맡긴 일이 처리되는 과정, 동작 순서)가 입력에 3단계 이상 나와 있으면 글 전체에서 1개 넣어. "
+                + "그 순서를 설명하는 소제목에 두고 3~5단계로 써. "
+                + "단계마다 짧은 name과 한 줄 description. "
+                + "순서가 없거나 3단계가 안 되면 넣지 마. "
+                + "단계 수를 채우려고 입력에 없는 단계를 지어내거나, 순서라고 적히지 않은 기능들을 순서처럼 잇지 마. "
+                + "링크·자료·예제 모음, 보안 도구의 공격 절차, 사용자가 따라 하는 사용 순서(설치 → 실행 같은 설명서 단계)는 그리지 마. "
+                + "모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니니 그리지 마.";
+        String count = "- 그림(flow와 columns)은 글 전체에서 2개 이하야. columns는 글보다 빨리 이해될 때만 넣고, 없어도 돼.";
+
+        assertThat(AnalysisPrompt.SYSTEM_PROMPT)
+                .containsOnlyOnce("\n" + flow + "\n")
+                .containsOnlyOnce("\n" + count + "\n")
+                .containsOnlyOnce("- flow: ")
+                .containsOnlyOnce("- 그림(flow와 columns)은 ")
+                .doesNotContain("- flow: 흐름 그림. "
+                        + "순서가 있는 일(맡긴 일이 처리되는 과정, 동작 순서)이 입력에 나와 있을 때만 3~5단계로 써. "
+                        + "단계마다 짧은 name과 한 줄 description. "
+                        + "사용자가 따라 하는 사용 순서(설치 → 실행 같은 설명서 단계)는 쓰지 마. "
+                        + "모음 안 예제 하나가 도는 순서는 이 프로젝트의 동작 순서가 아니니 그리지 마.")
+                .doesNotContain("- 그림(flow와 columns)은 글보다 빨리 이해될 때만 넣고, 글 전체에서 2개 이하야. 없어도 돼.");
+        for (String other : List.of(AnalysisPrompt.RETURN_SYSTEM_PROMPT, DescribePrompt.DESCRIBE_SYSTEM_PROMPT)) {
+            assertThat(other).doesNotContain(flow, count);
+        }
+    }
+
     private static List<String> introSystemPrompts() {
         AnalysisPrompt prompt = new AnalysisPrompt(20_000);
         return List.of(
