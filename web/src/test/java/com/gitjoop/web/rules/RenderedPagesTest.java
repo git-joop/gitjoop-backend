@@ -18,6 +18,7 @@ import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.archive.SitemapQuery;
 import com.gitjoop.core.archive.SitemapUrl;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.inquiry.InquiryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AlertType;
@@ -153,6 +154,7 @@ class RenderedPagesTest {
             Map.entry("/admin/repos", Kind.PAGE),
             Map.entry("/admin/repos/{owner}/{name}", Kind.PAGE),
             Map.entry("/admin/repos/{owner}/{name}/image", Kind.IMAGE),
+            Map.entry("/admin/inquiries", Kind.PAGE),
             Map.entry("/_dev/preview", Kind.PAGE),
             Map.entry("/_dev/preview/**", Kind.PAGE),
             Map.entry("/error", Kind.PAGE));
@@ -195,6 +197,9 @@ class RenderedPagesTest {
 
     @Autowired
     AdminBatchPort batch;
+
+    @Autowired
+    InquiryAdminService inquiryAdmin;
 
     @Autowired
     AdminRepoQuery repoQuery;
@@ -300,6 +305,9 @@ class RenderedPagesTest {
         given(repoImageAdmin.image(anyString())).willReturn(Optional.of(new ServedRepoImage(smallPng(), "image/png")));
         given(repoQuery.archivedFullName(anyString(), anyString())).willReturn(Optional.of("acme/turbo-lint"));
         given(repoImageAdmin.setHidden(anyString(), anyBoolean())).willReturn(Optional.of(AdminNotice.IMAGE_HIDDEN));
+        given(inquiryAdmin.list(any(), any()))
+                .willReturn(admins.adminInquiries("list").model());
+        given(inquiryAdmin.setChecked(anyLong(), anyBoolean())).willReturn(true);
         given(repoInfo.refreshRepoInfoNow()).willReturn(RepoInfoRefreshResult.STARTED);
         given(repoDescriptions.runRepoDescriptionsNow()).willReturn(RepoDescriptionRunResult.STARTED);
         given(repoDescriptions.regenerateDescription(anyString())).willReturn(RepoDescriptionRegenerateResult.DONE);
@@ -488,6 +496,13 @@ class RenderedPagesTest {
         }
         out.add(render(
                 "관리용 레포 이미지", "/admin/repos/{owner}/{name}/image", adminGet("/admin/repos/acme/turbo-lint/image")));
+
+        for (String s : List.of("list", "filtered", "empty")) {
+            var screen = admins.adminInquiries(s);
+            adminScreen(screen);
+            given(inquiryAdmin.list(any(), any())).willReturn(screen.model());
+            out.add(render("A9 문의(" + s + ")", "/admin/inquiries", noticed(adminGet("/admin/inquiries"), screen)));
+        }
 
         Rendered index = render("미리 보기 목록", "/_dev/preview", get("/_dev/preview"));
         out.add(index);

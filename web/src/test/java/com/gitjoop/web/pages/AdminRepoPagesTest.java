@@ -80,7 +80,7 @@ class AdminRepoPagesTest {
         String raw = html(page, scenario);
         Document doc = Jsoup.parse(raw);
         assertThat(doc.select("body.admin > header.admin-top > div.env-band")).hasSize(1);
-        assertThat(texts(doc, "nav.menu a")).containsExactly("날짜별 상태", "저장소", "설정 확인");
+        assertThat(texts(doc, "nav.menu a")).containsExactly("날짜별 상태", "저장소", "문의", "설정 확인");
         assertThat(raw).doesNotContainPattern("(?i)<script|\\son[a-z]+=\"|\\sstyle=\"|<style");
         assertThat(doc.select("link[href], img[src], iframe[src], script[src]"))
                 .isNotEmpty()

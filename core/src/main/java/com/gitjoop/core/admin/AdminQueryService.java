@@ -7,6 +7,7 @@ import com.gitjoop.core.delivery.DeliveryCount;
 import com.gitjoop.core.delivery.DeliveryRepository;
 import com.gitjoop.core.digest.DigestService;
 import com.gitjoop.core.format.DisplayText;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.EntryKind;
 import com.gitjoop.core.intro.IntroCount;
@@ -72,6 +73,7 @@ public class AdminQueryService {
     private final RunAlertRepository alerts;
     private final RepoRepository repos;
     private final DigestService digests;
+    private final InquiryAdminService inquiries;
     private final GitjoopProperties properties;
     private final RunEnvironment runEnvironment;
     private final Environment environment;
@@ -86,6 +88,7 @@ public class AdminQueryService {
             RunAlertRepository alerts,
             RepoRepository repos,
             DigestService digests,
+            InquiryAdminService inquiries,
             GitjoopProperties properties,
             RunEnvironment runEnvironment,
             Environment environment,
@@ -98,6 +101,7 @@ public class AdminQueryService {
         this.alerts = alerts;
         this.repos = repos;
         this.digests = digests;
+        this.inquiries = inquiries;
         this.properties = properties;
         this.runEnvironment = runEnvironment;
         this.environment = environment;
@@ -106,7 +110,11 @@ public class AdminQueryService {
 
     @Transactional(readOnly = true)
     public AdminHeaderView header() {
-        return new AdminHeaderView(runEnvironment, runEnvironment.label(), runEnvironment == RunEnvironment.PRODUCTION);
+        return new AdminHeaderView(
+                runEnvironment,
+                runEnvironment.label(),
+                runEnvironment == RunEnvironment.PRODUCTION,
+                inquiries.uncheckedCount());
     }
 
     @Transactional(readOnly = true)

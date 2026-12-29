@@ -1,10 +1,12 @@
 package com.gitjoop.core.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import com.gitjoop.core.config.CoreConfiguration;
 import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.config.RunEnvironment;
+import com.gitjoop.core.inquiry.InquiryAdminService;
 import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminSecretView;
@@ -37,7 +39,20 @@ class AdminSettingsTest {
     }
 
     private static AdminQueryService service(GitjoopProperties properties, RunEnvironment env, MockEnvironment spring) {
-        return new AdminQueryService(null, null, null, null, null, null, null, null, properties, env, spring, CLOCK);
+        return new AdminQueryService(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                mock(InquiryAdminService.class),
+                properties,
+                env,
+                spring,
+                CLOCK);
     }
 
     @Test
@@ -165,6 +180,6 @@ class AdminSettingsTest {
         AdminHeaderView header =
                 service(properties(Map.of()), env, new MockEnvironment()).header();
 
-        assertThat(header).isEqualTo(new AdminHeaderView(env, label, production));
+        assertThat(header).isEqualTo(new AdminHeaderView(env, label, production, null));
     }
 }

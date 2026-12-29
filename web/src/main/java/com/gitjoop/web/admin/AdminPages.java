@@ -13,6 +13,7 @@ class AdminPages {
     static final String CONFIRM = "admin/confirm";
     static final String REPOS = "admin/repos";
     static final String REPO = "admin/repo";
+    static final String INQUIRIES = "admin/inquiries";
 
     private final SiteView site;
     private final String description;
@@ -48,6 +49,10 @@ class AdminPages {
 
     PageMeta repo(String fullName) {
         return titled(fullName);
+    }
+
+    PageMeta inquiries() {
+        return titled("문의");
     }
 
     private PageMeta titled(String screenName) {

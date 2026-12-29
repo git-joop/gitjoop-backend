@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.gitjoop.core.config.RunEnvironment;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.SampleCommon;
+import com.gitjoop.core.view.admin.AdminInquiryFilterView;
+import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -164,6 +166,39 @@ class AdminSampleViewsTest {
         assertThatThrownBy(() -> samples.adminSettings("nope"))
                 .isInstanceOf(SampleCommon.UnknownScenarioException.class);
         assertThatThrownBy(() -> samples.adminConfirm("nope"))
+                .isInstanceOf(SampleCommon.UnknownScenarioException.class);
+    }
+
+    /** BE-151: 문의 샘플에 확인한 것과 안 한 것, 여러 줄, HTML 글자가 있고 거르기·빈 목록이 있다 (02-architecture.md §6.5). */
+    @Test
+    void A9_시나리오() {
+        var list = samples.adminInquiries("list");
+        assertThat(list.admin().uncheckedInquiries()).isEqualTo("2");
+        assertThat(list.notice()).isEqualTo(AdminNotice.INQUIRY_CHECKED);
+        assertThat(list.model().rows())
+                .extracting(AdminInquiryRowView::checked)
+                .containsExactly(false, true, false, true);
+        assertThat(list.model().rows())
+                .extracting(AdminInquiryRowView::content)
+                .anyMatch(c -> c.contains("\n"))
+                .anyMatch(c -> c.contains("<script>"));
+        assertThat(list.model().pager()).isNotNull();
+
+        var filtered = samples.adminInquiries("filtered").model();
+        assertThat(filtered.filter()).isEqualTo("unchecked");
+        assertThat(filtered.filters())
+                .filteredOn(AdminInquiryFilterView::current)
+                .extracting(AdminInquiryFilterView::label)
+                .containsExactly("확인 안 함");
+        assertThat(filtered.rows()).noneMatch(AdminInquiryRowView::checked);
+
+        var empty = samples.adminInquiries("empty");
+        assertThat(empty.admin().uncheckedInquiries()).isNull();
+        assertThat(empty.model().rows()).isEmpty();
+        assertThat(empty.model().filters())
+                .extracting(AdminInquiryFilterView::label)
+                .containsExactly("전체", "확인 안 함", "오류 신고", "의견", "기타");
+        assertThatThrownBy(() -> samples.adminInquiries("nope"))
                 .isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
 

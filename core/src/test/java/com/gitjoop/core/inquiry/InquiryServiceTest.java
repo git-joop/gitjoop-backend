@@ -457,13 +457,17 @@ class InquiryServiceTest {
     }
 
     @Test
-    void 표에는_네_칸과_받은_시각_색인뿐이고_내용에_길이와_check_제약이_없다() {
+    void 표에는_다섯_칸과_받은_시각_색인뿐이고_내용에_길이와_check_제약이_없다() {
         assertThat(jdbc.queryForList(
                         "select column_name || ' ' || data_type from information_schema.columns"
                                 + " where table_name = 'inquiry' order by ordinal_position",
                         String.class))
                 .containsExactly(
-                        "id bigint", "kind character varying", "content text", "received_at timestamp with time zone");
+                        "id bigint",
+                        "kind character varying",
+                        "content text",
+                        "received_at timestamp with time zone",
+                        "checked_at timestamp with time zone");
         assertThat(jdbc.queryForList(
                         "select contype::text from pg_constraint where conrelid = 'inquiry'::regclass"
                                 + " and contype <> 'n'",
