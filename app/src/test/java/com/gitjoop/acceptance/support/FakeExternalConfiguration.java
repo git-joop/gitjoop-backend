@@ -7,6 +7,7 @@ import com.gitjoop.batch.llm.LlmClient;
 import com.gitjoop.batch.repoinfo.RepoImageClient;
 import com.gitjoop.batch.repoinfo.RepoInfoClient;
 import com.gitjoop.core.config.GitjoopProperties;
+import com.gitjoop.core.inquiry.InquiryAlertExecutor;
 import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.core.subscription.VerificationMailExecutor;
 import com.gitjoop.core.testsupport.DatabaseCleaner;
@@ -35,6 +36,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  *   <li>인증 메일 실행기는 동기 실행기({@link VerificationMailExecutor#sync()})가 대신한다 ({@link Primary}).
  *       {@code POST /subscribe} 응답이 온 뒤에는 인증 메일이 이미 {@link RecordingMailSender}에 기록되어 있다
  *       (01-backend-setup.md §7, gitjoop-docs#62, TE-002).</li>
+ *   <li>새 문의 알림 실행기도 동기 실행기({@link InquiryAlertExecutor#sync()})가 대신한다 ({@link Primary}). 문의를 저장한 뒤에는
+ *       알림이 이미 {@link RecordingOperatorAlerts}에 기록되어 있다 (BE-148).</li>
  *   <li>관리 페이지 배치 실행 실행기는 동기 실행기({@link AdminBatchExecutor#sync()})가 대신한다 ({@link Primary}).
  *       {@code POST /admin/batch} 응답이 온 뒤에는 그날 배치가 끝까지 돌아 있다(폴링 대기 없음, TE-012).</li>
  *   <li>발송 단계의 대기 도구({@link com.gitjoop.batch.support.Pauser})는 기다리지 않고 기록만 하는 {@link RecordingPauser}다
@@ -114,6 +117,13 @@ public class FakeExternalConfiguration {
     @Primary
     VerificationMailExecutor syncVerificationMailExecutor() {
         return VerificationMailExecutor.sync();
+    }
+
+    /** 새 문의 알림을 요청 스레드에서 바로 보낸다 (BE-148). */
+    @Bean
+    @Primary
+    InquiryAlertExecutor syncInquiryAlertExecutor() {
+        return InquiryAlertExecutor.sync();
     }
 
     /** 관리 페이지 배치 실행을 요청 스레드에서 바로 돌린다. 인증 메일 동기 실행기와 같은 방식 (TE-012). */

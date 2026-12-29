@@ -18,6 +18,7 @@ import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.archive.SitemapQuery;
 import com.gitjoop.core.archive.SitemapUrl;
+import com.gitjoop.core.inquiry.InquiryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.AlertType;
 import com.gitjoop.core.port.BatchStartResult;
@@ -34,6 +35,7 @@ import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.HomeSamples;
+import com.gitjoop.core.sample.InquirySamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.sample.SampleCommon;
@@ -136,6 +138,8 @@ class RenderedPagesTest {
             Map.entry("/sitemap.xml", Kind.CRAWLER),
             Map.entry("/robots.txt", Kind.CRAWLER),
             Map.entry("/privacy", Kind.PAGE),
+            Map.entry("/contact", Kind.PAGE),
+            Map.entry("/contact/sent", Kind.PAGE),
             Map.entry("/subscribe", Kind.PAGE),
             Map.entry("/subscribe/sent", Kind.PAGE),
             Map.entry("/subscribe/verify", Kind.PAGE),
@@ -182,6 +186,9 @@ class RenderedPagesTest {
 
     @Autowired
     SubscriptionService subscriptions;
+
+    @Autowired
+    InquiryService inquiries;
 
     @Autowired
     AdminQueryService query;
@@ -422,6 +429,13 @@ class RenderedPagesTest {
         out.add(render("W7 모르는 토큰", "/unsubscribe", get("/unsubscribe").param("token", "x")));
         out.add(render("W7 수신 거부 완료", "/unsubscribe/done", get("/unsubscribe/done")));
 
+        out.add(render("W14 문의", "/contact", get("/contact")));
+        for (String s : List.of("empty", "too-long", "limited")) {
+            given(inquiries.receive(any(), any(), any())).willReturn(Optional.of(new InquirySamples().inquiry(s)));
+            out.add(render("W14 문의 오류(" + s + ")", "POST /contact", post("/contact")));
+        }
+        out.add(render("W15 문의를 보낸 뒤", "/contact/sent", get("/contact/sent")));
+
         out.add(render("W12 찾을 수 없음", "/error", error(404)));
         out.add(render("W13 서버 오류", "/error", error(500)));
 
@@ -501,7 +515,7 @@ class RenderedPagesTest {
         List<Rendered> all = renderAll();
         List<String> violations = new ArrayList<>();
         for (Rendered r : all) {
-            assertThat(r.status()).as(r.name()).isIn(200, 400, 404, 500);
+            assertThat(r.status()).as(r.name()).isIn(200, 400, 404, 429, 500);
             switch (r.kind()) {
                 case PAGE -> {
                     violations.addAll(RenderedChecks.notImage(r.name(), r.contentType()));

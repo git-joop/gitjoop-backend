@@ -159,7 +159,11 @@ class ViewContractTest {
                         "String dateLabel, String rankLabel, MoleFace face, String line, boolean shortOnly, "
                                 + "String dayUrl, String introUrl"),
                 Arguments.of(SimilarRepoView.class, "String fullName, String pageUrl, TileView tile"),
-                Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"));
+                Arguments.of(SubscribeForm.class, "String email, boolean consent, Set<SubscribeError> errors"),
+                Arguments.of(
+                        InquiryForm.class,
+                        "List<InquiryKindView> kinds, String placeholder, String content, InquiryError error"),
+                Arguments.of(InquiryKindView.class, "String value, String label, String placeholder, boolean checked"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -179,6 +183,8 @@ class ViewContractTest {
         assertThat(names(MoleFace.values())).containsExactly("CHEERING", "SURPRISED", "RELIEVED", "EMPTY_HANDED");
         assertThat(names(InlineKind.values())).containsExactly("TEXT", "BOLD", "CODE");
         assertThat(names(SubscribeError.values())).containsExactly("INVALID_EMAIL", "CONSENT_REQUIRED");
+        assertThat(names(InquiryKind.values())).containsExactly("BUG", "OPINION", "OTHER");
+        assertThat(names(InquiryError.values())).containsExactly("EMPTY", "TOO_LONG", "LIMIT");
         assertThat(names(AlertType.values()))
                 .containsExactly(
                         "COLLECT_FAILED",
@@ -193,7 +199,8 @@ class ViewContractTest {
                         "REPO_INFO_FAILED",
                         "DEPLOY_DONE",
                         "RESEND_CHECK_FAILED",
-                        "DISCORD_CHECK_FAILED");
+                        "DISCORD_CHECK_FAILED",
+                        "INQUIRY_RECEIVED");
     }
 
     /** §3의 "…로 삭제" 주석에 적힌 record·필드가 남아 있지 않다 (BE-016). */

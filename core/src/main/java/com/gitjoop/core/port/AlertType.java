@@ -13,7 +13,8 @@ public enum AlertType {
     REPO_INFO_FAILED("저장소 정보 갱신 실패"),
     DEPLOY_DONE("운영 배포 완료"),
     RESEND_CHECK_FAILED("Resend 연결 확인 실패"),
-    DISCORD_CHECK_FAILED("디스코드 연결 확인 실패");
+    DISCORD_CHECK_FAILED("디스코드 연결 확인 실패"),
+    INQUIRY_RECEIVED("새 문의");
 
     private final String label;
 

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
+import com.gitjoop.core.inquiry.InquiryService;
 import com.gitjoop.core.ops.DailyOpsStats;
 import com.gitjoop.core.subscription.SubscriptionService;
 import java.time.Duration;
@@ -21,6 +22,7 @@ class OpsStatScheduleTest {
             .withUserConfiguration(ScheduleConfiguration.class)
             .withBean(DailyBatchRunner.class, () -> mock(DailyBatchRunner.class))
             .withBean(SubscriptionService.class, () -> mock(SubscriptionService.class))
+            .withBean(InquiryService.class, () -> mock(InquiryService.class))
             .withBean(DailyOpsStats.class, () -> mock(DailyOpsStats.class));
 
     @Test

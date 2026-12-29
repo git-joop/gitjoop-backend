@@ -102,6 +102,10 @@ class DevPreviewControllerTest {
         for (String s : new String[] {"blank", "invalid-email", "consent-required"}) { // form
             b.add(Arguments.of("pages/subscribe", s));
         }
+        for (String s : new String[] {"blank", "empty", "too-long", "limited"}) { // inquiry (BE-148)
+            b.add(Arguments.of("pages/contact", s));
+        }
+        b.add(Arguments.of("pages/contact-sent", "default"));
         return Stream.concat(b.build(), 관리_화면_시나리오());
     }
 
@@ -153,6 +157,8 @@ class DevPreviewControllerTest {
                         "pages/archive-detail",
                         "pages/repo",
                         "pages/privacy",
+                        "pages/contact",
+                        "pages/contact-sent",
                         "error/404",
                         "error/500",
                         "mail/daily.html",
