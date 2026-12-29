@@ -35,7 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * FE-017·FE-041·FE-061 수용 기준: W13 레포 아카이브 화면(04 §7.9·§8.3, DESIGN §11.7), W8 날짜별 소개 상자(04 §7.5), 머리·꼬리의 두 갈래 링크(04 §7.0). JS 없는 길만 본다
+ * FE-017·FE-041·FE-061·FE-064 수용 기준: W13 레포 아카이브 화면(04 §7.9·§8.3, DESIGN §11.7), W8 날짜별 소개 상자(04 §7.5), 머리·꼬리의 두 갈래 링크(04 §7.0). JS 없는 길만 본다
  * (03 §2 ①). 칩·페이지 주소가 다른 매개변수를 유지하는 규칙 자체는 core {@code RepoArchiveQueryTest}가 본다.
  */
 @WebSliceTest
@@ -143,6 +143,29 @@ class RepoArchivePageTest {
                         view.pager().pages().get(2).url(),
                         view.pager().nextUrl());
         assertThat(results.select(".pager a[aria-current=page]").text()).isEqualTo("2");
+    }
+
+    /** FE-064: JS 없이 찾기를 누르면 {@code find=1}이 함께 가고, 서버가 그린 링크에는 없다. */
+    @Test
+    void 찾기_버튼만_find를_보내고_분류와_쪽_링크에는_find가_없다() throws Exception {
+        Document doc = render(chosen());
+
+        assertThat(doc.select("[name=find]")).hasSize(1);
+        Element button = doc.selectFirst("form[data-archive-form] button[type=submit]");
+        assertThat(button).isNotNull();
+        assertThat(button.attr("name")).isEqualTo("find");
+        assertThat(button.attr("value")).isEqualTo("1");
+        assertThat(doc.select(".chips a, .pager a").eachAttr("href"))
+                .isNotEmpty()
+                .allSatisfy(href -> assertThat(href).doesNotContain("find"));
+    }
+
+    /** FE-064: {@code archive.js}가 결과가 0개인지 보는 표시. */
+    @Test
+    void 결과가_0개일_때만_결과_영역에_없음_표시가_있다() throws Exception {
+        assertThat(render(samples.repoArchive("empty-result")).select("[data-archive-results] [data-archive-none]"))
+                .hasSize(1);
+        assertThat(render(chosen()).select("[data-archive-none]")).isEmpty();
     }
 
     @Test
@@ -363,7 +386,7 @@ class RepoArchivePageTest {
     void 폼은_검색칸_언어_정렬_찾기_순서이고_좁은_화면의_두_줄은_그리드_자리로만_만든다() throws Exception {
         assertThat(render(chosen()).select("form[data-archive-form] > :not([type=hidden])").stream()
                         .map(e -> e.tagName() + e.attr("name")))
-                .containsExactly("inputq", "selectlang", "selectsort", "button");
+                .containsExactly("inputq", "selectlang", "selectsort", "buttonfind");
         Element input = render(chosen()).selectFirst(".archive-search__input");
         assertThat(input.attr("placeholder")).isEqualTo("이름이나 하는 일로 찾기 (예: PDF, 사진 백업)");
         assertThat(input.attr("aria-label")).isEqualTo("저장소 찾기");

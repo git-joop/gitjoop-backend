@@ -55,11 +55,11 @@ class AdminRunsAcceptanceTest extends AdminAcceptanceSupport {
     // ── F-035 ────────────────────────────────────────────────
 
     @Test
-    @DisplayName("F-035: 연속한 두 날짜를 실행하면 /admin에 최신순으로 나오고 상태·개수·AI 비용·발송 결과가 DB 값과 맞는다")
+    @DisplayName("F-035: 연속한 두 날짜를 실행하면 /admin/runs에 최신순으로 나오고 상태·개수·AI 비용·발송 결과가 DB 값과 맞는다")
     void runListMatchesDatabase() throws Exception {
         runTwoDays();
 
-        Page page = adminGet("/admin");
+        Page page = adminGet("/admin/runs");
 
         assertThat(page.status()).isEqualTo(200);
         assertThat(page.view()).isEqualTo("admin/runs");

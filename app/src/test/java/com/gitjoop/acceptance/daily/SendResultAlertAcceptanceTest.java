@@ -8,6 +8,7 @@ import com.gitjoop.batch.schedule.DailyBatchRunner;
 import com.gitjoop.batch.send.SendStep;
 import com.gitjoop.core.delivery.SendQuota;
 import com.gitjoop.core.port.AlertType;
+import com.gitjoop.core.port.OperatorAlertPort;
 import com.gitjoop.mail.send.MailSender;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -148,6 +149,34 @@ class SendResultAlertAcceptanceTest extends SendResultAcceptanceSupport {
         assertThat(sentAlerts()).hasSize(1);
         assertThat(deliveries(today())).isEqualTo(expected);
         assertThat(attemptedRecipients()).containsExactlyElementsOf(emails);
+    }
+
+    @Test
+    @DisplayName("F-055·F-061: 발송 실패 알림은 하루 운영 숫자를 적기 전에 간다. 숫자 기록이 늦어져도 알림은 늦지 않는다")
+    void alertGoesOutBeforeTheFailureCountIsRecorded() {
+        givenNormalDay();
+        List<String> emails = subscribers(3);
+        mailSender.failFor(emails.get(1));
+        String recorded = "select coalesce(sum(send_failures), 0) from daily_ops_stat";
+        List<Integer> recordedAtAlert = new ArrayList<>();
+        alerts = new OperatorAlertPort() {
+            @Override
+            public void sendAlert(AlertType type, LocalDate date, String message) {
+                recordedAtAlert.add(count(recorded));
+                operatorAlerts.sendAlert(type, date, message);
+            }
+
+            @Override
+            public void checkConnection() {
+                operatorAlerts.checkConnection();
+            }
+        };
+
+        runWholeDay(runner(false), today());
+
+        assertThat(onlyAlert().type()).isEqualTo(AlertType.SEND_FAILED);
+        assertThat(recordedAtAlert).as("알림을 보낼 때 적혀 있던 실패 수").containsExactly(0);
+        assertThat(count(recorded)).as("끝난 뒤 적힌 실패 수").isEqualTo(1);
     }
 
     // ── F-056 메일 한도 초과 ───────────────────────────────────────

@@ -21,5 +21,5 @@
 ```
 
 - 그 날짜의 `daily_run`이 없으면 만들어서 끝까지 돌고, 중간 상태면 이어서 돌고, 이미 끝난 날(`SENT`, `MISSED` 등)은 건너뜁니다. 다시 돌리려면 DB에서 그날 행을 지웁니다.
-- `local` 프로필은 스케줄러가 꺼져 있어(`application-local.yml`의 `gitjoop.schedule.enabled: false`) 하루 배치가 저절로 돌지 않습니다. 이 명령이나 관리 페이지(`http://localhost:9090/admin`)로 돌립니다.
+- `local` 프로필은 스케줄러가 꺼져 있어(`application-local.yml`의 `gitjoop.schedule.enabled: false`) 하루 배치가 저절로 돌지 않습니다. 이 명령이나 관리 페이지(`http://localhost:9090/admin/runs`)로 돌립니다.
 - 끝나도 앱은 계속 떠 있으니 `/archive`에서 결과를 보고, 메일(미리보기 1통)은 `var/mail`에서 봅니다.

@@ -11,6 +11,7 @@ import static org.mockito.BDDMockito.willAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.gitjoop.core.admin.AdminOverviewQuery;
 import com.gitjoop.core.admin.AdminQueryService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
@@ -147,6 +148,7 @@ class RenderedPagesTest {
             Map.entry("/unsubscribe", Kind.PAGE),
             Map.entry("/unsubscribe/done", Kind.PAGE),
             Map.entry("/admin", Kind.PAGE),
+            Map.entry("/admin/runs", Kind.PAGE),
             Map.entry("/admin/runs/{date}", Kind.PAGE),
             Map.entry("/admin/runs/{date}/mail", Kind.PAGE),
             Map.entry("/admin/runs/{date}/repos/{owner}/{name}/input", Kind.PAGE),
@@ -194,6 +196,9 @@ class RenderedPagesTest {
 
     @Autowired
     AdminQueryService query;
+
+    @Autowired
+    AdminOverviewQuery overviewQuery;
 
     @Autowired
     AdminBatchPort batch;
@@ -285,6 +290,8 @@ class RenderedPagesTest {
         given(subscriptions.subscribe(any(), anyBoolean()))
                 .willReturn(SubscribeResult.rejected(Set.of(SubscribeError.INVALID_EMAIL)));
         adminScreen(admins.adminRuns("list"));
+        given(overviewQuery.overview())
+                .willReturn(admins.adminOverview("default").model());
         given(query.runList(any())).willReturn(admins.adminRuns("list").model());
         given(query.runDetail(any(), any())).willReturn(admins.adminRun("sent").model());
         given(query.mailDigest(any())).willReturn(Optional.of(samples.digestPreview()));
@@ -447,11 +454,17 @@ class RenderedPagesTest {
         out.add(render("W12 찾을 수 없음", "/error", error(404)));
         out.add(render("W13 서버 오류", "/error", error(500)));
 
+        for (String s : List.of("default", "empty")) {
+            var screen = admins.adminOverview(s);
+            adminScreen(screen);
+            given(overviewQuery.overview()).willReturn(screen.model());
+            out.add(render("A8 운영 현황(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+        }
         for (String s : List.of("list", "list-production", "empty")) {
             var screen = admins.adminRuns(s);
             adminScreen(screen);
             given(query.runList(any())).willReturn(screen.model());
-            out.add(render("A1 날짜별 상태(" + s + ")", "/admin", noticed(adminGet("/admin"), screen)));
+            out.add(render("A1 날짜별 상태(" + s + ")", "/admin/runs", noticed(adminGet("/admin/runs"), screen)));
         }
         for (String s : List.of("sent", "failed", "running", "none")) {
             var screen = admins.adminRun(s);
@@ -577,7 +590,10 @@ class RenderedPagesTest {
     void 분류_타일은_목록과_비슷한_저장소에만_있다() throws Exception {
         List<Rendered> all = renderAll();
         assertThat(all).extracting(Rendered::kind).as("메일도 그려 본다").contains(Kind.MAIL_HTML);
-        assertThat(all).extracting(Rendered::route).as("관리 화면도 그려 본다").contains("/admin", "/admin/repos");
+        assertThat(all)
+                .extracting(Rendered::route)
+                .as("관리 화면도 그려 본다")
+                .contains("/admin", "/admin/runs", "/admin/repos");
         int tiles = 0;
         for (Rendered r : all) {
             if (r.kind() == Kind.IMAGE || r.kind() == Kind.CRAWLER) {

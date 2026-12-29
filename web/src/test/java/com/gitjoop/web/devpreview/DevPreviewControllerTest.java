@@ -112,6 +112,8 @@ class DevPreviewControllerTest {
     /** 05-tickets.md §10.2 "가짜 데이터" (BE-039). */
     static Stream<Arguments> 관리_화면_시나리오() {
         return Stream.of(
+                Arguments.of("admin/overview", "default"),
+                Arguments.of("admin/overview", "empty"),
                 Arguments.of("admin/runs", "list"),
                 Arguments.of("admin/runs", "list-production"),
                 Arguments.of("admin/runs", "empty"),
@@ -170,6 +172,7 @@ class DevPreviewControllerTest {
                         "mail/verify.txt",
                         "mail/welcome.html",
                         "mail/welcome.txt",
+                        "admin/overview",
                         "admin/runs",
                         "admin/run",
                         "admin/input",
@@ -207,6 +210,7 @@ class DevPreviewControllerTest {
     void 관리_화면은_뷰로_렌더링되고_admin_notice와_화면_모델이_들어간다(String template, String scenario) throws Exception {
         String modelName = template.substring("admin/".length());
         var screen = switch (modelName) {
+            case "overview" -> admins().adminOverview(scenario);
             case "runs" -> admins().adminRuns(scenario);
             case "run" -> admins().adminRun(scenario);
             case "input" -> admins().adminInput(scenario);
@@ -234,6 +238,8 @@ class DevPreviewControllerTest {
     /** FE-006: 시나리오마다 나와야 하는 04-ui-design.md §11.2·§11.3 문구. */
     static String 관리_화면_문구(String template, String scenario) {
         return switch (template + "?" + scenario) {
+            case "admin/overview?default" -> "수집 실패·놓침 2일 (11/28, 11/27)";
+            case "admin/overview?empty" -> "오늘 기록 없음 / 한도 $5.00";
             case "admin/runs?list" -> "<span class=\"running\">실행 중</span>";
             case "admin/runs?list-production" -> "배치를 시작했어요. 끝나면 상태가 바뀝니다.";
             case "admin/runs?empty" -> "아직 기록이 없어요.";

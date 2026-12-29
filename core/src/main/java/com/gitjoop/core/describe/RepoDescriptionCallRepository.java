@@ -3,10 +3,10 @@ package com.gitjoop.core.describe;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Objects;
+import java.util.Map;
 import java.util.Optional;
-import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -26,14 +26,30 @@ public interface RepoDescriptionCallRepository extends JpaRepository<RepoDescrip
             nativeQuery = true)
     List<RepoDescriptionCall> findLatestIn(@Param("repoIds") Collection<Long> repoIds);
 
-    @Query("select sum(c.costUsd) from RepoDescriptionCall c where c.callDate = :date")
-    @Nullable BigDecimal sumCostUsdOn(@Param("date") LocalDate date);
+    @Query("select new com.gitjoop.core.describe.DateCost(c.callDate, sum(c.costUsd)) from RepoDescriptionCall c"
+            + " where c.callDate between :from and :to and c.costUsd is not null group by c.callDate")
+    List<DateCost> sumDescriptionCostsByDate(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    @Query("select sum(i.costUsd) from Introduction i where i.run.runDate = :date")
-    @Nullable BigDecimal sumIntroductionCostUsdOn(@Param("date") LocalDate date);
+    @Query("select new com.gitjoop.core.describe.DateCost(r.runDate, sum(i.costUsd)) from Introduction i join i.run r"
+            + " where r.runDate between :from and :to and i.costUsd is not null group by r.runDate")
+    List<DateCost> sumIntroductionCostsByDate(@Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    default Map<LocalDate, DailyAiCost> dailyAiCosts(LocalDate from, LocalDate to) {
+        Map<LocalDate, DailyAiCost> costs = new HashMap<>();
+        for (DateCost c : sumIntroductionCostsByDate(from, to)) {
+            costs.merge(c.date(), new DailyAiCost(c.costUsd(), BigDecimal.ZERO), DailyAiCost::plus);
+        }
+        for (DateCost c : sumDescriptionCostsByDate(from, to)) {
+            costs.merge(c.date(), new DailyAiCost(BigDecimal.ZERO, c.costUsd()), DailyAiCost::plus);
+        }
+        return costs;
+    }
+
+    default DailyAiCost dailyAiCostOn(LocalDate date) {
+        return dailyAiCosts(date, date).getOrDefault(date, DailyAiCost.ZERO);
+    }
 
     default BigDecimal dailyAiCost(LocalDate date) {
-        return Objects.requireNonNullElse(sumIntroductionCostUsdOn(date), BigDecimal.ZERO)
-                .add(Objects.requireNonNullElse(sumCostUsdOn(date), BigDecimal.ZERO));
+        return dailyAiCostOn(date).total();
     }
 }

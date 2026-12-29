@@ -169,6 +169,32 @@ class AdminSampleViewsTest {
                 .isInstanceOf(SampleCommon.UnknownScenarioException.class);
     }
 
+    /** BE-152: default는 기록 없는 날·비용 0인 날·놓친 날이 섞인 운영, empty는 기록이 하나도 없다 (02-architecture.md §6.5). */
+    @Test
+    void A8_시나리오() {
+        var recorded = samples.adminOverview("default");
+        assertThat(recorded.admin().environment()).isEqualTo(RunEnvironment.PRODUCTION);
+        assertThat(recorded.admin().uncheckedInquiries()).isEqualTo("2");
+        assertThat(recorded.model().costChart().days())
+                .hasSize(30)
+                .anyMatch(d -> d.tip().endsWith(" · 기록 없음"))
+                .anyMatch(d -> d.tip().endsWith(" · 합계 $0.00") && d.bars().isEmpty())
+                .anyMatch(d -> d.bars().size() == 2);
+        assertThat(recorded.model().subscriberChart().sinceLabel()).isEqualTo("11/29부터 기록이 있어요.");
+        assertThat(recorded.model().tiles())
+                .anyMatch(t -> String.valueOf(t.note()).startsWith("수집 실패·놓침 2일"));
+        assertThat(recorded.model().days()).hasSize(7).anyMatch(d -> d.active().equals("기록 없음"));
+
+        var empty = samples.adminOverview("empty").model();
+        assertThat(empty.costChart().sinceLabel()).isEqualTo("아직 기록이 없어요.");
+        assertThat(empty.costChart().days())
+                .hasSize(30)
+                .allMatch(d -> d.tip().endsWith(" · 기록 없음") && d.bars().isEmpty());
+        assertThat(empty.days()).allMatch(d -> d.totalCost().equals("기록 없음"));
+        assertThatThrownBy(() -> samples.adminOverview("nope"))
+                .isInstanceOf(SampleCommon.UnknownScenarioException.class);
+    }
+
     /** BE-151: 문의 샘플에 확인한 것과 안 한 것, 여러 줄, HTML 글자가 있고 거르기·빈 목록이 있다 (02-architecture.md §6.5). */
     @Test
     void A9_시나리오() {

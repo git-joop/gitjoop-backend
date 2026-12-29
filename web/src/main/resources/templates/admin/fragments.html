@@ -15,7 +15,9 @@
          th:classappend="${admin.bandClass}"
          th:text="|${admin.environmentLabel} · ${site.name} 관리|">개발 · 깃줍 관리</div>
     <nav class="menu">
-        <a th:href="@{/admin}">날짜별 상태</a>
+        <a th:href="@{/admin}">운영 현황</a>
+        <span class="menu__sep" aria-hidden="true">·</span>
+        <a th:href="@{/admin/runs}">날짜별 상태</a>
         <span class="menu__sep" aria-hidden="true">·</span>
         <a th:href="@{/admin/repos}">저장소</a>
         <span class="menu__sep" aria-hidden="true">·</span>

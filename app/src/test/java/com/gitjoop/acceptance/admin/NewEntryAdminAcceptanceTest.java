@@ -76,7 +76,7 @@ class NewEntryAdminAcceptanceTest extends AdminAcceptanceSupport {
     void runListCountsNewAndStaying() throws Exception {
         fourDays();
 
-        Page page = adminGet("/admin");
+        Page page = adminGet("/admin/runs");
 
         assertThat(page.status()).isEqualTo(200);
         AdminRunRowView row = page.model("runs", AdminRunListView.class).rows().stream()

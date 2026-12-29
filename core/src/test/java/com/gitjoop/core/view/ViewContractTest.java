@@ -19,12 +19,19 @@ import com.gitjoop.core.port.RepoDescriptionRunResult;
 import com.gitjoop.core.port.RepoInfoRefreshResult;
 import com.gitjoop.core.sample.AdminSamples;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminChartBarView;
+import com.gitjoop.core.view.admin.AdminChartDayView;
+import com.gitjoop.core.view.admin.AdminChartLineView;
+import com.gitjoop.core.view.admin.AdminChartTickView;
+import com.gitjoop.core.view.admin.AdminChartView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminDayNumbersView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminInquiryFilterView;
 import com.gitjoop.core.view.admin.AdminInquiryListView;
 import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminNotice;
+import com.gitjoop.core.view.admin.AdminOverviewView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
 import com.gitjoop.core.view.admin.AdminRepoDescriptionView;
 import com.gitjoop.core.view.admin.AdminRepoListRowView;
@@ -37,6 +44,7 @@ import com.gitjoop.core.view.admin.AdminRunListView;
 import com.gitjoop.core.view.admin.AdminRunRowView;
 import com.gitjoop.core.view.admin.AdminSecretView;
 import com.gitjoop.core.view.admin.AdminSettingsView;
+import com.gitjoop.core.view.admin.AdminTileView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
@@ -247,6 +255,23 @@ class ViewContractTest {
                         AdminInquiryRowView.class,
                         "long id, String anchorId, String receivedAtLabel, String kindLabel, String content, "
                                 + "boolean checked, String checkedLabel, String checkUrl"),
+                Arguments.of(
+                        AdminOverviewView.class,
+                        "List<AdminTileView> tiles, AdminChartView costChart, AdminChartView subscriberChart, "
+                                + "List<AdminDayNumbersView> days"),
+                Arguments.of(AdminTileView.class, "String label, String value, String note"),
+                Arguments.of(
+                        AdminChartView.class,
+                        "String altLabel, String sinceLabel, List<AdminChartLineView> lines, "
+                                + "List<AdminChartDayView> days, List<AdminChartTickView> ticks"),
+                Arguments.of(AdminChartLineView.class, "int y, String label"),
+                Arguments.of(AdminChartDayView.class, "int x, String tip, List<AdminChartBarView> bars"),
+                Arguments.of(AdminChartBarView.class, "int x, int y, int height, String tone"),
+                Arguments.of(AdminChartTickView.class, "int x, String label"),
+                Arguments.of(
+                        AdminDayNumbersView.class,
+                        "String dateLabel, String active, String joined, String left, String sendFailures, "
+                                + "String emptySearches, String introCost, String describeCost, String totalCost"),
                 Arguments.of(AdminRunListView.class, "List<AdminRunRowView> rows, String todayValue"),
                 Arguments.of(
                         AdminRunRowView.class,
