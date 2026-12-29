@@ -270,6 +270,51 @@ class ViewFlagsTest {
         }
     }
 
+    /** BE-148: 문구는 04-ui-design.md §7.10, 모양은 02 §6.3. */
+    @Nested
+    class 문의_폼 {
+
+        @Test
+        void 빈_폼은_오류_신고가_골라져_있고_내용과_오류가_없다() {
+            InquiryForm form = InquiryForm.blank();
+            assertThat(form.kinds())
+                    .containsExactly(
+                            new InquiryKindView("bug", "오류 신고", "어느 화면에서 무엇이 이상했는지 적어 주세요.", true),
+                            new InquiryKindView("opinion", "의견", "있으면 좋겠는 기능이나 아쉬운 점을 적어 주세요.", false),
+                            new InquiryKindView("other", "기타", "하고 싶은 말을 적어 주세요.", false));
+            assertThat(form.placeholder()).isEqualTo("어느 화면에서 무엇이 이상했는지 적어 주세요.");
+            assertThat(form.content()).isEmpty();
+            assertThat(form.error()).isNull();
+            assertThat(form.contentError() || form.limitError()).isFalse();
+        }
+
+        @ParameterizedTest
+        @EnumSource(InquiryKind.class)
+        void 고른_종류_하나만_골라져_있고_안내_글이_그_종류를_따른다(InquiryKind kind) {
+            InquiryForm form = InquiryForm.of(kind, "글", null);
+            assertThat(form.kinds())
+                    .filteredOn(InquiryKindView::checked)
+                    .extracting(InquiryKindView::value)
+                    .containsExactly(kind.value());
+            assertThat(form.placeholder()).isEqualTo(kind.placeholder());
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+            "EMPTY, true, false, false, true",
+            "TOO_LONG, false, true, false, true",
+            "LIMIT, false, false, true, false"
+        })
+        void 오류는_그_종류만_참이고_내용_오류는_앞의_둘이다(
+                InquiryError error, boolean empty, boolean tooLong, boolean limit, boolean content) {
+            InquiryForm form = InquiryForm.of(InquiryKind.BUG, "글", error);
+            assertThat(form.emptyError()).isEqualTo(empty);
+            assertThat(form.tooLongError()).isEqualTo(tooLong);
+            assertThat(form.limitError()).isEqualTo(limit);
+            assertThat(form.contentError()).isEqualTo(content);
+        }
+    }
+
     @Nested
     class 관리_화면 {
 

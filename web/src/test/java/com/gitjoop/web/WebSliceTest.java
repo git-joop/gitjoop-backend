@@ -7,6 +7,7 @@ import com.gitjoop.core.archive.ArchiveQueryService;
 import com.gitjoop.core.archive.RepoArchiveQuery;
 import com.gitjoop.core.archive.SitemapQuery;
 import com.gitjoop.core.config.CoreConfiguration;
+import com.gitjoop.core.inquiry.InquiryService;
 import com.gitjoop.core.port.AdminBatchPort;
 import com.gitjoop.core.port.RepoDescriptionPort;
 import com.gitjoop.core.port.RepoInfoRefreshPort;
@@ -57,6 +58,7 @@ public @interface WebSliceTest {
     @Target(ElementType.TYPE)
     @Retention(RetentionPolicy.RUNTIME)
     @MockitoBean(types = SubscriptionService.class)
+    @MockitoBean(types = InquiryService.class)
     @MockitoBean(types = ArchiveQueryService.class)
     @MockitoBean(types = RepoArchiveQuery.class)
     @MockitoBean(types = SitemapQuery.class)

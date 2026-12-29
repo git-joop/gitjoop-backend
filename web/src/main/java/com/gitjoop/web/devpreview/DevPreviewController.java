@@ -5,6 +5,7 @@ import com.gitjoop.core.sample.ArchiveSamples;
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.sample.FormSamples;
 import com.gitjoop.core.sample.HomeSamples;
+import com.gitjoop.core.sample.InquirySamples;
 import com.gitjoop.core.sample.RepoArchiveSamples;
 import com.gitjoop.core.sample.RepoPageSamples;
 import com.gitjoop.core.view.DigestView;
@@ -48,6 +49,7 @@ public class DevPreviewController {
     private final RepoArchiveSamples repoArchives = new RepoArchiveSamples();
     private final RepoPageSamples repoPages;
     private final FormSamples forms;
+    private final InquirySamples inquiries = new InquirySamples();
     private final AdminSamples admins;
     private final SiteView site;
     private final MailContentRenderer mailRenderer;
@@ -105,6 +107,8 @@ public class DevPreviewController {
                 (s, m) -> m.put("digest", samples.digest(s)));
         add("pages/repo", RepoPageSamples.SCENARIOS, (s, m) -> m.put("repo", repoPages.repoPage(s)));
         add("pages/privacy", List.of(DEFAULT), (s, m) -> {});
+        add("pages/contact", InquirySamples.SCENARIOS, (s, m) -> m.put("inquiry", inquiries.inquiry(s)));
+        add("pages/contact-sent", List.of(DEFAULT), (s, m) -> {});
         add("error/404", List.of(DEFAULT), (s, m) -> {});
         add("error/500", List.of(DEFAULT), (s, m) -> {});
     }

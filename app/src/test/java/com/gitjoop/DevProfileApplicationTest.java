@@ -97,6 +97,13 @@ class DevProfileApplicationTest {
         mvc.perform(get("/archive")).andExpect(status().isOk());
     }
 
+    /** BE-148: 운영에서 닫힌 문의 화면이 개발 앱에서는 열린다. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/contact", "/contact/sent"})
+    void 문의_화면이_열린다(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isOk());
+    }
+
     @Test
     void 필수_값과_GitHub_Anthropic_키만으로_뜬다() {
         assertThat(env.getActiveProfiles()).containsExactly("dev");
