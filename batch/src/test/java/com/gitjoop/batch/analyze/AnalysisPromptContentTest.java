@@ -172,7 +172,7 @@ class AnalysisPromptContentTest {
                 "상식으로 맞을 것 같은 짐작도 입력에 없으면 쓰지 마.",
                 "원문의 조건과 세기를 그대로 옮겨.",
                 "입력에 없는 평가(\"대표적인\", \"표준이 된\")",
-                "모든 문장을 \"~요\"로 끝내.",
+                "hook부터 notes까지 모든 문장을 \"~요\"로 끝내.",
                 "쓰기 전에 notes에 쓸 제약부터 확인해.",
                 "예외가 있는 기능을 \"모든\", \"빠짐없이\", \"완벽하게\"처럼 예외 없는 말로 쓰지 마.",
                 "30자 안팎으로 잡아.",
@@ -324,6 +324,16 @@ class AnalysisPromptContentTest {
         for (String system : introSystemPrompts()) {
             assertThat(system).containsOnlyOnce(rule);
         }
+    }
+
+    /** BE-143: 다시 돌아온 소개도 hook과 reason의 모든 문장을 "~요"로 끝내라고 한다 (01-backend-setup.md §5.1 "문장 끝"). */
+    @Test
+    void BE_143_돌아온_소개_프롬프트의_목소리_첫_줄에_문장_끝_규칙이_한_번_있다() {
+        assertThat(AnalysisPrompt.RETURN_SYSTEM_PROMPT)
+                .containsOnlyOnce(
+                        "## 목소리\n- 짧은 해요체로 써. hook과 reason의 모든 문장을 \"~요\"로 끝내. 예: \"새 버전이 나왔어요.\" (합니다체·반말 금지)\n")
+                .containsOnlyOnce("짧은 해요체로 써.")
+                .doesNotContain("- 짧은 해요체로 써. 예: \"새 버전이 나왔어요.\" (합니다체·반말 금지)");
     }
 
     private static List<String> introSystemPrompts() {
