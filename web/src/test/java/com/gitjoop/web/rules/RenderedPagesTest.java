@@ -1236,7 +1236,7 @@ class RenderedPagesTest {
 
         static final String FOOTER = "<footer class=\"site-footer\"><nav>"
                 + "<a href=\"/archive\">저장소 아카이브</a><a href=\"/archive/dates\">날짜별 소개</a>"
-                + "<a href=\"/subscribe\">구독하기</a><a href=\"/privacy\">개인정보 처리방침</a></nav></footer>";
+                + "<a href=\"/subscribe\">구독하기</a><a href=\"/contact\">문의하기</a><a href=\"/privacy\">개인정보 처리방침</a></nav></footer>";
 
         static List<String> footer(String body) {
             return RenderedChecks.footer(
@@ -1272,7 +1272,7 @@ class RenderedPagesTest {
             assertThat(footer(changed))
                     .singleElement()
                     .asString()
-                    .contains("링크 4번째가 '개인정보 처리방침 /privacy-policy', 첫 화면은 '개인정보 처리방침 /privacy'");
+                    .contains("링크 5번째가 '개인정보 처리방침 /privacy-policy', 첫 화면은 '개인정보 처리방침 /privacy'");
             failsWith(RenderedChecks.footerLinks("pages/example", changed), "R-11");
         }
 

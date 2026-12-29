@@ -23,7 +23,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * 앱 전체 조립: application.yml(ddl-auto: validate) 그대로 postgres:18에 Flyway V1을 적용하고 뜬다.
@@ -87,16 +86,18 @@ class GitjoopApplicationTest {
                 .andExpect(content().contentType("text/plain;charset=UTF-8"));
     }
 
-    /** BE-148: 문의 화면은 운영에서 아직 열리지 않고, 다른 화면과 사이트맵에도 주소가 나오지 않는다. */
+    /** FE-063: 운영과 같은 기본 프로필에서 문의 화면이 열리고 꼬리말에 링크가 있다. 사이트맵의 주소 목록에는 없다(02-architecture.md §6.8). */
     @Test
-    void 기본_프로필에서는_문의_경로가_404이고_어디에도_주소가_나오지_않는다() throws Exception {
-        for (MockHttpServletRequestBuilder request :
-                List.of(get("/contact"), get("/contact/sent"), post("/contact").param("content", "글"))) {
-            mvc.perform(request).andExpect(status().isNotFound());
+    void 기본_프로필에서_문의_경로가_열리고_꼬리말에_링크가_있다() throws Exception {
+        for (String path : List.of("/contact", "/contact/sent", "/", "/archive", "/subscribe", "/privacy")) {
+            mvc.perform(get(path))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<a href=\"/contact\">문의하기</a>")));
         }
+        mvc.perform(post("/contact").param("content", " ")).andExpect(status().isBadRequest());
         assertThat(jdbc.queryForObject("select count(*) from inquiry", Long.class))
                 .isZero();
-        for (String path : List.of("/", "/archive", "/subscribe", "/privacy", "/sitemap.xml", "/robots.txt")) {
+        for (String path : List.of("/sitemap.xml", "/robots.txt")) {
             mvc.perform(get(path))
                     .andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("/contact"))));

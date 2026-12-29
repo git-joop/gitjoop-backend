@@ -583,6 +583,7 @@
     font-size: 0.875rem;
 }
 
+.contact-form,
 .subscribe-form {
     display: grid;
     gap: var(--space-4);
@@ -1301,6 +1302,7 @@ a.intro-log__date::after {
 }
 
 .burrow .empty-state .button,
+.burrow .contact-form .button,
 .burrow .subscribe-form .button {
     min-height: 3.125rem;
     padding: var(--space-2) var(--space-5);
@@ -1310,6 +1312,7 @@ a.intro-log__date::after {
 }
 
 .burrow .empty-state .button,
+.burrow .contact-form .button,
 .burrow .site-nav .button--small,
 .burrow .subscribe-form .button {
     background: var(--star);
@@ -1871,9 +1874,92 @@ a.intro-log__date::after {
     flex: none;
 }
 
+.burrow--hill .contact-form,
 .burrow--hill .subscribe-form {
     max-width: 30rem;
     gap: var(--space-5);
+}
+
+.contact-kinds {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.contact-kinds__legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+}
+
+.contact-kinds__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.contact-kinds__item {
+    position: relative;
+}
+
+.contact-kinds__input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.contact-kinds__label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.125rem;
+    border: var(--border-field) solid var(--field-line);
+    border-radius: var(--radius-md);
+    background: var(--field);
+    color: var(--on-paper);
+}
+
+.contact-kinds__input:checked + .contact-kinds__label {
+    border-color: var(--on-paper);
+    background: var(--seat-lead);
+    font-weight: 700;
+}
+
+.contact-kinds__input:focus + .contact-kinds__label {
+    outline: 2px solid var(--ink-link);
+    outline-offset: 2px;
+}
+
+.burrow .contact-form__content {
+    min-height: 10rem;
+    padding-block: var(--space-3);
+    resize: vertical;
+}
+
+.contact-form__below {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.contact-form__count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.contact-form__count--over {
+    color: var(--error);
+    font-weight: 700;
+}
+
+.contact-form__blank {
+    display: none;
 }
 
 .hill {
@@ -2693,6 +2779,7 @@ a.intro-log__date::after {
 
 @media (prefers-color-scheme: dark) {
     .burrow .subscribe-form .button,
+    .burrow .contact-form .button,
     .burrow .empty-state .button,
     .home-board {
         box-shadow: none;

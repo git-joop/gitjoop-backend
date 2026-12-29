@@ -10,7 +10,7 @@
 | `GITJOOP_OPERATOR_ADDRESS` | `gitjoop.mail.operator-address` | 필수, 1개 |
 | `GITJOOP_FROM_ADDRESS` | `gitjoop.mail.from-address` | 필수 |
 | `GITJOOP_PREVIEW_MODE` | `gitjoop.mail.preview-mode` | 기본 `true` |
-| `GITJOOP_SITE_CONTACT` | `gitjoop.site.contact` | 선택. 처리방침 문의처. 비면 처리방침에 주소 대신 안내 문장이 나옴 |
+| `GITJOOP_SITE_CONTACT` | `gitjoop.site.contact` | 선택. 처리방침과 문의 페이지에 보이는 메일 주소. 비면 처리방침에는 주소 대신 안내 문장이 나오고, 문의 페이지에서는 주소가 든 문장이 빠짐 |
 | `GITJOOP_NAVER_SITE_VERIFICATION` | `gitjoop.site.naver-verification` | 선택. 네이버 서치어드바이저가 준 소유 확인 태그의 `content` 값. 영문·숫자·`-`·`_`만. 비면 태그가 나오지 않음 |
 | `GITJOOP_DESCRIBE_SINCE` | `gitjoop.describe.since` | 선택. KST 날짜 `YYYY-MM-DD`. 이 날짜부터 공개된 소개가 있는 레포의 레포 설명을 만듦. 비면 레포 설명을 만들지 않음 |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `spring.datasource.*` | `local`은 Docker Compose가 넘김 |

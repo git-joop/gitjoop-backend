@@ -19,14 +19,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.ActiveProfiles;
 
 /**
  * BE-148 수용 기준: 실제 서버·DB·로그 설정에서 문의가 저장되고, 저장이나 폼 읽기가 실패해도 문의 내용이 콘솔에 남지 않는다
- * (02-architecture.md §4.3·§4.7). 문의 화면은 운영 프로필에서 닫혀 있어 {@code local}로 띄운다.
+ * (02-architecture.md §4.3·§4.7).
  */
 @RealServerTest
-@ActiveProfiles("local")
 @ExtendWith(OutputCaptureExtension.class)
 class InquiryContentLogTest extends AcceptanceTest {
 

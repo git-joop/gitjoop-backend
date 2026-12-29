@@ -95,7 +95,7 @@ class LocalProfileApplicationTest {
         mvc.perform(get("/archive")).andExpect(status().isOk());
     }
 
-    /** BE-148: 운영에서 닫힌 문의 화면이 local에서는 열린다. */
+    /** BE-148: 문의 화면이 local에서는 열린다. */
     @ParameterizedTest
     @ValueSource(strings = {"/contact", "/contact/sent"})
     void 문의_화면이_열린다(String path) throws Exception {
