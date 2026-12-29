@@ -2,11 +2,16 @@ package com.gitjoop.core.sample;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import com.gitjoop.core.describe.DescriptionCategory;
+import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.LanguageTone;
+import com.gitjoop.core.view.ChipView;
 import com.gitjoop.core.view.HighlightSpan;
 import com.gitjoop.core.view.RepoArchiveView;
 import com.gitjoop.core.view.RepoRowView;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -89,6 +94,42 @@ class RepoArchiveSamplesTest {
     }
 
     @Test
+    void categories는_분류_8개가_한_줄씩이고_분류_없는_줄이_하나다() {
+        RepoArchiveView v = samples.repoArchive("categories");
+
+        assertThat(v.countLabel()).isEqualTo("저장소 9개");
+        assertThat(v.rows())
+                .extracting(r -> r.tile().category(), RepoRowView::categoryLabel)
+                .containsExactly(
+                        tuple("ai-llm", "AI·LLM"),
+                        tuple("docs", "문서·글"),
+                        tuple("media", "사진·미디어"),
+                        tuple("dev-tools", "개발 도구"),
+                        tuple("automation", "자동화"),
+                        tuple("security", "보안·암호"),
+                        tuple("collab", "협업"),
+                        tuple("other", "기타"),
+                        tuple("other", null));
+        assertThat(v.categories())
+                .extracting(ChipView::countLabel)
+                .containsExactly("9", "1", "1", "1", "1", "1", "1", "1", "1");
+        assertThat(v.pager()).isNull();
+    }
+
+    @Test
+    void 모든_시나리오에서_타일의_분류는_그_줄의_분류_글자와_맞는다() {
+        for (String scenario : RepoArchiveSamples.SCENARIOS) {
+            assertThat(samples.repoArchive(scenario).rows()).as(scenario).allSatisfy(r -> {
+                DescriptionCategory category = Arrays.stream(DescriptionCategory.values())
+                        .filter(c -> DisplayText.categoryLabel(c).equals(r.categoryLabel()))
+                        .findFirst()
+                        .orElse(DescriptionCategory.OTHER);
+                assertThat(r.tile().category()).isEqualTo(DisplayText.categoryCode(category));
+            });
+        }
+    }
+
+    @Test
     void 언어가_있는_줄만_언어_점이_있다() {
         for (String scenario : RepoArchiveSamples.SCENARIOS) {
             assertThat(samples.repoArchive(scenario).rows())
@@ -100,7 +141,7 @@ class RepoArchiveSamplesTest {
     @Test
     void 모르는_시나리오는_예외다() {
         assertThat(RepoArchiveSamples.SCENARIOS)
-                .containsExactly("repos", "search", "empty-result", "empty-archive", "no-description");
+                .containsExactly("repos", "search", "empty-result", "empty-archive", "no-description", "categories");
         assertThatThrownBy(() -> samples.repoArchive("nope")).isInstanceOf(IllegalArgumentException.class);
     }
 }

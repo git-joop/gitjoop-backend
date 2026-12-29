@@ -42,6 +42,13 @@ class RepoPageSamplesTest {
     }
 
     @Test
+    void 비슷한_레포_3개는_분류가_서로_다르고_하나는_분류가_없다() {
+        assertThat(samples.repoPage("repo").similar())
+                .extracting(s -> s.tile().category())
+                .containsExactly("dev-tools", "automation", "other");
+    }
+
+    @Test
     void repo는_분류와_이미지와_자세한_분석이_있다() {
         RepoPageView v = samples.repoPage("repo");
 

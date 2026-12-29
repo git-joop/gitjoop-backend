@@ -4,6 +4,7 @@ import static com.gitjoop.core.sample.SampleCommon.DATE;
 import static com.gitjoop.core.sample.SampleCommon.unknown;
 import static com.gitjoop.core.sample.SampleCommon.withDetailView;
 
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.format.DisplayText;
 import com.gitjoop.core.format.LanguageTone;
@@ -137,10 +138,16 @@ public final class RepoPageSamples {
                 introDays,
                 log,
                 List.of(
-                        new SimilarRepoView("biomejs/biome", "/repos/biomejs/biome", DisplayText.tile("biomejs")),
-                        new SimilarRepoView("eslint/eslint", "/repos/eslint/eslint", DisplayText.tile("eslint")),
                         new SimilarRepoView(
-                                "oxc-project/oxc", "/repos/oxc-project/oxc", DisplayText.tile("oxc-project"))));
+                                "biomejs/biome",
+                                "/repos/biomejs/biome",
+                                DisplayText.tile("biomejs", DescriptionCategory.DEV_TOOLS)),
+                        new SimilarRepoView(
+                                "eslint/eslint",
+                                "/repos/eslint/eslint",
+                                DisplayText.tile("eslint", DescriptionCategory.AUTOMATION)),
+                        new SimilarRepoView(
+                                "oxc-project/oxc", "/repos/oxc-project/oxc", DisplayText.tile("oxc-project", null))));
     }
 
     private static RepoImageView image() {

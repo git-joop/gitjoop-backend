@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.StringJoiner;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -245,17 +244,16 @@ public class RepoArchiveQuery {
         String fullName = d.getOwner() + "/" + d.getName();
         int slash = d.getOwner().length();
         String language = blankToNull(d.getLanguage());
+        DescriptionCategory category = d.getCategory() == null ? null : DescriptionCategory.valueOf(d.getCategory());
         return new RepoRowView(
                 "/repos/" + d.getOwner() + "/" + d.getName(),
-                DisplayText.tile(d.getOwner()),
+                DisplayText.tile(d.getOwner(), category),
                 search.highlight(fullName, 0, slash),
                 search.highlight(fullName, slash + 1, fullName.length()),
                 search.highlight(summary),
                 language,
                 LanguageTone.of(language),
-                Optional.ofNullable(d.getCategory())
-                        .map(c -> DisplayText.categoryLabel(DescriptionCategory.valueOf(c)))
-                        .orElse(null),
+                category == null ? null : DisplayText.categoryLabel(category),
                 d.getStars() == null ? null : DisplayText.totalStars(d.getStars()),
                 LAST_INTRO + DisplayText.fullDateLabel(d.getLastDate()),
                 hit(d, summary, search));

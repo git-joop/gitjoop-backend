@@ -358,7 +358,7 @@ class RepoArchiveQueryTest {
 
         RepoRowView described = rows.get("Octo/described");
         assertThat(described.pageUrl()).isEqualTo("/repos/Octo/described");
-        assertThat(described.tile()).isEqualTo(new TileView("O"));
+        assertThat(described.tile()).isEqualTo(new TileView("O", "docs"));
         assertThat(text(described.summary())).isEqualTo("레포 설명 한 문장");
         assertThat(described.categoryLabel()).isEqualTo("문서·글");
         assertThat(described.language()).as("레포 정보 칸").isEqualTo("Rust");
@@ -370,6 +370,7 @@ class RepoArchiveQueryTest {
         RepoRowView plain = rows.get("x/plain");
         assertThat(text(plain.summary())).as("가장 최근 공개 전체 소개의 oneLiner").isEqualTo("최근 전체 소개");
         assertThat(plain.categoryLabel()).isNull();
+        assertThat(plain.tile()).as("레포 설명이 없는 레포").isEqualTo(new TileView("X", "other"));
         assertThat(plain.language()).as("마지막 공개된 날의 Trending 언어(없음)").isNull();
         assertThat(plain.languageTone()).isNull();
         assertThat(plain.starsLabel()).as("가장 최근 공개된 날의 총 스타").isEqualTo("46.0k");
@@ -871,6 +872,31 @@ class RepoArchiveQueryTest {
             assertThat(names(view(null, code, null, null, null))).as(code).doesNotContain("o/none");
         }
         assertThat(view(null, "media", null, null, null).empty()).isTrue();
+    }
+
+    @Test
+    void 타일의_분류는_그_줄_레포의_분류_코드이고_레포_설명이_없으면_other다() {
+        int rank = 1;
+        for (DescriptionCategory c : DescriptionCategory.values()) {
+            String name = "o/" + c.name().toLowerCase(Locale.ROOT);
+            intro(name, day(1), rank++);
+            describe(name, c, "설명");
+        }
+        intro("o/none", day(1), rank);
+        flush();
+
+        assertThat(view(null, null, null, "name", null).rows())
+                .extracting(RepoArchiveQueryTest::fullName, r -> r.tile().category(), RepoRowView::categoryLabel)
+                .containsExactlyInAnyOrder(
+                        Tuple.tuple("o/ai_llm", "ai-llm", "AI·LLM"),
+                        Tuple.tuple("o/docs", "docs", "문서·글"),
+                        Tuple.tuple("o/media", "media", "사진·미디어"),
+                        Tuple.tuple("o/dev_tools", "dev-tools", "개발 도구"),
+                        Tuple.tuple("o/automation", "automation", "자동화"),
+                        Tuple.tuple("o/security", "security", "보안·암호"),
+                        Tuple.tuple("o/collab", "collab", "협업"),
+                        Tuple.tuple("o/other", "other", "기타"),
+                        Tuple.tuple("o/none", "other", null));
     }
 
     // ── 정렬 ────────────────────────────────────────────────
