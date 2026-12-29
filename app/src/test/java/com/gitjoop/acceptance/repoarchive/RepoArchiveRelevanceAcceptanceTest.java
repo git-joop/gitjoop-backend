@@ -260,6 +260,7 @@ class RepoArchiveRelevanceAcceptanceTest extends RepoArchiveAcceptanceSupport {
                 .as("한 단어면 이름에 든 레포가 위")
                 .containsExactly("mid/lantern", "ant/summary");
         assertRows(open("/archive?q=lantern 오프라인"), BY_RELEVANCE, List.of("ant/summary", "mid/lantern"));
+        assertRows(open("/archive?q=오프라인 lantern"), BY_RELEVANCE, List.of("ant/summary", "mid/lantern"));
     }
 
     // ── JS 없는 폼과 링크 ─────────────────────────────────────────
