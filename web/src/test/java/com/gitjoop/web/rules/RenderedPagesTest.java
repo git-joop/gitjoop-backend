@@ -88,6 +88,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -1013,6 +1015,44 @@ class RenderedPagesTest {
             failsWith(page("<h1>x</h1><img src=\"/a.png\">"), "R-4");
             failsWith(page("<h1>x</h1><svg></svg>"), "R-4");
             assertThat(page("<h1>x</h1><img src=\"/a.png\">").getFirst()).contains("[W-4]");
+        }
+
+        static final String HIDDEN_AXIS = "<g aria-hidden=\"true\"><line x1=\"0\"/><text>$1</text></g>";
+        static final String NAMED_DAY = "<g role=\"img\" aria-label=\"12/29 · 활성 128명\"><rect/><text>128명</text></g>";
+
+        static List<String> imageGroup(String attributes, String content) {
+            return page("<h1>x</h1><svg role=\"group\" " + attributes + ">" + content + "</svg>");
+        }
+
+        /** FE-066: 이름 있는 그림을 묶은 svg(06 W-4 그림 묶음)는 통과한다. */
+        @Test
+        void W_4_그림_묶음은_숨긴_눈금과_이름_있는_그림만_있으면_통과한다() {
+            assertThat(imageGroup("aria-label=\"그래프\"", HIDDEN_AXIS + NAMED_DAY + NAMED_DAY))
+                    .isEmpty();
+        }
+
+        /** FE-066: 06 W-4 그림 묶음의 어긴 예시 ①~⑥. */
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("brokenImageGroups")
+        void W_4_그림_묶음의_조건을_어기면_실패한다(String why, String attributes, String content) {
+            List<String> violations = imageGroup(attributes, content);
+            failsWith(violations, "R-4");
+            assertThat(violations)
+                    .singleElement()
+                    .asString()
+                    .contains("[W-4] role=\"img\"와 aria-label, 또는 aria-hidden=\"true\"를 다세요. 그림이 여럿이면 role=\"group\"과"
+                            + " aria-label을 달고, 안의 요소는 모두 이름 있는 role=\"img\"나 aria-hidden=\"true\" 안에 두세요.");
+        }
+
+        static Stream<Arguments> brokenImageGroups() {
+            String named = "aria-label=\"그래프\"";
+            return Stream.of(
+                    Arguments.of("① 묶음 이름이 없음", "", HIDDEN_AXIS + NAMED_DAY),
+                    Arguments.of("② 묶음 이름이 공백뿐", "aria-label=\"  \"", HIDDEN_AXIS + NAMED_DAY),
+                    Arguments.of("③ 그림이 하나도 없음", named, HIDDEN_AXIS),
+                    Arguments.of("④ 그림이 숨긴 g 안에만 있음", named, "<g aria-hidden=\"true\">" + NAMED_DAY + "</g>"),
+                    Arguments.of("⑤ 이름 없는 그림이 섞임", named, NAMED_DAY + "<g role=\"img\"><rect/></g>"),
+                    Arguments.of("⑥ 숨기지 않은 도형이 따로 있음", named, NAMED_DAY + "<rect/>"));
         }
 
         @Test
