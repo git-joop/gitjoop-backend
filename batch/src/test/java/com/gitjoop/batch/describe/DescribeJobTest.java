@@ -487,6 +487,33 @@ class DescribeJobTest {
         assertThat(onlyCall(six).getStatus()).isEqualTo(DescriptionCallStatus.OK);
     }
 
+    /** BE-143: 말투는 지침으로만 부탁하고 서버는 검사하거나 바꾸지 않는다 (DEC-14). */
+    @Test
+    void BE_143_합니다체로_끝나는_설명도_다시_부르지_않고_받은_그대로_저장된다() {
+        Repo repo = repo("octo/formal");
+        introduce(TODAY, repo, 1, README);
+        String formal = """
+                {"summary":"고양이를 그립니다.","features":["그리기"],"category":"OTHER","what":["그림을 만듭니다."],\
+                "how":{"paragraphs":["명령을 읽습니다."],"flow":[{"name":"열기","description":"작업 창을 엽니다."},\
+                {"name":"그리기","description":"그림을 그립니다."}]},"who":["개발자에게 맞습니다."],"changeNote":null}""";
+        llm.describe = r -> FakeDescribeLlm.ok(formal);
+
+        job.run();
+
+        assertThat(llm.requests).hasSize(1);
+        RepoDescription saved = descriptions.findCurrent(id(repo)).orElseThrow();
+        assertThat(saved.getSummary()).isEqualTo("고양이를 그립니다.");
+        assertThat(saved.getWhat()).containsExactly("그림을 만듭니다.");
+        assertThat(saved.getHow().paragraphs()).containsExactly("명령을 읽습니다.");
+        assertThat(saved.getHow().flow())
+                .extracting(step -> step.description())
+                .containsExactly("작업 창을 엽니다.", "그림을 그립니다.");
+        assertThat(saved.getWho()).containsExactly("개발자에게 맞습니다.");
+        RepoDescriptionCall call = onlyCall(repo);
+        assertThat(call.getStatus()).isEqualTo(DescriptionCallStatus.OK);
+        assertThat(call.getAiRawOutput()).isEqualTo(formal);
+    }
+
     // ── BE-106: 거절이면 다시 요청 모델로 1번 더 (02-architecture.md §2.7 ②, DEC-45) ──
 
     static LlmResponse refusal(String category, long inputTokens, long outputTokens) {

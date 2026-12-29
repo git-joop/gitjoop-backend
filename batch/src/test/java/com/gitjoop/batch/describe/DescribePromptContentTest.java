@@ -72,4 +72,21 @@ class DescribePromptContentTest {
                         + String.join("\n", RepoWordPromptTest.STORAGE_WORD_LINES) + "\n\n## 자료 사정\n");
         assertThat(judge).doesNotContain("외국어 글자", "B站");
     }
+
+    /** BE-143: 레포 설명은 흐름 단계 설명까지 모든 문장을 "~요"로 끝내라고 한다 (01-backend-setup.md §5.1 "문장 끝"). */
+    @Test
+    void BE_143_레포_설명_프롬프트의_목소리와_흐름에_문장_끝_규칙이_한_번씩_있다() {
+        String voice = """
+                - 짧은 해요체로 써. summary부터 changeNote까지 모든 문장을 "~요"로 끝내. 예: "회의록을 AI가 대신 정리해 줘요." (합니다체·반말 금지)
+                  - flow 단계의 description처럼 짧은 칸도 같아. 예: "작업 창을 엽니다." → "작업 창을 열어요." 명사구로 쓰는 features와 단계 name만 빼고.
+                """;
+
+        assertThat(DescribePrompt.DESCRIBE_SYSTEM_PROMPT)
+                .containsOnlyOnce("## 목소리\n" + voice)
+                .containsOnlyOnce("짧은 해요체로 써.")
+                .containsOnlyOnce(
+                        "(설치 → 실행 같은 설명서 단계)는 쓰지 마. 단계마다 짧은 name과 \"~요\"로 끝나는 한 줄 description. 동작 순서가 없으면(링크 모음 등) null.\n")
+                .doesNotContain(
+                        "- 짧은 해요체로 써. 예: \"회의록을 AI가 대신 정리해 줘요.\" (합니다체·반말 금지)", "단계마다 짧은 name과 한 줄 description.");
+    }
 }

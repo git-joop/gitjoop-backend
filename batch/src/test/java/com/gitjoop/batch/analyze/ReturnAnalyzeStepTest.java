@@ -506,6 +506,24 @@ class ReturnAnalyzeStepTest {
         assertThat(reload(returned).getHook()).isEqualTo(hook);
     }
 
+    /** BE-143: 말투는 지침으로만 부탁하고 서버는 검사하거나 바꾸지 않는다 (DEC-14). */
+    @Test
+    void BE_143_합니다체로_끝나는_돌아온_소개도_다시_부르지_않고_받은_그대로_저장된다() {
+        Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
+        String formal = """
+                {"hook":"브라우저 확장을 더했습니다","reason":"브라우저에서 바로 엽니다.","evidenceIds":["readme"]}""";
+        llm.defaultBehavior = r -> ScriptedLlmClient.ok(formal);
+
+        runF();
+
+        assertThat(llm.requests).hasSize(1);
+        Introduction saved = reload(returned);
+        assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
+        assertThat(saved.getHook()).isEqualTo("브라우저 확장을 더했습니다");
+        assertThat(saved.getReason()).isEqualTo("브라우저에서 바로 엽니다.");
+        assertThat(saved.getAiRawOutput()).isEqualTo(formal);
+    }
+
     @Test
     void 근거가_모두_걸러지면_reason은_null이다() {
         Introduction returned = returnedWithHistory("octo/cat", 1, README_C, CHANGELOG_C);
