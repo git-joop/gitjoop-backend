@@ -125,6 +125,17 @@ class ScriptRulesTest {
                 .containsExactly("'relevance'", "\"name\"", "'관련도순'");
     }
 
+    /** FE-064: {@code find}는 따로 보내는 요청 한 곳에만 있고 그 요청은 303을 따라가지 않는다. */
+    @Test
+    void archive_js는_find를_따라가지_않는_요청_한_곳에서만_보낸다() throws IOException {
+        String code = ScriptSource.parse(Files.readString(TemplateRules.STATIC.resolve("js/archive.js")))
+                .code();
+
+        assertThat(code).containsOnlyOnce("find").containsOnlyOnce("redirect: 'manual'");
+        assertThat(code.substring(code.indexOf("function report()"), code.indexOf("function ask()")))
+                .contains("find: '1'", "redirect: 'manual'");
+    }
+
     static List<String> sortNames(String js) {
         Pattern names = Pattern.compile(".(?:relevance|recent|stars|name|관련도순|최근 소개순|별 많은 순|이름순).");
         return ScriptSource.parse(js).strings().stream()

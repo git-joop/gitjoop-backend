@@ -2,6 +2,7 @@
     'use strict';
 
     var DELAY = 250;
+    var IDLE = 2000;
     var form = document.querySelector('[data-archive-form]');
     var results = document.querySelector('[data-archive-results]');
     if (!form || !results || !window.fetch || !window.DOMParser || !window.AbortController) {
@@ -11,6 +12,10 @@
     var composing = false;
     var timer = 0;
     var pending = null;
+    var idle = 0;
+    var asked = '';
+    var shown = '';
+    var reported = '';
 
     var defaults = {};
     form.querySelectorAll('select[data-archive-default]').forEach(function (select) {
@@ -28,6 +33,33 @@
         });
         url.search = params.toString();
         return url;
+    }
+
+    function report() {
+        var query = asked;
+        asked = '';
+        if (!query || query !== shown || query === reported || !results.querySelector('[data-archive-none]')) {
+            return;
+        }
+        reported = query;
+        var url = new URL(form.action, window.location.href);
+        url.search = new URLSearchParams({ q: query, find: '1' }).toString();
+        fetch(url.toString(), { redirect: 'manual', credentials: 'same-origin' }).catch(function () {});
+    }
+
+    function ask() {
+        window.clearTimeout(idle);
+        asked = input ? input.value.trim() : '';
+    }
+
+    function askWhenIdle() {
+        window.clearTimeout(idle);
+        idle = window.setTimeout(function () {
+            ask();
+            if (!pending || asked === shown) {
+                report();
+            }
+        }, IDLE);
     }
 
     function sameOrigin(url) {
@@ -126,10 +158,12 @@
                     throw new Error('no results');
                 }
                 pending = null;
+                shown = (url.searchParams.get('q') || '').trim();
                 window.history.replaceState(window.history.state, '', url.pathname + url.search);
                 if (after) {
                     after();
                 }
+                report();
             })
             .catch(function (error) {
                 if (error && error.name === 'AbortError') {
@@ -137,6 +171,7 @@
                 }
                 if (pending === controller) {
                     pending = null;
+                    asked = '';
                 }
                 if (fallback) {
                     fallback();
@@ -162,16 +197,19 @@
         input.addEventListener('compositionstart', function () {
             composing = true;
             window.clearTimeout(timer);
+            window.clearTimeout(idle);
         });
         input.addEventListener('compositionend', function () {
             composing = false;
             later();
+            askWhenIdle();
         });
         input.addEventListener('input', function (event) {
             if (composing || event.isComposing) {
                 return;
             }
             later();
+            askWhenIdle();
         });
     }
 
@@ -185,9 +223,15 @@
         }
         event.preventDefault();
         window.clearTimeout(timer);
+        ask();
         load(formUrl(), function () {
             form.submit();
         });
+    });
+
+    window.addEventListener('pagehide', function () {
+        window.clearTimeout(idle);
+        asked = '';
     });
 
     results.addEventListener('click', function (event) {
