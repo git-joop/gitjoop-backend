@@ -41,6 +41,7 @@ import com.gitjoop.core.view.SimilarRepoView;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.StayLineView;
 import com.gitjoop.core.view.admin.AdminAnalysisInputView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
 import com.gitjoop.core.view.admin.AdminInquiryListView;
 import com.gitjoop.core.view.admin.AdminInquiryRowView;
 import com.gitjoop.core.view.admin.AdminRepoCallView;
@@ -303,6 +304,7 @@ class EscapedTextTest {
                 s.imageHidden(),
                 s.imageUrl(),
                 s.imageActionUrl(),
+                s.correction(),
                 s.description(),
                 s.versions(),
                 List.of(new AdminRepoCallView("11/28", "새로 만들기", "실패", MARKER, null, "$0.00", "거절", MARKER, null)));
@@ -338,6 +340,8 @@ class EscapedTextTest {
         AdminRepoPageView s = admins.adminRepo("described").model();
         AdminRepoDescriptionView d = s.description();
         assertThat(d).isNotNull();
+        AdminCorrectionView c = s.correction();
+        assertThat(c).isNotNull();
         AdminRepoPageView marked = new AdminRepoPageView(
                 s.fullName(),
                 s.githubUrl(),
@@ -348,6 +352,16 @@ class EscapedTextTest {
                 s.imageHidden(),
                 s.imageUrl(),
                 s.imageActionUrl(),
+                new AdminCorrectionView(
+                        c.saveUrl(),
+                        c.resetUrl(),
+                        c.categories(),
+                        MARKER,
+                        c.aiCategoryLabel(),
+                        MARKER,
+                        c.statusLabel(),
+                        c.corrected(),
+                        c.summaryError()),
                 new AdminRepoDescriptionView(
                         d.dateLabel(),
                         d.kindLabel(),

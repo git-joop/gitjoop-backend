@@ -263,6 +263,16 @@ class AdminSampleViewsTest {
         assertThat(none.hasImage()).isFalse();
         assertThat(none.imageUrl()).isNull();
         assertThat(none.versions()).isEmpty();
+        assertThat(none.correction()).isNull();
+        assertThat(described.correction().corrected()).isFalse();
+        var corrected = samples.adminRepo("corrected").model().correction();
+        assertThat(corrected.corrected()).isTrue();
+        assertThat(corrected.summary()).isNotEqualTo(corrected.aiSummary());
+        assertThat(corrected.statusLabel()).isEqualTo("운영자가 고친 값: 한 문장 설명(12/3)");
+        assertThat(corrected.summaryError()).isNull();
+        var rejected = samples.adminRepo("correction-error").model().correction();
+        assertThat(rejected.summary()).hasSize(201);
+        assertThat(rejected.summaryError()).isEqualTo("한 문장 설명은 200자까지 적을 수 있어요.");
 
         assertThatThrownBy(() -> samples.adminRepos("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);
         assertThatThrownBy(() -> samples.adminRepo("nope")).isInstanceOf(SampleCommon.UnknownScenarioException.class);

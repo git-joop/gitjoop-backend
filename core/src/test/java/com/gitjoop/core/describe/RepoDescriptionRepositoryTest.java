@@ -117,6 +117,18 @@ class RepoDescriptionRepositoryTest {
         assertThat(calls.dailyAiCost(DAY.plusDays(1))).isEqualByComparingTo("0");
     }
 
+    /** BE-152: 비용을 모르는 호출(한도로 미룸 등)만 있는 날도 하루 AI 비용은 0이다. */
+    @Test
+    void 레포_설명_호출의_비용이_모두_없는_날의_하루_AI_비용은_0이다() {
+        for (int n = 0; n < 2; n++) {
+            em.persist(new RepoDescriptionCall(
+                    repoId(), DescriptionCallKind.NEW, DAY, DescriptionCallStatus.SKIPPED_COST, null, NOW));
+        }
+        em.flush();
+
+        assertThat(calls.dailyAiCost(DAY)).isEqualByComparingTo("0");
+    }
+
     void call(LocalDate date, String cost) {
         RepoDescriptionCall row = new RepoDescriptionCall(
                 repoId(), DescriptionCallKind.NEW, date, DescriptionCallStatus.OK, snapshotId(), NOW);

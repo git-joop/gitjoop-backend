@@ -6,6 +6,7 @@ import com.gitjoop.core.config.GitjoopProperties;
 import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionContent;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.describe.ShownDescription;
 import com.gitjoop.core.intro.AnalysisStatus;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.Introduction;
@@ -122,7 +123,7 @@ class AnalysisInputLoader {
                             true,
                             IntroVolume.RETURN,
                             label(intro.getRepo(), run.getRunDate()),
-                            input.oneLiner()));
+                            oneLiner(intro.getRepo(), run.getRunDate())));
         }
         AnalysisInput input = input(run, intro);
         return Optional.of(
@@ -205,8 +206,8 @@ class AnalysisInputLoader {
 
     private @Nullable String oneLiner(Repo repo, LocalDate runDate) {
         return descriptions
-                .findCurrent(Objects.requireNonNull(repo.getId()))
-                .map(RepoDescription::getSummary)
+                .findShown(Objects.requireNonNull(repo.getId()))
+                .map(ShownDescription::summary)
                 .or(() -> publicFullIntrosBefore(repo, runDate)
                         .filter(i -> i.getOneLiner() != null)
                         .findFirst()

@@ -1,7 +1,7 @@
 package com.gitjoop.core.digest;
 
-import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.describe.ShownDescription;
 import com.gitjoop.core.intro.IntroVolume;
 import com.gitjoop.core.intro.IntroductionRepository;
 import com.gitjoop.core.intro.PastIntro;
@@ -78,10 +78,10 @@ public class DigestService {
         if (untitled.isEmpty()) {
             return;
         }
-        for (RepoDescription description : descriptions.findCurrentIn(untitled)) {
+        for (ShownDescription description : descriptions.findShownIn(untitled)) {
             pasts.compute(
-                    description.getRepoId(),
-                    (repoId, past) -> (past == null ? RepoPast.NONE : past).withSummary(description.getSummary()));
+                    description.repoId(),
+                    (repoId, past) -> (past == null ? RepoPast.NONE : past).withSummary(description.summary()));
         }
     }
 

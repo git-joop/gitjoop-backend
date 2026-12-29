@@ -3,8 +3,8 @@ package com.gitjoop.core.archive;
 import com.gitjoop.core.archive.RepoPageRepository.LastEntry;
 import com.gitjoop.core.archive.RepoPageRepository.SimilarRepo;
 import com.gitjoop.core.describe.DescriptionCategory;
-import com.gitjoop.core.describe.RepoDescription;
 import com.gitjoop.core.describe.RepoDescriptionRepository;
+import com.gitjoop.core.describe.ShownDescription;
 import com.gitjoop.core.digest.DetailViews;
 import com.gitjoop.core.digest.DigestAssembler;
 import com.gitjoop.core.digest.DigestLoader;
@@ -76,7 +76,7 @@ public class RepoPageQuery {
         long repoId = Objects.requireNonNull(repo.getId());
         String anchorId = DisplayText.anchorId(repo.getOwner(), repo.getName());
 
-        RepoDescription current = descriptions.findCurrent(repoId).orElse(null);
+        ShownDescription current = descriptions.findShown(repoId).orElse(null);
         LastEntry lastEntry = pages.findLastPublicEntry(repoId).orElse(null);
         List<Introduction> fulls = intros.stream()
                 .filter(i -> i.effectiveVolume() == IntroVolume.FULL)
@@ -91,7 +91,7 @@ public class RepoPageQuery {
         if (language == null && lastEntry != null) {
             language = blankToNull(lastEntry.getLanguage());
         }
-        String summary = current == null ? null : InlineMarks.strip(current.getSummary());
+        String summary = current == null ? null : InlineMarks.strip(current.summary());
         if (summary == null && latestFull != null) {
             summary = InlineMarks.strip(latestFull.getOneLiner());
         }
@@ -110,7 +110,7 @@ public class RepoPageQuery {
                 summary,
                 language,
                 LanguageTone.of(language),
-                current == null ? null : DisplayText.categoryLabel(current.getCategory()),
+                current == null ? null : DisplayText.categoryLabel(current.category()),
                 repo.getTopics(),
                 info(repo, lastEntry, language, intros.getLast()),
                 article,
@@ -184,11 +184,11 @@ public class RepoPageQuery {
     }
 
     private List<SimilarRepoView> similar(
-            long repoId, @Nullable RepoDescription current, List<String> topics, @Nullable String language) {
+            long repoId, @Nullable ShownDescription current, List<String> topics, @Nullable String language) {
         return pages
                 .findSimilar(
                         repoId,
-                        current == null ? "" : current.getCategory().name(),
+                        current == null ? "" : current.category().name(),
                         topics.toArray(String[]::new),
                         language == null ? "" : language)
                 .stream()

@@ -47,7 +47,9 @@ class AdminRepoPagesTest {
                 Arguments.of("repos", "empty"),
                 Arguments.of("repo", "described"),
                 Arguments.of("repo", "hidden"),
-                Arguments.of("repo", "none"));
+                Arguments.of("repo", "none"),
+                Arguments.of("repo", "corrected"),
+                Arguments.of("repo", "correction-error"));
     }
 
     static List<String> texts(Document doc, String selector) {
@@ -170,11 +172,36 @@ class AdminRepoPagesTest {
         Document doc = render("repo", "described");
         Element main = doc.selectFirst("main");
         assertThat(main.children().stream().map(Element::tagName))
-                .containsExactly("h1", "p", "div", "section", "section", "section", "section");
+                .containsExactly("h1", "p", "section", "div", "section", "section", "section", "section");
         assertThat(main.child(0).text()).isEqualTo("acme/turbo-lint");
         assertThat(main.child(1).select("a").stream().map(a -> a.text() + " " + a.attr("href")))
                 .containsExactly("저장소 상세(공개 화면) /repos/acme/turbo-lint", "GitHub https://github.com/acme/turbo-lint");
-        assertThat(main.select("section > h2").eachText()).containsExactly("저장소 이미지", "저장소 설명", "판 목록", "AI 호출 기록");
+        assertThat(main.select("section > h2").eachText())
+                .containsExactly("분류와 한 문장 설명 고치기", "저장소 이미지", "저장소 설명", "판 목록", "AI 호출 기록");
+    }
+
+    /** BE-153: 자리 표시 폼. 꾸밈과 안내 문구는 FE-067. */
+    @Test
+    void A7_교정_폼은_보낸_이름과_주소와_값이_맞고_레포_설명이_없으면_없다() throws Exception {
+        Element form = render("repo", "corrected").selectFirst("form.correction");
+        assertThat(form.attr("method") + " " + form.attr("action"))
+                .isEqualTo("post /admin/repos/acme/turbo-lint/correction");
+        assertThat(form.select("button").stream().map(b -> b.text() + " " + b.attr("formaction")))
+                .containsExactly("저장 ", "AI 값으로 되돌리기 /admin/repos/acme/turbo-lint/correction/reset");
+        assertThat(form.select("select[name=category] option")).hasSize(8);
+        assertThat(form.select("select[name=category] option[selected]").eachAttr("value"))
+                .containsExactly("DEV_TOOLS");
+        assertThat(form.selectFirst("textarea[name=summary]").wholeText())
+                .isEqualTo("코드의 실수를 저장하기 전에 찾아 주는 <b>검사 도구</b>예요.");
+        assertThat(form.select("p.hint").eachText()).containsExactly("AI 값: 개발 도구", "AI 값: 코드를 빠르게 검사하는 린터예요.");
+        assertThat(form.select(".correction-error")).isEmpty();
+
+        Element rejected = render("repo", "correction-error").selectFirst("form.correction");
+        assertThat(rejected.select(".correction-error").text()).isEqualTo("한 문장 설명은 200자까지 적을 수 있어요.");
+        assertThat(rejected.select("option[selected]").eachAttr("value")).containsExactly("AUTOMATION");
+        assertThat(rejected.selectFirst("textarea").wholeText()).hasSize(201);
+
+        assertThat(render("repo", "none").select("form.correction")).isEmpty();
     }
 
     @Test
@@ -256,7 +283,7 @@ class AdminRepoPagesTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"described", "hidden", "none"})
+    @ValueSource(strings = {"described", "hidden", "none", "corrected", "correction-error"})
     void A7_칸_값에_종류_상태_enum_이름이_나오지_않고_흐름은_번호로_시작하지_않는다(String scenario) throws Exception {
         Document doc = render("repo", scenario);
         List<String> values = doc.select("main td, main li").stream()

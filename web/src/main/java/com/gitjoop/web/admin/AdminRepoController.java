@@ -1,7 +1,10 @@
 package com.gitjoop.web.admin;
 
+import com.gitjoop.core.admin.AdminRepoCorrectionService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
+import com.gitjoop.core.admin.CorrectionResult;
+import com.gitjoop.core.describe.DescriptionCategory;
 import com.gitjoop.core.port.RepoDescriptionPort;
 import com.gitjoop.core.port.RepoDescriptionRegenerateResult;
 import com.gitjoop.core.port.RepoInfoRefreshPort;
@@ -9,6 +12,7 @@ import com.gitjoop.core.repoimage.ServedRepoImage;
 import com.gitjoop.core.view.SiteView;
 import com.gitjoop.core.view.admin.AdminNotice;
 import com.gitjoop.core.view.admin.AdminRepoPageView;
+import java.util.Arrays;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -30,6 +34,7 @@ class AdminRepoController {
 
     private final AdminRepoQuery query;
     private final AdminRepoImageService images;
+    private final AdminRepoCorrectionService corrections;
     private final RepoInfoRefreshPort repoInfo;
     private final RepoDescriptionPort descriptions;
     private final AdminPages pages;
@@ -37,11 +42,13 @@ class AdminRepoController {
     AdminRepoController(
             AdminRepoQuery query,
             AdminRepoImageService images,
+            AdminRepoCorrectionService corrections,
             RepoInfoRefreshPort repoInfo,
             RepoDescriptionPort descriptions,
             SiteView site) {
         this.query = query;
         this.images = images;
+        this.corrections = corrections;
         this.repoInfo = repoInfo;
         this.descriptions = descriptions;
         this.pages = new AdminPages(site);
@@ -56,7 +63,10 @@ class AdminRepoController {
 
     @GetMapping(REPOS + "/{owner}/{name}")
     ModelAndView repo(@PathVariable("owner") String owner, @PathVariable("name") String name) {
-        AdminRepoPageView repo = query.repoPage(owner, name).orElseThrow(AdminRepoController::notFound);
+        return page(query.repoPage(owner, name).orElseThrow(AdminRepoController::notFound));
+    }
+
+    private ModelAndView page(AdminRepoPageView repo) {
         return new ModelAndView(AdminPages.REPO).addObject("repo", repo).addObject("meta", pages.repo(repo.fullName()));
     }
 
@@ -98,6 +108,42 @@ class AdminRepoController {
         String fullName = query.archivedFullName(owner, name).orElseThrow(AdminRepoController::notFound);
         AdminNotice notice = images.setHidden(fullName, hide).orElseThrow(AdminRepoController::notFound);
         return redirect(REPOS + "/" + fullName, notice);
+    }
+
+    @PostMapping(REPOS + "/{owner}/{name}/correction")
+    ModelAndView correct(
+            @PathVariable("owner") String owner,
+            @PathVariable("name") String name,
+            @RequestParam(name = "category", required = false) @Nullable String category,
+            @RequestParam(name = "summary", defaultValue = "") String summary) {
+        DescriptionCategory chosen = parseCategory(category);
+        String fullName = query.archivedFullName(owner, name).orElseThrow(AdminRepoController::notFound);
+        CorrectionResult result = corrections.save(fullName, chosen, summary);
+        return switch (result) {
+            case SAVED -> redirect(REPOS + "/" + fullName, AdminNotice.CORRECTION_SAVED);
+            case NO_DESCRIPTION -> redirect(REPOS + "/" + fullName, AdminNotice.CORRECTION_NO_DESCRIPTION);
+            case SUMMARY_BLANK, SUMMARY_TOO_LONG -> {
+                ModelAndView rejected = page(query.rejectedPage(owner, name, chosen, summary, result)
+                        .orElseThrow(AdminRepoController::notFound));
+                rejected.setStatus(HttpStatus.BAD_REQUEST);
+                yield rejected;
+            }
+        };
+    }
+
+    @PostMapping(REPOS + "/{owner}/{name}/correction/reset")
+    ModelAndView resetCorrection(@PathVariable("owner") String owner, @PathVariable("name") String name) {
+        String fullName = query.archivedFullName(owner, name).orElseThrow(AdminRepoController::notFound);
+        AdminNotice notice =
+                corrections.reset(fullName) ? AdminNotice.CORRECTION_RESET : AdminNotice.CORRECTION_NO_DESCRIPTION;
+        return redirect(REPOS + "/" + fullName, notice);
+    }
+
+    private static DescriptionCategory parseCategory(@Nullable String value) {
+        return Arrays.stream(DescriptionCategory.values())
+                .filter(c -> c.name().equals(value))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
     }
 
     private static boolean parseHidden(@Nullable String value) {

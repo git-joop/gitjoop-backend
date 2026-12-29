@@ -2,6 +2,7 @@ package com.gitjoop.web;
 
 import com.gitjoop.core.admin.AdminOverviewQuery;
 import com.gitjoop.core.admin.AdminQueryService;
+import com.gitjoop.core.admin.AdminRepoCorrectionService;
 import com.gitjoop.core.admin.AdminRepoImageService;
 import com.gitjoop.core.admin.AdminRepoQuery;
 import com.gitjoop.core.archive.ArchiveQueryService;
@@ -73,6 +74,7 @@ public @interface WebSliceTest {
     @MockitoBean(
             types = {
                 AdminRepoQuery.class,
+                AdminRepoCorrectionService.class,
                 AdminRepoImageService.class,
                 RepoInfoRefreshPort.class,
                 RepoDescriptionPort.class

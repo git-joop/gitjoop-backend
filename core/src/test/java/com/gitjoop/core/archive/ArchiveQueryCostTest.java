@@ -23,6 +23,7 @@ import com.gitjoop.core.view.ArchiveItemView;
 import com.gitjoop.core.view.ArchiveListView;
 import com.gitjoop.core.view.DigestView;
 import com.gitjoop.core.view.SiteView;
+import com.gitjoop.core.view.StayLineView;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -387,6 +388,33 @@ class ArchiveQueryCostTest {
         assertThat(small).as("소개 행, Trending 값, Trending 1위, 지난 소개, 레포 설명").isEqualTo(5);
         assertThat(large).isEqualTo(small);
         assertThat(titled).as("제목이 모두 있으면 레포 설명을 읽지 않음").isEqualTo(small - 1);
+    }
+
+    /** BE-153: 고친 값은 레포 설명과 한 조회로 읽는다. */
+    @Test
+    void 고친_레포가_몇_개든_하루_digest의_조회_수는_그대로다() {
+        DailyRun run = stayingDay(10, 1, IntroVolume.SHORT);
+        long plain = digestStatements(run, 10);
+        describeAndCorrectAll();
+
+        assertThat(digestStatements(run, 10)).isEqualTo(plain);
+        assertThat(digests.build(run).stayRepos())
+                .extracting(StayLineView::title)
+                .containsOnly("고친 문장");
+    }
+
+    private void describeAndCorrectAll() {
+        em.createNativeQuery("insert into repo_detail_snapshot (repo_id, run_id, success, fetched_at)"
+                        + " select p.id, (select min(id) from daily_run), true, now() from repository p")
+                .executeUpdate();
+        em.createNativeQuery("insert into repo_description (repo_id, kind, description_date, summary, features,"
+                        + " category, what, how, who, source_snapshot_id, is_current, created_at)"
+                        + " select s.repo_id, 'NEW', current_date, 'AI 문장', '[]', 'DOCS', '[]',"
+                        + " '{\"paragraphs\": []}', '[]', s.id, true, now() from repo_detail_snapshot s")
+                .executeUpdate();
+        em.createNativeQuery("insert into repo_correction (repo_id, summary, summary_date)"
+                        + " select id, '고친 문장', current_date from repository")
+                .executeUpdate();
     }
 
     /** BE-118: W1은 지난 소개 날짜와 레포 설명을 읽지 않는다. */

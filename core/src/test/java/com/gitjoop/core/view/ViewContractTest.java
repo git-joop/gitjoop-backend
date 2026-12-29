@@ -25,6 +25,7 @@ import com.gitjoop.core.view.admin.AdminChartLineView;
 import com.gitjoop.core.view.admin.AdminChartTickView;
 import com.gitjoop.core.view.admin.AdminChartView;
 import com.gitjoop.core.view.admin.AdminConfirmView;
+import com.gitjoop.core.view.admin.AdminCorrectionView;
 import com.gitjoop.core.view.admin.AdminDayNumbersView;
 import com.gitjoop.core.view.admin.AdminHeaderView;
 import com.gitjoop.core.view.admin.AdminInquiryFilterView;
@@ -310,8 +311,13 @@ class ViewContractTest {
                         AdminRepoPageView.class,
                         "String fullName, String githubUrl, String publicUrl, String remakeUrl, String imageLabel, "
                                 + "boolean hasImage, boolean imageHidden, String imageUrl, String imageActionUrl, "
-                                + "AdminRepoDescriptionView description, List<AdminRepoVersionView> versions, "
-                                + "List<AdminRepoCallView> calls"),
+                                + "AdminCorrectionView correction, AdminRepoDescriptionView description, "
+                                + "List<AdminRepoVersionView> versions, List<AdminRepoCallView> calls"),
+                Arguments.of(
+                        AdminCorrectionView.class,
+                        "String saveUrl, String resetUrl, List<OptionView> categories, String summary, "
+                                + "String aiCategoryLabel, String aiSummary, String statusLabel, boolean corrected, "
+                                + "String summaryError"),
                 Arguments.of(
                         AdminRepoDescriptionView.class,
                         "String dateLabel, String kindLabel, String categoryLabel, String summary, List<String> features, "
@@ -369,7 +375,10 @@ class ViewContractTest {
                         "IMAGE_SHOWN",
                         "IMAGE_NONE",
                         "INQUIRY_CHECKED",
-                        "INQUIRY_UNCHECKED");
+                        "INQUIRY_UNCHECKED",
+                        "CORRECTION_SAVED",
+                        "CORRECTION_RESET",
+                        "CORRECTION_NO_DESCRIPTION");
         assertThat(names(BatchStartResult.values()))
                 .containsExactly("STARTED", "ALREADY_RUNNING", "OTHER_DATE_RUNNING", "ALREADY_SENT", "FUTURE_DATE");
         assertThat(names(ReanalyzeResult.values()))
@@ -441,7 +450,10 @@ class ViewContractTest {
                 Map.entry(AdminNotice.IMAGE_SHOWN, "저장소 이미지를 다시 보이게 했어요."),
                 Map.entry(AdminNotice.IMAGE_NONE, "받아 둔 저장소 이미지가 없어요."),
                 Map.entry(AdminNotice.INQUIRY_CHECKED, "문의를 확인함으로 표시했어요."),
-                Map.entry(AdminNotice.INQUIRY_UNCHECKED, "문의 확인을 취소했어요."));
+                Map.entry(AdminNotice.INQUIRY_UNCHECKED, "문의 확인을 취소했어요."),
+                Map.entry(AdminNotice.CORRECTION_SAVED, "분류와 한 문장 설명을 저장했어요."),
+                Map.entry(AdminNotice.CORRECTION_RESET, "AI 값으로 되돌렸어요."),
+                Map.entry(AdminNotice.CORRECTION_NO_DESCRIPTION, "저장소 설명이 아직 없어 고칠 수 없어요."));
         for (AdminNotice notice : AdminNotice.values()) {
             assertThat(notice.label()).as(notice.name()).isEqualTo(labels.get(notice));
         }
@@ -456,7 +468,9 @@ class ViewContractTest {
                         AdminNotice.IMAGE_HIDDEN,
                         AdminNotice.IMAGE_SHOWN,
                         AdminNotice.INQUIRY_CHECKED,
-                        AdminNotice.INQUIRY_UNCHECKED);
+                        AdminNotice.INQUIRY_UNCHECKED,
+                        AdminNotice.CORRECTION_SAVED,
+                        AdminNotice.CORRECTION_RESET);
     }
 
     /** 05-tickets.md §10.2: 결과 enum → AdminNotice. NOT_FOUND는 404라 바꾸지 않는다. */
