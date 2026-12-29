@@ -18,7 +18,8 @@
 | 화면 경로·화면·메일 공용 모델·관리 페이지 | `design/02-architecture.md` §6 |
 | 화면 모양·문구 | `design/04-ui-design.md`, `design/DESIGN.md` |
 | 템플릿·CSS·JS 작성 | `design/03-frontend-stack.md` |
-| 설정값·비밀값·프로필 | `design/01-backend-setup.md` §6·§11, 이 레포 `README.md` |
+| 설정값·비밀값·프로필 | `design/01-backend-setup.md` §6·§11, 이 레포 `docs/configuration.md` |
+| 배포·컨테이너·로그·관리 페이지 터널 | `design/01-backend-setup.md` §11, 이 레포 `deploy/README.md` |
 | 테스트 도구·DB 컨테이너·관리 포트 | `design/01-backend-setup.md` §7 |
 | 티켓 목록·순서 | `design/05-tickets.md` §1·§3 |
 | 모든 티켓 공통 작업 규칙(역할 경계·따라 고치는 테스트 등) | `design/05-tickets.md` §2 |
@@ -102,7 +103,7 @@
 
 - DB(Testcontainers `postgres:18`, Docker 필요)를 쓰는 테스트는 `core`·`mail`·`batch`·`app`에 있습니다. `web` 테스트는 DB 없이 돕니다.
 - 실제 서버를 띄우는 테스트는 `gitjoop.admin.port=0`을 넘깁니다(`01` §7).
-- 로컬 실행·하루 배치 한 번 돌리기는 `README.md`와 `01` §7.
+- 로컬 실행은 `README.md`, 하루 배치 한 번 돌리기는 `docs/batch.md`, 그리고 `01` §7.
 
 ## 6. 테스트 자리
 
