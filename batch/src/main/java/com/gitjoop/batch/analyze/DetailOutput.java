@@ -22,8 +22,6 @@ public record DetailOutput(
         DetailDoc.Section who,
         DetailDoc.Section notes) {
 
-    static final String UNTITLED_SECTION = "더 알아보기";
-
     private static final Pattern FENCE_START = Pattern.compile("\\s*```[^`]*");
     private static final Pattern FENCE_END = Pattern.compile("\\s*```\\s*");
 
@@ -80,7 +78,7 @@ public record DetailOutput(
         List<DetailDoc.Block> blocks = list(node, path, "blocks", DetailOutput::block).stream()
                 .flatMap(List::stream)
                 .toList();
-        return new DetailDoc.Section(title.isEmpty() ? UNTITLED_SECTION : title, blocks);
+        return new DetailDoc.Section(title.isEmpty() ? DetailHeadings.UNTITLED : title, blocks);
     }
 
     private static List<DetailDoc.Block> block(JsonNode node, String path) {
