@@ -14,26 +14,32 @@
     <section th:if="${repo.correction != null}">
         <h2>분류와 한 문장 설명 고치기</h2>
         <form class="correction" method="post" th:action="@{${repo.correction.saveUrl}}">
-            <p>
+            <div class="correction__field">
                 <label for="correction-category">분류</label>
                 <select id="correction-category" name="category">
                     <option th:each="option : ${repo.correction.categories}" th:value="${option.value}"
                             th:selected="${option.selected}" th:text="${option.label}">개발 도구</option>
                 </select>
-            </p>
-            <p class="hint">AI 값: <span th:text="${repo.correction.aiCategoryLabel}">개발 도구</span></p>
-            <p>
+                <p class="hint">AI 값: <span th:text="${repo.correction.aiCategoryLabel}">개발 도구</span></p>
+            </div>
+            <div class="correction__field">
                 <label for="correction-summary">한 문장 설명</label>
                 <textarea id="correction-summary" name="summary" rows="3"
+                          th:attr="aria-invalid=${repo.correction.summaryError != null} ? 'true' : null,
+                                   aria-describedby=${repo.correction.summaryError != null} ? 'correction-summary-error' : null"
                           th:text="${repo.correction.summary}">코드를 빠르게 검사하는 린터예요.</textarea>
-            </p>
-            <p class="hint">AI 값: <span th:text="${repo.correction.aiSummary}">코드를 빠르게 검사하는 린터예요.</span></p>
-            <p class="correction-error" th:if="${repo.correction.summaryError != null}"
-               th:text="${repo.correction.summaryError}">한 문장 설명을 적어 주세요.</p>
-            <button type="submit">저장</button>
-            <button type="submit" th:formaction="@{${repo.correction.resetUrl}}">AI 값으로 되돌리기</button>
-            <p class="correction-status" th:text="${repo.correction.statusLabel}">지금은 두 칸 모두 AI 값이에요.</p>
+                <p class="correction-error" id="correction-summary-error" th:if="${repo.correction.summaryError != null}"
+                   th:text="${repo.correction.summaryError}">한 문장 설명을 적어 주세요.</p>
+                <p class="hint">AI 값: <span th:text="${repo.correction.aiSummary}">코드를 빠르게 검사하는 린터예요.</span></p>
+            </div>
+            <div class="actions">
+                <button class="primary" type="submit">저장</button>
+                <button type="submit" th:formaction="@{${repo.correction.resetUrl}}">AI 값으로 되돌리기</button>
+            </div>
+            <p class="correction-status" th:classappend="${repo.correction.corrected} ? 'is-corrected'"
+               th:text="${repo.correction.statusLabel}">지금은 두 칸 모두 AI 값이에요.</p>
         </form>
+        <p class="hint">고친 값은 AI가 저장소 설명을 다시 써도 그대로예요. 아카이브와 저장소 상세에 바로 보이고, 이미 보낸 메일은 바뀌지 않아요.</p>
     </section>
 
     <div class="actions">

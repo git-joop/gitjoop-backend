@@ -383,6 +383,8 @@ class EscapedTextTest {
                         "A7 레포 상세",
                         html,
                         List.of(
+                                new Place("고칠 한 문장 설명", "form.correction textarea[name=summary]"),
+                                new Place("한 문장 설명의 AI 값", "form.correction textarea ~ p.hint > span"),
                                 new Place("레포 설명 한 문장", "table.description tr:has(th:containsOwn(한 문장)) td"),
                                 new Place("흐름 한 줄", "table.description tr:has(th:containsOwn(흐름)) li"),
                                 new Place("AI 원본 출력", "tr.repo-detail details pre"),
