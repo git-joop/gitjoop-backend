@@ -437,6 +437,7 @@ public final class ReadmeTailSelector {
 
     private static String words(String alternatives, String gap) {
         String anySpelling = alternatives.replace("licens", "licen[sc]");
-        return "(?<![a-z0-9])(?:" + anySpelling.replaceAll("[ -]", Matcher.quoteReplacement(gap)) + ")(?![a-z0-9])";
+        return "(?=[a-z])(?<![a-z0-9])(?:" + anySpelling.replaceAll("[ -]", Matcher.quoteReplacement(gap))
+                + ")(?![a-z0-9])";
     }
 }

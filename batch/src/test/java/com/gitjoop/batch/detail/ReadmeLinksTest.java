@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** BE-121: README는 바깥 입력이라, 링크 모양만 되풀이한 긴 글에서도 금방 끝나야 한다. */
+@Execution(ExecutionMode.CONCURRENT)
 class ReadmeLinksTest {
 
     static final int LENGTH = 5_000_000;
