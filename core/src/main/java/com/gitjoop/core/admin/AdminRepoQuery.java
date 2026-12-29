@@ -95,7 +95,9 @@ public class AdminRepoQuery {
                     AdminText.infoFail(row.infoFailStreak())));
         }
         return new AdminRepoListView(
-                views, part.isEmpty() ? null : part, AdminText.dayCost(calls.sumCostUsdOn(today())));
+                views,
+                part.isEmpty() ? null : part,
+                AdminText.dayCost(calls.dailyAiCostOn(today()).describe()));
     }
 
     @Transactional(readOnly = true)

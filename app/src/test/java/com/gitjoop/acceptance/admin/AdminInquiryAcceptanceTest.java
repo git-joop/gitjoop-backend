@@ -56,6 +56,7 @@ class AdminInquiryAcceptanceTest extends AdminAcceptanceSupport {
         String runUrl = "/admin/runs/" + day;
         List<String> screens = List.of(
                 "/admin",
+                "/admin/runs",
                 runUrl,
                 runUrl + "/repos/" + repoOf(1) + "/input",
                 "/admin/settings",

@@ -1,12 +1,18 @@
 package com.gitjoop.core.ops;
 
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DailyOpsStatRepository extends JpaRepository<DailyOpsStat, LocalDate> {
+
+    List<DailyOpsStat> findByStatDateBetween(LocalDate from, LocalDate to);
+
+    @Query(value = "select count(*) from subscriber where status = 'ACTIVE'", nativeQuery = true)
+    long countActiveSubscribers();
 
     @Modifying
     @Query(value = """

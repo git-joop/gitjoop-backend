@@ -6,6 +6,7 @@ import com.gitjoop.web.common.CommonModelAttributes;
 
 class AdminPages {
 
+    static final String OVERVIEW = "admin/overview";
     static final String RUNS = "admin/runs";
     static final String RUN = "admin/run";
     static final String INPUT = "admin/input";
@@ -21,6 +22,10 @@ class AdminPages {
     AdminPages(SiteView site) {
         this.site = site;
         this.description = CommonModelAttributes.defaultMeta(site).description();
+    }
+
+    PageMeta overview() {
+        return titled("운영 현황");
     }
 
     PageMeta runs() {

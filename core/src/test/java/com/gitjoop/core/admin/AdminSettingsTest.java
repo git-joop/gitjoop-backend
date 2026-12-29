@@ -48,6 +48,7 @@ class AdminSettingsTest {
                 null,
                 null,
                 null,
+                null,
                 mock(InquiryAdminService.class),
                 properties,
                 env,
