@@ -102,7 +102,12 @@ class BrandAssetsTest {
             .sorted()
             .toList();
 
-    /** 메일 PNG 32개(자리마다 3크기, 빈손 가로 그림, 로고, 땅굴 그림 3개)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로). */
+    /** 링크 미리 보기 그림 (FE-068, DESIGN.md §5.6)과 gitjoop-docs {@code planning/brand/png/share-card.png} 원본의 SHA-256. */
+    static final String SHARE_CARD = "share-card.png";
+
+    static final String SHARE_CARD_SHA_256 = "b18526e739d228d6a52c1cece5843ffcb288d8b87ff91c9f623dabc2fba5bc70";
+
+    /** 메일 PNG 32개(자리마다 3크기, 빈손 가로 그림, 로고, 땅굴 그림 3개)와 파비콘·앱 아이콘 6개(planning/brand/png/ 그대로), 링크 미리 보기 그림 1개. */
     static final List<String> PNG_FILES = Stream.of(
                     Stream.of(
                             "app-icon-192.png",
@@ -112,7 +117,8 @@ class BrandAssetsTest {
                             "favicon-32.png",
                             "favicon-48.png",
                             "logo-horizontal-2x.png",
-                            EMPTY_WIDE),
+                            EMPTY_WIDE,
+                            SHARE_CARD),
                     SLOTS.stream().flatMap(s -> Stream.of(s + ".png", s + "-160.png", s + "-80.png")),
                     MAIL_SCENES.stream())
             .flatMap(Function.identity())
@@ -149,9 +155,9 @@ class BrandAssetsTest {
     }
 
     @Test
-    void brand_폴더에는_SVG_30개와_PNG_38개만_있다() throws IOException {
+    void brand_폴더에는_SVG_30개와_PNG_39개만_있다() throws IOException {
         assertThat(SVG_FILES).hasSize(30);
-        assertThat(PNG_FILES).hasSize(38).noneMatch(f -> f.matches("mole-0[567].*"));
+        assertThat(PNG_FILES).hasSize(39).noneMatch(f -> f.matches("mole-0[567].*"));
         assertThat(fileNames(BRAND)).containsExactly("png", "svg");
         assertThat(fileNames(BRAND.resolve("svg"))).containsExactlyElementsOf(SVG_FILES);
         assertThat(fileNames(BRAND.resolve("png"))).containsExactlyElementsOf(PNG_FILES);
@@ -289,12 +295,28 @@ class BrandAssetsTest {
     @Test
     void 장면_SVG는_기획_원본과_바이트까지_같다() throws Exception {
         for (Map.Entry<String, String> scene : SCENES.entrySet()) {
-            byte[] bytes = Files.readAllBytes(BRAND.resolve("svg/" + scene.getKey()));
-            assertThat(HexFormat.of()
-                            .formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
-                    .as(scene.getKey())
-                    .isEqualTo(scene.getValue());
+            assertThat(sha256("svg/" + scene.getKey())).as(scene.getKey()).isEqualTo(scene.getValue());
         }
+    }
+
+    static String sha256(String file) throws Exception {
+        byte[] bytes = Files.readAllBytes(BRAND.resolve(file));
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    /** FE-068: 1200×630 RGB PNG이고 기획 원본과 바이트까지 같으며, 캐시 머리글이 다른 브랜드 PNG와 같다. */
+    @Test
+    void 링크_미리_보기_그림은_1200x630이고_기획_원본과_바이트까지_같다() throws Exception {
+        assertSize(SHARE_CARD, 1200, 630);
+        assertThat(ImageIO.read(BRAND.resolve("png/" + SHARE_CARD).toFile())
+                        .getColorModel()
+                        .hasAlpha())
+                .isFalse();
+        assertThat(sha256("png/" + SHARE_CARD)).isEqualTo(SHARE_CARD_SHA_256);
+        var card = mvc.perform(get("/brand/png/" + SHARE_CARD)).andReturn().getResponse();
+        var icon = mvc.perform(get("/brand/png/app-icon-512.png")).andReturn().getResponse();
+        assertThat(card.getHeaders("Cache-Control")).isEqualTo(icon.getHeaders("Cache-Control"));
+        assertThat(card.getHeaderNames()).containsExactlyInAnyOrderElementsOf(icon.getHeaderNames());
     }
 
     static void assertSize(String file, int width, int height) throws IOException {

@@ -179,11 +179,11 @@ class ArchivePagesTest {
                         "첫 등장",
                         "다시 등장",
                         "badge");
-        // "탑10"은 돌아온 안내(returnNote)에만 (배지 "탑10" 없음)
+        // 화면의 "탑10"은 돌아온 안내(returnNote)에만 (배지 "탑10" 없음). head의 링크 미리 보기 대체 글은 화면이 아니라 세지 않는다
         long notes = samples.digest(digestScenario).newRepos().stream()
                 .filter(c -> c.returnNote() != null)
                 .count();
-        assertThat(count(html, "탑10")).isEqualTo((int) notes);
+        assertThat(count(Jsoup.parse(html).body().html(), "탑10")).isEqualTo((int) notes);
     }
 
     @Test

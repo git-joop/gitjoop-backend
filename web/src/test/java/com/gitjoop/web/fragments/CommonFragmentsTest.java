@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.gitjoop.core.sample.DigestSamples;
 import com.gitjoop.core.view.RankTrend;
 import com.gitjoop.core.view.RepoCardView;
+import com.gitjoop.core.view.SiteView;
 import com.gitjoop.web.WebSliceTest;
 import com.gitjoop.web.rules.RenderedCss;
 import java.util.List;
@@ -27,6 +28,9 @@ class CommonFragmentsTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    SiteView site;
 
     /** probe 페이지의 카드: DigestSamples digest full의 새로 들어온 레포 (FragmentProbeController). */
     static final List<RepoCardView> CARDS = FragmentProbeController.cards(new DigestSamples("https://gitjoop.test"));
@@ -75,6 +79,41 @@ class CommonFragmentsTest {
                         "<link rel=\"stylesheet\" href=\"/site.css\">");
         assertThat(html).doesNotContain("name=\"robots\"");
         assertThat(page("?noindex=true")).contains("<meta name=\"robots\" content=\"noindex\">");
+    }
+
+    static List<String> shareTags(String html) {
+        return Jsoup.parse(html)
+                .select("head > link[rel=canonical], head > meta[property], head > meta[name=twitter:card],"
+                        + " head > meta[name=naver-site-verification]")
+                .stream()
+                .map(e -> e.attr("rel") + e.attr("property") + e.attr("name") + " = " + e.attr("href")
+                        + e.attr("content"))
+                .toList();
+    }
+
+    /** FE-068 (02-architecture.md §6.8): 링크 미리 보기 태그가 정한 순서와 값으로 나온다. */
+    @Test
+    void head에_링크_미리_보기_태그가_정한_순서로_있다() throws Exception {
+        assertThat(shareTags(page("?canonical=https://gitjoop.test/archive?page=2")))
+                .containsExactly(
+                        "canonical = https://gitjoop.test/archive?page=2",
+                        "og:type = website",
+                        "og:site_name = 깃줍",
+                        "og:locale = ko_KR",
+                        "og:title = 테스트 제목",
+                        "og:description = 테스트 설명",
+                        "og:url = https://gitjoop.test/archive?page=2",
+                        "og:image = " + site.baseUrl() + "/brand/png/share-card.png",
+                        "og:image:width = 1200",
+                        "og:image:height = 630",
+                        "og:image:alt = 응원하는 줍더지와 \"매일 아침 8시, GitHub 탑10을 주워 드려요\"",
+                        "twitter:card = summary_large_image");
+        assertThat(site.baseUrl()).startsWith("https://");
+    }
+
+    @Test
+    void 기준_주소가_없으면_canonical과_og_url이_둘_다_없다() throws Exception {
+        assertThat(shareTags(page(""))).hasSize(10).noneMatch(t -> t.startsWith("canonical") || t.startsWith("og:url"));
     }
 
     @Test

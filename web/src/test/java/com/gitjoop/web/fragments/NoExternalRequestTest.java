@@ -24,9 +24,13 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebSliceTest
 class NoExternalRequestTest {
 
+    /** 브라우저가 불러오지 않는 {@code <link rel="canonical">}. 다른 link는 rel에 canonical이 섞여 있어도 본다. */
+    static final String NOT_CANONICAL = "<(?!link\\s[^>]*\\brel=\"canonical\")";
+
     /** 브라우저가 자동으로 불러오는 외부 주소: url(http..), @import, src/href="http..", //cdn 형태. */
     static final Pattern EXTERNAL_LOAD = Pattern.compile(
-            "url\\(\\s*['\"]?(https?:)?//|@import|<(link|script|img|iframe|source)[^>]*\\s(src|href)=\"(https?:)?//",
+            "url\\(\\s*['\"]?(https?:)?//|@import|" + NOT_CANONICAL
+                    + "(link|script|img|iframe|source)[^>]*\\s(src|href)=\"(https?:)?//",
             Pattern.CASE_INSENSITIVE);
 
     @Autowired
@@ -79,18 +83,41 @@ class NoExternalRequestTest {
                 .isEmpty();
     }
 
-    @Test
-    void 렌더링된_페이지가_불러오는_자원은_모두_앱_안의_주소다() throws Exception {
-        String html = mvc.perform(get(FragmentProbeController.PATH))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-        List<String> loaded = Pattern.compile("<(link|script|img|iframe|source)\\b[^>]*\\s(href|src)=\"([^\"]*)\"")
+    static List<String> loaded(String html) {
+        return Pattern.compile(NOT_CANONICAL + "(link|script|img|iframe|source)\\b[^>]*\\s(href|src)=\"([^\"]*)\"")
                 .matcher(html)
                 .results()
                 .map(r -> r.group(3))
                 .toList();
+    }
+
+    /** FE-068: canonical은 불러오는 자원이 아니고, 바깥 주소의 다른 link는 계속 실패한다. */
+    @Test
+    void canonical만_불러오는_자원에서_빠진다() {
+        String url = "https://cdn.example.com/a.css";
+        String canonical = "<link rel=\"canonical\" href=\"" + url + "\">";
+        assertThat(EXTERNAL_LOAD.matcher(canonical).find()).isFalse();
+        assertThat(loaded(canonical)).isEmpty();
+        for (String link : List.of(
+                "<link rel=\"stylesheet\" href=\"" + url + "\">",
+                "<link href=\"" + url + "\" rel=\"stylesheet\">",
+                "<link rel=\"icon\" href=\"" + url + "\">",
+                "<link rel=\"canonical stylesheet\" href=\"" + url + "\">",
+                canonical + "<link rel=\"stylesheet\" href=\"" + url + "\">")) {
+            assertThat(EXTERNAL_LOAD.matcher(link).find()).as(link).isTrue();
+            assertThat(loaded(link)).as(link).containsExactly(url);
+        }
+    }
+
+    @Test
+    void 렌더링된_페이지가_불러오는_자원은_모두_앱_안의_주소다() throws Exception {
+        String html = mvc.perform(get(FragmentProbeController.PATH).param("canonical", "https://gitjoop.test/x"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(html).contains("<link rel=\"canonical\" href=\"https://gitjoop.test/x\">");
+        List<String> loaded = loaded(html);
         assertThat(loaded).isNotEmpty().allSatisfy(u -> assertThat(u).matches("/[^/].*"));
         assertThat(loaded).contains("/brand/svg/logo-horizontal.svg");
         assertThat(html).doesNotContain("<script");

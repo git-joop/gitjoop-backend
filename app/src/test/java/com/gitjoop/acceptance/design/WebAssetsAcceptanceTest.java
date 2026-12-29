@@ -244,10 +244,10 @@ class WebAssetsAcceptanceTest extends DesignAcceptanceSupport {
         return screens;
     }
 
-    /** 화면이 불러오는 주소: {@code <link href>}, {@code <script src>}, {@code <img src>}, {@code <source srcset>}, 스타일 {@code url()}·{@code @import}. */
+    /** 화면이 불러오는 주소: {@code <link href>}(canonical 빼고), {@code <script src>}, {@code <img src>}, {@code <source srcset>}, 스타일 {@code url()}·{@code @import}. */
     private static List<String> loadedAddresses(Page page) {
         List<String> addresses = new ArrayList<>();
-        page.doc().select("link[href]").forEach(e -> addresses.add(e.attr("href")));
+        page.doc().select("link[href]:not([rel=canonical])").forEach(e -> addresses.add(e.attr("href")));
         page.doc().select("script[src]").forEach(e -> addresses.add(e.attr("src")));
         page.doc().select("img[src]").forEach(e -> addresses.add(e.attr("src")));
         page.doc().select("source[srcset]").forEach(e -> addresses.add(e.attr("srcset")));
