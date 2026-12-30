@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class RepoDescriptionRefusalAcceptanceTest extends RepoArchiveAcceptanceSupport {
 
     private static final LocalDate DAY = LocalDate.of(2026, 11, 20);
-    private static final String MAIN = "claude-opus-5-5";
+    private static final String MAIN = "claude-opus-5-6";
     private static final String FALLBACK = "claude-opus-4-8";
     private static final String FALLBACK_SUFFIX = " (거절 뒤 다시 요청)";
     private static final String EXPLANATION = "사이버 보안 분류기가 이 요청을 막았어요";

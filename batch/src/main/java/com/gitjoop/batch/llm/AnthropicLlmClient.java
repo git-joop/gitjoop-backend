@@ -21,6 +21,8 @@ public class AnthropicLlmClient implements LlmClient {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    private static final StopReason SCHEMA_ENFORCEMENT_FAILED = StopReason.of("schema_enforcement_failed");
+
     private final AnthropicClient client;
     private final String model;
     private final String fallbackModel;
@@ -109,6 +111,9 @@ public class AnthropicLlmClient implements LlmClient {
         }
         if (StopReason.REFUSAL.equals(reason)) {
             return LlmResponse.StopReason.REFUSAL;
+        }
+        if (SCHEMA_ENFORCEMENT_FAILED.equals(reason)) {
+            return LlmResponse.StopReason.SCHEMA_FAILED;
         }
         return LlmResponse.StopReason.OTHER;
     }

@@ -112,8 +112,8 @@ class AdminSettingsTest {
 
         assertThat(settings.environmentLabel()).isEqualTo("개발");
         assertThat(settings.previewMode()).isTrue();
-        assertThat(settings.llmModel()).isEqualTo("claude-opus-5-5");
-        assertThat(settings.llmEffort()).isEqualTo("low");
+        assertThat(settings.llmModel()).isEqualTo("claude-opus-5-6");
+        assertThat(settings.llmEffort()).isEqualTo("high");
         assertThat(settings.dailyCostLimit()).isEqualTo("$5.00");
         assertThat(settings.scheduleEnabled()).isTrue();
         assertThat(settings.deadlineEnabled()).isTrue();

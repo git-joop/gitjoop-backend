@@ -22,6 +22,7 @@ public record LlmResponse(
         END_TURN,
         MAX_TOKENS,
         REFUSAL,
+        SCHEMA_FAILED,
         OTHER
     }
 }

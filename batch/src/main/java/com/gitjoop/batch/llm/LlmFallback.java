@@ -33,6 +33,7 @@ public final class LlmFallback {
         return switch (response.stopReason()) {
             case REFUSAL -> "거절(" + LlmRefusal.categoryText(response.refusalCategory()) + ")";
             case MAX_TOKENS -> "응답이 MAX_TOKENS로 끝남";
+            case SCHEMA_FAILED -> "응답이 정해진 형식에 맞지 않음 (schema_enforcement_failed)";
             case END_TURN, OTHER -> null;
         };
     }

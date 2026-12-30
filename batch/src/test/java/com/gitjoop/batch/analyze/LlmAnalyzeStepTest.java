@@ -1052,7 +1052,7 @@ class LlmAnalyzeStepTest {
         assertThat(reload(error).getAiFailureReason()).isEqualTo("호출 실패: 500");
         assertThat(reload(refusal).getAiRawOutput()).isEqualTo("");
         assertThat(reload(refusal).getAiFailureReason())
-                .isEqualTo("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
+                .isEqualTo("claude-opus-5-6 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(reload(maxTokens).getAiRawOutput()).isEqualTo("{\"hook\":\"잘");
         assertThat(reload(maxTokens).getAiFailureReason()).isEqualTo("응답이 MAX_TOKENS로 끝남");
         assertThat(reload(notJson).getAiRawOutput()).isEqualTo("죄송하지만 JSON이 아니에요");

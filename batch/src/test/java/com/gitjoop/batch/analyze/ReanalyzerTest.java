@@ -225,7 +225,7 @@ class ReanalyzerTest {
         assertThat(after.getVolume()).isEqualTo(IntroVolume.FULL);
         assertThat(after.getShortReason()).isNull();
         assertThat(after.getAnalysisStatus()).isEqualTo(AnalysisStatus.DONE);
-        assertThat(after.getAiFailureReason()).isEqualTo("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
+        assertThat(after.getAiFailureReason()).isEqualTo("claude-opus-5-6 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(after.getAiRawOutput()).isEqualTo(REFUSED);
         assertThat(after.getCostUsd())
                 .isEqualByComparingTo(cost(first)

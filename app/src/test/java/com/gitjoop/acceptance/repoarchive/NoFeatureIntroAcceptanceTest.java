@@ -47,7 +47,7 @@ class NoFeatureIntroAcceptanceTest extends RepoArchiveAcceptanceSupport {
     private static final String HOOK = "기능을 빠뜨린 글의 제목";
     private static final String SHORT_NOTICE = "오늘은 소개 글을 준비하지 못해 순위만 알려 드려요.";
     private static final String NO_FEATURES = "기능 설명이 없음 (detail.sections)";
-    private static final String REFUSED_NO_FEATURES = "claude-opus-5-5 거절(cyber) 뒤 claude-opus-4-8: " + NO_FEATURES;
+    private static final String REFUSED_NO_FEATURES = "claude-opus-5-6 거절(cyber) 뒤 claude-opus-4-8: " + NO_FEATURES;
 
     @Autowired
     private DailyBatchRunner runner;

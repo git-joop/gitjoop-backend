@@ -64,6 +64,8 @@ import java.util.stream.IntStream;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
@@ -211,7 +213,7 @@ class DescribeJobTest {
         assertThat(call.getStatus()).isEqualTo(DescriptionCallStatus.OK);
         assertThat(call.getDescriptionId()).isEqualTo(created.getId());
         assertThat(call.getCostUsd()).isEqualByComparingTo("0.6");
-        assertThat(call.getModel()).isEqualTo("claude-opus-5-5");
+        assertThat(call.getModel()).isEqualTo("claude-opus-5-6");
         assertThat(call.getAiRawOutput()).isEqualTo(FakeDescribeLlm.VALID);
     }
 
@@ -480,7 +482,7 @@ class DescribeJobTest {
         List<RepoDescriptionCall> refusedCalls = calls.findByRepoIdOrderByIdDesc(id(refused), Limit.unlimited());
         assertThat(refusedCalls)
                 .extracting(RepoDescriptionCall::getFailureReason)
-                .containsExactly("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)", "claude-opus-5-5 거절(분류 없음)");
+                .containsExactly("claude-opus-5-6 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)", "claude-opus-5-6 거절(분류 없음)");
         assertThat(List.of(missing, text, error))
                 .allSatisfy(r -> assertThat(onlyCall(r).getStatus()).isEqualTo(DescriptionCallStatus.FAILED));
         assertThat(refusedCalls).allSatisfy(c -> assertThat(c.getStatus()).isEqualTo(DescriptionCallStatus.FAILED));
@@ -575,10 +577,10 @@ class DescribeJobTest {
         assertThat(refused.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
         assertThat(refused.getKind()).isEqualTo(DescriptionCallKind.NEW);
         assertThat(refused.isFallback()).isFalse();
-        assertThat(refused.getModel()).isEqualTo("claude-opus-5-5");
+        assertThat(refused.getModel()).isEqualTo("claude-opus-5-6");
         assertThat(refused.getRefusalCategory()).isEqualTo("cyber");
         assertThat(refused.getRefusalExplanation()).isEqualTo("분류기가 거절했어요");
-        assertThat(refused.getFailureReason()).isEqualTo("claude-opus-5-5 거절(cyber)");
+        assertThat(refused.getFailureReason()).isEqualTo("claude-opus-5-6 거절(cyber)");
         assertThat(refused.getCostUsd()).as("청구되지 않는 거절").isEqualByComparingTo("0");
         assertThat(refused.getInputTokens()).isEqualTo(100_000);
         assertThat(fallback.getStatus()).isEqualTo(DescriptionCallStatus.OK);
@@ -618,9 +620,9 @@ class DescribeJobTest {
                         RepoDescriptionCall::isFallback,
                         RepoDescriptionCall::getModel)
                 .startsWith(
-                        Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.OK, false, "claude-opus-5-5"),
+                        Tuple.tuple(DescriptionCallKind.REWRITE, DescriptionCallStatus.OK, false, "claude-opus-5-6"),
                         Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.OK, true, "claude-opus-4-8"),
-                        Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.FAILED, false, "claude-opus-5-5"));
+                        Tuple.tuple(DescriptionCallKind.JUDGE, DescriptionCallStatus.FAILED, false, "claude-opus-5-6"));
         assertThat(rows.get(2).getCostUsd()).as("bio 거절은 청구").isEqualByComparingTo("0.004");
         assertThat(rows.get(1).getAffects()).isTrue();
     }
@@ -641,7 +643,7 @@ class DescribeJobTest {
                 .containsExactly(
                         Tuple.tuple(DescriptionCallStatus.SKIPPED_COST, true),
                         Tuple.tuple(DescriptionCallStatus.FAILED, false));
-        assertThat(rows.get(0).getFailureReason()).isEqualTo("claude-opus-5-5 거절(bio) 뒤 비용 한도로 다시 요청하지 않음");
+        assertThat(rows.get(0).getFailureReason()).isEqualTo("claude-opus-5-6 거절(bio) 뒤 비용 한도로 다시 요청하지 않음");
         assertThat(rows.get(0).getCostUsd()).isNull();
 
         clock.set(TODAY.plusDays(1), LocalTime.of(8, 30));
@@ -649,6 +651,112 @@ class DescribeJobTest {
 
         assertThat(llm.requests).hasSize(3);
         assertThat(descriptions.findCurrent(id(cat))).isPresent();
+    }
+
+    // ── BE-161: 형식 맞추기 실패 (01-backend-setup.md §5.1, DEC-14) ──
+
+    static final String SCHEMA_FAILURE = "응답이 정해진 형식에 맞지 않음 (schema_enforcement_failed)";
+
+    static LlmResponse schemaFailed(String text) {
+        return new LlmResponse(text, LlmResponse.StopReason.SCHEMA_FAILED, 100_000, 10_000);
+    }
+
+    static void assertSchemaFailed(RepoDescriptionCall call, DescriptionCallKind kind, String rawOutput) {
+        assertThat(call.getKind()).isEqualTo(kind);
+        assertThat(call.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
+        assertThat(call.getFailureReason()).isEqualTo(SCHEMA_FAILURE);
+        assertThat(call.getModel()).isEqualTo("claude-opus-5-6");
+        assertThat(call.isFallback()).isFalse();
+        assertThat(call.isRefused()).isFalse();
+        assertThat(call.getInputTokens()).isEqualTo(100_000);
+        assertThat(call.getOutputTokens()).isEqualTo(10_000);
+        assertThat(call.getCostUsd()).isEqualByComparingTo("0.6");
+        assertThat(call.getAiRawOutput()).isEqualTo(rawOutput);
+        assertThat(call.getDescriptionId()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {FakeDescribeLlm.VALID, "{\"summary\":\"잘"})
+    void BE_161_새로_만들기가_형식_맞추기_실패면_1번만_부르고_FAILED이며_설명이_생기지_않는다(String text) {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        llm.describe = r -> schemaFailed(text);
+
+        job.run();
+
+        assertThat(llm.requests).hasSize(1);
+        assertSchemaFailed(onlyCall(cat), DescriptionCallKind.NEW, text);
+        assertThat(descriptions.findAll()).isEmpty();
+        assertThat(calls.dailyAiCost(TODAY)).as("그날 누적").isEqualByComparingTo("0.6");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {FakeDescribeLlm.VALID, "{\"summary\":\"잘"})
+    void BE_161_고쳐_쓰기와_관리_다시_만들기가_형식_맞추기_실패면_1번씩만_부르고_FAILED이며_설명이_그대로다(String text) {
+        Repo cat = describedYesterday();
+        RepoDescription before = descriptions.findCurrent(id(cat)).orElseThrow();
+        introduce(TODAY, cat, 1, README.replace("cat help", "cat help\ncat paint"));
+        llm.judge = r -> FakeDescribeLlm.ok(FakeDescribeLlm.judgement(true));
+        llm.describe = r -> schemaFailed(text);
+
+        job.run();
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).hasSize(1);
+        assertSchemaFailed(latestCall(cat), DescriptionCallKind.REWRITE, text);
+
+        assertThat(job.regenerate("octo/cat")).isEqualTo(RepoDescriptionRegenerateResult.AI_FAILED);
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).hasSize(2);
+        assertSchemaFailed(latestCall(cat), DescriptionCallKind.ADMIN, text);
+        assertThat(descriptions.findAll()).hasSize(1);
+        assertThat(descriptions.findCurrent(id(cat)).orElseThrow())
+                .usingRecursiveComparison()
+                .comparingOnlyFields("id", "summary", "features", "category", "what", "how", "who", "changeNote")
+                .isEqualTo(before);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"affects\":true,\"reason\":\"이유 한 줄\"}", "{\"affects\":true,\"rea"})
+    void BE_161_판단이_형식_맞추기_실패면_1번만_부르고_FAILED이며_고쳐_쓰지_않는다(String text) {
+        Repo cat = describedYesterday();
+        RepoDescription before = descriptions.findCurrent(id(cat)).orElseThrow();
+        introduce(TODAY, cat, 1, README.replace("cat help", "cat help\ncat paint"));
+        llm.judge = r -> schemaFailed(text);
+
+        job.run();
+
+        assertThat(llm.judgeRequests()).hasSize(1);
+        assertThat(llm.describeRequests()).isEmpty();
+        RepoDescriptionCall judge = latestCall(cat);
+        assertSchemaFailed(judge, DescriptionCallKind.JUDGE, text);
+        assertThat(judge.getAffects()).isNull();
+        assertThat(judge.getJudgeReason()).isNull();
+        RepoDescription after = descriptions.findCurrent(id(cat)).orElseThrow();
+        assertThat(after.getId()).isEqualTo(before.getId());
+        assertThat(after.getNoImpactReadmeHash()).isNull();
+    }
+
+    @Test
+    void BE_161_거절_뒤_다시_요청이_형식_맞추기_실패면_더_부르지_않고_이유에_앞의_거절이_붙는다() {
+        Repo cat = repo("octo/cat");
+        introduce(TODAY, cat, 1, README);
+        llm.describe = byModel(refusal("cyber", 100_000, 0), schemaFailed(FakeDescribeLlm.VALID));
+
+        job.run();
+
+        assertThat(llm.requests)
+                .extracting(LlmRequest::model)
+                .containsExactly(LlmRequest.Model.MAIN, LlmRequest.Model.FALLBACK);
+        RepoDescriptionCall fallback = latestCall(cat);
+        assertThat(fallback.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
+        assertThat(fallback.isFallback()).isTrue();
+        assertThat(fallback.getModel()).isEqualTo("claude-opus-4-8");
+        assertThat(fallback.getCostUsd()).isEqualByComparingTo("0.75");
+        assertThat(fallback.getFailureReason())
+                .isEqualTo("claude-opus-5-6 거절(cyber) 뒤 claude-opus-4-8: " + SCHEMA_FAILURE);
+        assertThat(descriptions.findAll()).isEmpty();
     }
 
     // ── BE-109: 호출 행의 거절은 refused 칸으로, 한도로 미룬 다시 요청 행은 다시 요청 모델 (02 §4.1, gitjoop-docs#327) ──
@@ -673,7 +781,7 @@ class DescribeJobTest {
                         RepoDescriptionCall::getRefusalExplanation)
                 .containsExactly(
                         Tuple.tuple(DescriptionCallStatus.FAILED, true, "claude-opus-4-8", true, null, null),
-                        Tuple.tuple(DescriptionCallStatus.FAILED, false, "claude-opus-5-5", true, null, null));
+                        Tuple.tuple(DescriptionCallStatus.FAILED, false, "claude-opus-5-6", true, null, null));
         assertThat(rows).allSatisfy(r -> assertThat(r.getCostUsd()).isEqualByComparingTo("0"));
     }
 
@@ -846,7 +954,7 @@ class DescribeJobTest {
 
         assertThat(summary).contains(new DescribeJob.Summary(2, 0, 0, 1, 0));
         RepoDescriptionCall failed = onlyCall(first);
-        assertNotStored(failed, DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        assertNotStored(failed, DescriptionCallKind.NEW, "claude-opus-5-6", "0.6", false);
         assertThat(failed.getFailureReason()).isEqualTo("저장 실패: DataIntegrityViolationException");
         assertThat(failed.getSnapshotId()).isNotNull();
         assertThat(descriptions.findCurrent(id(first))).as("설명 저장도 함께 버림").isEmpty();
@@ -879,7 +987,7 @@ class DescribeJobTest {
         jobWith(callsFailing(c -> c.getRepoId() == id(first) && c.getStatus() == DescriptionCallStatus.OK))
                 .run();
 
-        assertNotStored(latestCall(first), DescriptionCallKind.JUDGE, "claude-opus-5-5", "0.6", false);
+        assertNotStored(latestCall(first), DescriptionCallKind.JUDGE, "claude-opus-5-6", "0.6", false);
         assertThat(latestCall(first).getAffects()).isNull();
         assertThat(latestCall(second).getKind()).isEqualTo(DescriptionCallKind.REWRITE);
         assertThat(latestCall(second).getStatus()).isEqualTo(DescriptionCallStatus.OK);
@@ -920,8 +1028,8 @@ class DescribeJobTest {
 
         job.run();
 
-        assertNotStored(onlyCall(raw), DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
-        assertNotStored(onlyCall(escaped), DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        assertNotStored(onlyCall(raw), DescriptionCallKind.NEW, "claude-opus-5-6", "0.6", false);
+        assertNotStored(onlyCall(escaped), DescriptionCallKind.NEW, "claude-opus-5-6", "0.6", false);
         RepoDescriptionCall noResponse = onlyCall(message);
         assertThat(noResponse.getStatus()).isEqualTo(DescriptionCallStatus.FAILED);
         assertThat(noResponse.getFailureReason()).startsWith("저장 실패: ");
@@ -958,7 +1066,7 @@ class DescribeJobTest {
         job.run();
 
         assertThat(llm.requests).extracting(LlmRequest::model).containsOnly(LlmRequest.Model.MAIN);
-        assertNotStored(onlyCall(cat), DescriptionCallKind.NEW, "claude-opus-5-5", "0.6", false);
+        assertNotStored(onlyCall(cat), DescriptionCallKind.NEW, "claude-opus-5-6", "0.6", false);
         assertThat(onlyCall(cat).isRefused()).isTrue();
         assertThat(onlyCall(dog).getStatus()).isEqualTo(DescriptionCallStatus.OK);
     }
@@ -1033,7 +1141,7 @@ class DescribeJobTest {
                 jobWith(callsFailing(c -> c.getRefusalCategory() != null)).regenerate("octo/cat");
 
         assertThat(result).isEqualTo(RepoDescriptionRegenerateResult.AI_FAILED);
-        assertNotStored(latestCall(cat), DescriptionCallKind.ADMIN, "claude-opus-5-5", "0.6", false);
+        assertNotStored(latestCall(cat), DescriptionCallKind.ADMIN, "claude-opus-5-6", "0.6", false);
 
         jdbc.update("update introduction set cost_usd = 0 where repo_id = ?", id(other));
         llm.reset();

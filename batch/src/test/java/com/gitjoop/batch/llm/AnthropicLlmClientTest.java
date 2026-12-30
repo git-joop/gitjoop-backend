@@ -3,11 +3,13 @@ package com.gitjoop.batch.llm;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.gitjoop.batch.analyze.AnalysisInput;
 import com.gitjoop.batch.analyze.AnalysisOutput;
 import com.gitjoop.batch.analyze.AnalysisPrompt;
 import com.gitjoop.batch.analyze.ScriptedLlmClient;
+import com.gitjoop.core.testsupport.TestGitjoopProperties;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -22,6 +24,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -274,5 +278,55 @@ class AnthropicLlmClientTest {
         assertThat(json.propertyNames())
                 .containsExactlyInAnyOrder("hook", "label", "oneLiner", "easyExplanation", "reason", "detail");
         assertThat(AnalysisOutput.parse(response.text())).isPresent();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {ScriptedLlmClient.VALID, "{\"hook\":\"잘", ""})
+    void BE_161_schema_enforcement_failed는_본문과_상관없이_SCHEMA_FAILED이고_본문과_토큰_수를_돌려준다(String text) {
+        nextBody.set(message("schema_enforcement_failed", text));
+
+        LlmResponse response = client().complete(request());
+
+        assertThat(response.stopReason()).isEqualTo(LlmResponse.StopReason.SCHEMA_FAILED);
+        assertThat(response.text()).isEqualTo(text);
+        assertThat(response.inputTokens()).isEqualTo(1234);
+        assertThat(response.outputTokens()).isEqualTo(567);
+        assertThat(hits).hasValue(1);
+    }
+
+    @Test
+    void BE_161_모르는_stop_reason은_그대로_OTHER다() {
+        nextBody.set(message("something_new", ScriptedLlmClient.VALID));
+
+        assertThat(client().complete(request()).stopReason()).isEqualTo(LlmResponse.StopReason.OTHER);
+    }
+
+    @Test
+    void BE_161_요청의_모델과_effort는_설정값이고_설정을_주지_않으면_Opus_5_6과_high다() {
+        nextBody.set(message("end_turn", ScriptedLlmClient.VALID));
+
+        configured().complete(request());
+        configured().complete(request().toFallback());
+        configured("gitjoop.llm.model=claude-opus-5", "gitjoop.llm.effort=medium")
+                .complete(request());
+
+        assertModelAndEffort(bodies.get(0), "claude-opus-5-6", "high");
+        assertModelAndEffort(bodies.get(1), "claude-opus-4-8", "high");
+        assertModelAndEffort(bodies.get(2), "claude-opus-5", "medium");
+    }
+
+    LlmClient configured(String... settings) {
+        AnthropicClient anthropic = AnthropicOkHttpClient.builder()
+                .baseUrl("http://localhost:" + server.getAddress().getPort())
+                .apiKey("test-anthropic-key")
+                .maxRetries(0)
+                .build();
+        return new AnthropicLlmClientConfiguration().llmClient(anthropic, TestGitjoopProperties.bind(settings));
+    }
+
+    static void assertModelAndEffort(String requestBody, String model, String effort) {
+        JsonNode body = JSON.readTree(requestBody);
+        assertThat(body.get("model").asString()).isEqualTo(model);
+        assertThat(body.get("output_config").get("effort").asString()).isEqualTo(effort);
     }
 }
