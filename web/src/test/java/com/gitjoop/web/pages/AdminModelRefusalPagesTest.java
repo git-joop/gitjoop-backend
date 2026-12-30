@@ -173,10 +173,10 @@ class AdminModelRefusalPagesTest {
         Document doc = render("admin/repo", "hidden");
         List<String> models =
                 doc.select("table.calls tbody tr.call > td:nth-child(4)").eachText();
-        assertThat(models).contains(FALLBACK_MODEL + " (거절 뒤 다시 요청)", "claude-opus-5-5");
+        assertThat(models).contains(FALLBACK_MODEL + " (거절 뒤 다시 요청)", "claude-opus-5-6");
         assertThat(doc.select("table.calls tbody tr.call > td:nth-child(7) > .reason-detail")
                         .eachText())
                 .singleElement()
-                .satisfies(t -> assertThat(t).startsWith("claude-opus-5-5 거절 · cyber"));
+                .satisfies(t -> assertThat(t).startsWith("claude-opus-5-6 거절 · cyber"));
     }
 }

@@ -80,10 +80,10 @@ public record GitjoopProperties(
             @NotNull @DefaultValue("08:00") LocalTime sendAt) {}
 
     public record Llm(
-            @NotBlank @DefaultValue("claude-opus-5-5") String model,
+            @NotBlank @DefaultValue("claude-opus-5-6") String model,
             @NotBlank @DefaultValue("claude-opus-4-8") String fallbackModel,
 
-            @NotBlank @Pattern(regexp = EFFORT_PATTERN, message = "low·medium·high·xhigh·max 중 하나여야 합니다") @DefaultValue("low")
+            @NotBlank @Pattern(regexp = EFFORT_PATTERN, message = "low·medium·high·xhigh·max 중 하나여야 합니다") @DefaultValue("high")
             String effort,
 
             @NotNull @PositiveOrZero @DefaultValue("4") BigDecimal inputPricePerMtok,

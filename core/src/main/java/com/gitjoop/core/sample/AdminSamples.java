@@ -51,7 +51,7 @@ public final class AdminSamples {
     private static final String STAYING_LABEL = "계속 있는 저장소";
     private static final String LINE_LABEL = "계속 있는 저장소 한 줄";
     private static final String STAYING_SKIP = "계속 있는 저장소라 AI를 부르지 않아요";
-    private static final String MAIN_MODEL = "claude-opus-5-5";
+    private static final String MAIN_MODEL = "claude-opus-5-6";
     private static final String FALLBACK_MODEL = "claude-opus-4-8";
     private static final String REFUSED_CYBER = MAIN_MODEL + " 거절 · cyber · 보안 취약점을 악용하는 방법으로 읽힐 수 있어요";
     private static final String BOTH_REFUSED = MAIN_MODEL + " 거절(cyber) 뒤 " + FALLBACK_MODEL + ": 거절(분류 없음)";
@@ -751,7 +751,7 @@ public final class AdminSamples {
                                 "운영",
                                 false,
                                 MAIN_MODEL,
-                                "low",
+                                "high",
                                 FALLBACK_MODEL,
                                 "$5.00",
                                 true,
@@ -767,7 +767,7 @@ public final class AdminSamples {
                                 "개발",
                                 true,
                                 MAIN_MODEL,
-                                "low",
+                                "high",
                                 FALLBACK_MODEL,
                                 "$1.00",
                                 false,

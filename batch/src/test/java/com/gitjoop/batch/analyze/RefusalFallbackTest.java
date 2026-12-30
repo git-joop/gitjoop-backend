@@ -36,11 +36,16 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZonedDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -63,7 +68,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 class RefusalFallbackTest {
 
     static final LocalDate DAY = LocalDate.of(2026, 11, 24);
-    static final String MAIN = "claude-opus-5-5";
+    static final String MAIN = "claude-opus-5-6";
     static final String FALLBACK = "claude-opus-4-8";
     static final String EXPLANATION = "이 요청은 사이버 보안 분류기에 걸렸어요";
 
@@ -511,7 +516,7 @@ class RefusalFallbackTest {
     // ── 기능 설명이 없는 글 (BE-133, DEC-54) ─────────────
 
     static final String NO_FEATURES_AFTER_REFUSAL =
-            "claude-opus-5-5 거절(cyber) 뒤 claude-opus-4-8: 기능 설명이 없음 (detail.sections)";
+            "claude-opus-5-6 거절(cyber) 뒤 claude-opus-4-8: 기능 설명이 없음 (detail.sections)";
 
     static LlmResponse withoutFeatures() {
         return ScriptedLlmClient.ok(AnalysisVerdictTest.body("[]", AnalysisVerdictTest.OTHERS));
@@ -570,5 +575,128 @@ class RefusalFallbackTest {
         assertThat(after.getCostUsd())
                 .isEqualByComparingTo(
                         before.getCostUsd().add(price(2_000, 30, 4, 20)).add(price(1_000, 500, 5, 25)));
+    }
+
+    // ── 형식 맞추기 실패 (BE-161, DEC-14) ────────────────
+
+    static final String SCHEMA_FAILURE = "응답이 정해진 형식에 맞지 않음 (schema_enforcement_failed)";
+    static final String VALID_RETURN =
+            "{\"hook\":\"돌아온 훅\",\"reason\":\"브라우저 확장이 생겼어요.\",\"evidenceIds\":[\"readme\"]}";
+    static final String CUT = "{\"hook\":\"잘";
+
+    static LlmResponse schemaFailed(String text) {
+        return new LlmResponse(text, LlmResponse.StopReason.SCHEMA_FAILED, 2_000, 700);
+    }
+
+    static Stream<Arguments> 형식_맞추기_실패_본문() {
+        return Stream.of(
+                Arguments.of("스키마에 맞게 읽히는 JSON", ScriptedLlmClient.VALID, VALID_RETURN),
+                Arguments.of("잘린 JSON", CUT, CUT));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("형식_맞추기_실패_본문")
+    void BE_161_형식_맞추기_실패면_전체_소개도_다시_돌아온_소개도_1번만_부르고_AI_FAILED_짧은_소개다(String name, String full, String returned) {
+        Introduction first = pending("octo/cat", 1);
+        Introduction back = returning("octo/back", 2, DAY.minusDays(10));
+        llm.on("octo/cat", r -> schemaFailed(full));
+        llm.on("octo/back", r -> schemaFailed(returned));
+
+        step.run(run.getId());
+
+        assertThat(llm.requestsFor("octo/cat")).isEqualTo(1);
+        assertThat(llm.requestsFor("octo/back")).isEqualTo(1);
+        assertThat(llm.requestFor("octo/back").systemPrompt()).isEqualTo(AnalysisPrompt.RETURN_SYSTEM_PROMPT);
+        BigDecimal cost = price(2_000, 700, 4, 20);
+        for (Introduction intro : List.of(first, back)) {
+            Introduction saved = reload(intro);
+            assertThat(saved.getAnalysisStatus()).isEqualTo(AnalysisStatus.FAILED);
+            assertThat(saved.getVolume()).isEqualTo(IntroVolume.SHORT);
+            assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+            assertThat(saved.getAiFailureReason()).isEqualTo(SCHEMA_FAILURE);
+            assertThat(saved.getAiModel()).isEqualTo(MAIN);
+            assertThat(saved.getRefusalModel()).isNull();
+            assertThat(saved.getInputTokens()).isEqualTo(2_000);
+            assertThat(saved.getOutputTokens()).isEqualTo(700);
+            assertThat(saved.getCostUsd()).isEqualByComparingTo(cost);
+            assertThat(Arrays.asList(
+                            saved.getHook(),
+                            saved.getLabel(),
+                            saved.getOneLiner(),
+                            saved.getEasyExplanation(),
+                            saved.getReason(),
+                            saved.getEvidenceIds(),
+                            saved.getDetailDoc()))
+                    .as("AI 글 칸")
+                    .containsOnlyNulls();
+        }
+        assertThat(reload(first).getAiRawOutput()).isEqualTo(full);
+        assertThat(reload(back).getAiRawOutput()).isEqualTo(returned);
+        assertThat(costs.spentInDb(run.getId())).as("그날 누적").isEqualByComparingTo(cost.add(cost));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("형식_맞추기_실패_본문")
+    void BE_161_다시_분석이_형식_맞추기_실패면_1번만_부르고_있던_글과_분량이_그대로다(String name, String full, String returned) {
+        Introduction first = pending("octo/cat", 1);
+        Introduction back = returning("octo/back", 2, DAY.minusDays(10));
+        llm.on("octo/cat", r -> ok("처음 훅"));
+        llm.on("octo/back", r -> ScriptedLlmClient.ok(VALID_RETURN.replace("돌아온 훅", "처음 돌아온 훅")));
+        step.run(run.getId());
+        Introduction firstBefore = reload(first);
+        Introduction backBefore = reload(back);
+        assertThat(firstBefore.getHook()).isEqualTo("처음 훅");
+        assertThat(backBefore.getHook()).isEqualTo("처음 돌아온 훅");
+        assertThat(backBefore.getVolume()).isEqualTo(IntroVolume.RETURN);
+        llm.on("octo/cat", r -> schemaFailed(full));
+        llm.on("octo/back", r -> schemaFailed(returned));
+
+        assertThat(reanalyzer.reanalyze(first.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+        assertThat(reanalyzer.reanalyze(back.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        assertThat(llm.requestsFor("octo/cat")).as("분석 1번, 다시 분석 1번").isEqualTo(2);
+        assertThat(llm.requestsFor("octo/back")).as("분석 1번, 다시 분석 1번").isEqualTo(2);
+        assertReanalysisSchemaFailed(reload(first), firstBefore, full);
+        assertReanalysisSchemaFailed(reload(back), backBefore, returned);
+    }
+
+    static void assertReanalysisSchemaFailed(Introduction after, Introduction before, String rawOutput) {
+        ReanalyzerTest.assertSameArticle(after, before);
+        assertThat(after.getAiFailureReason()).isEqualTo(SCHEMA_FAILURE);
+        assertThat(after.getAiRawOutput()).isEqualTo(rawOutput);
+        assertThat(after.getInputTokens()).isEqualTo(before.getInputTokens() + 2_000);
+        assertThat(after.getOutputTokens()).isEqualTo(before.getOutputTokens() + 700);
+        assertThat(after.getCostUsd()).isEqualByComparingTo(before.getCostUsd().add(price(2_000, 700, 4, 20)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("형식_맞추기_실패_본문")
+    void BE_161_거절_뒤_다시_요청이_형식_맞추기_실패면_더_부르지_않고_이유에_앞의_거절이_붙는다(String name, String full, String returned) {
+        Introduction first = pending("octo/cat", 1);
+        Introduction again = pending("octo/again", 2);
+        llm.on("octo/cat", byModel(refusal("cyber", 1_000, 0), schemaFailed(full)));
+        llm.on("octo/again", r -> ok("처음 훅"));
+        step.run(run.getId());
+        Introduction before = reload(again);
+        llm.on("octo/again", byModel(refusal("cyber", 1_000, 0), schemaFailed(full)));
+
+        assertThat(reanalyzer.reanalyze(again.getId())).isEqualTo(Reanalyzer.Outcome.AI_FAILED);
+
+        String reason = "claude-opus-5-6 거절(cyber) 뒤 claude-opus-4-8: 응답이 정해진 형식에 맞지 않음 (schema_enforcement_failed)";
+        assertThat(llm.requestsFor("octo/cat")).isEqualTo(2);
+        Introduction saved = reload(first);
+        assertThat(saved.getShortReason()).isEqualTo(ShortReason.AI_FAILED);
+        assertThat(saved.getHook()).isNull();
+        assertThat(saved.getAiFailureReason()).isEqualTo(reason);
+        assertThat(saved.getAiRawOutput()).isEqualTo(full);
+        assertThat(saved.getAiModel()).isEqualTo(FALLBACK);
+        assertThat(saved.getRefusalModel()).isEqualTo(MAIN);
+        assertThat(saved.getCostUsd()).isEqualByComparingTo(price(2_000, 700, 5, 25));
+
+        assertThat(llm.requestsFor("octo/again")).as("분석 1번, 다시 분석 2번").isEqualTo(3);
+        Introduction after = reload(again);
+        ReanalyzerTest.assertSameArticle(after, before);
+        assertThat(after.getAiFailureReason()).isEqualTo(reason);
+        assertThat(after.getCostUsd()).isEqualByComparingTo(before.getCostUsd().add(price(2_000, 700, 5, 25)));
     }
 }

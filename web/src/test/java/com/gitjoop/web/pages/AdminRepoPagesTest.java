@@ -349,8 +349,8 @@ class AdminRepoPagesTest {
         List<Element> calls = doc.select("table.calls tbody tr.call");
         assertThat(calls.stream().map(r -> cellsJoined(r)))
                 .containsExactly(
-                        "12/2|관리자 다시 만들기|성공|claude-opus-5-5||$0.08|",
-                        "11/28|고쳐 쓸지 판단|성공|claude-opus-5-5|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
+                        "12/2|관리자 다시 만들기|성공|claude-opus-5-6||$0.08|",
+                        "11/28|고쳐 쓸지 판단|성공|claude-opus-5-6|영향 없음: 배지와 버전 숫자만 바뀌었어요|$0.01|",
                         "11/25|고쳐 쓰기|실패||||호출 실패: Read timed out",
                         "11/24|고쳐 쓰기|한도로 미룸||||");
         List<Element> details = doc.select("table.calls tbody tr.repo-detail td[colspan=7] > details");

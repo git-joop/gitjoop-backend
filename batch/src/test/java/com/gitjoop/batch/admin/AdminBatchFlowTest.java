@@ -221,7 +221,7 @@ class AdminBatchFlowTest extends AdminFlowTestSupport {
         assertThat(after.get("one_liner")).isEqualTo(before.get("one_liner"));
         assertThat(after.get("volume")).isEqualTo("FULL");
         assertThat(after.get("final_volume")).isEqualTo("FULL");
-        assertThat(after.get("ai_failure_reason")).isEqualTo("claude-opus-5-5 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
+        assertThat(after.get("ai_failure_reason")).isEqualTo("claude-opus-5-6 거절(분류 없음) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(after.get("ai_raw_output")).isEqualTo("거절");
         assertThat((BigDecimal) after.get("cost_usd"))
                 .isEqualByComparingTo(((BigDecimal) before.get("cost_usd"))

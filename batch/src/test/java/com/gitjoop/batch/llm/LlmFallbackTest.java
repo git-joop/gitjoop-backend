@@ -23,7 +23,7 @@ class LlmFallbackTest {
         assertThat(llm.fallbackModel()).isEqualTo("claude-opus-4-8");
         assertThat(llm.fallbackInputPricePerMtok()).isEqualByComparingTo("5");
         assertThat(llm.fallbackOutputPricePerMtok()).isEqualByComparingTo("25");
-        assertThat(LlmFallback.modelId(LlmRequest.Model.MAIN, llm)).isEqualTo("claude-opus-5-5");
+        assertThat(LlmFallback.modelId(LlmRequest.Model.MAIN, llm)).isEqualTo("claude-opus-5-6");
         assertThat(LlmFallback.modelId(LlmRequest.Model.FALLBACK, llm)).isEqualTo("claude-opus-4-8");
     }
 
@@ -62,7 +62,7 @@ class LlmFallbackTest {
 
         assertThat(usage.cost()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(usage.inputTokens()).isEqualTo(1_000_000);
-        assertThat(usage.refusal()).isEqualTo(new LlmRefusal("claude-opus-5-5", category, "설명"));
+        assertThat(usage.refusal()).isEqualTo(new LlmRefusal("claude-opus-5-6", category, "설명"));
     }
 
     @Test
@@ -108,7 +108,7 @@ class LlmFallbackTest {
         AnalysisUsage fallback = AnalysisUsage.of(LlmRequest.Model.FALLBACK, ok, llm);
 
         assertThat(main.cost()).isEqualByComparingTo("24");
-        assertThat(main.model()).isEqualTo("claude-opus-5-5");
+        assertThat(main.model()).isEqualTo("claude-opus-5-6");
         assertThat(main.refusal()).isNull();
         assertThat(fallback.cost()).isEqualByComparingTo("30");
         assertThat(fallback.model()).isEqualTo("claude-opus-4-8");
@@ -146,5 +146,23 @@ class LlmFallbackTest {
         assertThat(LlmFallback.afterRefusal(cyber, llm, "거절(분류 없음)"))
                 .isEqualTo("claude-opus-5-5 거절(cyber) 뒤 claude-opus-4-8: 거절(분류 없음)");
         assertThat(LlmFallback.costLimitAfterRefusal(cyber)).isEqualTo("claude-opus-5-5 거절(cyber) 뒤 비용 한도로 다시 요청하지 않음");
+    }
+
+    @Test
+    void BE_161_형식_맞추기_실패는_실패_이유가_있고_다시_요청하지_않으며_비용은_토큰_곱하기_단가다() {
+        LlmRequest main = new LlmRequest("s", "u", "{}", 1);
+        LlmResponse failed = new LlmResponse("{}", LlmResponse.StopReason.SCHEMA_FAILED, 1_000_000, 1_000_000);
+
+        assertThat(LlmFallback.stopFailure(failed)).isEqualTo("응답이 정해진 형식에 맞지 않음 (schema_enforcement_failed)");
+        assertThat(LlmFallback.retries(main, failed)).isFalse();
+        assertThat(LlmFallback.retries(main.toFallback(), failed)).isFalse();
+        assertThat(AnalysisUsage.of(LlmRequest.Model.MAIN, failed, llm).cost()).isEqualByComparingTo("24");
+        assertThat(AnalysisUsage.of(LlmRequest.Model.FALLBACK, failed, llm).cost())
+                .isEqualByComparingTo("30");
+        assertThat(AnalysisUsage.of(LlmRequest.Model.MAIN, failed, llm).refusal())
+                .isNull();
+        assertThat(LlmFallback.stopFailure(new LlmResponse("", LlmResponse.StopReason.OTHER, 1, 1)))
+                .as("그 밖의 끝난 이유는 그대로 실패로 보지 않음")
+                .isNull();
     }
 }

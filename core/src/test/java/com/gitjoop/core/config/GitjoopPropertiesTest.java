@@ -42,8 +42,8 @@ class GitjoopPropertiesTest {
             assertThat(p.schedule().collectAt()).isEqualTo(LocalTime.of(5, 0));
             assertThat(p.schedule().analyzeDeadline()).isEqualTo(LocalTime.of(7, 50));
             assertThat(p.schedule().sendAt()).isEqualTo(LocalTime.of(8, 0));
-            assertThat(p.llm().model()).isEqualTo("claude-opus-5-5");
-            assertThat(p.llm().effort()).isEqualTo("low");
+            assertThat(p.llm().model()).isEqualTo("claude-opus-5-6");
+            assertThat(p.llm().effort()).isEqualTo("high");
             assertThat(p.llm().dailyCostLimitUsd()).isEqualByComparingTo(BigDecimal.valueOf(5));
             assertThat(p.subscription().verificationTtl()).isEqualTo(Duration.ofHours(24));
             assertThat(p.subscription().dailyVerificationMailLimit()).isEqualTo(3);

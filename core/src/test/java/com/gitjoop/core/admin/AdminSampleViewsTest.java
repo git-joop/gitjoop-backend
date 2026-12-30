@@ -122,7 +122,7 @@ class AdminSampleViewsTest {
                 .anySatisfy(r -> {
                     assertThat(r.volumeLabel()).isEqualTo("전체 소개");
                     assertThat(r.aiModel()).isEqualTo("claude-opus-4-8");
-                    assertThat(r.refusal()).startsWith("claude-opus-5-5 거절 · cyber · ");
+                    assertThat(r.refusal()).startsWith("claude-opus-5-6 거절 · cyber · ");
                 })
                 .anySatisfy(r -> {
                     assertThat(r.shortReasonLabel()).isEqualTo("AI 실패");
@@ -133,7 +133,7 @@ class AdminSampleViewsTest {
                 .anyMatch(r -> r.refusal() == null && r.aiModel() != null)
                 .anyMatch(r -> r.aiModel() == null);
         assertThat(samples.adminRun("sent").model().repos())
-                .allSatisfy(r -> assertThat(r.aiModel()).isEqualTo("claude-opus-5-5"));
+                .allSatisfy(r -> assertThat(r.aiModel()).isEqualTo("claude-opus-5-6"));
 
         List<AdminRepoCallView> calls = samples.adminRepo("hidden").model().calls();
         assertThat(calls)
